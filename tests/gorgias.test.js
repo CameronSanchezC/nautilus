@@ -147,14 +147,30 @@ test('gorgias POST answers 202 fast, checks in background, dedupes', async (t) =
     const verdict = {
       verdict: 'likely_ai_edited', riskScore: 85,
       summary: 'The damage looks edited in.',
-      textFindings: [], claimRegion: '',
-      evidenceSignals: ['Garbled label text'],
+      textFindings: [
+        { text: 'GHOST', location: 'on the box', orientation: 'normal',
+          note: 'Brand name on packaging.' },
+        { text: 'OVE FOR AY', location: 'on the shaker', orientation: 'garbled',
+          note: 'Letters are nonsense.' },
+      ],
+      claimRegion: '',
+      evidenceSignals: [
+        'OpenAI provenance signal detected in this file (C2PA/SynthID), meaning OpenAI tools processed it.',
+        'Spilled powder coats surfaces unnaturally.',
+        'Container geometry looks distorted.',
+        'No visible shadows consistent with real spills.',
+        'on the box: Brand name on packaging.',
+        'on the box: Product description on packaging.',
+      ],
       areasToZoom: [], recommendedNextStep: 'Ask for another photo.',
       customerReply: 'Could you send one more photo?',
     };
-    // Text-audit pass expects findings; extra fields are ignored there.
+    // Text-audit pass gets findings only, so a pass-1 failure cannot be
+    // rescued by the mock verdict's garbled finding.
+    const isAudit = JSON.stringify(requestBody).includes('text-audit pass');
     res.end(JSON.stringify({
-      choices: [{ message: { content: JSON.stringify({ ...verdict, findings: [] }) } }],
+      choices: [{ message: { content: JSON.stringify(
+        isAudit ? { findings: [] } : verdict) } }],
     }));
   });
   const openAiPort = await listen(mockOpenAi);
@@ -273,7 +289,14 @@ test('gorgias POST answers 202 fast, checks in background, dedupes', async (t) =
   assert.strictEqual(note.body.channel, 'internal-note');
   assert.strictEqual(note.body.public, false);
   assert.strictEqual(note.body.from_agent, true);
-  assert.match(note.body.body_text, /Likely AI-edited/);
+  assert.match(note.body.body_text, /^Nautilus: Likely AI-edited · risk 85\/100\n\nWhy:\n/);
+  assert.match(note.body.body_text, /provenance signal detected/);
+  assert.match(note.body.body_text, /Garbled text on the shaker: "OVE FOR AY"\./);
+  assert.ok(!/Brand name on packaging|Product description on packaging/.test(note.body.body_text),
+    'weak/normal text findings leaked into note: ' + note.body.body_text);
+  assert.strictEqual((note.body.body_text.match(/^• /gm) || []).length, 3,
+    'note should carry 3 evidence bullets max: ' + note.body.body_text);
+  assert.match(note.body.body_text, /\n\nNext: Ask for another photo\.\n\nDecision support only, not proof\.$/);
   const tag = gorgiasCalls.find((c) => c.method === 'POST' && c.path.endsWith('/tags'));
   assert.deepStrictEqual(tag.body, { names: ['nautilus-likely-ai-edited'] });
   assert.match(gorgiasCalls[0].auth, /^Basic /);
