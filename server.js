@@ -48,9 +48,14 @@ function sendJson(res, status, obj, extraHeaders) {
   res.end(body);
 }
 
+const adminEmails = () => (process.env.ADMIN_EMAILS || 'cameronsanchezc@gmail.com')
+  .split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+const isAdmin = (user) => Boolean(user) && adminEmails().includes(normEmail(user.email));
+
 function publicUser(user) {
   return {
     id: user.id,
+    isAdmin: isAdmin(user),
     email: user.email,
     name: user.name,
     company: user.company,
@@ -491,12 +496,51 @@ async function handleStripeWebhook(req, res) {
   sendJson(res, 200, { received: true });
 }
 
+
+// ---------- admin ----------
+async function requireAdmin(req, res) {
+  const user = await currentUser(req);
+  if (!user) { sendJson(res, 401, { error: 'Log in first.' }); return null; }
+  if (!isAdmin(user)) { sendJson(res, 403, { error: 'Admin access only.' }); return null; }
+  return user;
+}
+
+async function handleAdminOverview(req, res) {
+  if (!(await requireAdmin(req, res))) return;
+  const overview = await store.adminOverview(50);
+  sendJson(res, 200, {
+    ok: true,
+    ...overview,
+    totals: {
+      ...overview.totals,
+      checkerConfigured: Boolean(process.env.OPENAI_API_KEY),
+      billingConfigured: stripe.billingConfigured(),
+    },
+  });
+}
+
+async function handleAdminSetPlan(req, res, userId) {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  const body = await readBody(req);
+  const plan = String(body.plan || '').toLowerCase();
+  if (!stripe.PLANS[plan]) {
+    return sendJson(res, 400, { error: 'Plan must be free, starter, or growth.' });
+  }
+  const user = await store.setUserPlan(userId, plan, stripe.PLANS[plan].checksLimit);
+  if (!user) return sendJson(res, 404, { error: 'User not found.' });
+  console.log('[nautilus] admin plan override:', admin.email, 'set', user.email,
+    'to', plan, '(' + stripe.PLANS[plan].checksLimit + ' checks/mo)');
+  sendJson(res, 200, { ok: true, user: publicUser(user) });
+}
+
 const PAGES = {
   '/': 'index.html',
   '/index.html': 'index.html',
   '/login': 'login.html',
   '/signup': 'signup.html',
   '/dashboard': 'dashboard.html',
+  '/admin': 'admin.html',
 };
 
 const server = http.createServer(async (req, res) => {
@@ -523,6 +567,18 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/billing/checkout') return await handleBillingCheckout(req, res);
     if (req.method === 'POST' && url.pathname === '/api/billing/portal') return await handleBillingPortal(req, res);
     if (req.method === 'POST' && url.pathname === '/api/stripe/webhook') return await handleStripeWebhook(req, res);
+    if (req.method === 'GET' && url.pathname === '/api/admin/overview') return await handleAdminOverview(req, res);
+    const planMatch = url.pathname.match(/^\/api\/admin\/users\/([^/]+)\/plan$/);
+    if (req.method === 'POST' && planMatch) {
+      return await handleAdminSetPlan(req, res, decodeURIComponent(planMatch[1]));
+    }
+    if (req.method === 'GET' && url.pathname === '/admin') {
+      const user = await currentUser(req);
+      if (!isAdmin(user)) {
+        res.writeHead(302, { Location: '/dashboard' });
+        return res.end();
+      }
+    }
     if (req.method === 'GET' && PAGES[url.pathname]) {
       const html = fs.readFileSync(path.join(PUBLIC_DIR, PAGES[url.pathname]));
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': html.length });

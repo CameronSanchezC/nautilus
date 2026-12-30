@@ -48,6 +48,21 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   module is structured so it can be added (issue a single-use token, email
   the link, exchange it for a session).
 
+## Admin view
+
+- `GET /admin` + `GET /api/admin/overview` — totals (users, paid users,
+  waitlist, demo unlocks, checks this month/all time, estimated MRR,
+  checker/billing configured), recent users with usage, waitlist, demo
+  unlocks, and recent checks.
+- `POST /api/admin/users/:id/plan` `{ plan: "free" | "starter" | "growth" }`
+  — manual plan override (comp/adjust); sets plan + monthly limit and is
+  console-logged. Note: a later Stripe webhook for that user can overwrite it.
+- Access is limited to logged-in users whose email is in `ADMIN_EMAILS`
+  (comma-separated; defaults to `cameronsanchezc@gmail.com` when unset).
+  Non-admins are redirected from `/admin` to `/dashboard` and get 403 from
+  the admin APIs. Admins see an "Admin" link in the dashboard header
+  (`isAdmin` in `/api/auth/me` and `/api/dashboard`).
+
 ## Billing (Stripe)
 
 - `POST /api/billing/checkout` `{ plan: "starter" | "growth" }` (auth) —
@@ -124,6 +139,8 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   IDs; auto-created and cached when absent.
 - `APP_URL` — optional public origin for Stripe return URLs; defaults to
   the request host.
+- `ADMIN_EMAILS` — comma-separated emails allowed into `/admin`;
+  defaults to `cameronsanchezc@gmail.com` when unset.
 - `PORT` — set by Render automatically.
 - `DATA_DIR` — file-store location when `DATABASE_URL` is absent;
   defaults to `./data`.
