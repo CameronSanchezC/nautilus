@@ -174,12 +174,19 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--teal-2);
 .form-note{font-size:13.5px;color:var(--sage-dark);margin-top:14px}
 .form-err{color:var(--red);font-size:14.5px;font-weight:600;margin-top:14px;display:none}
 .form-ok{color:var(--green);font-size:15px;font-weight:600;margin-top:14px;display:none}
-.gate{max-width:640px;margin:0 auto;padding:18px 0 8px;text-align:center}
-.gate h3{font-size:clamp(36px,4vw,46px);font-weight:300;letter-spacing:-.04em;line-height:1.02;margin-bottom:14px}
-.gate p{color:#3c4c51;font-size:16.5px;line-height:1.65;max-width:540px;margin:0 auto 30px;text-wrap:pretty}
-.gate .row{display:flex;gap:12px}
-.gate .row input{flex:1;min-width:0;min-height:58px;border-radius:999px;padding-left:24px}
-.gate .row .btn{box-shadow:0 16px 34px rgba(5,9,11,.18)}
+.gate-modal{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:20px}
+.gate-modal.open{display:flex}
+.gate-backdrop{position:absolute;inset:0;background:rgba(5,9,11,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.gate-card{position:relative;width:100%;max-width:520px;background:linear-gradient(180deg,#fff,#f7f9f7);color:var(--ink);border:1px solid rgba(217,224,218,.9);border-radius:28px;padding:44px 40px 36px;text-align:center;box-shadow:0 40px 100px rgba(0,0,0,.45),inset 0 1px 0 #fff}
+.gate-card h3{font-size:clamp(32px,5vw,42px);font-weight:300;letter-spacing:-.04em;line-height:1.05;margin-bottom:14px}
+.gate-card p{color:#3c4c51;font-size:16px;line-height:1.65;max-width:420px;margin:0 auto 28px;text-wrap:pretty}
+.gate-card .row{display:flex;flex-direction:column;gap:12px}
+.gate-card .row input{min-height:58px;border-radius:999px;padding-left:24px;text-align:center}
+.gate-card .row .btn{width:100%;box-shadow:0 16px 34px rgba(5,9,11,.18)}
+.gate-close{position:absolute;top:14px;right:14px;width:40px;height:40px;border:1px solid #d4ddd7;border-radius:50%;background:rgba(255,255,255,.85);color:var(--ink);font-size:20px;line-height:1;cursor:pointer;font-family:var(--sans)}
+.gate-close:hover{border-color:#9fb4aa}
+body.modal-open{overflow:hidden}
+@media(max-width:560px){.gate-card{padding:38px 24px 30px;border-radius:24px}}
 .demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:44px}
 .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:246px;border:1.5px dashed #aebfb7;border-radius:22px;padding:40px 26px;text-align:center;color:#3c4c51;cursor:pointer;background:radial-gradient(420px 240px at 50% 0%,rgba(46,90,94,.10),transparent 65%),linear-gradient(180deg,#fff,#f4f7f4);box-shadow:inset 0 1px 0 #fff;transition:border-color .2s,background .2s,box-shadow .2s,transform .2s var(--ease)}
 .drop:hover{border-color:var(--teal-2);background:radial-gradient(420px 240px at 50% 0%,rgba(46,90,94,.14),transparent 65%),#eef4f2;box-shadow:0 20px 44px rgba(8,19,26,.10),inset 0 1px 0 #fff;transform:translateY(-2px)}
@@ -358,8 +365,6 @@ footer li a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px
   .wait-grid{gap:40px}
   .panel{padding:32px 22px;border-radius:24px}
   .wait-grid .panel{padding:32px 22px}
-  .gate .row{flex-direction:column}
-  .gate .row .btn{width:100%}
   .drop{min-height:214px;padding:34px 22px}
   .verdict-box{padding:26px 22px;min-height:220px}
   .form-2col{grid-template-columns:1fr}
@@ -480,17 +485,7 @@ footer .brand-name{font-size:33px}
       <p>Upload the kind of photo a customer might send. Real, AI-made, or edited, see what Nautilus finds.</p>
     </div>
     <div class="panel reveal">
-      <div id="gate" class="gate">
-        <h3>Enter your work email to try it</h3>
-        <p>One email. No spam, no sales call. Then the checker is yours.</p>
-        <form id="gate-form" class="row">
-          <input type="email" id="gate-email" placeholder="you@company.com" autocomplete="email" required>
-          <button class="btn btn-dark" type="submit" id="gate-btn">Unlock the demo</button>
-        </form>
-        <div class="form-err" id="gate-err"></div>
-        <p class="form-note">Your photo is checked, never stored.</p>
-      </div>
-      <div id="checker" style="display:none">
+      <div id="checker">
         <div class="demo-grid">
           <div>
             <div class="field">
@@ -507,7 +502,8 @@ footer .brand-name{font-size:33px}
             </div>
             <button class="btn btn-dark" id="analyze-btn" disabled>Check this photo</button>
             <div class="form-err" id="analyze-err"></div>
-            <p class="diff-email">Unlocked as <span id="unlocked-as"></span> · <button type="button" id="diff-email-btn">Use a different email</button></p>
+            <p class="form-note">Your photo is checked, never stored.</p>
+            <p class="diff-email" id="diff-email" style="display:none">Unlocked as <span id="unlocked-as"></span> · <button type="button" id="diff-email-btn">Use a different email</button></p>
           </div>
           <div>
             <label>Verdict</label>
@@ -721,6 +717,20 @@ footer .brand-name{font-size:33px}
     </div>
   </div>
 </footer>
+<div id="gate" class="gate-modal" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-desc" hidden>
+  <div class="gate-backdrop" id="gate-backdrop"></div>
+  <div class="gate-card">
+    <button type="button" class="gate-close" id="gate-close" aria-label="Close">&times;</button>
+    <h3 id="gate-title">Enter your email to see the verdict</h3>
+    <p id="gate-desc">One email. No spam, no sales call. Your photo is checked, never stored.</p>
+    <form id="gate-form" class="row">
+      <label for="gate-email" style="position:absolute;left:-9999px">Work email</label>
+      <input type="email" id="gate-email" placeholder="you@company.com" autocomplete="email" required>
+      <button class="btn btn-dark" type="submit" id="gate-btn">See the verdict</button>
+    </form>
+    <div class="form-err" id="gate-err" role="alert"></div>
+  </div>
+</div>
 <script>
 (function(){
   "use strict";
@@ -728,23 +738,50 @@ footer .brand-name{font-size:33px}
   var esc = function(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
 
-  /* ---------- email gate ---------- */
+  /* ---------- email gate (popup on submit) ---------- */
   var gate = $("gate"), checker = $("checker");
   var unlockedEmail = "";
   try { unlockedEmail = localStorage.getItem("nautilus-unlocked-email") || ""; } catch(e){}
+  var lastFocus = null;
   function showChecker(email){
     unlockedEmail = email;
-    gate.style.display = "none";
-    checker.style.display = "block";
     $("unlocked-as").textContent = email;
+    $("diff-email").style.display = "block";
   }
   if (unlockedEmail) showChecker(unlockedEmail);
-
+  function openGate(){
+    lastFocus = document.activeElement;
+    gate.hidden = false;
+    gate.classList.add("open");
+    document.body.classList.add("modal-open");
+    $("gate-err").style.display = "none";
+    setTimeout(function(){ $("gate-email").focus(); }, 30);
+  }
+  function closeGate(){
+    gate.classList.remove("open");
+    gate.hidden = true;
+    document.body.classList.remove("modal-open");
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  $("gate-close").addEventListener("click", closeGate);
+  $("gate-backdrop").addEventListener("click", closeGate);
+  document.addEventListener("keydown", function(ev){
+    if (!gate.classList.contains("open")) return;
+    if (ev.key === "Escape") { closeGate(); return; }
+    if (ev.key !== "Tab") return;
+    var items = gate.querySelectorAll("button, input");
+    var list = [];
+    items.forEach(function(el){ if (!el.disabled) list.push(el); });
+    if (!list.length) return;
+    var first = list[0], last = list[list.length - 1];
+    if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
+    else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
+  });
   $("gate-form").addEventListener("submit", function(ev){
     ev.preventDefault();
     var email = $("gate-email").value.trim();
     var err = $("gate-err"); err.style.display = "none";
-    var btn = $("gate-btn"); btn.disabled = true; btn.textContent = "Unlocking…";
+    var btn = $("gate-btn"); btn.disabled = true; btn.textContent = "Checking\u2026";
     fetch("/api/unlock", { method:"POST", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({ email: email }) })
       .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
@@ -752,18 +789,17 @@ footer .brand-name{font-size:33px}
         if (!res.ok) throw new Error(res.d.error || "Could not unlock the demo.");
         try { localStorage.setItem("nautilus-unlocked-email", email); } catch(e){}
         showChecker(email);
+        closeGate();
+        runAnalyze();
       })
       .catch(function(e){ err.textContent = e.message; err.style.display = "block"; })
-      .finally(function(){ btn.disabled = false; btn.textContent = "Unlock the demo"; });
+      .finally(function(){ btn.disabled = false; btn.textContent = "See the verdict"; });
   });
-
   $("diff-email-btn").addEventListener("click", function(){
     try { localStorage.removeItem("nautilus-unlocked-email"); } catch(e){}
     unlockedEmail = "";
-    checker.style.display = "none";
-    gate.style.display = "block";
+    $("diff-email").style.display = "none";
     $("gate-email").value = "";
-    $("gate-email").focus();
   });
 
   /* ---------- photo picker ---------- */
@@ -812,6 +848,11 @@ footer .brand-name{font-size:33px}
   };
   analyzeBtn.addEventListener("click", function(){
     if (!imageDataUrl) return;
+    if (!unlockedEmail) { openGate(); return; }
+    runAnalyze();
+  });
+  function runAnalyze(){
+    if (!imageDataUrl || !unlockedEmail) return;
     var err = $("analyze-err"); err.style.display = "none";
     var box = $("verdict-box");
     analyzeBtn.disabled = true; analyzeBtn.textContent = "Checking…";
@@ -835,7 +876,7 @@ footer .brand-name{font-size:33px}
         err.textContent = e.message; err.style.display = "block";
       })
       .finally(function(){ analyzeBtn.disabled = false; analyzeBtn.textContent = "Check this photo"; });
-  });
+  }
 
   function renderVerdict(r){
     var label = VERDICTS[r.verdict] || "Uncertain";
