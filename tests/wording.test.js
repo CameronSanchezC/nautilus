@@ -10,7 +10,7 @@ const html = fs.readFileSync(
 
 test('hero eyebrow says e-commerce fraud protection', () => {
   assert.ok(html.includes(
-    '<div class="eyebrow">E-commerce fraud protection for CX teams</div>'));
+    '<div class="eyebrow">E-commerce fraud protection</div>'));
 });
 
 test('how it works section mentions e-commerce fraud protection', () => {
@@ -20,9 +20,9 @@ test('how it works section mentions e-commerce fraud protection', () => {
 
 test('footer tagline says e-commerce fraud protection', () => {
   assert.ok(html.includes(
-    '<p>E-commerce fraud protection for CX teams. Spot fake customer photos'));
+    '<p>E-commerce fraud protection. Spot fake customer photos'));
   assert.ok(html.includes(
-    '&copy; 2026 Nautilus. E-commerce fraud protection for CX teams.'));
+    '&copy; 2026 Nautilus. E-commerce fraud protection.'));
 });
 
 test('title, pricing, and wordmark preserved, no em dashes', () => {
