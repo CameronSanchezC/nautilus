@@ -8,6 +8,7 @@ const { createStore } = require('./lib/store');
 const { fetchImageUrl } = require('./lib/image-fetch');
 const auth = require('./lib/auth');
 const stripe = require('./lib/stripe');
+const { TEXT_AUDIT_PROMPT, makeQuadrantCrops, normalizeFinding, mergeTextAudit, applyTextGuardrail } = require('./lib/text-audit');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -323,15 +324,7 @@ const checkerConfigured = () => Boolean(process.env.OPENAI_API_KEY);
 
 // Run the vision analyzer. Throws {status, code, message} on failure.
 // OPENAI_BASE_URL exists so tests (and proxies) can point at a stub.
-async function runAnalysis({ imageBase64, mimeType, claimContext }) {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
-    throw Object.assign(
-      new Error('The checker is not configured yet (missing OPENAI_API_KEY on the server).'),
-      { status: 503, code: 'checker_not_configured' });
-  }
-  const model = process.env.OPENAI_MODEL || 'gpt-4o';
-  const baseUrl = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
+async function callChatJson({ apiKey, baseUrl, model, messages }) {
   let upstream;
   try {
     upstream = await fetch(baseUrl + '/chat/completions', {
@@ -341,16 +334,7 @@ async function runAnalysis({ imageBase64, mimeType, claimContext }) {
         model,
         temperature: 0.1,
         response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
-          {
-            role: 'user',
-            content: [
-              { type: 'text', text: 'Claim context from the customer: ' + (claimContext || '(none provided)') + '\nAnalyze this claim photo evidence-first and return the JSON object.' },
-              { type: 'image_url', image_url: { url: 'data:' + mimeType + ';base64,' + imageBase64, detail: 'high' } },
-            ],
-          },
-        ],
+        messages,
       }),
     });
   } catch (err) {
@@ -365,27 +349,78 @@ async function runAnalysis({ imageBase64, mimeType, claimContext }) {
       { status: 502, code: 'analyzer_error' });
   }
   const data = await upstream.json().catch(() => null);
-  let result;
   try {
-    result = JSON.parse(data.choices[0].message.content);
+    return JSON.parse(data.choices[0].message.content);
   } catch {
     throw Object.assign(new Error('The analysis came back unreadable. Try again.'),
       { status: 502, code: 'analyzer_error' });
   }
+}
+
+// Pass 2: zoomed quadrant crops, one focused text-audit call. Best-effort;
+// any failure returns null and the pass 1 result stands.
+async function runTextAuditPass({ apiKey, baseUrl, model, imageBase64 }) {
+  const crops = await makeQuadrantCrops(imageBase64);
+  const content = [{
+    type: 'text',
+    text: 'Four overlapping zoomed crops of one claim photo follow, in order: ' +
+      crops.map((c, i) => 'crop ' + (i + 1) + ' ' + c.label).join(', ') +
+      '. Audit the printed text in each crop and return the JSON object.',
+  }];
+  for (const crop of crops) {
+    content.push({
+      type: 'image_url',
+      image_url: { url: 'data:image/jpeg;base64,' + crop.base64, detail: 'high' },
+    });
+  }
+  const audit = await callChatJson({
+    apiKey, baseUrl, model,
+    messages: [
+      { role: 'system', content: TEXT_AUDIT_PROMPT },
+      { role: 'user', content },
+    ],
+  });
+  const raw = Array.isArray(audit) ? audit : audit.textFindings;
+  if (!Array.isArray(raw)) return null;
+  return raw.map((f) => normalizeFinding(f)).filter(Boolean);
+}
+
+async function runAnalysis({ imageBase64, mimeType, claimContext }) {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) {
+    throw Object.assign(
+      new Error('The checker is not configured yet (missing OPENAI_API_KEY on the server).'),
+      { status: 503, code: 'checker_not_configured' });
+  }
+  const model = process.env.OPENAI_MODEL || 'gpt-4o';
+  const baseUrl = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
+
+  // Pass 1: full image.
+  const result = await callChatJson({
+    apiKey, baseUrl, model,
+    messages: [
+      { role: 'system', content: SYSTEM_PROMPT },
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: 'Claim context from the customer: ' + (claimContext || '(none provided)') + '\nAnalyze this claim photo evidence-first and return the JSON object.' },
+          { type: 'image_url', image_url: { url: 'data:' + mimeType + ';base64,' + imageBase64, detail: 'high' } },
+        ],
+      },
+    ],
+  });
   if (!['likely_real', 'likely_ai_generated', 'likely_ai_edited', 'uncertain'].includes(result.verdict)) {
     result.verdict = 'uncertain';
   }
-  // Deterministic guardrail: garbled/mirrored text findings override a real verdict.
-  const badText = (Array.isArray(result.textFindings) ? result.textFindings : []).filter((t) =>
-    t && (t.orientation === 'garbled' || t.orientation === 'mirrored'));
-  if (badText.length && (result.verdict === 'likely_real' || result.verdict === 'uncertain')) {
-    result.verdict = 'likely_ai_edited';
-    result.riskScore = Math.max(Number(result.riskScore) || 0, 78);
-    result.evidenceSignals = [...(Array.isArray(result.evidenceSignals) ? result.evidenceSignals : []),
-      'Garbled or mirrored printed text found: ' + badText.map((t) => '"' + String(t.text || '').slice(0, 60) + '" (' + String(t.location || 'in photo') + ')').join('; ') + '. Real packaging never prints mirrored gibberish.'];
-    result.summary = 'Likely AI-edited. The base photo looks real, but printed text in the image is garbled or mirrored, which real packaging does not do.';
+
+  // Pass 2: zoomed text audit. Never fail the whole check over pass 2.
+  try {
+    const auditFindings = await runTextAuditPass({ apiKey, baseUrl, model, imageBase64 });
+    if (auditFindings) return mergeTextAudit(result, auditFindings);
+  } catch (err) {
+    console.error('[nautilus] text audit pass failed, using pass 1 only:', err.message);
   }
-  return result;
+  return applyTextGuardrail(result);
 }
 
 async function handleAnalyze(req, res) {
