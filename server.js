@@ -81,7 +81,10 @@ async function usageFor(user) {
 async function currentUser(req) {
   const token = auth.parseCookies(req)[auth.SESSION_COOKIE];
   if (!token) return null;
-  return store.getSessionUser(auth.hashToken(token));
+  const user = await store.getSessionUser(auth.hashToken(token));
+  // Suspended accounts lose access immediately, existing sessions included.
+  if (user && user.isSuspended) return null;
+  return user;
 }
 
 async function startSession(req, res, user, status = 200) {
@@ -225,6 +228,9 @@ async function handleLogin(req, res) {
   if (!user || !ok) {
     return sendJson(res, 401, { error: 'That email and password combination does not match.' });
   }
+  if (user.isSuspended) {
+    return sendJson(res, 403, { error: 'This account is suspended. Contact support to restore access.' });
+  }
   return startSession(req, res, user);
 }
 
@@ -232,6 +238,27 @@ async function handleLogout(req, res) {
   const token = auth.parseCookies(req)[auth.SESSION_COOKIE];
   if (token) await store.deleteSession(auth.hashToken(token));
   sendJson(res, 200, { ok: true }, { 'Set-Cookie': auth.clearSessionCookie(req) });
+}
+
+// Admin-generated reset links (no email service): token is single-use,
+// hashed at rest, 1h expiry. Success invalidates all existing sessions.
+async function handleResetPassword(req, res) {
+  const body = await readBody(req);
+  const token = String(body.token || '');
+  const password = String(body.newPassword || '');
+  if (rateLimited('reset|' + clientIp(req), LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
+    return sendJson(res, 429, { error: 'Too many attempts. Try again in a few minutes.' });
+  }
+  if (!token) return sendJson(res, 400, { error: 'This reset link is invalid or has expired.' });
+  if (password.length < 8) return sendJson(res, 400, { error: 'Use a password of at least 8 characters.' });
+  if (password.length > 128) return sendJson(res, 400, { error: 'That password is too long.' });
+  const user = await store.consumePasswordReset(
+    auth.hashToken(token), await auth.hashPassword(password));
+  if (!user) {
+    return sendJson(res, 400, { error: 'This reset link is invalid, expired, or already used.' });
+  }
+  console.log('[nautilus] password reset completed:', user.email);
+  sendJson(res, 200, { ok: true });
 }
 
 async function handleMe(req, res) {
@@ -505,9 +532,9 @@ async function requireAdmin(req, res) {
   return user;
 }
 
-async function handleAdminOverview(req, res) {
+async function handleAdminOverview(req, res, url) {
   if (!(await requireAdmin(req, res))) return;
-  const overview = await store.adminOverview(50);
+  const overview = await store.adminOverview(50, url.searchParams.get('q') || '');
   sendJson(res, 200, {
     ok: true,
     ...overview,
@@ -534,6 +561,107 @@ async function handleAdminSetPlan(req, res, userId) {
   sendJson(res, 200, { ok: true, user: publicUser(user) });
 }
 
+// Full customer record for the admin detail panel. Admin notes and Stripe
+// IDs are included here only — never in publicUser.
+function adminUserDetail(detail) {
+  const u = detail.user;
+  return {
+    id: u.id, name: u.name, company: u.company, email: u.email,
+    plan: u.plan, checksLimit: u.checksLimit,
+    subscriptionStatus: u.subscriptionStatus,
+    currentPeriodEnd: u.currentPeriodEnd,
+    stripeCustomerId: u.stripeCustomerId,
+    stripeSubscriptionId: u.stripeSubscriptionId,
+    isSuspended: u.isSuspended,
+    isAdmin: isAdmin(u),
+    adminNotes: u.adminNotes || '',
+    usageResetAt: u.usageResetAt || null,
+    usageThisMonth: detail.usageThisMonth,
+    checksAllTime: detail.checksAllTime,
+    recentChecks: detail.recentChecks,
+    createdAt: u.createdAt,
+  };
+}
+
+async function handleAdminUserDetail(req, res, userId) {
+  if (!(await requireAdmin(req, res))) return;
+  const detail = await store.getAdminUserDetail(userId);
+  if (!detail) return sendJson(res, 404, { error: 'User not found.' });
+  sendJson(res, 200, { ok: true, customer: adminUserDetail(detail) });
+}
+
+async function handleAdminSuspend(req, res, userId) {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  const body = await readBody(req);
+  const suspended = Boolean(body.suspended);
+  if (String(admin.id) === String(userId)) {
+    return sendJson(res, 400, { error: 'You cannot suspend your own account.' });
+  }
+  const user = await store.setUserSuspended(userId, suspended);
+  if (!user) return sendJson(res, 404, { error: 'User not found.' });
+  console.log('[nautilus] admin', suspended ? 'suspend:' : 'reactivate:',
+    admin.email, '->', user.email);
+  sendJson(res, 200, { ok: true, user: publicUser(user), isSuspended: user.isSuspended });
+}
+
+async function handleAdminResetUsage(req, res, userId) {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  await readBody(req).catch(() => ({}));
+  const user = await store.resetUserUsage(userId);
+  if (!user) return sendJson(res, 404, { error: 'User not found.' });
+  console.log('[nautilus] admin usage reset:', admin.email, '->', user.email);
+  sendJson(res, 200, { ok: true, user: publicUser(user), usageResetAt: user.usageResetAt });
+}
+
+async function handleAdminNotes(req, res, userId) {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  const body = await readBody(req);
+  const notes = String(body.notes || '').slice(0, 4000);
+  const user = await store.setAdminNotes(userId, notes);
+  if (!user) return sendJson(res, 404, { error: 'User not found.' });
+  console.log('[nautilus] admin notes updated:', admin.email, '->', user.email);
+  sendJson(res, 200, { ok: true, adminNotes: user.adminNotes });
+}
+
+async function handleAdminPasswordReset(req, res, userId) {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  await readBody(req).catch(() => ({}));
+  const token = auth.newSessionToken();
+  const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+  const user = await store.createPasswordReset(userId, auth.hashToken(token), expiresAt);
+  if (!user) return sendJson(res, 404, { error: 'User not found.' });
+  console.log('[nautilus] admin password-reset link generated:', admin.email, '->', user.email);
+  // The raw token is returned to the admin exactly once, to copy/send
+  // manually — there is no email service wired up yet.
+  sendJson(res, 200, {
+    ok: true,
+    resetUrl: appOrigin(req) + '/reset-password?token=' + encodeURIComponent(token),
+    expiresAt: expiresAt.toISOString(),
+  });
+}
+
+async function handleAdminDeleteUser(req, res, userId) {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  await readBody(req).catch(() => ({}));
+  if (String(admin.id) === String(userId)) {
+    return sendJson(res, 400, { error: 'You cannot delete your own account.' });
+  }
+  const target = await store.getUserById(userId).catch(() => null);
+  if (!target) return sendJson(res, 404, { error: 'User not found.' });
+  if (isAdmin(target)) {
+    return sendJson(res, 400, { error: 'Admin accounts cannot be deleted here.' });
+  }
+  const deleted = await store.deleteUser(userId);
+  if (!deleted) return sendJson(res, 404, { error: 'User not found.' });
+  console.log('[nautilus] admin delete account:', admin.email, '->', deleted.email);
+  sendJson(res, 200, { ok: true, deletedEmail: deleted.email });
+}
+
 const PAGES = {
   '/': 'index.html',
   '/index.html': 'index.html',
@@ -541,6 +669,7 @@ const PAGES = {
   '/signup': 'signup.html',
   '/dashboard': 'dashboard.html',
   '/admin': 'admin.html',
+  '/reset-password': 'reset-password.html',
 };
 
 const server = http.createServer(async (req, res) => {
@@ -562,15 +691,24 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/auth/signup') return await handleSignup(req, res);
     if (req.method === 'POST' && url.pathname === '/api/auth/login') return await handleLogin(req, res);
     if (req.method === 'POST' && url.pathname === '/api/auth/logout') return await handleLogout(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/auth/reset-password') return await handleResetPassword(req, res);
     if (req.method === 'GET' && url.pathname === '/api/auth/me') return await handleMe(req, res);
     if (req.method === 'GET' && url.pathname === '/api/dashboard') return await handleDashboard(req, res);
     if (req.method === 'POST' && url.pathname === '/api/billing/checkout') return await handleBillingCheckout(req, res);
     if (req.method === 'POST' && url.pathname === '/api/billing/portal') return await handleBillingPortal(req, res);
     if (req.method === 'POST' && url.pathname === '/api/stripe/webhook') return await handleStripeWebhook(req, res);
-    if (req.method === 'GET' && url.pathname === '/api/admin/overview') return await handleAdminOverview(req, res);
-    const planMatch = url.pathname.match(/^\/api\/admin\/users\/([^/]+)\/plan$/);
-    if (req.method === 'POST' && planMatch) {
-      return await handleAdminSetPlan(req, res, decodeURIComponent(planMatch[1]));
+    if (req.method === 'GET' && url.pathname === '/api/admin/overview') return await handleAdminOverview(req, res, url);
+    const adminUserMatch = url.pathname.match(/^\/api\/admin\/users\/([^/]+)(?:\/(plan|suspend|reset-usage|notes|password-reset|delete))?$/);
+    if (adminUserMatch) {
+      const targetId = decodeURIComponent(adminUserMatch[1]);
+      const action = adminUserMatch[2] || null;
+      if (req.method === 'GET' && !action) return await handleAdminUserDetail(req, res, targetId);
+      if (req.method === 'POST' && action === 'plan') return await handleAdminSetPlan(req, res, targetId);
+      if (req.method === 'POST' && action === 'suspend') return await handleAdminSuspend(req, res, targetId);
+      if (req.method === 'POST' && action === 'reset-usage') return await handleAdminResetUsage(req, res, targetId);
+      if (req.method === 'POST' && action === 'notes') return await handleAdminNotes(req, res, targetId);
+      if (req.method === 'POST' && action === 'password-reset') return await handleAdminPasswordReset(req, res, targetId);
+      if (req.method === 'POST' && action === 'delete') return await handleAdminDeleteUser(req, res, targetId);
     }
     if (req.method === 'GET' && url.pathname === '/admin') {
       const user = await currentUser(req);

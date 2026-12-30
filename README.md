@@ -57,6 +57,20 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 - `POST /api/admin/users/:id/plan` `{ plan: "free" | "starter" | "growth" }`
   — manual plan override (comp/adjust); sets plan + monthly limit and is
   console-logged. Note: a later Stripe webhook for that user can overwrite it.
+- Customer management: search customers by name/email/company
+  (`GET /api/admin/overview?q=...`), click a customer for a detail panel
+  (profile, plan/status/renewal, usage, recent checks, Stripe IDs, editable
+  admin notes). Actions, all admin-only and console-logged:
+  `GET /api/admin/users/:id`, `POST .../suspend` `{ suspended }` (suspended
+  users cannot log in and existing sessions stop working),
+  `POST .../reset-usage` (this month's count restarts from now),
+  `POST .../notes` `{ notes }`,
+  `POST .../password-reset` (returns a one-time `/reset-password?token=...`
+  link, 1h expiry, for the admin to copy/send manually — no email service;
+  `POST /api/auth/reset-password` `{ token, newPassword }` consumes it and
+  invalidates all sessions), and `POST .../delete` (hard-deletes the user,
+  their sessions and checks; waitlist/unlock rows stay; admins and self
+  cannot be deleted).
 - Access is limited to logged-in users whose email is in `ADMIN_EMAILS`
   (comma-separated; defaults to `cameronsanchezc@gmail.com` when unset).
   Non-admins are redirected from `/admin` to `/dashboard` and get 403 from
