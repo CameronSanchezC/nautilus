@@ -25,12 +25,24 @@ test('mobile menu links: how, pricing, faq, log in, sign up CTA', () => {
   assert.ok(menu.includes('mobile-signup" href="/signup">Sign up</a>'));
 });
 
-test('mobile CSS: solid header, toggle shown, desktop cta hidden', () => {
+test('seamless header: transparent over hero, dark blur past it', () => {
+  // Base header is transparent with white text and a soft top fade.
+  assert.ok(html.includes('header{position:fixed;inset:0 0 auto;z-index:60;color:#fff;background:transparent'));
+  assert.ok(html.includes('header::before{content:"";position:absolute;inset:0 0 -48px'));
+  assert.ok(html.includes('header.scrolled,header.menu-open{background:rgba(5,9,11,.92);backdrop-filter:blur(14px)'));
+  // Scrolled state flips only once the hero has passed under the header.
+  assert.ok(html.includes('hero.offsetTop + hero.offsetHeight - header.offsetHeight'));
+  assert.ok(html.includes('header.classList.toggle("scrolled", pastHero)'));
+});
+
+test('mobile CSS: transparent header, toggle shown, desktop cta hidden', () => {
   const mobile = html.split('@media(max-width:900px){')[2];
-  assert.ok(mobile.includes('header{background:rgba(5,9,11,.97)'));
+  assert.ok(mobile.includes('header{background:transparent;box-shadow:none}'));
+  assert.ok(!mobile.includes('header{background:rgba(5,9,11,.97)'));
+  assert.ok(mobile.includes('header.scrolled,header.menu-open{background:rgba(5,9,11,.94)}'));
   assert.ok(mobile.includes('.menu-toggle{display:inline-flex}'));
   assert.ok(mobile.includes('.header-cta{display:none}'));
-  assert.ok(mobile.includes('header.menu-open .mobile-menu{display:block'));
+  assert.ok(mobile.includes('header.menu-open .mobile-menu{position:relative;display:block'));
   // Desktop keeps the toggle and menu hidden.
   assert.ok(html.includes('.menu-toggle{display:none'));
   assert.ok(html.includes('.mobile-menu{display:none}'));
