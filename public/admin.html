@@ -550,6 +550,7 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
   <button class="side-item" type="button" data-nav="unlocks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 7.8-1.3"/></svg>Demo emails<span class="badge" id="nav-unlocks-count" style="display:none"></span></button>
   <button class="side-item" type="button" data-nav="checks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Checks<span class="badge" id="nav-checks-count" style="display:none"></span></button>
   <button class="side-item" type="button" data-nav="training"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 4.5-9 4.5-9-4.5L12 3z"/><path d="M7 10.2V16c0 1.7 2.2 3 5 3s5-1.3 5-3v-5.8"/><path d="M21 7.5V16"/></svg>Training<span class="badge" id="nav-training-count" style="display:none"></span></button>
+  <button class="side-item" type="button" data-nav="customer-feedback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/><path d="M8.5 11h7M8.5 14.5h4"/></svg>Customer feedback<span class="badge" id="nav-customer-feedback-count" style="display:none"></span></button>
   <div class="side-label">Your account</div>
   <a class="side-item" href="/dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/></svg>Back to dashboard</a>
   <div class="side-foot">Nautilus admin.<br>Only your email gets in here.</div>
@@ -665,7 +666,7 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
   </section>
 
   <section class="section" data-section="training">
-    <div class="section-head"><div class="eyebrow2">Training</div><h1>Teach it what right looks like.</h1><p>Mark recent verdicts correct, wrong, or unsure. Customer reports from the dashboard land here too, with no email sent. Labels build the benchmark and export for prompt and threshold tuning. Photos are not stored here. For Gorgias checks, open the ticket to see the photo where it already lives.</p></div>
+    <div class="section-head"><div class="eyebrow2">Training</div><h1>Teach it what right looks like.</h1><p>Only your own training uploads live here, with their own accuracy. Customer reports and regular checks sit in Customer feedback, so they cannot skew this benchmark. Photos are not stored here.</p></div>
     <div id="training-stats" class="training-stats"><p class="empty">Loading…</p></div>
     <div class="panel" style="margin-bottom:22px">
       <div class="panel-head">
@@ -706,13 +707,13 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
     <div class="panel">
       <div class="panel-head">
         <span class="ic ic-teal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 4.5-9 4.5-9-4.5L12 3z"/><path d="M7 10.2V16c0 1.7 2.2 3 5 3s5-1.3 5-3v-5.8"/><path d="M21 7.5V16"/></svg></span>
-        <h2>Review checks</h2>
+        <h2>Your training checks</h2>
       </div>
       <div class="training-toolbar">
         <label class="training-meta" for="training-filter">Show</label>
         <select id="training-filter">
-          <option value="unlabeled">Needs review</option>
           <option value="all">All recent</option>
+          <option value="unlabeled">Needs review</option>
           <option value="labeled">Labeled</option>
           <option value="correct">Correct</option>
           <option value="wrong">Wrong</option>
@@ -726,6 +727,34 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
         <span class="training-saved" id="training-clear-status" role="status"></span>
       </div>
       <div id="training-list"><p class="empty">Loading…</p></div>
+    </div>
+  </section>
+  <section class="section" data-section="customer-feedback">
+    <div class="section-head"><div class="eyebrow2">Customer feedback</div><h1>What customers reported.</h1><p>User reports from the dashboard land here, with no email sent. Review regular dashboard, demo, API, and Gorgias checks here, separate from your Training uploads. Photos are not stored here. For Gorgias checks, open the ticket to see the photo where it already lives.</p></div>
+    <div id="customer-feedback-stats" class="training-stats"><p class="empty">Loading…</p></div>
+    <div class="panel">
+      <div class="panel-head">
+        <span class="ic ic-amber" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/><path d="M8.5 11h7M8.5 14.5h4"/></svg></span>
+        <h2>Review customer checks</h2>
+      </div>
+      <div class="training-toolbar">
+        <label class="training-meta" for="customer-feedback-filter">Show</label>
+        <select id="customer-feedback-filter">
+          <option value="reported_wrong">Reported wrong</option>
+          <option value="reported">User reported</option>
+          <option value="unlabeled">Needs review</option>
+          <option value="all">All recent</option>
+          <option value="labeled">Labeled</option>
+          <option value="correct">Correct</option>
+          <option value="wrong">Wrong</option>
+          <option value="unsure">Unsure</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" type="button" id="customer-feedback-refresh">Refresh</button>
+        <span class="spacer"></span>
+        <a class="btn btn-ghost btn-sm" href="/api/admin/customer-feedback/export?format=json">Export JSON</a>
+        <a class="btn btn-ghost btn-sm" href="/api/admin/customer-feedback/export?format=csv">Export CSV</a>
+      </div>
+      <div id="customer-feedback-list"><p class="empty">Loading…</p></div>
     </div>
   </section>
 </main>
@@ -801,7 +830,7 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
   }
 
   // ---------- sidebar nav + hash routing ----------
-  var SECTIONS = ["overview", "analytics", "customers", "waitlist", "unlocks", "checks", "training"];
+  var SECTIONS = ["overview", "analytics", "customers", "waitlist", "unlocks", "checks", "training", "customer-feedback"];
   function showSection(name, push){
     if (SECTIONS.indexOf(name) === -1) name = "overview";
     document.querySelectorAll("[data-section]").forEach(function(s){
@@ -816,6 +845,7 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
     closeSidebar();
     window.scrollTo(0, 0);
     if (name === "training") loadTraining();
+    if (name === "customer-feedback") loadCustomerFeedback();
   }
   document.querySelectorAll("[data-nav]").forEach(function(b){
     b.addEventListener("click", function(){ showSection(b.getAttribute("data-nav")); });
@@ -1480,8 +1510,27 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
     });
   }
 
-  // ---------- training ----------
+  // ---------- training and customer feedback ----------
+  // Training is only Cameron's uploads. Customer feedback is user
+  // reports plus every non-training check. Each has its own stats,
+  // filters, labels, exports, and badge.
   var trainingLoaded = false;
+  var customerFeedbackLoaded = false;
+  var REVIEW = {
+    training: {
+      statsId: "training-stats", listId: "training-list",
+      filterId: "training-filter", badgeId: "nav-training-count",
+      api: "/api/admin/training", name: "training",
+      empty: "No training checks match this filter yet. Upload a labeled photo above to start."
+    },
+    customer: {
+      statsId: "customer-feedback-stats", listId: "customer-feedback-list",
+      filterId: "customer-feedback-filter",
+      badgeId: "nav-customer-feedback-count",
+      api: "/api/admin/customer-feedback", name: "customer feedback",
+      empty: "No customer checks match this filter yet."
+    }
+  };
   function pct(v){
     return v == null ? "-" : Math.round(v * 1000) / 10 + "%";
   }
@@ -1490,26 +1539,31 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       '</div><div class="l">' + esc(label) + '</div><div class="s">' +
       esc(sub) + "</div></div>";
   }
-  function renderTrainingStats(stats){
+  function renderReviewStats(scope, stats){
     if (!stats) return;
-    setBadge("nav-training-count", stats.unlabeled || 0);
-    $("training-stats").innerHTML =
+    var cfg = REVIEW[scope];
+    setBadge(cfg.badgeId, scope === "training"
+      ? (stats.unlabeled || 0) : (stats.userFeedbackWrongUnreviewed || 0));
+    var labeledSub = stats.unlabeled + " waiting, " + stats.unsure +
+      " marked unsure. " + (scope === "training"
+        ? stats.totalChecks + " of your training uploads."
+        : (stats.userFeedback || 0) + " user reports, " +
+          (stats.userFeedbackWrong || 0) + " reported wrong.");
+    $(cfg.statsId).innerHTML =
       trainingStat(pct(stats.accuracy), "Accuracy",
         stats.correct + " correct, " + stats.wrong + " wrong. Unsure labels do not count.") +
       trainingStat(stats.falsePositives, "False positives",
         pct(stats.falsePositiveRate) + " of labeled real photos were flagged as AI.") +
       trainingStat(stats.falseNegatives, "False negatives",
         pct(stats.falseNegativeRate) + " of labeled AI photos were called real.") +
-      trainingStat(stats.labeled + " / " + stats.totalChecks, "Labeled",
-        stats.unlabeled + " waiting, " + stats.unsure + " marked unsure. " +
-        (stats.userFeedback || 0) + " user reports, " +
-        (stats.userFeedbackWrong || 0) + " reported wrong.");
+      trainingStat(stats.labeled + " / " + stats.totalChecks, "Labeled", labeledSub);
   }
+  function renderTrainingStats(stats){ renderReviewStats("training", stats); }
   function sourceLabel(source){
     return { demo: "Demo", dashboard: "Dashboard", api: "API", gorgias: "Gorgias", training: "Training upload" }[source] ||
       cap(source || "dashboard");
   }
-  function trainingCard(c){
+  function reviewCard(scope, c){
     var feedback = c.feedback || null;
     var label = feedback ? feedback.label : "";
     var evidence = (c.evidence || []).length
@@ -1519,20 +1573,22 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       : '<p class="training-empty-note">No evidence bullets were saved for this check.</p>';
     var buttons = ["correct", "wrong", "unsure"].map(function(name){
       return '<button class="btn btn-sm' + (name === "correct" ? "" : " btn-ghost") +
-        '" type="button" data-training-label="' + name + '" data-check-id="' +
+        '" type="button" data-review-label="' + name +
+        '" data-review-scope="' + scope + '" data-check-id="' +
         esc(c.id) + '" aria-pressed="' + (label === name ? "true" : "false") + '">' +
         cap(name) + "</button>";
     }).join("");
     if (feedback) {
       buttons += '<button class="btn btn-ghost btn-sm" type="button" ' +
-        'data-training-label="clear" data-check-id="' + esc(c.id) +
+        'data-review-label="clear" data-review-scope="' + scope +
+        '" data-check-id="' + esc(c.id) +
         '" aria-pressed="false">Clear</button>';
     }
     var saved = feedback
       ? "Admin label: " + feedback.label + " by " + (feedback.reviewedBy || "admin") +
         (feedback.updatedAt ? " on " + date(feedback.updatedAt) : "") + "."
       : "No admin label yet.";
-    var uf = c.userFeedback || null;
+    var uf = scope === "customer" ? (c.userFeedback || null) : null;
     var userReport = uf
       ? '<div class="training-user-report"><div class="t">User feedback</div><p>' +
         "Reported <strong>" + esc(uf.label) + "</strong>" +
@@ -1540,11 +1596,14 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
         (uf.updatedAt ? " on " + esc(date(uf.updatedAt)) : "") + "." +
         (uf.note ? "<br>" + esc(uf.note) : "") + "</p></div>"
       : "";
-    return '<article class="training-card" data-training-card="' + esc(c.id) + '">' +
+    var noteId = scope + "-note-" + c.id;
+    return '<article class="training-card" data-review-card="' + esc(c.id) + '">' +
       '<div class="training-top"><span class="pill ' + pillClass(c.verdict) + '">' +
         esc(VERDICTS[c.verdict] || c.verdict || "-") + "</span>" +
         '<span class="training-meta">Risk ' + esc(c.risk == null ? "-" : c.risk + " / 100") + "</span>" +
         '<span class="training-meta">' + esc(sourceLabel(c.source)) + "</span>" +
+        (scope === "customer" && c.email
+          ? '<span class="training-meta">' + esc(c.email) + "</span>" : "") +
         (c.groundTruth ? '<span class="training-meta">Ground truth: ' +
           esc({ real: "Real", ai_generated: "AI-generated", ai_edited: "AI-edited" }[c.groundTruth] || c.groundTruth) + "</span>" : "") +
         (c.ticketId ? '<span class="training-meta">Ticket ' + esc(c.ticketId) + "</span>" : "") +
@@ -1554,29 +1613,33 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       '<p class="training-claim">' + esc(c.claimContext || "No claim text saved.") + "</p>" +
       (c.summary ? '<p class="training-summary">' + esc(c.summary) + "</p>" : "") +
       evidence + userReport +
-      '<label class="training-meta" for="training-note-' + esc(c.id) +
+      '<label class="training-meta" for="' + esc(noteId) +
         '" style="display:block;margin-top:18px">Reviewer note</label>' +
-      '<textarea class="training-note" id="training-note-' + esc(c.id) +
+      '<textarea class="training-note" id="' + esc(noteId) +
         '" maxlength="2000" placeholder="Why is this verdict right or wrong?">' +
         esc(feedback ? feedback.note : "") + "</textarea>" +
       '<div class="training-actions">' + buttons +
         '<span class="training-saved" role="status">' + esc(saved) + "</span></div>" +
       "</article>";
   }
-  function renderTraining(checks){
-    $("training-list").innerHTML = checks.length
-      ? '<div class="training-list">' + checks.map(trainingCard).join("") + "</div>"
-      : emptyState("No checks match this filter yet.");
-    document.querySelectorAll("[data-training-label]").forEach(function(button){
+  function renderReview(scope, checks){
+    var cfg = REVIEW[scope];
+    $(cfg.listId).innerHTML = checks.length
+      ? '<div class="training-list">' + checks.map(function(c){
+          return reviewCard(scope, c);
+        }).join("") + "</div>"
+      : emptyState(cfg.empty);
+    $(cfg.listId).querySelectorAll("[data-review-label]").forEach(function(button){
       button.addEventListener("click", function(){
-        saveTrainingLabel(button);
+        saveReviewLabel(button);
       });
     });
   }
-  function loadTraining(){
-    var filter = $("training-filter").value || "unlabeled";
-    $("training-list").innerHTML = '<p class="empty">Loading…</p>';
-    fetch("/api/admin/training?limit=100&filter=" + encodeURIComponent(filter))
+  function loadReview(scope){
+    var cfg = REVIEW[scope];
+    var filter = $(cfg.filterId).value || "all";
+    $(cfg.listId).innerHTML = '<p class="empty">Loading…</p>';
+    fetch(cfg.api + "?limit=100&filter=" + encodeURIComponent(filter))
       .then(function(r){
         if (r.status === 401) { location.href = "/login"; return null; }
         if (r.status === 403) { location.href = "/dashboard"; return null; }
@@ -1584,25 +1647,31 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       })
       .then(function(d){
         if (!d) return;
-        if (!d.ok) throw new Error(d.error || "Could not load training checks.");
-        trainingLoaded = true;
-        renderTrainingStats(d.stats);
-        renderTraining(d.checks || []);
+        if (!d.ok) throw new Error(d.error || "Could not load " + cfg.name + " checks.");
+        if (scope === "training") trainingLoaded = true;
+        else customerFeedbackLoaded = true;
+        renderReviewStats(scope, d.stats);
+        renderReview(scope, d.checks || []);
       })
       .catch(function(){
-        $("training-list").innerHTML = emptyState("Could not load training checks. Refresh to try again.");
+        $(cfg.listId).innerHTML = emptyState(
+          "Could not load " + cfg.name + " checks. Refresh to try again.");
       });
   }
-  function saveTrainingLabel(button){
+  function loadTraining(){ loadReview("training"); }
+  function loadCustomerFeedback(){ loadReview("customer"); }
+  function saveReviewLabel(button){
+    var scope = button.getAttribute("data-review-scope");
+    var cfg = REVIEW[scope];
     var id = button.getAttribute("data-check-id");
-    var label = button.getAttribute("data-training-label");
-    var card = button.closest("[data-training-card]");
+    var label = button.getAttribute("data-review-label");
+    var card = button.closest("[data-review-card]");
     var noteField = card ? card.querySelector(".training-note") : null;
     var saved = card ? card.querySelector(".training-saved") : null;
-    var buttons = card ? card.querySelectorAll("[data-training-label]") : [];
+    var buttons = card ? card.querySelectorAll("[data-review-label]") : [];
     buttons.forEach(function(b){ b.disabled = true; });
     if (saved) saved.textContent = "Saving…";
-    fetch("/api/admin/training/" + encodeURIComponent(id) + "/feedback", {
+    fetch(cfg.api + "/" + encodeURIComponent(id) + "/feedback", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ label: label, note: noteField ? noteField.value : "" })
@@ -1610,10 +1679,11 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       return r.json().then(function(d){ return { ok: r.ok, d: d }; });
     }).then(function(res){
       if (!res.ok || !res.d.ok) throw new Error(res.d.error || "Could not save that label.");
-      renderTrainingStats(res.d.stats);
-      notice("ok", label === "clear" ? "Training label cleared." :
-        "Saved as " + label + ".");
-      loadTraining();
+      renderReviewStats(scope, res.d.stats);
+      notice("ok", label === "clear"
+        ? (scope === "training" ? "Training label cleared." : "Customer feedback label cleared.")
+        : "Saved as " + label + ".");
+      loadReview(scope);
     }).catch(function(err){
       buttons.forEach(function(b){ b.disabled = false; });
       if (saved) saved.textContent = err.message || "Could not save that label.";
@@ -1728,7 +1798,7 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       }
       var d = res.d;
       status.textContent = "Cleared " + d.deletedChecks +
-         training checks and " + d.deletedFeedback + " feedback rows.";
+        " training checks and " + d.deletedFeedback + " feedback rows.";
       $("training-upload-result").innerHTML = "";
       $("training-upload-status").textContent = "";
       renderTrainingStats(d.stats);
@@ -1744,6 +1814,8 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
   $("training-clear-my").addEventListener("click", clearMyTrainingChecks);
   $("training-filter").addEventListener("change", loadTraining);
   $("training-refresh").addEventListener("click", loadTraining);
+  $("customer-feedback-filter").addEventListener("change", loadCustomerFeedback);
+  $("customer-feedback-refresh").addEventListener("click", loadCustomerFeedback);
 
   function load(query){
     fetch("/api/admin/overview" + (query ? "?q=" + encodeURIComponent(query) : "")).then(function(r){
@@ -1801,6 +1873,7 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
   showSection(location.hash.replace("#", ""), false);
   load();
   if (!trainingLoaded) loadTraining();
+  if (!customerFeedbackLoaded) loadCustomerFeedback();
 
   $("logout").addEventListener("click", function(){
     fetch("/api/auth/logout", { method:"POST" }).finally(function(){ location.href = "/"; });
