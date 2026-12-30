@@ -722,7 +722,7 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
         <span class="spacer"></span>
         <a class="btn btn-ghost btn-sm" href="/api/admin/training/export?format=json">Export JSON</a>
         <a class="btn btn-ghost btn-sm" href="/api/admin/training/export?format=csv">Export CSV</a>
-        <button class="btn btn-ghost btn-sm" type="button" id="training-clear-all">Clear all review checks</button>
+        <button class="btn btn-ghost btn-sm" type="button" id="training-clear-my">Clear my review checks</button>
         <span class="training-saved" id="training-clear-status" role="status"></span>
       </div>
       <div id="training-list"><p class="empty">Loading…</p></div>
@@ -1707,15 +1707,15 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
     };
     reader.readAsDataURL(file);
   }
-  function clearAllReviewChecks(){
-    var button = $("training-clear-all");
+  function clearMyReviewChecks(){
+    var button = $("training-clear-my");
     var status = $("training-clear-status");
     var confirmed = window.confirm(
-      "Clear all review checks? This deletes every check and all feedback, from every source: dashboard, demo, API, Gorgias, and training. Accuracy and check stats reset to zero. Customer accounts and plans stay. This cannot be undone.");
+      "Clear my review checks? This deletes only your checks and the feedback on them, from every source: dashboard, demo, API, Gorgias, and training. Other customers' checks and feedback stay. This cannot be undone.");
     if (!confirmed) return;
     button.disabled = true;
     status.textContent = "Clearing…";
-    fetch("/api/admin/training/clear-all-checks", {
+    fetch("/api/admin/training/clear-my-checks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ confirm: true })
@@ -1724,7 +1724,7 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
     }).then(function(res){
       button.disabled = false;
       if (!res.ok || !res.d.ok) {
-        throw new Error(res.d.error || "Could not clear all review checks.");
+        throw new Error(res.d.error || "Could not clear my review checks.");
       }
       var d = res.d;
       status.textContent = "Cleared " + d.deletedChecks +
@@ -1732,16 +1732,16 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       $("training-upload-result").innerHTML = "";
       $("training-upload-status").textContent = "";
       renderTrainingStats(d.stats);
-      notice("ok", "All review checks cleared. Accounts and plans stayed.");
+      notice("ok", "Your review checks cleared. Other customers stayed.");
       loadTraining();
     }).catch(function(err){
       button.disabled = false;
-      status.textContent = err.message || "Could not clear all review checks.";
-      notice("warn", err.message || "Could not clear all review checks.");
+      status.textContent = err.message || "Could not clear my review checks.";
+      notice("warn", err.message || "Could not clear my review checks.");
     });
   }
   $("training-upload-run").addEventListener("click", runTrainingUpload);
-  $("training-clear-all").addEventListener("click", clearAllReviewChecks);
+  $("training-clear-my").addEventListener("click", clearMyReviewChecks);
   $("training-filter").addEventListener("change", loadTraining);
   $("training-refresh").addEventListener("click", loadTraining);
 
