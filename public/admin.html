@@ -830,6 +830,7 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
   }
 
   // ---------- sidebar nav + hash routing ----------
+  var sidebar = $("sidebar");
   var SECTIONS = ["overview", "analytics", "customers", "waitlist", "unlocks", "checks", "training", "customer-feedback"];
   function showSection(name, push){
     if (SECTIONS.indexOf(name) === -1) name = "overview";
@@ -844,16 +845,23 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
     }
     closeSidebar();
     window.scrollTo(0, 0);
-    if (name === "training") loadTraining();
-    if (name === "customer-feedback") loadCustomerFeedback();
+    // REVIEW is defined further down. On the first call below it is
+    // not ready yet, and the loaders run at the bottom instead.
+    if (typeof REVIEW !== "undefined" && REVIEW) {
+      if (name === "training") loadTraining();
+      if (name === "customer-feedback") loadCustomerFeedback();
+    }
   }
   document.querySelectorAll("[data-nav]").forEach(function(b){
     b.addEventListener("click", function(){ showSection(b.getAttribute("data-nav")); });
   });
   window.addEventListener("hashchange", function(){
-    $("add-customer-btn").addEventListener("click", openAddCustomer);
-  showSection(location.hash.replace("#", ""), false);
+    showSection(location.hash.replace("#", ""), false);
   });
+  $("add-customer-btn").addEventListener("click", openAddCustomer);
+  // Show a section right away, so the main area is never blank
+  // even if something later in this script fails.
+  showSection(location.hash.replace("#", ""), false);
   var sidebar = $("sidebar");
   function closeSidebar(){
     sidebar.classList.remove("open");
