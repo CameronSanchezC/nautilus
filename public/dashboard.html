@@ -72,7 +72,25 @@ td:first-child{color:var(--ink);font-weight:600}
 .pill-ai{background:#f6e3df;color:var(--red)}
 .pill-unc{background:#eceae2;color:#6b6250}
 .empty{color:var(--muted);padding:8px 0}
-@media(max-width:900px){.grid,.demo-grid{grid-template-columns:1fr}.panel{padding:30px 24px}.brand-sub,.header-right .who{display:none}}
+.kicker{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--teal);font-weight:700;margin-bottom:14px}
+.int-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.int-card{border:1px solid var(--line);border-radius:18px;padding:26px;background:#fbfcfb}
+.int-card h3{font-family:var(--serif);font-weight:500;font-size:23px;margin-bottom:8px}
+.int-card ol{margin:12px 0 12px 20px;color:#33454b;font-size:14.5px}
+.int-card li{margin-bottom:7px}
+.code{background:var(--ink);color:#e8efed;border-radius:14px;padding:16px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;line-height:1.65;overflow-x:auto;white-space:pre;margin:12px 0}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;word-break:break-all}
+.key-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:13px 0;font-size:14.5px}
+.key-row .meta{color:var(--muted);font-size:13px}
+.key-row .spacer{margin-left:auto}
+.btn-sm{padding:8px 18px;font-size:13.5px}
+.reveal{background:var(--teal-soft);border-radius:14px;padding:16px 18px;margin:14px 0;display:none}
+.reveal.show{display:block}
+input[type=text]{border:1px solid #c9d2cd;border-radius:12px;padding:12px 16px;font-size:15px;font-family:var(--sans);background:#fbfcfb;color:var(--ink)}
+input[type=text]:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal)}
+.soon-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.soon-chip{font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 13px}
+@media(max-width:900px){.grid,.demo-grid,.int-grid{grid-template-columns:1fr}.panel{padding:30px 24px}.brand-sub,.header-right .who{display:none}}
 </style>
 </head>
 <body>
@@ -141,6 +159,63 @@ td:first-child{color:var(--ink);font-weight:600}
     </div>
   </div>
 
+  <div class="panel" id="integrations">
+    <div class="kicker">Integrations</div>
+    <h2 style="margin-top:6px">API keys &amp; Gorgias</h2>
+    <p class="note" style="margin-bottom:24px">Connect Nautilus to your helpdesk so claim photos get checked inside the ticket. API checks count toward your monthly plan limit, same as dashboard checks.</p>
+    <h3 style="font-family:var(--serif);font-weight:500;font-size:23px;margin-bottom:6px">API keys</h3>
+    <p class="note">Up to 5 active keys. A key is shown once when you create it — store it somewhere safe. Revoking a key stops it working immediately.</p>
+    <div class="reveal" id="key-reveal" role="status">
+      <p class="note" style="margin-bottom:8px"><strong>Copy your new key now — you won&rsquo;t see it again.</strong></p>
+      <p class="mono" id="key-reveal-value"></p>
+      <div class="billing-actions"><button class="btn btn-sm" type="button" id="key-copy">Copy key</button></div>
+    </div>
+    <div id="keys"><p class="empty">Loading keys…</p></div>
+    <div class="billing-actions" style="align-items:center">
+      <input type="text" id="key-name" placeholder="Key name (e.g. Gorgias)" maxlength="60" aria-label="API key name">
+      <button class="btn" type="button" id="key-create">Create API key</button>
+    </div>
+    <p class="note" id="keys-note" style="margin-top:10px"></p>
+    <div class="int-grid" style="margin-top:34px">
+      <div class="int-card">
+        <h3>Gorgias</h3>
+        <p class="note">Available now via a Gorgias HTTP integration — no app install needed. When it runs, Nautilus returns a verdict you can post as an internal note and tag on the ticket.</p>
+        <ol>
+          <li>Create an API key above and copy it.</li>
+          <li>In Gorgias, go to <strong>Settings &rarr; Integrations &rarr; HTTP</strong> and create a new integration (labels may vary slightly by plan).</li>
+          <li>Set the method to <strong>POST</strong> and the URL to the endpoint below.</li>
+          <li>Add a header: <span class="mono">Authorization: Bearer &lt;your API key&gt;</span></li>
+          <li>Send a JSON body with the ticket&rsquo;s image URL and claim text — template below. Map your ticket/attachment variables into <span class="mono">image_url</span>, <span class="mono">ticket_id</span>, and <span class="mono">claim</span>.</li>
+          <li>Use the response in a rule/macro: post <span class="mono">noteText</span> as an internal note and add the <span class="mono">tag</span> (e.g. <span class="mono">nautilus-likely-ai-edited</span>) to the ticket.</li>
+        </ol>
+        <p class="note"><strong>Endpoint</strong></p>
+        <div class="code" id="gorgias-endpoint"></div>
+        <p class="note"><strong>Request body template</strong></p>
+        <div class="code" id="gorgias-body"></div>
+        <div class="billing-actions">
+          <button class="btn btn-ghost btn-sm" type="button" data-copy="gorgias-endpoint">Copy endpoint</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-copy="gorgias-body">Copy body template</button>
+        </div>
+      </div>
+      <div class="int-card">
+        <h3>Generic API</h3>
+        <p class="note">Any system that can send an HTTPS request can check a photo. Send <span class="mono">imageUrl</span> (https, publicly reachable) or <span class="mono">imageBase64</span>, plus the claim text. You get back the verdict, risk score, evidence, a ready-to-post note, and a tag.</p>
+        <div class="code" id="api-curl"></div>
+        <div class="billing-actions">
+          <button class="btn btn-ghost btn-sm" type="button" data-copy="api-curl">Copy curl example</button>
+        </div>
+        <p class="note" style="margin-top:16px">Native apps for other helpdesks are on the roadmap — tell us which one you need and it moves up the list.</p>
+        <div class="soon-row">
+          <span class="soon-chip">Zendesk — coming soon</span>
+          <span class="soon-chip">Intercom — coming soon</span>
+          <span class="soon-chip">Freshdesk — coming soon</span>
+          <span class="soon-chip">HubSpot — coming soon</span>
+          <span class="soon-chip">Salesforce — coming soon</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="panel">
     <h2>Check history</h2>
     <div id="history"><p class="empty">Loading…</p></div>
@@ -182,9 +257,10 @@ td:first-child{color:var(--ink);font-weight:600}
       return "<tr><td>" + esc(date) + "</td>" +
         '<td><span class="pill ' + cls + '">' + esc(VERDICTS[c.verdict] || c.verdict || "—") + "</span></td>" +
         "<td>" + (c.risk == null ? "—" : esc(c.risk) + " / 100") + "</td>" +
-        "<td>" + esc(c.claimContext || "—") + "</td></tr>";
+        "<td>" + esc(c.claimContext || "—") + "</td>" +
+        "<td>" + esc(c.source || "dashboard") + (c.ticketId ? " · #" + esc(c.ticketId) : "") + "</td></tr>";
     }).join("");
-    $("history").innerHTML = "<table><thead><tr><th>When</th><th>Verdict</th><th>Risk</th><th>Claim</th></tr></thead><tbody>" + rows + "</tbody></table>";
+    $("history").innerHTML = "<table><thead><tr><th>When</th><th>Verdict</th><th>Risk</th><th>Claim</th><th>Source</th></tr></thead><tbody>" + rows + "</tbody></table>";
   }
 
   function billingPost(path, body, btn){
@@ -353,6 +429,87 @@ td:first-child{color:var(--ink);font-weight:600}
         $("verdict-box").innerHTML = '<p class="placeholder">Could not reach the checker. Try again in a moment.</p>';
       })
       .finally(function(){ btn.disabled = false; btn.textContent = "Check this photo"; });
+  });
+  // ---------- integrations: API keys + copy helpers ----------
+  var origin = location.origin;
+  $("gorgias-endpoint").textContent = origin + "/api/v1/gorgias/check";
+  $("gorgias-body").textContent = JSON.stringify({
+    image_url: "{{ ticket.attachments[0].url }}",
+    ticket_id: "{{ ticket.id }}",
+    claim: "{{ ticket.subject }}"
+  }, null, 2);
+  $("api-curl").textContent = [
+    "curl -X POST " + origin + "/api/v1/check \\",
+    '  -H "Authorization: Bearer naut_live_..." \\',
+    '  -H "Content-Type: application/json" \\',
+    "  -d '{\"imageUrl\":\"https://example.com/claim-photo.jpg\",\"claim\":\"Tub arrived split, powder everywhere\",\"ticketId\":\"48213\"}'"
+  ].join("\n");
+  function copyText(text, btn){
+    var done = function(){ if (btn) { var t = btn.textContent; btn.textContent = "Copied"; setTimeout(function(){ btn.textContent = t; }, 1600); } };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function(){});
+    }
+  }
+  document.querySelectorAll("[data-copy]").forEach(function(btn){
+    btn.addEventListener("click", function(){ copyText($(btn.getAttribute("data-copy")).textContent, btn); });
+  });
+  $("key-copy").addEventListener("click", function(){ copyText($("key-reveal-value").textContent, $("key-copy")); });
+  function renderKeys(keys){
+    var active = keys.filter(function(k){ return !k.revokedAt; });
+    if (!keys.length) {
+      $("keys").innerHTML = '<p class="empty">No API keys yet. Create one to connect Gorgias or your own systems.</p>';
+      return;
+    }
+    $("keys").innerHTML = keys.map(function(k){
+      var created = new Date(k.createdAt).toLocaleDateString("en-US", { month:"short", day:"numeric", year:"numeric" });
+      var meta = "Created " + created + (k.lastUsedAt
+        ? " · last used " + new Date(k.lastUsedAt).toLocaleString("en-US", { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" })
+        : " · never used");
+      if (k.revokedAt) meta += " · revoked";
+      return '<div class="key-row"><strong>' + esc(k.name) + '</strong>' +
+        '<span class="mono">' + esc(k.prefix) + "…" + esc(k.last4) + "</span>" +
+        '<span class="meta">' + esc(meta) + "</span>" +
+        (k.revokedAt ? "" : '<span class="spacer"><button class="btn btn-ghost btn-sm" type="button" data-revoke="' + esc(k.id) + '">Revoke</button></span>') +
+        "</div>";
+    }).join("") + '<p class="note" style="margin-top:10px">' + active.length + " of 5 active keys.</p>";
+    document.querySelectorAll("[data-revoke]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if (!confirm("Revoke this API key? Anything using it will stop working immediately.")) return;
+        btn.disabled = true;
+        fetch("/api/keys/" + encodeURIComponent(btn.getAttribute("data-revoke")) + "/revoke",
+          { method:"POST", headers:{"Content-Type":"application/json"}, body:"{}" })
+          .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
+          .then(function(res){
+            $("keys-note").textContent = res.ok ? "Key revoked." : (res.d.error || "Could not revoke that key.");
+            loadKeys();
+          })
+          .catch(function(){ $("keys-note").textContent = "Could not reach the server. Try again."; btn.disabled = false; });
+      });
+    });
+  }
+  function loadKeys(){
+    fetch("/api/keys").then(function(r){
+      if (r.status === 401) { location.href = "/login"; return null; }
+      return r.json();
+    }).then(function(d){ if (d && d.keys) renderKeys(d.keys); })
+      .catch(function(){ $("keys").innerHTML = '<p class="empty">Could not load API keys. Refresh to try again.</p>'; });
+  }
+  loadKeys();
+  $("key-create").addEventListener("click", function(){
+    var btn = $("key-create"); btn.disabled = true;
+    fetch("/api/keys", { method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ name: $("key-name").value.trim() || "API key" }) })
+      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
+      .then(function(res){
+        if (!res.ok) { $("keys-note").textContent = res.d.error || "Could not create a key."; return; }
+        $("keys-note").textContent = "";
+        $("key-name").value = "";
+        $("key-reveal-value").textContent = res.d.key;
+        $("key-reveal").className = "reveal show";
+        loadKeys();
+      })
+      .catch(function(){ $("keys-note").textContent = "Could not reach the server. Try again."; })
+      .finally(function(){ btn.disabled = false; });
   });
 })();
 </script>
