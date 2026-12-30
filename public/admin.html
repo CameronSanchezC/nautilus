@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Admin — Nautilus</title>
+<title>Admin | Nautilus</title>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <script>
 /* Nautilus theme: stored choice wins, else system preference. Runs before paint. */
@@ -529,16 +529,16 @@ footer .brand-name{font-size:33px}
       <svg class="spiral-wm" viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M50 50 m0 -4 a4 4 0 0 1 4 4 a8 8 0 0 1 -8 8 a14 14 0 0 1 -14 -14 a22 22 0 0 1 22 -22 a32 32 0 0 1 32 32 a44 44 0 0 1 -44 44"/></svg>
       <div class="eyebrow">Admin</div>
       <h1>The business, at a glance.</h1>
-      <p class="sub">Signups, waitlist, demo emails, checks, and money — plus helping customers when someone needs a hand.</p>
+      <p class="sub">Signups, waitlist, demo emails, checks, and money, plus helping customers when someone needs a hand.</p>
       <div class="hero-meta">
         <span class="status-pill off" id="hero-checker"><span class="dot"></span><span>Photo checker …</span></span>
         <span class="status-pill off" id="hero-billing"><span class="dot"></span><span>Payments …</span></span>
       </div>
       <div class="hero-stats">
-        <div class="hero-stat"><div class="n" id="hero-users">–</div><div class="l">Users</div></div>
-        <div class="hero-stat"><div class="n" id="hero-mrr">–</div><div class="l">Money each month</div></div>
-        <div class="hero-stat"><div class="n" id="hero-waitlist">–</div><div class="l">Waitlist</div></div>
-        <div class="hero-stat"><div class="n" id="hero-checks">–</div><div class="l">Checks this month</div></div>
+        <div class="hero-stat"><div class="n" id="hero-users">-</div><div class="l">Users</div></div>
+        <div class="hero-stat"><div class="n" id="hero-mrr">-</div><div class="l">Money each month</div></div>
+        <div class="hero-stat"><div class="n" id="hero-waitlist">-</div><div class="l">Waitlist</div></div>
+        <div class="hero-stat"><div class="n" id="hero-checks">-</div><div class="l">Checks this month</div></div>
       </div>
     </section>
     <div class="stats" id="stats"></div>
@@ -574,7 +574,7 @@ footer .brand-name{font-size:33px}
       </div>
       <div class="a-card a-top">
         <div class="a-head"><span class="ic ic-sand" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></svg></span>
-        <div><h2>Top customers</h2><p>Most checks this month — closest to their limit first.</p></div></div>
+        <div><h2>Top customers</h2><p>Most checks this month, closest to their limit first.</p></div></div>
         <div id="analytics-top"><p class="empty">Loading…</p></div>
       </div>
       <div class="a-card a-planmix">
@@ -657,11 +657,11 @@ footer .brand-name{font-size:33px}
   };
   var date = function(v){
     return v ? new Date(v).toLocaleString("en-US",
-      { month:"short", day:"numeric", year:"numeric", hour:"numeric", minute:"2-digit" }) : "—";
+      { month:"short", day:"numeric", year:"numeric", hour:"numeric", minute:"2-digit" }) : "-";
   };
   var dateOnly = function(v){
     return v ? new Date(v).toLocaleDateString("en-US",
-      { month:"short", day:"numeric", year:"numeric" }) : "—";
+      { month:"short", day:"numeric", year:"numeric" }) : "-";
   };
   var timeOnly = function(v){
     return v ? new Date(v).toLocaleTimeString("en-US",
@@ -669,9 +669,9 @@ footer .brand-name{font-size:33px}
   };
   var dateCell = function(v){
     return v ? '<span title="' + esc(date(v)) + '">' + esc(dateOnly(v)) +
-      '</span><span class="date-sub">' + esc(timeOnly(v)) + "</span>" : "—";
+      '</span><span class="date-sub">' + esc(timeOnly(v)) + "</span>" : "-";
   };
-  var cap = function(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : "—"; };
+  var cap = function(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : "-"; };
   function notice(kind, text){
     var n = $("notice"); n.className = "notice " + kind; n.textContent = text;
   }
@@ -682,7 +682,7 @@ footer .brand-name{font-size:33px}
       : v === "uncertain" ? "pill-unc" : "pill-ai";
   }
   function riskCell(risk){
-    if (risk == null) return "—";
+    if (risk == null) return "-";
     var r = Math.max(0, Math.min(100, Number(risk) || 0));
     var col = r >= 70 ? "#c8502e" : (r >= 40 ? "#9a6a14" : "#1f7a4d");
     return '<div class="risk"><span class="meter"><i style="width:' + r + "%;background:" + col + '"></i></span>' +
@@ -896,7 +896,7 @@ footer .brand-name{font-size:33px}
       '<svg class="chart-svg" viewBox="0 0 ' + W + " " + H + '" role="img" ' +
       'aria-label="Daily checks and signups for the last 30 days">' + parts.join("") + "</svg>" +
       (totalChecks === 0 && totalSignups === 0
-        ? '<p class="stat-note">Quiet so far — bars and line appear as activity lands.</p>' : "");
+        ? '<p class="stat-note">Quiet so far, bars and line appear as activity lands.</p>' : "");
   }
   function renderDonut(breakdown){
     var el = $("analytics-donut");
@@ -928,7 +928,7 @@ footer .brand-name{font-size:33px}
           "<span>" + esc(row.label) + '</span><span class="n">' + row.n +
           '</span><span class="pct">' + pctOf(row.n, total) + "%</span></div>";
       }).join("") + "</div></div>" +
-      (total === 0 ? '<p class="stat-note">No checks yet — the donut fills in with the first verdict.</p>' : "");
+      (total === 0 ? '<p class="stat-note">No checks yet, the donut fills in with the first verdict.</p>' : "");
   }
   function renderFunnel(funnel){
     var el = $("analytics-funnel");
@@ -943,7 +943,7 @@ footer .brand-name{font-size:33px}
       var conv = i === 0 ? "start"
         : (stages[i - 1][1] > 0
           ? pctOf(s[1], stages[i - 1][1]) + "% of previous"
-          : "— of previous");
+          : "- of previous");
       return '<div class="funnel-stage"><div class="funnel-meta"><span class="stage">' + esc(s[0]) +
         '</span><span class="count">' + s[1] + '</span><span class="conv">' + esc(conv) +
         '</span></div><div class="funnel-bar"><i style="width:' +
@@ -1000,7 +1000,7 @@ footer .brand-name{font-size:33px}
   function renderActivity(activity){
     var el = $("analytics-activity");
     if (!activity || !activity.length) {
-      el.innerHTML = emptyState("Nothing yet — signups, demo emails, and checks will land here.");
+      el.innerHTML = emptyState("Nothing yet: signups, demo emails, and checks will land here.");
       return;
     }
     el.innerHTML = '<div class="activity-feed">' + activity.map(function(e){
@@ -1082,7 +1082,7 @@ footer .brand-name{font-size:33px}
         '<button class="user-link" type="button" data-user="' + esc(u.id) + '" title="' + esc(u.name || u.email) + '">' +
         esc(u.name || u.email) + "</button>" +
         '<span class="cust-email" title="' + esc(u.email) + '">' + esc(u.email) + "</span></td>" +
-        '<td class="company-cell" title="' + esc(u.company || "") + '">' + esc(u.company || "—") + "</td>" +
+        '<td class="company-cell" title="' + esc(u.company || "") + '">' + esc(u.company || "-") + "</td>" +
         '<td><div class="plan-status"><span class="pill pill-plan">' + esc(cap(u.plan)) + "</span>" +
         (u.isSuspended ? '<span class="pill pill-suspended">Suspended</span>'
           : (u.status ? '<span class="status-text">' + esc(u.status.replace(/_/g, " ")) + "</span>" : "")) +
@@ -1163,9 +1163,9 @@ footer .brand-name{font-size:33px}
       '<input id="add-company" type="text" autocomplete="off" placeholder="Acme Co"></div>' +
       '<div class="field"><label for="add-plan">Plan</label>' +
       '<select id="add-plan">' +
-      '<option value="free">Free — 20 checks/mo</option>' +
-      '<option value="starter">Starter — 200 checks/mo</option>' +
-      '<option value="growth">Growth — 1,000 checks/mo</option>' +
+      '<option value="free">Free: 20 checks/mo</option>' +
+      '<option value="starter">Starter: 200 checks/mo</option>' +
+      '<option value="growth">Growth: 1,000 checks/mo</option>' +
       "</select></div>" +
       '<div class="field"><label for="add-password">Password (optional)</label>' +
       '<div class="pw-row"><input id="add-password" type="text" autocomplete="off" ' +
@@ -1257,13 +1257,13 @@ footer .brand-name{font-size:33px}
       ["Date","Verdict","Risk","Claim"],
       c.recentChecks.map(function(ch){
         return '<tr><td class="date-cell">' + dateCell(ch.createdAt) + "</td>" +
-          '<td><span class="pill ' + pillClass(ch.verdict) + '">' + esc(VERDICTS[ch.verdict] || ch.verdict || "—") + "</span></td>" +
+          '<td><span class="pill ' + pillClass(ch.verdict) + '">' + esc(VERDICTS[ch.verdict] || ch.verdict || "-") + "</span></td>" +
           "<td>" + riskCell(ch.risk) + "</td>" +
-          '<td class="wrap">' + esc(ch.claimContext || "—") + "</td></tr>";
+          '<td class="wrap">' + esc(ch.claimContext || "-") + "</td></tr>";
       }), "") : '<p class="empty">No checks yet.</p>';
     var tempBox = "";
     if (pendingTempPassword && pendingTempPassword.userId === String(c.id)) {
-      tempBox = '<div class="temp-pw"><div class="tp-label">Temporary password — share it now, it will not be shown again</div>' +
+      tempBox = '<div class="temp-pw"><div class="tp-label">Temporary password: share it now, it will not be shown again</div>' +
         '<div class="reset-link"><input id="temp-pw-input" readonly value="' +
         esc(pendingTempPassword.password) + '">' +
         '<button class="btn" type="button" id="copy-temp-pw">Copy</button></div>' +
@@ -1276,15 +1276,15 @@ footer .brand-name{font-size:33px}
       '<span class="pill pill-plan">' + esc(cap(c.plan)) + "</span></div>" +
       "<h3>Profile</h3><dl>" +
       "<dt>Email</dt><dd class=\"break-any\">" + esc(c.email) + "</dd>" +
-      "<dt>Company</dt><dd>" + esc(c.company || "—") + "</dd>" +
+      "<dt>Company</dt><dd>" + esc(c.company || "-") + "</dd>" +
       "<dt>Signed up</dt><dd>" + esc(date(c.createdAt)) + "</dd>" +
       "<dt>Plan</dt><dd>" + esc(cap(c.plan)) + " · " + esc(c.checksLimit) + " checks/mo</dd>" +
-      "<dt>Status</dt><dd>" + esc(c.subscriptionStatus ? c.subscriptionStatus.replace(/_/g, " ") : "—") + "</dd>" +
-      "<dt>Renews</dt><dd>" + esc(c.currentPeriodEnd ? date(c.currentPeriodEnd) : "—") + "</dd>" +
+      "<dt>Status</dt><dd>" + esc(c.subscriptionStatus ? c.subscriptionStatus.replace(/_/g, " ") : "-") + "</dd>" +
+      "<dt>Renews</dt><dd>" + esc(c.currentPeriodEnd ? date(c.currentPeriodEnd) : "-") + "</dd>" +
       "<dt>Usage</dt><dd>" + esc(c.usageThisMonth) + " / " + esc(c.checksLimit) +
         " this month · " + esc(c.checksAllTime) + " all time</dd>" +
-      '<dt>Stripe customer</dt><dd class="mono">' + esc(c.stripeCustomerId || "—") + "</dd>" +
-      '<dt>Stripe subscription</dt><dd class="mono">' + esc(c.stripeSubscriptionId || "—") + "</dd>" +
+      '<dt>Stripe customer</dt><dd class="mono">' + esc(c.stripeCustomerId || "-") + "</dd>" +
+      '<dt>Stripe subscription</dt><dd class="mono">' + esc(c.stripeSubscriptionId || "-") + "</dd>" +
       "</dl>" +
       "<h3>Admin notes</h3>" +
       '<textarea id="admin-notes" placeholder="Internal notes about this customer…">' + esc(c.adminNotes) + "</textarea>" +
@@ -1346,7 +1346,7 @@ footer .brand-name{font-size:33px}
             esc(res.d.resetUrl) + '">' +
             '<button class="btn" type="button" id="copy-reset-link">Copy</button></div>' +
             '<p class="stat-note">Send this to ' + esc(c.email) +
-            " yourself — it works once and expires in 1 hour.</p>";
+            " yourself. It works once and expires in 1 hour.</p>";
           $("copy-reset-link").addEventListener("click", function(){
             var input = $("reset-link-input");
             input.select();
@@ -1371,7 +1371,7 @@ footer .brand-name{font-size:33px}
         " and all their checks? This cannot be undone. Type their email to confirm:");
       if (typed === null) return;
       if (typed.trim().toLowerCase() !== c.email.toLowerCase()) {
-        notice("warn", "Email did not match — nothing deleted."); return;
+        notice("warn", "Email did not match, nothing deleted."); return;
       }
       post("/api/admin/users/" + encodeURIComponent(id) + "/delete")
         .then(function(res){
@@ -1400,8 +1400,8 @@ footer .brand-name{font-size:33px}
           return '<tr><td class="customer-cell"><span class="cust-name" title="' + esc(w.name || w.email) + '">' +
             esc(w.name || w.email) + '</span><span class="cust-email" title="' + esc(w.email) + '">' + esc(w.email) +
             '</span></td><td class="company-cell" title="' + esc(w.company || "") + '">' +
-            esc(w.company || "—") + '</td><td class="nowrap">' + esc(w.teamSize || "—") + '</td><td class="nowrap">' +
-            esc(w.crm || "—") + '</td><td class="nowrap">' + esc(w.source) +
+            esc(w.company || "-") + '</td><td class="nowrap">' + esc(w.teamSize || "-") + '</td><td class="nowrap">' +
+            esc(w.crm || "-") + '</td><td class="nowrap">' + esc(w.source) +
             '</td><td class="date-cell">' + dateCell(w.createdAt) + "</td></tr>";
         }), "No waitlist signups yet.", "waitlist-table");
       $("unlocks").innerHTML = table(
@@ -1415,10 +1415,10 @@ footer .brand-name{font-size:33px}
         ["Date","Email","Verdict","Risk","Claim"],
         d.recentChecks.map(function(c){
           return '<tr><td class="date-cell">' + dateCell(c.createdAt) +
-            '</td><td class="email-cell" title="' + esc(c.email || "") + '">' + esc(c.email || "—") + "</td>" +
-            '<td><span class="pill ' + pillClass(c.verdict) + '">' + esc(VERDICTS[c.verdict] || c.verdict || "—") + "</span></td>" +
+            '</td><td class="email-cell" title="' + esc(c.email || "") + '">' + esc(c.email || "-") + "</td>" +
+            '<td><span class="pill ' + pillClass(c.verdict) + '">' + esc(VERDICTS[c.verdict] || c.verdict || "-") + "</span></td>" +
             "<td>" + riskCell(c.risk) + "</td>" +
-            '<td class="wrap">' + esc(c.claimContext || "—") + "</td></tr>";
+            '<td class="wrap">' + esc(c.claimContext || "-") + "</td></tr>";
         }), "No checks yet.", "checks-table");
     }).catch(function(){
       notice("warn", "Could not load the admin overview. Refresh to try again.");

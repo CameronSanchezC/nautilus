@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dashboard — Nautilus</title>
+<title>Dashboard | Nautilus</title>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <script>
 /* Nautilus theme: stored choice wins, else system preference. Runs before paint. */
@@ -489,9 +489,9 @@ footer .brand-name{font-size:33px}
       <span class="plan-pill" id="hero-company" style="display:none"></span>
     </div>
     <div class="hero-stats">
-      <div class="hero-stat"><div class="n" id="hero-checks">–</div><div class="l">Checks this month</div></div>
-      <div class="hero-stat"><div class="n" id="hero-flagged">–</div><div class="l">Share flagged</div></div>
-      <div class="hero-stat"><div class="n" id="hero-remaining">–</div><div class="l">Checks remaining</div></div>
+      <div class="hero-stat"><div class="n" id="hero-checks">-</div><div class="l">Checks this month</div></div>
+      <div class="hero-stat"><div class="n" id="hero-flagged">-</div><div class="l">Share flagged</div></div>
+      <div class="hero-stat"><div class="n" id="hero-remaining">-</div><div class="l">Checks remaining</div></div>
     </div>
   </section>
   <div class="notice" id="billing-notice" role="status"></div>
@@ -499,19 +499,19 @@ footer .brand-name{font-size:33px}
   <div class="stats">
     <div class="card stat">
       <span class="ic ic-sky" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.6"/><path d="M21 16l-5-5-9 9"/></svg></span>
-      <div><div class="v" id="stat-checks">–</div><div class="l">Checks this month</div><div class="s" id="stat-checks-sub"></div></div>
+      <div><div class="v" id="stat-checks">-</div><div class="l">Checks this month</div><div class="s" id="stat-checks-sub"></div></div>
     </div>
     <div class="card stat">
       <span class="ic ic-coral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg></span>
-      <div><div class="v" id="stat-flagged">–</div><div class="l">Share flagged</div><div class="s" id="stat-flagged-sub">Looked AI-made or AI-edited</div></div>
+      <div><div class="v" id="stat-flagged">-</div><div class="l">Share flagged</div><div class="s" id="stat-flagged-sub">Looked AI-made or AI-edited</div></div>
     </div>
     <div class="card stat">
       <span class="ic ic-sand" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>
-      <div><div class="v" id="stat-plan">–</div><div class="l">Current plan</div><div class="s" id="stat-plan-sub"></div></div>
+      <div><div class="v" id="stat-plan">-</div><div class="l">Current plan</div><div class="s" id="stat-plan-sub"></div></div>
     </div>
     <div class="card stat">
       <span class="ic ic-green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
-      <div><div class="v" id="stat-since">–</div><div class="l" id="stat-since-label">Member since</div><div class="s" id="stat-since-sub"></div></div>
+      <div><div class="v" id="stat-since">-</div><div class="l" id="stat-since-label">Member since</div><div class="s" id="stat-since-sub"></div></div>
     </div>
   </div>
 
@@ -524,7 +524,7 @@ footer .brand-name{font-size:33px}
           <div class="ring-center"><span class="pct" id="usage-pct">0%</span><span class="of">of your limit</span></div>
         </div>
         <div style="flex:1;min-width:180px">
-          <div class="usage-num"><span id="used">–</span> <span id="of-limit"></span></div>
+          <div class="usage-num"><span id="used">-</span> <span id="of-limit"></span></div>
           <div class="bar"><i id="bar" style="width:0%"></i></div>
           <p class="note" id="usage-note"></p>
         </div>
@@ -538,7 +538,7 @@ footer .brand-name{font-size:33px}
 
 </section>
 <section class="section" data-section="check">
-  <div class="section-head"><div class="eyebrow2">Run a check</div><h1>Check a customer photo.</h1><p>See if the photo looks real, AI-made, or AI-edited — and the evidence behind the call.</p></div>
+  <div class="section-head"><div class="eyebrow2">Run a check</div><h1>Check a customer photo.</h1><p>See if the photo looks real, AI-made, or AI-edited, and the evidence behind the call.</p></div>
   <div class="panel">
     <div class="panel-head">
       <span class="ic ic-coral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>
@@ -550,7 +550,7 @@ footer .brand-name{font-size:33px}
         <div class="drop" id="drop" role="button" tabindex="0">
           <span class="drop-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
           <strong>Drop the customer&rsquo;s photo here</strong>
-          or click to choose a file (JPEG, PNG, WebP — up to about 8MB)
+          or click to choose a file (JPEG, PNG, WebP, up to about 8MB)
         </div>
         <input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
         <div class="field">
@@ -560,14 +560,14 @@ footer .brand-name{font-size:33px}
         <button class="btn" id="run" type="button" disabled>Check this photo</button>
       </div>
       <div class="verdict-box" id="verdict-box">
-        <p class="placeholder">Your result will appear here — the call, how risky it looks, and the evidence behind it.</p>
+        <p class="placeholder">Your result will appear here: the call, how risky it looks, and the evidence behind it.</p>
       </div>
     </div>
   </div>
 
 </section>
 <section class="section" data-section="billing">
-  <div class="section-head"><div class="eyebrow2">Billing</div><h1>Plan &amp; payment.</h1><p>Your plan, how many checks you get, and how you pay — handled by Stripe.</p></div>
+  <div class="section-head"><div class="eyebrow2">Billing</div><h1>Plan &amp; payment.</h1><p>Your plan, how many checks you get, and how you pay, handled by Stripe.</p></div>
   <div class="panel" id="billing">
     <div class="kicker">Billing</div>
     <div class="panel-head">
@@ -591,9 +591,9 @@ footer .brand-name{font-size:33px}
     </div>
     <p class="note" style="margin:10px 0 24px">Connect Nautilus to your helpdesk so customer photos get checked inside the ticket. Checks from a connection count toward your monthly limit, same as checks here.</p>
     <h3 style="font-family:var(--sans);font-weight:500;letter-spacing:-.02em;font-size:22px;margin-bottom:6px">API keys</h3>
-    <p class="note">Up to 5 active keys. A key is shown once when you create it — store it somewhere safe. Revoking a key stops it working immediately.</p>
+    <p class="note">Up to 5 active keys. A key is shown once when you create it, so store it somewhere safe. Revoking a key stops it working immediately.</p>
     <div class="reveal" id="key-reveal" role="status">
-      <p class="note" style="margin-bottom:8px"><strong>Copy your new key now — you won&rsquo;t see it again.</strong></p>
+      <p class="note" style="margin-bottom:8px"><strong>Copy your new key now. You won&rsquo;t see it again.</strong></p>
       <p class="mono" id="key-reveal-value"></p>
       <div class="billing-actions"><button class="btn btn-sm" type="button" id="key-copy">Copy key</button></div>
     </div>
@@ -621,7 +621,7 @@ footer .brand-name{font-size:33px}
               <li>In Gorgias, go to <strong>Settings &rarr; Integrations &rarr; HTTP</strong> and create a new integration (labels may vary slightly by plan).</li>
               <li>Set the method to <strong>POST</strong> and the URL to the endpoint below.</li>
               <li>Add a header: <span class="mono">Authorization: Bearer &lt;your API key&gt;</span></li>
-              <li>Send a JSON body with the ticket&rsquo;s image URL and claim text — template below. Map your ticket/attachment variables into <span class="mono">image_url</span>, <span class="mono">ticket_id</span>, and <span class="mono">claim</span>.</li>
+              <li>Send a JSON body with the ticket&rsquo;s image URL and claim text: template below. Map your ticket/attachment variables into <span class="mono">image_url</span>, <span class="mono">ticket_id</span>, and <span class="mono">claim</span>.</li>
               <li>Use the response in a rule/macro: post <span class="mono">noteText</span> as an internal note and add the <span class="mono">tag</span> (e.g. <span class="mono">nautilus-likely-ai-edited</span>) to the ticket.</li>
             </ol>
             <p class="note"><strong>Endpoint</strong></p>
@@ -662,7 +662,7 @@ footer .brand-name{font-size:33px}
         </button>
         <div class="int-panel" id="int-panel-zendesk" role="region" aria-labelledby="int-head-zendesk" inert>
           <div class="int-panel-in"><div class="int-body">
-            <p class="note">A built-in Zendesk connection is coming. Until then, connecting your own system above works — tell us you need Zendesk and it moves up the list.</p>
+            <p class="note">A built-in Zendesk connection is coming. Until then, connecting your own system above works. Tell us you need Zendesk and it moves up the list.</p>
           </div></div>
         </div>
       </div>
@@ -675,7 +675,7 @@ footer .brand-name{font-size:33px}
         </button>
         <div class="int-panel" id="int-panel-intercom" role="region" aria-labelledby="int-head-intercom" inert>
           <div class="int-panel-in"><div class="int-body">
-            <p class="note">A built-in Intercom connection is coming. Until then, connecting your own system above works — tell us you need Intercom and it moves up the list.</p>
+            <p class="note">A built-in Intercom connection is coming. Until then, connecting your own system above works. Tell us you need Intercom and it moves up the list.</p>
           </div></div>
         </div>
       </div>
@@ -688,7 +688,7 @@ footer .brand-name{font-size:33px}
         </button>
         <div class="int-panel" id="int-panel-freshdesk" role="region" aria-labelledby="int-head-freshdesk" inert>
           <div class="int-panel-in"><div class="int-body">
-            <p class="note">A built-in Freshdesk connection is coming. Until then, connecting your own system above works — tell us you need Freshdesk and it moves up the list.</p>
+            <p class="note">A built-in Freshdesk connection is coming. Until then, connecting your own system above works. Tell us you need Freshdesk and it moves up the list.</p>
           </div></div>
         </div>
       </div>
@@ -701,7 +701,7 @@ footer .brand-name{font-size:33px}
         </button>
         <div class="int-panel" id="int-panel-hubspot" role="region" aria-labelledby="int-head-hubspot" inert>
           <div class="int-panel-in"><div class="int-body">
-            <p class="note">A built-in HubSpot connection is coming. Until then, connecting your own system above works — tell us you need HubSpot and it moves up the list.</p>
+            <p class="note">A built-in HubSpot connection is coming. Until then, connecting your own system above works. Tell us you need HubSpot and it moves up the list.</p>
           </div></div>
         </div>
       </div>
@@ -714,7 +714,7 @@ footer .brand-name{font-size:33px}
         </button>
         <div class="int-panel" id="int-panel-salesforce" role="region" aria-labelledby="int-head-salesforce" inert>
           <div class="int-panel-in"><div class="int-body">
-            <p class="note">A built-in Salesforce connection is coming. Until then, connecting your own system above works — tell us you need Salesforce and it moves up the list.</p>
+            <p class="note">A built-in Salesforce connection is coming. Until then, connecting your own system above works. Tell us you need Salesforce and it moves up the list.</p>
           </div></div>
         </div>
       </div>
@@ -723,7 +723,7 @@ footer .brand-name{font-size:33px}
 
 </section>
 <section class="section" data-section="history">
-  <div class="section-head"><div class="eyebrow2">History</div><h1>Check history.</h1><p>Every check — from here, Gorgias, or your own system. Click a row to see the detail.</p></div>
+  <div class="section-head"><div class="eyebrow2">History</div><h1>Check history.</h1><p>Every check from here, Gorgias, or your own system. Click a row to see the detail.</p></div>
   <div class="panel">
     <div class="panel-head">
       <span class="ic ic-teal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
@@ -738,11 +738,11 @@ footer .brand-name{font-size:33px}
     <div class="card account">
       <div class="kicker">Account</div>
       <dl>
-        <dt>Name</dt><dd id="acc-name">–</dd>
-        <dt>Company</dt><dd id="acc-company">–</dd>
-        <dt>Email</dt><dd class="break-any" id="acc-email">–</dd>
-        <dt>Plan</dt><dd id="acc-plan">–</dd>
-        <dt>Status</dt><dd id="acc-status">–</dd>
+        <dt>Name</dt><dd id="acc-name">-</dd>
+        <dt>Company</dt><dd id="acc-company">-</dd>
+        <dt>Email</dt><dd class="break-any" id="acc-email">-</dd>
+        <dt>Plan</dt><dd id="acc-plan">-</dd>
+        <dt>Status</dt><dd id="acc-status">-</dd>
       </dl>
     </div>
     <div class="card">
@@ -847,12 +847,12 @@ footer .brand-name{font-size:33px}
     openDrawer("Check detail",
       '<div class="kicker">The call</div>' +
       '<p style="margin:0 0 14px"><span class="pill ' + pillClass(c.verdict) + '">' +
-        esc(VERDICTS[c.verdict] || c.verdict || "—") + "</span></p>" +
-      "<dl><dt>Risk score</dt><dd>" + (c.risk == null ? "—" : esc(c.risk) + " / 100") + "</dd>" +
+        esc(VERDICTS[c.verdict] || c.verdict || "-") + "</span></p>" +
+      "<dl><dt>Risk score</dt><dd>" + (c.risk == null ? "-" : esc(c.risk) + " / 100") + "</dd>" +
       "<dt>When</dt><dd>" + esc(date) + "</dd>" +
       "<dt>Source</dt><dd>" + esc(c.source || "dashboard") + (c.ticketId ? " · ticket #" + esc(c.ticketId) : "") + "</dd></dl>" +
       '<div class="kicker">What the customer said</div><p>' + esc(c.claimContext || "They did not say.") + "</p>" +
-      "<p>This helps you decide — it is not proof. Look at the evidence before you refund.</p>" +
+      "<p>This helps you decide. It is not proof. Look at the evidence before you refund.</p>" +
       '<div class="billing-actions"><button class="btn btn-sm" type="button" id="drawer-run-check">Run another check</button></div>');
     $("drawer-run-check").addEventListener("click", function(){ closeDrawer(); showSection("check"); });
   }
@@ -890,8 +890,8 @@ footer .brand-name{font-size:33px}
     var total = counts.likely_real + counts.likely_ai_edited + counts.likely_ai_generated + counts.uncertain;
     var flagged = counts.likely_ai_edited + counts.likely_ai_generated;
     var rate = total ? Math.round(flagged / total * 100) : null;
-    $("hero-flagged").textContent = rate == null ? "–" : rate + "%";
-    $("stat-flagged").textContent = rate == null ? "–" : rate + "%";
+    $("hero-flagged").textContent = rate == null ? "-" : rate + "%";
+    $("stat-flagged").textContent = rate == null ? "-" : rate + "%";
     $("stat-flagged-sub").textContent = total
       ? flagged + " of " + total + " recent checks flagged"
       : "Looked AI-made or AI-edited";
@@ -944,7 +944,7 @@ footer .brand-name{font-size:33px}
     var rows = checks.map(function(c, idx){
       var date = new Date(c.createdAt).toLocaleString("en-US",
         { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" });
-      var riskCell = "—";
+      var riskCell = "-";
       if (c.risk != null) {
         var r = Math.max(0, Math.min(100, Number(c.risk) || 0));
         var col = r >= 70 ? "#c8502e" : (r >= 40 ? "#9a6a14" : "#1f7a4d");
@@ -953,9 +953,9 @@ footer .brand-name{font-size:33px}
       }
       var src = esc(c.source || "dashboard") + (c.ticketId ? " · #" + esc(c.ticketId) : "");
       return '<tr class="clickable" data-check-idx="' + idx + '" tabindex="0" title="View detail"><td>' + esc(date) + "</td>" +
-        '<td><span class="pill ' + pillClass(c.verdict) + '">' + esc(VERDICTS[c.verdict] || c.verdict || "—") + "</span></td>" +
+        '<td><span class="pill ' + pillClass(c.verdict) + '">' + esc(VERDICTS[c.verdict] || c.verdict || "-") + "</span></td>" +
         "<td>" + riskCell + "</td>" +
-        "<td>" + esc(c.claimContext || "—") + "</td>" +
+        "<td>" + esc(c.claimContext || "-") + "</td>" +
         '<td><span class="src-chip">' + src + "</span></td></tr>";
     }).join("");
     $("history").innerHTML = '<div class="table-wrap"><table><thead><tr><th>When</th><th>Verdict</th><th>Risk</th><th>Claim</th><th>Source</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
@@ -998,12 +998,12 @@ footer .brand-name{font-size:33px}
     $("billing-summary").textContent = "You are on the " + planName + " plan (" +
       d.usage.limit + " checks/month). " + cap(status) + ".";
     if (!d.billingConfigured) {
-      [["Upgrade to Starter — $49/mo"], ["Upgrade to Growth — $149/mo"]].forEach(function(p){
+      [["Upgrade to Starter ($49/mo)"], ["Upgrade to Growth ($149/mo)"]].forEach(function(p){
         var b = document.createElement("button");
         b.className = "btn btn-ghost"; b.type = "button"; b.textContent = p[0]; b.disabled = true;
         box.appendChild(b);
       });
-      $("billing-note").textContent = "Paid plans are not open yet — payments are being set up. Your free checks still work.";
+      $("billing-note").textContent = "Paid plans are not open yet, payments are being set up. Your free checks still work.";
       return;
     }
     var subscribed = u.plan === "starter" || u.plan === "growth";
@@ -1014,7 +1014,7 @@ footer .brand-name{font-size:33px}
       box.appendChild(manage);
     }
     if (u.plan !== "growth") {
-      [["starter", "Upgrade to Starter — $49/mo"], ["growth", "Upgrade to Growth — $149/mo"]]
+      [["starter", "Upgrade to Starter ($49/mo)"], ["growth", "Upgrade to Growth ($149/mo)"]]
         .filter(function(p){ return p[0] !== u.plan; })
         .forEach(function(p){
           var b = document.createElement("button");
@@ -1031,7 +1031,7 @@ footer .brand-name{font-size:33px}
     var notice = $("billing-notice");
     if (billing === "success") {
       notice.className = "notice ok";
-      notice.textContent = "Payment received — your plan updates here within a few seconds. Refresh if it has not changed yet.";
+      notice.textContent = "Payment received, your plan updates here within a few seconds. Refresh if it has not changed yet.";
     } else if (billing === "cancelled") {
       notice.className = "notice warn";
       notice.textContent = "Checkout cancelled. No charge was made, and your current plan is unchanged.";
@@ -1050,16 +1050,16 @@ footer .brand-name{font-size:33px}
       if (u.isAdmin) { $("admin-link").style.display = ""; $("admin-nav").style.display = ""; }
       if (u.name) $("greeting").textContent = "Welcome, " + u.name.split(" ")[0] + ".";
       if (u.company) {
-        $("hero-sub").textContent = "Photo checks for " + u.company + " — the call, the evidence, and this month's checks at a glance.";
+        $("hero-sub").textContent = "Photo checks for " + u.company + ": the call, the evidence, and this month's checks at a glance.";
         var hc = $("hero-company");
         hc.textContent = u.company;
         hc.style.display = "";
       }
       $("hero-plan").textContent = cap(u.plan) + " plan · " + u.checksLimit + " checks/mo";
-      $("acc-name").textContent = u.name || "—";
-      $("acc-company").textContent = u.company || "—";
+      $("acc-name").textContent = u.name || "-";
+      $("acc-company").textContent = u.company || "-";
       $("acc-email").textContent = u.email;
-      $("acc-plan").textContent = cap(u.plan) + " — " + u.checksLimit + " checks/mo";
+      $("acc-plan").textContent = cap(u.plan) + ": " + u.checksLimit + " checks/mo";
       $("stat-plan").textContent = cap(u.plan);
       $("stat-plan-sub").textContent = u.checksLimit + " checks/month";
       if (u.currentPeriodEnd) {
@@ -1134,7 +1134,7 @@ footer .brand-name{font-size:33px}
   $("run").addEventListener("click", function(){
     if (!imageData) return;
     var btn = $("run"); btn.disabled = true; btn.textContent = "Checking…";
-    $("verdict-box").innerHTML = '<p class="placeholder">Reading the photo — the words, the claimed damage, and whether it all fits…</p>';
+    $("verdict-box").innerHTML = '<p class="placeholder">Reading the photo: the words, the claimed damage, and whether it all fits…</p>';
     fetch("/api/analyze", { method:"POST", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({ imageBase64: imageData, mimeType: imageMime,
         claimContext: $("claim").value.trim() }) })
