@@ -222,7 +222,7 @@ account, and variable names/labels may differ in your workspace.
   JSON: verdict (`likely_real` / `likely_ai_generated` / `likely_ai_edited` /
   `uncertain`), risk score 0–100, text findings, claim-region assessment,
   evidence signals, areas to zoom, recommended next step, and a polite
-  non-accusatory customer reply. Images capped at ~8MB; anonymous demo
+  non-accusatory customer reply. OpenAI provenance (C2PA/SynthID) runs in parallel; detected overrides real/uncertain, not_detected changes nothing. Images capped at ~8MB; anonymous demo
   rate-limited to 10 checks/hour per email+IP. Without `OPENAI_API_KEY` it
   returns a clear 503 and no usage is counted.
 

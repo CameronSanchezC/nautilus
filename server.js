@@ -146,7 +146,8 @@ Work through the image in this order and record evidence before reaching a verdi
 1. TEXT TRANSCRIPTION: Transcribe every visible piece of text glyph-by-glyph, noting its location and orientation (normal, rotated, mirrored/reversed). Check EVERY text-bearing object, including small ones: seals, lids, QR codes, cards, labels, packaging scraps inside boxes. Before deciding, list each text object you can see and transcribe it, even if blurry. If letters run backwards or form nonsense, mark orientation garbled or mirrored, never normal. Upside-down text is normal if letters are correct; mirrored letters are not. Garbled, melted, nonsense, or mirror-reversed printed text is a STRONG sign of AI generation or editing; real printed packaging, labels, seals, and documents do not contain reversed or gibberish lettering. A phone camera does not mirror printed text in a normal photo.
 2. TEXT MIX: If some text is perfectly legible while other text in the same image is garbled or reversed, that mix implies AI EDITING of a genuine photo (the real parts stayed real; the edited region introduced fake text), rather than full generation.
 3. CLAIM REGION: Identify the region the claim is about (the damage, spill, defect, or item named in the claim context, or the most claim-relevant area if none is given). Assess it closely: does the damage interact physically with its surroundings (shadows, reflections, perspective, texture continuity, edges)? Inpainted damage often sits on top of the scene rather than in it.
-4. SCENE CONSISTENCY: Check small objects, hands/fingers if present, repeated patterns, straight edges, lighting direction, reflections, and background detail for warping, duplication, or melting.
+4. PHYSICAL PLAUSIBILITY: Powder, liquid, and spill behavior must obey physics: powder piles, clumps, and dusts surfaces unevenly, it does not coat like snow or foam. Containers keep rigid geometry: tubs, lids, and bottles do not melt, warp, or merge into contents. Plastic wrap and seals have consistent folds and reflections. Melted geometry, snow-like powder, or objects merging into each other is strong evidence of AI editing even when all text is clean.
+SCENE CONSISTENCY: Check small objects, hands/fingers if present, repeated patterns, straight edges, lighting direction, reflections, and background detail for warping, duplication, or melting.
 5. VERDICT: Choose exactly one:
    - "likely_real": no meaningful AI signs found.
    - "likely_ai_generated": the whole image appears synthesized.
@@ -407,6 +408,128 @@ async function runTextAuditPass({ apiKey, baseUrl, model, crops }) {
   return raw.map((f) => normalizeFinding(f)).filter(Boolean);
 }
 
+// Pass 3: OpenAI content provenance (C2PA / SynthID). Best-effort and
+// parallel: a detected signal means OpenAI tools processed the file, but
+// not_detected proves nothing (signals can be stripped or never added),
+// so it never lowers a verdict. Any error is ignored by the caller.
+const PROVENANCE_EXTENSIONS = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+};
+
+function provenanceField(entry, keys) {
+  // Model/date may sit on the result entry or nested in its metadata.
+  const seen = new Set();
+  const queue = [entry];
+  while (queue.length) {
+    const obj = queue.shift();
+    if (!obj || typeof obj !== 'object' || seen.has(obj)) continue;
+    seen.add(obj);
+    for (const key of keys) {
+      const value = obj[key];
+      if (value != null && String(value).trim()) return value;
+    }
+    for (const value of Object.values(obj)) {
+      if (value && typeof value === 'object') queue.push(value);
+    }
+  }
+  return null;
+}
+
+function provenanceOutcome(entry) {
+  if (!entry || typeof entry !== 'object') return '';
+  for (const key of ['outcome', 'status', 'result']) {
+    const value = String(entry[key] || '').trim().toLowerCase();
+    if (value === 'detected' || value === 'not_detected') return value;
+  }
+  // Some shapes nest one object per signal type, e.g. { c2pa: {...} }.
+  for (const value of Object.values(entry)) {
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      const nested = provenanceOutcome(value);
+      if (nested) return nested;
+    }
+  }
+  return '';
+}
+
+async function runProvenanceCheck({ apiKey, baseUrl, imageBase64, mimeType }) {
+  const image = Buffer.from(String(imageBase64 || ''), 'base64');
+  if (!image.length) throw new Error('empty image');
+  const ext = PROVENANCE_EXTENSIONS[mimeType] || 'jpg';
+  const boundary = '----nautilus' + crypto.randomBytes(16).toString('hex');
+  const head = Buffer.from(
+    '--' + boundary + '\r\n' +
+    'Content-Disposition: form-data; name="file"; filename="photo.' + ext + '"\r\n' +
+    'Content-Type: ' + (mimeType || 'image/jpeg') + '\r\n\r\n');
+  const tail = Buffer.from('\r\n--' + boundary + '--\r\n');
+  const upstream = await fetch(baseUrl + '/content_provenance_checks', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'multipart/form-data; boundary=' + boundary,
+      Authorization: 'Bearer ' + apiKey,
+    },
+    body: Buffer.concat([head, image, tail]),
+    signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout
+      ? AbortSignal.timeout(10000) : undefined,
+  });
+  if (!upstream.ok) {
+    const detail = await upstream.text().catch(() => '');
+    throw new Error('provenance check returned ' + upstream.status + ': ' + detail.slice(0, 300));
+  }
+  const data = await upstream.json().catch(() => null);
+  if (!data || typeof data !== 'object') throw new Error('provenance check returned unreadable JSON');
+  const entries = Array.isArray(data.results) ? data.results : [data];
+  const signals = [];
+  for (const entry of entries) {
+    if (provenanceOutcome(entry) !== 'detected') continue;
+    const rawDate = provenanceField(entry, ['generated_at', 'generatedAt', 'created_at', 'createdAt']);
+    let generatedAt = null;
+    if (typeof rawDate === 'number' && Number.isFinite(rawDate)) {
+      // Epoch seconds or milliseconds, depending on the payload.
+      generatedAt = new Date(rawDate > 1e12 ? rawDate : rawDate * 1000).toISOString();
+    } else if (rawDate) {
+      generatedAt = String(rawDate).trim().slice(0, 60);
+    }
+    const model = provenanceField(entry, ['model']);
+    signals.push({
+      source: String(provenanceField(entry, ['type', 'source', 'signal']) || 'openai').slice(0, 60),
+      outcome: 'detected',
+      model: model ? String(model).trim().slice(0, 80) : null,
+      generatedAt,
+    });
+  }
+  return { checked: true, detected: signals.length > 0, signals };
+}
+
+// A detected provenance signal overrides a real or uncertain verdict. In a
+// claim-photo context that reads as AI-edited (a genuine base photo may
+// still sit underneath); an already-flagged verdict keeps its label.
+function applyProvenance(result, provenance) {
+  if (!provenance) return result;
+  result.provenance = provenance;
+  if (!provenance.detected) return result;
+  const first = (provenance.signals || [])[0] || {};
+  let bullet = 'OpenAI provenance signal detected in this file (C2PA/SynthID), ' +
+    'meaning OpenAI tools processed it.';
+  if (first.model) bullet += ' Model: ' + first.model + '.';
+  if (first.generatedAt) bullet += ' Generated: ' + first.generatedAt + '.';
+  const existing = (Array.isArray(result.evidenceSignals) ? result.evidenceSignals : [])
+    .map((e) => String(e || '').trim()).filter(Boolean)
+    .filter((e) => !e.startsWith('OpenAI provenance signal detected'));
+  result.evidenceSignals = [bullet, ...existing].slice(0, 4);
+  result.riskScore = Math.max(Number(result.riskScore) || 0, 90);
+  if (result.verdict === 'likely_real' || result.verdict === 'uncertain') {
+    result.verdict = 'likely_ai_edited';
+    result.summary = 'Likely AI-edited. An OpenAI provenance signal (C2PA/SynthID) ' +
+      'was detected in this file, meaning OpenAI tools processed it.';
+    result.recommendedNextStep = 'Ask the customer for another photo of the item and packaging before deciding.';
+    result.customerReply = 'Thanks for sending this over. Could you share one more clear photo of the item and its packaging so we can finish reviewing your claim?';
+  }
+  return result;
+}
+
 async function runAnalysis({ imageBase64, mimeType, claimContext }) {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
@@ -417,8 +540,10 @@ async function runAnalysis({ imageBase64, mimeType, claimContext }) {
   const model = process.env.OPENAI_MODEL || 'gpt-5.2';
   const baseUrl = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
 
-  // Crop first (fast, local), then run both model calls concurrently.
-  // Pass 1: full image. Pass 2: zoomed quadrant text audit.
+  // Start provenance first so it runs during cropping too, then run both
+  // model calls concurrently. Pass 1: full image. Pass 2: zoomed quadrant
+  // text audit. Pass 3: OpenAI content provenance on the original file.
+  const provenancePass = runProvenanceCheck({ apiKey, baseUrl, imageBase64, mimeType });
   let crops = null;
   let cropError = null;
   try {
@@ -443,19 +568,28 @@ async function runAnalysis({ imageBase64, mimeType, claimContext }) {
   const pass2 = crops
     ? runTextAuditPass({ apiKey, baseUrl, model, crops })
     : Promise.reject(cropError || new Error('cropping failed'));
-  const [pass1Settled, pass2Settled] = await Promise.allSettled([pass1, pass2]);
+  const [pass1Settled, pass2Settled, provenanceSettled] =
+    await Promise.allSettled([pass1, pass2, provenancePass]);
 
   const auditFindings = pass2Settled.status === 'fulfilled' ? pass2Settled.value : null;
   if (pass2Settled.status === 'rejected') {
     console.error('[nautilus] text audit pass failed, using pass 1 only:', pass2Settled.reason && pass2Settled.reason.message);
   }
+  // Provenance is best-effort: an error or unsupported file type changes
+  // nothing and never fails the check.
+  const provenance = provenanceSettled.status === 'fulfilled' ? provenanceSettled.value : null;
+  if (provenanceSettled.status === 'rejected') {
+    console.error('[nautilus] provenance check failed, ignoring:', provenanceSettled.reason && provenanceSettled.reason.message);
+  }
 
   if (pass1Settled.status === 'rejected') {
-    // Pass 1 died. If the zoom audit still found garbled or mirrored text,
-    // that alone is enough for an edited verdict; otherwise surface the error.
-    if (auditFindings && badTextFindings(auditFindings).length) {
-      console.error('[nautilus] pass 1 failed, synthesizing verdict from text audit:', pass1Settled.reason && pass1Settled.reason.message);
-      return mergeTextAudit({
+    // Pass 1 died. Garbled or mirrored text from the zoom audit, or a
+    // detected provenance signal, is enough alone for an edited verdict;
+    // otherwise surface the error.
+    const badText = auditFindings && badTextFindings(auditFindings).length;
+    if (badText || (provenance && provenance.detected)) {
+      console.error('[nautilus] pass 1 failed, synthesizing verdict from other signals:', pass1Settled.reason && pass1Settled.reason.message);
+      const synthesized = {
         verdict: 'uncertain',
         riskScore: 0,
         summary: '',
@@ -465,7 +599,11 @@ async function runAnalysis({ imageBase64, mimeType, claimContext }) {
         areasToZoom: [],
         recommendedNextStep: 'Ask the customer for another photo of the item and packaging before deciding.',
         customerReply: 'Thanks for sending this over. Could you share one more clear photo of the item and its packaging so we can finish reviewing your claim?',
-      }, auditFindings);
+      };
+      const merged = auditFindings
+        ? mergeTextAudit(synthesized, auditFindings)
+        : applyTextGuardrail(synthesized);
+      return applyProvenance(merged, provenance);
     }
     throw pass1Settled.reason;
   }
@@ -474,8 +612,8 @@ async function runAnalysis({ imageBase64, mimeType, claimContext }) {
   if (!['likely_real', 'likely_ai_generated', 'likely_ai_edited', 'uncertain'].includes(result.verdict)) {
     result.verdict = 'uncertain';
   }
-  if (auditFindings) return mergeTextAudit(result, auditFindings);
-  return applyTextGuardrail(result);
+  const merged = auditFindings ? mergeTextAudit(result, auditFindings) : applyTextGuardrail(result);
+  return applyProvenance(merged, provenance);
 }
 
 async function handleAnalyze(req, res) {
@@ -640,6 +778,7 @@ function apiCheckResponse(result, { check, usage, ticketId, source }) {
     risk,
     confidence,
     summary: result.summary || '',
+    provenance: result.provenance || null,
     evidence,
     recommendedAction: result.recommendedNextStep || '',
     customerReply: result.customerReply || '',
