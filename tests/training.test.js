@@ -55,6 +55,15 @@ test('admin page separates Training from Customer feedback', () => {
     'False positives',
   ]) assert.ok(html.includes(line), line);
   assert.ok(!html.includes('\u2014'), 'no em dash');
+  // Blank-admin guard: a section shows before the rest of the script
+  // runs, hash changes route, and Add customer is wired once.
+  assert.ok(html.includes(
+    'window.addEventListener("hashchange", function(){\n' +
+    '    showSection(location.hash.replace("#", ""), false);\n  });'));
+  assert.ok(html.includes(
+    '$("add-customer-btn").addEventListener("click", openAddCustomer);'));
+  assert.ok(html.indexOf('showSection(location.hash.replace("#", ""), false);') <
+    html.indexOf('function openDrawer'));
 });
 
 function listen(server) {
