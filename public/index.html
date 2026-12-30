@@ -85,13 +85,53 @@ nav.main a:hover,.demo-link:hover{color:#fff;text-decoration-color:rgba(255,255,
 .verdict-card .vc-risk strong{font-size:30px;font-weight:300;letter-spacing:-.02em;color:#fff;margin-right:4px}
 .verdict-card p{margin-top:11px;font-size:14.5px;line-height:1.55;color:#cfddd7;max-width:460px}
 .verdict-card p strong{color:#fff;font-weight:600}
-/* honest numbers: solid panel so photo never fights the text */
-.stats{position:relative;z-index:1;margin:80px 0 56px;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;background:linear-gradient(180deg,rgba(8,17,22,.82),rgba(5,9,11,.90));border:1px solid rgba(255,255,255,.13);border-radius:24px;overflow:hidden;backdrop-filter:blur(18px) saturate(1.12);-webkit-backdrop-filter:blur(18px) saturate(1.12);box-shadow:0 30px 70px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.07)}
-.stat{display:flex;flex-direction:column;padding:28px 28px 32px;border-left:1px solid rgba(255,255,255,.10)}
-.stat:first-child{border-left:none}
-.stat .n{font-size:clamp(44px,4.4vw,64px);font-weight:300;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
-.stat .n i{font-style:normal;color:var(--coral)}
-.stat p{color:#c3d6cf;font-size:14px;line-height:1.55;margin-top:12px;max-width:235px;text-wrap:pretty}
+/* honest numbers: four distinct cards, one story each */
+.stats{position:relative;z-index:1;margin:80px 0 56px;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:14px}
+.stat{position:relative;display:flex;flex-direction:column;padding:26px 26px 28px;border-radius:24px;overflow:hidden;border:1px solid rgba(255,255,255,.13);box-shadow:0 26px 60px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.08);transition:transform .28s var(--ease),box-shadow .28s var(--ease)}
+.stat:hover{transform:translateY(-4px)}
+.stat .tag{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;padding:6px 11px;border-radius:999px;margin-bottom:20px}
+.stat .n{font-size:clamp(46px,4.4vw,66px);font-weight:300;letter-spacing:-.04em;line-height:.95;font-variant-numeric:tabular-nums;color:#fff}
+.stat .n small{font-size:.34em;font-weight:500;letter-spacing:.02em;vertical-align:baseline;margin-left:5px}
+.stat .motif{min-height:44px;display:flex;align-items:center;margin-top:18px}
+.stat p{color:#c9dbd4;font-size:14px;line-height:1.55;margin-top:14px;text-wrap:pretty}
+/* 85 — coral risk */
+.stat-risk{background:radial-gradient(340px 240px at 110% -20%,rgba(200,80,46,.42),transparent 62%),linear-gradient(165deg,#2a1712,#120d0c 72%)}
+.stat-risk:hover{box-shadow:0 30px 64px rgba(200,80,46,.20),inset 0 1px 0 rgba(255,255,255,.08)}
+.stat-risk .tag{color:#f4b294;border:1.5px solid rgba(224,122,82,.75);transform:rotate(-2deg);border-radius:8px;background:rgba(200,80,46,.14)}
+.stat-risk .n i{font-style:normal;color:#e07a52}
+.stat-risk .n small{color:#d8a58f}
+.risk-meter{width:100%}
+.risk-track{height:8px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+.risk-fill{height:100%;width:85%;border-radius:99px;background:linear-gradient(90deg,#d9a94e,#e07a52 62%,#c8502e)}
+.risk-scale{display:flex;justify-content:space-between;margin-top:8px;font-size:10px;font-weight:700;letter-spacing:.16em;color:#c8a294;text-transform:uppercase}
+/* 20 — teal/green free */
+.stat-free{background:radial-gradient(340px 240px at -10% -20%,rgba(46,160,110,.34),transparent 62%),linear-gradient(165deg,#0d2f2c,#071a1c 74%)}
+.stat-free:hover{box-shadow:0 30px 64px rgba(31,122,77,.24),inset 0 1px 0 rgba(255,255,255,.08)}
+.stat-free .tag{color:#9fe0bb;background:rgba(31,122,77,.28);border:1px solid rgba(92,184,135,.5)}
+.stat-free .tag::before{content:"";width:7px;height:7px;border-radius:50%;background:#5cb887}
+.stat-free .n small{color:#9fe0bb}
+.free-dots{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;width:100%;max-width:210px}
+.free-dots i{width:9px;height:9px;border-radius:50%;background:rgba(159,224,187,.28)}
+.free-dots i.on{background:#5cb887;box-shadow:0 0 10px rgba(92,184,135,.55)}
+/* $49 — light sand price card */
+.stat-price{background:radial-gradient(340px 240px at 110% -20%,rgba(255,255,255,.75),transparent 60%),linear-gradient(165deg,#f3ead8,#e7dcc3 78%);border-color:rgba(255,255,255,.5);color:#241d12}
+.stat-price:hover{box-shadow:0 30px 64px rgba(231,220,195,.20),inset 0 1px 0 #fff}
+.stat-price .tag{color:#6d5518;background:rgba(154,106,20,.14);border:1px dashed rgba(109,85,24,.55)}
+.stat-price .n{font-family:var(--serif);color:#1c160c;font-weight:400}
+.stat-price .n small{color:#6d5518;font-family:var(--sans)}
+.price-chip{display:inline-flex;align-items:center;gap:8px;background:#1c160c;color:#f3ead8;font-size:12.5px;font-weight:700;padding:9px 14px;border-radius:999px}
+.price-chip svg{flex-shrink:0}
+.stat-price p{color:#4c4230}
+.stat-price .u-link{color:#1c160c;font-weight:600}
+/* 0 — sky shield */
+.stat-zero{background:radial-gradient(340px 260px at 50% 118%,rgba(37,109,138,.45),transparent 64%),linear-gradient(165deg,#0b1e2a,#050d14 76%)}
+.stat-zero:hover{box-shadow:0 30px 64px rgba(37,109,138,.26),inset 0 1px 0 rgba(255,255,255,.08)}
+.stat-zero .tag{color:#a8d4e6;background:rgba(37,109,138,.26);border:1px solid rgba(109,179,204,.5)}
+.stat-zero .tag svg{flex-shrink:0}
+.stat-zero .n{color:transparent;-webkit-text-stroke:2px #8fc7dd}
+@supports not (-webkit-text-stroke:1px black){.stat-zero .n{color:#a8d4e6}}
+.zero-line{display:flex;align-items:center;gap:10px;color:#a8d4e6;font-size:12.5px;font-weight:700;letter-spacing:.06em}
+.zero-line::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(143,199,221,.55),transparent)}
 /* sections */
 section{padding:124px 0}
 .sec-light{background:radial-gradient(900px 520px at 92% -8%,rgba(46,90,94,.10),transparent 60%),radial-gradient(760px 460px at -10% 108%,rgba(200,80,46,.055),transparent 58%),linear-gradient(180deg,#f7f8f5,var(--off) 42%,#eef1ed);color:var(--ink)}
@@ -297,12 +337,15 @@ footer li a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px
   .hero::after{background:linear-gradient(180deg,rgba(5,9,11,.55) 0%,rgba(5,9,11,.25) 30%,rgba(5,9,11,.78) 62%,rgba(5,9,11,.96) 100%)}
   .verdict-card{max-width:none}
   section{padding:84px 0}
-  .stats{grid-template-columns:1fr 1fr;margin:48px 0 48px;border-radius:20px;background:linear-gradient(180deg,rgba(8,17,22,.92),rgba(5,9,11,.96))}
-  .stat{padding:20px 18px 22px}
-  .stat:nth-child(odd){border-left:none}
-  .stat:nth-child(n+3){border-top:1px solid rgba(255,255,255,.10)}
-  .stat .n{font-size:46px}
-  .stat p{font-size:13.5px;line-height:1.5;margin-top:9px;max-width:none}
+  .stats{grid-template-columns:1fr 1fr;gap:10px;margin:48px 0}
+  .stat{padding:20px 18px 22px;border-radius:20px}
+  .stat .tag{font-size:9.5px;letter-spacing:.14em;padding:5px 9px;margin-bottom:16px}
+  .stat .n{font-size:44px}
+  .stat .motif{min-height:38px;margin-top:14px}
+  .stat p{font-size:13.5px;line-height:1.5;margin-top:11px}
+  .free-dots{gap:5px}
+  .free-dots i{width:7px;height:7px}
+  .price-chip{font-size:11.5px;padding:8px 11px}
   .row-item,.step,.crm-row{grid-template-columns:1fr;gap:16px;margin:0;padding:34px 0}
   .row-item:hover,.step:hover,.crm-row:hover{box-shadow:none}
   .step .n{font-size:44px}
@@ -376,10 +419,10 @@ footer li a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px
       </div>
     </div>
     <div class="stats" aria-label="Nautilus at a glance">
-      <div class="stat"><div class="n">85<i>.</i></div><p>Risk score on a photo that looked completely real. Every verdict shows its evidence.</p></div>
-      <div class="stat"><div class="n">20</div><p>Free checks a month on every account. No card, no sales call.</p></div>
-      <div class="stat"><div class="n">$49</div><p>A month for Starter, 200 checks. One caught fake refund covers it. <a class="u-link" href="#pricing">See pricing</a></p></div>
-      <div class="stat"><div class="n">0</div><p>Photos stored. Ever. Checks keep the verdict and evidence, not the image.</p></div>
+      <div class="stat stat-risk"><span class="tag">Example verdict</span><div class="n">85<i>.</i><small>/ 100</small></div><div class="motif"><div class="risk-meter" aria-hidden="true"><div class="risk-track"><div class="risk-fill"></div></div><div class="risk-scale"><span>Low risk</span><span>High risk</span></div></div></div><p>Risk score on a photo that looked completely real. Every verdict shows its evidence.</p></div>
+      <div class="stat stat-free"><span class="tag">Free every month</span><div class="n">20<small>checks</small></div><div class="motif"><div class="free-dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></div><p>Free checks a month on every account. No card, no sales call.</p></div>
+      <div class="stat stat-price"><span class="tag">Starter</span><div class="n">$49<small>/ month</small></div><div class="motif"><span class="price-chip"><svg width="13" height="13" viewBox="0 0 12 12" fill="none" stroke="#9fe0bb" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 6.5 4.8 9 10 3"/></svg>1 caught fake = covered</span></div><p>200 checks a month. One caught fake refund covers it. <a class="u-link" href="#pricing">See pricing</a></p></div>
+      <div class="stat stat-zero"><span class="tag"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>Never stored</span><div class="n">0</div><div class="motif"><div class="zero-line" aria-hidden="true">No image kept</div></div><p>Photos stored. Ever. Checks keep the verdict and evidence, not the image.</p></div>
     </div>
   </div>
 </div>
