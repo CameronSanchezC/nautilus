@@ -187,7 +187,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--teal-2);
 .gate-close:hover{border-color:#9fb4aa}
 body.modal-open{overflow:hidden}
 @media(max-width:560px){.gate-card{padding:38px 24px 30px;border-radius:24px}}
-.demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:44px}
+.demo-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:44px}
 .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:246px;border:1.5px dashed #aebfb7;border-radius:22px;padding:40px 26px;text-align:center;color:#3c4c51;cursor:pointer;background:radial-gradient(420px 240px at 50% 0%,rgba(46,90,94,.10),transparent 65%),linear-gradient(180deg,#fff,#f4f7f4);box-shadow:inset 0 1px 0 #fff;transition:border-color .2s,background .2s,box-shadow .2s,transform .2s var(--ease)}
 .drop:hover{border-color:var(--teal-2);background:radial-gradient(420px 240px at 50% 0%,rgba(46,90,94,.14),transparent 65%),#eef4f2;box-shadow:0 20px 44px rgba(8,19,26,.10),inset 0 1px 0 #fff;transform:translateY(-2px)}
 .drop strong{display:block;color:var(--ink);font-size:17px;letter-spacing:-.01em;margin-bottom:6px}
@@ -364,7 +364,7 @@ footer li a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px
   .row-item,.step,.crm-row{grid-template-columns:1fr;gap:14px;margin:0;padding:28px 22px}
   .row-item:hover,.step:hover,.crm-row:hover{box-shadow:none}
   .step .n{font-size:44px}
-  .demo-grid,.econ,.wait-grid{grid-template-columns:1fr}
+  .demo-grid,.econ,.wait-grid{grid-template-columns:minmax(0,1fr)}
   .demo-grid{gap:30px}
   .wait-grid{gap:40px}
   .panel{padding:32px 22px;border-radius:24px}
@@ -398,13 +398,15 @@ footer .brand-name{font-size:33px}
 @media(max-width:640px){.brand-name{font-size:25px}footer .brand-name{font-size:28px}}
 @media(prefers-reduced-motion:reduce){.wordmark-spiral{transition:none}}
 /* demo checker: premium upload + verdict */
-#demo .panel{padding:28px;background:radial-gradient(760px 440px at 100% -14%,rgba(46,90,94,.16),transparent 60%),linear-gradient(180deg,#0c1a20,#070f14);border:1px solid rgba(255,255,255,.14);box-shadow:0 36px 90px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.09)}
-#checker .demo-grid{gap:22px;align-items:stretch}
-.checker-card{background:linear-gradient(180deg,#fff,#f7f9f7);border:1px solid rgba(217,224,218,.9);border-radius:24px;padding:30px;box-shadow:inset 0 1px 0 #fff,0 24px 54px rgba(0,0,0,.22)}
+#demo .panel{max-width:100%;overflow:hidden;padding:28px;background:radial-gradient(760px 440px at 100% -14%,rgba(46,90,94,.16),transparent 60%),linear-gradient(180deg,#0c1a20,#070f14);border:1px solid rgba(255,255,255,.14);box-shadow:0 36px 90px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.09)}
+#checker{min-width:0;max-width:100%}
+#checker .demo-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:stretch}
+#checker .demo-grid>*{min-width:0;max-width:100%}
+.checker-card{min-width:0;max-width:100%;background:linear-gradient(180deg,#fff,#f7f9f7);border:1px solid rgba(217,224,218,.9);border-radius:24px;padding:30px;box-shadow:inset 0 1px 0 #fff,0 24px 54px rgba(0,0,0,.22)}
 .checker-step{display:flex;align-items:center;gap:10px;margin-bottom:18px;font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--sage-dark)}
 .checker-step .step-n{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--black);color:#fff;font-size:12px;letter-spacing:0}
 #checker label{color:#33454b}
-#checker .drop{position:relative;min-height:252px;border:1.5px dashed #9fb4aa;border-radius:20px;padding:34px 26px;background:radial-gradient(420px 240px at 50% 0%,rgba(46,90,94,.12),transparent 65%),linear-gradient(180deg,#fbfcfa,#eef3f0);outline:none}
+#checker .drop{position:relative;min-width:0;max-width:100%;min-height:252px;border:1.5px dashed #9fb4aa;border-radius:20px;padding:34px 26px;background:radial-gradient(420px 240px at 50% 0%,rgba(46,90,94,.12),transparent 65%),linear-gradient(180deg,#fbfcfa,#eef3f0);outline:none}
 #checker .drop:focus-visible{border-color:var(--teal-2);box-shadow:0 0 0 4px rgba(46,90,94,.18)}
 #checker .drop.drag{border-color:var(--teal-2);border-style:solid;background:radial-gradient(460px 280px at 50% 0%,rgba(31,122,77,.16),transparent 68%),#e8f3ec;box-shadow:0 0 0 5px rgba(31,122,77,.14),0 24px 50px rgba(8,19,26,.12);transform:scale(1.012)}
 .drop-icon{width:58px;height:58px;border-radius:50%;background:var(--black);color:#fff;display:flex;align-items:center;justify-content:center;margin-bottom:18px;box-shadow:0 14px 30px rgba(5,9,11,.24)}
@@ -414,19 +416,21 @@ footer .brand-name{font-size:33px}
 .drop-browse{display:inline-flex;margin-top:18px;padding:9px 17px;border-radius:999px;background:#fff;border:1px solid #c9d6ce;color:var(--ink);font-size:13.5px;font-weight:700;box-shadow:0 8px 20px rgba(8,19,26,.08)}
 #checker .drop.has-photo{padding:16px;align-items:stretch;justify-content:flex-start;text-align:left;cursor:default;border-style:solid;border-color:#c9d6ce;background:#fff}
 #checker .drop.has-photo:hover{transform:none}
-.photo-preview{position:relative;border-radius:16px;overflow:hidden;background:#0a151b}
-.photo-preview img{display:block;width:100%;max-height:262px;object-fit:cover;border-radius:0;box-shadow:none}
-.photo-meta{display:flex;align-items:center;gap:12px;padding:14px 4px 2px;min-width:0}
-.photo-meta .file-info{flex:1;min-width:0}
-.photo-meta .file-name{display:block;font-size:14.5px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.photo-preview{position:relative;max-width:100%;border-radius:16px;overflow:hidden;background:#0a151b}
+.photo-preview img{display:block;width:100%;height:auto;max-height:262px;object-fit:contain;border-radius:0;box-shadow:none}
+.photo-meta{display:flex;align-items:center;gap:12px;padding:14px 4px 2px;min-width:0;max-width:100%;overflow:hidden}
+.photo-meta .file-info{flex:1 1 auto;min-width:0;overflow:hidden}
+.photo-meta .file-name{display:block;max-width:100%;font-size:14.5px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .photo-meta .file-size{display:block;font-size:12.5px;color:var(--sage-dark);margin-top:1px}
 .photo-actions{display:flex;gap:8px;flex-shrink:0}
 .photo-actions button{font-family:var(--sans);font-size:13px;font-weight:700;padding:9px 14px;border-radius:999px;cursor:pointer;border:1px solid #c9d6ce;background:#fff;color:var(--ink);transition:border-color .18s,background .18s}
 .photo-actions button:hover{border-color:var(--teal-2);background:#eef4f2}
 .photo-actions button.remove{color:var(--red)}
 .photo-actions button.remove:hover{border-color:rgba(163,59,46,.45);background:#fbf0ee}
-#checker .field{margin-bottom:20px}
-#checker textarea{min-height:92px;resize:vertical;border-radius:16px}
+#checker .field{margin-bottom:20px;min-width:0}
+#checker textarea{min-height:92px;resize:vertical;border-radius:16px;font-size:16px}
+.gate-card .row input{font-size:16px}
+#checker .diff-email,#checker .form-err{overflow-wrap:anywhere}
 .claim-label{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .claim-label .optional{font-size:10.5px;letter-spacing:.12em;color:var(--sage-dark);background:#eef1ee;border-radius:999px;padding:4px 9px}
 #analyze-btn{width:100%;min-height:58px;font-size:16px;box-shadow:0 16px 34px rgba(5,9,11,.20)}
@@ -435,11 +439,11 @@ footer .brand-name{font-size:33px}
 #analyze-btn:not([disabled]):hover .btn-arrow{transform:translateX(3px)}
 .checker-note{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--sage-dark);margin-top:15px}
 .checker-note svg{flex-shrink:0;color:var(--teal-2)}
-.verdict-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px}
+.verdict-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:18px}
 .verdict-head .checker-step{margin-bottom:0;color:#c9d8d3}
 .verdict-head .step-n{background:#fff;color:var(--black)}
 .never-stored{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#cfe0d9;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
-#checker .verdict-box{min-height:100%;border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:34px;color:#e8efed;background:radial-gradient(480px 320px at 100% 0%,rgba(200,80,46,.13),transparent 62%),radial-gradient(520px 380px at 0% 112%,rgba(46,90,94,.38),transparent 64%),linear-gradient(165deg,#10262b,#05090b 68%);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 24px 54px rgba(0,0,0,.28)}
+#checker .verdict-box{min-width:0;max-width:100%;min-height:100%;border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:34px;color:#e8efed;background:radial-gradient(480px 320px at 100% 0%,rgba(200,80,46,.13),transparent 62%),radial-gradient(520px 380px at 0% 112%,rgba(46,90,94,.38),transparent 64%),linear-gradient(165deg,#10262b,#05090b 68%);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 24px 54px rgba(0,0,0,.28)}
 #checker .verdict-box .placeholder{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:18px;min-height:330px;padding:8px 4px;border:none;background:none;color:#c9d8d3;font-size:16px}
 .placeholder-mark{width:54px;height:54px;border-radius:50%;border:1px solid rgba(157,184,176,.4);display:flex;align-items:center;justify-content:center}
 .placeholder-mark svg{width:32px;height:32px}
@@ -486,11 +490,14 @@ footer .brand-name{font-size:33px}
 .copy-reply{font-family:var(--sans);font-size:12.5px;font-weight:700;letter-spacing:0;text-transform:none;padding:8px 14px;border-radius:999px;border:1px solid rgba(159,224,187,.5);background:rgba(5,9,11,.35);color:#dff3e7;cursor:pointer;transition:background .18s,border-color .18s}
 .copy-reply:hover{background:rgba(5,9,11,.55);border-color:#9fe0bb}
 @media(max-width:900px){
+  html,body{overflow-x:hidden}
   #demo .panel{padding:16px;border-radius:24px}
-  .checker-card{padding:24px 20px;border-radius:20px}
-  #checker .verdict-box{padding:28px 22px;border-radius:20px}
+  #checker .demo-grid{grid-template-columns:minmax(0,1fr);gap:22px}
+  .checker-card{width:100%;padding:24px 20px;border-radius:20px}
+  #checker .verdict-box{width:100%;padding:28px 22px;border-radius:20px}
   #checker .verdict-box .placeholder{min-height:250px}
   #checker .drop{min-height:220px}
+  .photo-preview img{max-height:220px}
 }
 @media(max-width:480px){
   .photo-meta{flex-wrap:wrap}
@@ -852,6 +859,12 @@ footer .brand-name{font-size:33px}
   var $ = function(id){ return document.getElementById(id); };
   var esc = function(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
+  var plainError = function(e, fallback){
+    var msg = e && e.message ? String(e.message) : "";
+    if (!msg || (e && e.name === "SyntaxError") ||
+        /load failed|failed to fetch|networkerror|network request failed/i.test(msg)) return fallback;
+    return msg;
+  };
 
   /* ---------- email gate (popup on submit) ---------- */
   var gate = $("gate"), checker = $("checker");
@@ -907,7 +920,7 @@ footer .brand-name{font-size:33px}
         closeGate();
         runAnalyze();
       })
-      .catch(function(e){ err.textContent = e.message; err.style.display = "block"; })
+      .catch(function(e){ err.textContent = plainError(e, "That did not go through. Check your connection and try again."); err.style.display = "block"; })
       .finally(function(){ btn.disabled = false; btn.textContent = "See the verdict"; });
   });
   $("diff-email-btn").addEventListener("click", function(){
@@ -1069,7 +1082,8 @@ footer .brand-name{font-size:33px}
       .catch(function(e){
         stopScan();
         box.innerHTML = placeholderHtml();
-        err.textContent = e.message; err.style.display = "block";
+        err.textContent = plainError(e, "That check did not go through. Check your connection and tap Check this photo again.");
+        err.style.display = "block";
       })
       .finally(function(){
         analyzeBtn.disabled = !imageDataUrl;
@@ -1184,7 +1198,7 @@ footer .brand-name{font-size:33px}
         try { localStorage.setItem("nautilus-unlocked-email", payload.email); } catch(e){}
         showChecker(payload.email);
       })
-      .catch(function(e){ err.textContent = e.message; err.style.display = "block"; })
+      .catch(function(e){ err.textContent = plainError(e, "That did not go through. Check your connection and try again."); err.style.display = "block"; })
       .finally(function(){ btn.disabled = false; btn.textContent = "Join the waitlist"; });
   });
 
