@@ -48,6 +48,56 @@ test('finds newest customer image, skips notes, agents, and non-images', () => {
   ]), null);
 });
 
+test('damage filter matches damage and refund words only', () => {
+  const positives = [
+    'Tub arrived damaged', 'It came broken', 'The seal is cracked',
+    'Powder is leaking everywhere', 'It spilled in the box',
+    'This is defective', 'I want a refund', 'Send a replacement please',
+    'The lid is torn', 'It stopped working', 'Mold inside the tub',
+  ];
+  for (const text of positives) {
+    assert.ok(gorgias.damageClaimMatch(text), 'should match: ' + text);
+  }
+  const negatives = [
+    'Where is my order?', 'Love this product, selfie attached',
+    'How do I use this?', 'Thanks, it arrived today',
+    'Cracker recipe in the photo', 'Breakfast photo attached',
+    'The fruit is ripe', 'Can I get a return label?',
+    '', null, undefined,
+  ];
+  for (const text of negatives) {
+    assert.strictEqual(gorgias.damageClaimMatch(text), null,
+      'should not match: ' + text);
+  }
+});
+
+test('customer message text excludes agents, notes, and HTML tags', () => {
+  const text = gorgias.customerMessageText([
+    { channel: 'email', from_agent: false, subject: 'Hi',
+      body_html: '<p>It arrived <b>damaged</b> &amp; leaking</p>' },
+    { channel: 'email', from_agent: true,
+      body_text: 'Sorry it was broken, refund sent' },
+    { channel: 'internal-note', public: false, from_agent: true,
+      body_text: 'Nautilus: Likely AI-edited, damaged claim' },
+    { channel: 'chat', from_agent: false, body_text: 'Photo attached' },
+  ]);
+  assert.match(text, /arrived damaged & leaking/);
+  assert.match(text, /Photo attached/);
+  assert.ok(!/refund sent|AI-edited/.test(text), text);
+});
+
+test('dashboard explains the damage-only filter, no em dashes', () => {
+  const dashboard = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'dashboard.html'), 'utf8');
+  assert.match(dashboard, /Damage claims only/);
+  assert.match(dashboard, /damaged, broken, cracked, leaking, spilled, defective, refund, or replacement/);
+  assert.match(dashboard, /do not count toward your limit/);
+  for (const file of ['public/dashboard.html', 'lib/gorgias.js', 'server.js']) {
+    const text = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+    assert.ok(!text.includes('—'), file + ' contains an em dash');
+  }
+});
+
 test('credentials only sent to Gorgias attachment hosts', async () => {
   const seen = [];
   const fetchImpl = async () => ({
@@ -111,10 +161,35 @@ test('gorgias POST answers 202 fast, checks in background, dedupes', async (t) =
     if (req.method === 'GET' && url.pathname === '/api/messages' && url.searchParams.get('ticket_id') === '555') {
       return json(200, { data: [{
         id: 3, channel: 'email', from_agent: false,
+        body_text: 'It arrived damaged, photo attached',
         created_datetime: '2026-12-30T12:00:00Z',
         attachments: [{ id: 56, name: 'damage.jpg', content_type: 'image/jpeg',
           size: jpeg.length, url: 'http://127.0.0.1:' + mockPort + '/photo.jpg' }],
       }] });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/messages' && url.searchParams.get('ticket_id') === '666') {
+      return json(200, { data: [{
+        id: 4, channel: 'email', from_agent: false,
+        body_text: 'Love it! Selfie with my order attached',
+        created_datetime: '2026-12-30T12:00:00Z',
+        attachments: [{ id: 57, name: 'selfie.jpg', content_type: 'image/jpeg',
+          size: jpeg.length, url: 'http://127.0.0.1:' + mockPort + '/photo.jpg' }],
+      }] });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/messages' && url.searchParams.get('ticket_id') === '444') {
+      return json(200, { data: [{
+        id: 5, channel: 'email', from_agent: false,
+        body_text: 'Photo attached, see for yourself',
+        created_datetime: '2026-12-30T12:00:00Z',
+        attachments: [{ id: 58, name: 'photo.jpg', content_type: 'image/jpeg',
+          size: jpeg.length, url: 'http://127.0.0.1:' + mockPort + '/photo.jpg' }],
+      }] });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/tickets/444') {
+      return json(200, { id: 444, subject: 'Refund please, tub leaking' });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/tickets/666') {
+      return json(200, { id: 666, subject: 'Great product' });
     }
     if (req.method === 'GET' && url.pathname === '/api/messages' && url.searchParams.get('ticket_id') === '888') {
       return json(200, { data: [{ id: 2, channel: 'email', from_agent: false, attachments: [] }] });
@@ -349,20 +424,51 @@ test('gorgias POST answers 202 fast, checks in background, dedupes', async (t) =
   assert.strictEqual(directResult.verdict, 'likely_ai_edited');
   assert.strictEqual(directResult.usage.used, 3);
 
+  // Damage-only filter: a selfie ticket with a photo is skipped in
+  // pull mode. No note, no usage, no checker call, no photo download.
+  const callsBeforeSkip = chatCalls;
+  const downloadsBeforeSkip = gorgiasCalls
+    .filter((c) => c.path === '/photo.jpg').length;
+  const selfie = await gorgiasCheck({ ticket_id: '666', claim: 'Great product' });
+  assert.strictEqual(selfie.status, 202);
+  assert.deepStrictEqual(await selfie.json(), {});
+  await new Promise((r) => setTimeout(r, 800));
+  assert.strictEqual(noteCount(), 2, 'non-damage ticket posted a note');
+  assert.strictEqual(await usageUsed(), 3, 'non-damage ticket counted usage');
+  assert.strictEqual(chatCalls, callsBeforeSkip, 'non-damage ticket ran the checker');
+  assert.strictEqual(
+    gorgiasCalls.filter((c) => c.path === '/photo.jpg').length,
+    downloadsBeforeSkip, 'non-damage ticket downloaded the photo');
+
+  // The skipped photo was not claimed: when the customer adds damage
+  // words, a retrigger checks that same photo.
+  const nowDamage = await gorgiasCheck(
+    { ticket_id: '666', claim: 'Actually it arrived damaged' });
+  assert.strictEqual(nowDamage.status, 202);
+  await waitFor(() => noteCount() === 3, 'damage retrigger note');
+  assert.strictEqual(await usageUsed(), 4);
+
+  // Subject-only claim: the body claim and customer message have no
+  // damage word, but the ticket subject does, so it still checks.
+  const subjectOnly = await gorgiasCheck({ ticket_id: '444', claim: 'Question' });
+  assert.strictEqual(subjectOnly.status, 202);
+  await waitFor(() => noteCount() === 4, 'subject-only damage note');
+  assert.strictEqual(await usageUsed(), 5);
+
   // Checker failure: no note (a failure note would retrigger and
   // loop), no usage, and an immediate retry is held off by the
   // failure tombstone instead of re-running the checker.
   const failing = await gorgiasCheck({ ticket_id: '555', claim: 'FORCE_FAIL' });
   assert.strictEqual(failing.status, 202);
   await new Promise((r) => setTimeout(r, 1500));
-  assert.strictEqual(noteCount(), 2);
-  assert.strictEqual(await usageUsed(), 3);
+  assert.strictEqual(noteCount(), 4);
+  assert.strictEqual(await usageUsed(), 5);
   const callsAfterFailure = chatCalls;
   const failingRetry = await gorgiasCheck({ ticket_id: '555', claim: 'FORCE_FAIL' });
   assert.strictEqual(failingRetry.status, 202);
   await new Promise((r) => setTimeout(r, 800));
   assert.strictEqual(chatCalls, callsAfterFailure, 'retry re-ran the checker');
-  assert.strictEqual(noteCount(), 2);
+  assert.strictEqual(noteCount(), 4);
 
   // Disconnect clears it; ticket-only check then explains how to connect.
   await authed('DELETE', '/api/integrations/gorgias', {});
