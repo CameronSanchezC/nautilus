@@ -10,7 +10,7 @@
   "name": "nautilus",
   "private": true,
   "scripts": {
-    "start": "node server.js"
+    "start": "node --max-old-space-size=384 server.js"
   },
   "version": "0.3.0"
 }

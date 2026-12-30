@@ -8,7 +8,7 @@ const { createStore } = require('./lib/store');
 const { fetchImageUrl } = require('./lib/image-fetch');
 const auth = require('./lib/auth');
 const stripe = require('./lib/stripe');
-const { TEXT_AUDIT_PROMPT, makeQuadrantCrops, normalizeFinding, mergeTextAudit, applyTextGuardrail, badTextFindings } = require('./lib/text-audit');
+const { TEXT_AUDIT_PROMPT, prepareImage, makeQuadrantCrops, normalizeFinding, mergeTextAudit, applyTextGuardrail, badTextFindings } = require('./lib/text-audit');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -333,17 +333,26 @@ async function callChatJson({ apiKey, baseUrl, model, messages, maxCompletionTok
   const optional = {};
   if (/^gpt-[5-9]/.test(String(model || ''))) optional.reasoning_effort = 'low';
   if (maxCompletionTokens) optional.max_completion_tokens = maxCompletionTokens;
-  const send = (extra) => fetch(baseUrl + '/chat/completions', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey },
-    body: JSON.stringify({
-      model,
-      temperature: 0.1,
-      response_format: { type: 'json_object' },
-      ...extra,
-      messages,
-    }),
-  });
+  // Stringify each variant once and reuse the string on retry; the body
+  // carries base64 images, so re-stringifying duplicates megabytes.
+  const bodies = new Map();
+  const send = (extra) => {
+    const key = extra === optional ? 'with' : 'without';
+    if (!bodies.has(key)) {
+      bodies.set(key, JSON.stringify({
+        model,
+        temperature: 0.1,
+        response_format: { type: 'json_object' },
+        ...extra,
+        messages,
+      }));
+    }
+    return fetch(baseUrl + '/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey },
+      body: bodies.get(key),
+    });
+  };
   let upstream;
   try {
     upstream = await send(optional);
@@ -454,9 +463,9 @@ function provenanceOutcome(entry) {
   return '';
 }
 
-async function runProvenanceCheck({ apiKey, baseUrl, imageBase64, mimeType }) {
-  const image = Buffer.from(String(imageBase64 || ''), 'base64');
-  if (!image.length) throw new Error('empty image');
+async function runProvenanceCheck({ apiKey, baseUrl, imageBuffer, mimeType }) {
+  const image = imageBuffer;
+  if (!image || !image.length) throw new Error('empty image');
   const ext = PROVENANCE_EXTENSIONS[mimeType] || 'jpg';
   const boundary = '----nautilus' + crypto.randomBytes(16).toString('hex');
   const head = Buffer.from(
@@ -540,14 +549,36 @@ async function runAnalysis({ imageBase64, mimeType, claimContext }) {
   const model = process.env.OPENAI_MODEL || 'gpt-6.2-sol';
   const baseUrl = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
 
+  // Memory: downscale once (max 1600px, JPEG q85) and run every pass from
+  // that single buffer/base64 pair. The full-size original is dropped as
+  // soon as the prepared copy exists. If sharp fails, fall back to the
+  // original bytes so the check still runs.
+  let prepared;
+  try {
+    prepared = await prepareImage(imageBase64);
+  } catch (err) {
+    console.error('[nautilus] image prepare failed, using original:', err.message);
+    prepared = {
+      buffer: Buffer.from(String(imageBase64 || ''), 'base64'),
+      base64: imageBase64,
+      mimeType,
+      width: null,
+      height: null,
+    };
+  }
+  imageBase64 = null;
+  const imageDataUrl = 'data:' + prepared.mimeType + ';base64,' + prepared.base64;
+
   // Start provenance first so it runs during cropping too, then run both
   // model calls concurrently. Pass 1: full image. Pass 2: zoomed quadrant
-  // text audit. Pass 3: OpenAI content provenance on the original file.
-  const provenancePass = runProvenanceCheck({ apiKey, baseUrl, imageBase64, mimeType });
+  // text audit. Pass 3: OpenAI content provenance.
+  const provenancePass = runProvenanceCheck({
+    apiKey, baseUrl, imageBuffer: prepared.buffer, mimeType: prepared.mimeType,
+  });
   let crops = null;
   let cropError = null;
   try {
-    crops = await makeQuadrantCrops(imageBase64);
+    crops = await makeQuadrantCrops(prepared.buffer, prepared.width, prepared.height);
   } catch (err) {
     cropError = err;
   }
@@ -560,7 +591,7 @@ async function runAnalysis({ imageBase64, mimeType, claimContext }) {
         role: 'user',
         content: [
           { type: 'text', text: 'Claim context from the customer: ' + (claimContext || '(none provided)') + '\nAnalyze this claim photo evidence-first and return the JSON object.' },
-          { type: 'image_url', image_url: { url: 'data:' + mimeType + ';base64,' + imageBase64, detail: 'high' } },
+          { type: 'image_url', image_url: { url: imageDataUrl, detail: 'high' } },
         ],
       },
     ],
@@ -639,6 +670,7 @@ async function handleAnalyze(req, res) {
   } catch (err) {
     return sendJson(res, err.status || 400, { error: err.message });
   }
+  body.imageBase64 = null; // free the duplicate multi-MB string
   if (!user && rateLimited(email + '|' + clientIp(req))) {
     return sendJson(res, 429, { error: 'Demo limit reached for now. Try again in an hour, or join the waitlist.' });
   }
@@ -850,6 +882,8 @@ async function handleApiCheck(req, res, source) {
   } catch (err) {
     return sendJson(res, err.status || 400, { error: err.message, code: err.code || 'invalid_image' });
   }
+  input.imageBase64 = null; // free the duplicate multi-MB string
+  body.imageBase64 = null;
   let result;
   try {
     result = await runAnalysis({ ...image, claimContext: input.claim });
