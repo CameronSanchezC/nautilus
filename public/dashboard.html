@@ -153,6 +153,8 @@ td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
 .empty{color:var(--muted);padding:8px 0}
 .empty-state{text-align:center;padding:34px 20px;color:var(--muted)}
 /* ---------- integrations ---------- */
+.locked-banner{border:1px solid var(--line);border-radius:16px;background:var(--sand);padding:18px 20px;margin:0 0 24px}
+.locked-banner p{color:var(--text-2);font-size:15px;line-height:1.6;margin:0 0 14px}
 .int-list{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:34px}
 .int-item{border:1px solid var(--line);border-radius:18px;background:var(--surface-2);min-width:0;overflow:hidden;transition:border-color .18s ease,box-shadow .18s ease}
 .int-item:hover{box-shadow:var(--shadow-sm)}
@@ -612,6 +614,10 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       <h2>API keys &amp; Gorgias</h2>
     </div>
     <p class="note" style="margin:10px 0 24px">Connect Nautilus to your helpdesk so customer photos get checked inside the ticket. Checks from a connection count toward your monthly limit, same as checks here.</p>
+    <div class="locked-banner" id="integrations-locked" style="display:none">
+      <p><strong>Integrations are on paid plans.</strong> Your Free plan includes 20 dashboard checks a month. Upgrade to Starter or Growth to connect Gorgias or use the API.</p>
+      <button class="btn btn-sm" type="button" data-nav="billing">See paid plans</button>
+    </div>
     <h3 style="font-family:var(--sans);font-weight:500;letter-spacing:-.02em;font-size:22px;margin-bottom:6px">API keys</h3>
     <p class="note">Up to 5 active keys. A key is shown once when you create it, so store it somewhere safe. Revoking a key stops it working immediately.</p>
     <div class="reveal" id="key-reveal" role="status">
@@ -903,6 +909,25 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
 
   function cap(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
 
+  // Free plan is dashboard only: lock integration controls, point at billing.
+  // Admins and paid plans keep full access (server sends integrationsAccess).
+  var integrationsLocked = false;
+  function applyIntegrationLock(u){
+    integrationsLocked = !(u && u.integrationsAccess);
+    if (!integrationsLocked) return;
+    $("integrations-locked").style.display = "";
+    ["key-name", "key-create", "gorgias-subdomain", "gorgias-email",
+     "gorgias-api-key", "gorgias-save", "gorgias-test"].forEach(function(id){
+      var el = $(id); if (el) el.disabled = true;
+    });
+    document.querySelectorAll(".int-status.avail").forEach(function(el){
+      el.textContent = "Paid plans";
+      el.className = "int-status soon";
+    });
+    $("keys").innerHTML = '<p class="empty">API keys are on paid plans.</p>';
+    $("gorgias-status").textContent = "Gorgias is on paid plans.";
+  }
+
   function renderUsage(u){
     $("used").textContent = u.used;
     $("of-limit").textContent = "of " + u.limit + " checks";
@@ -1090,6 +1115,7 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       $("who").textContent = u.email;
       lastDash = d;
       if (u.isAdmin) { $("admin-link").style.display = ""; $("admin-nav").style.display = ""; }
+      applyIntegrationLock(u);
       if (u.name) $("greeting").textContent = "Welcome, " + u.name.split(" ")[0] + ".";
       if (u.company) {
         $("hero-sub").textContent = "Photo checks for " + u.company + ": the call, the evidence, and this month's checks at a glance.";
@@ -1397,7 +1423,13 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
     fetch("/api/keys").then(function(r){
       if (r.status === 401) { location.href = "/login"; return null; }
       return r.json();
-    }).then(function(d){ if (d && d.keys) renderKeys(d.keys); })
+    }).then(function(d){
+      if (d && d.code === "upgrade_required") {
+        $("keys").innerHTML = '<p class="empty">API keys are on paid plans.</p>';
+        return;
+      }
+      if (d && d.keys) renderKeys(d.keys);
+    })
       .catch(function(){ $("keys").innerHTML = '<p class="empty">Could not load API keys. Refresh to try again.</p>'; });
   }
   loadKeys();
@@ -1434,7 +1466,13 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
     fetch("/api/integrations/gorgias").then(function(r){
       if (r.status === 401) { location.href = "/login"; return null; }
       return r.json();
-    }).then(function(d){ if (d) renderGorgias(d.gorgias); })
+    }).then(function(d){
+      if (d && d.code === "upgrade_required") {
+        $("gorgias-status").textContent = "Gorgias is on paid plans.";
+        return;
+      }
+      if (d) renderGorgias(d.gorgias);
+    })
       .catch(function(){ $("gorgias-status").textContent = "Could not load the Gorgias connection. Refresh to try again."; });
   }
   loadGorgias();
