@@ -831,6 +831,60 @@ async function handleAdminOverview(req, res, url) {
   });
 }
 
+// Strong, copy-friendly temporary password: 4 groups of 4 from an
+// unambiguous alphabet (~93 bits). Returned to the admin exactly once.
+function generateTempPassword() {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+  const groups = [];
+  for (let g = 0; g < 4; g++) {
+    let group = '';
+    for (let i = 0; i < 4; i++) group += alphabet[crypto.randomInt(alphabet.length)];
+    groups.push(group);
+  }
+  return groups.join('-');
+}
+
+// Admin creates a customer account manually (e.g. onboarding a team by
+// hand). No email service, so a generated temporary password is returned
+// once for the admin to share; the existing password-reset link endpoint
+// can be used afterwards if they would rather send a reset link.
+async function handleAdminCreateUser(req, res) {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  const body = await readBody(req);
+  const email = normEmail(body.email);
+  const name = String(body.name || '').trim().slice(0, 120);
+  const company = String(body.company || '').trim().slice(0, 120);
+  const plan = String(body.plan || 'free').toLowerCase();
+  const providedPassword = body.password == null ? '' : String(body.password);
+  if (!EMAIL_RE.test(email)) return sendJson(res, 400, { error: 'Enter a valid email for the customer.' });
+  if (!stripe.PLANS[plan]) {
+    return sendJson(res, 400, { error: 'Plan must be free, starter, or growth.' });
+  }
+  if (providedPassword && providedPassword.length < 8) {
+    return sendJson(res, 400, { error: 'Use a password of at least 8 characters, or leave it blank to generate one.' });
+  }
+  if (providedPassword.length > 128) return sendJson(res, 400, { error: 'That password is too long.' });
+  const tempPassword = providedPassword ? null : generateTempPassword();
+  const passwordHash = await auth.hashPassword(providedPassword || tempPassword);
+  const user = await store.createUser({
+    email, passwordHash, name, company,
+    plan, checksLimit: stripe.PLANS[plan].checksLimit,
+  });
+  if (!user) {
+    return sendJson(res, 409, { error: 'An account with that email already exists.' });
+  }
+  console.log('[nautilus] admin create customer:', admin.email, '->', user.email,
+    '(' + plan + ', ' + stripe.PLANS[plan].checksLimit + ' checks/mo' +
+    (tempPassword ? ', temporary password generated' : '') + ')');
+  sendJson(res, 201, {
+    ok: true,
+    user: publicUser(user),
+    // Present only when generated; shown to the admin once, never stored raw.
+    ...(tempPassword ? { tempPassword } : {}),
+  });
+}
+
 async function handleAdminSetPlan(req, res, userId) {
   const admin = await requireAdmin(req, res);
   if (!admin) return;
@@ -991,6 +1045,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/billing/portal') return await handleBillingPortal(req, res);
     if (req.method === 'POST' && url.pathname === '/api/stripe/webhook') return await handleStripeWebhook(req, res);
     if (req.method === 'GET' && url.pathname === '/api/admin/overview') return await handleAdminOverview(req, res, url);
+    if (req.method === 'POST' && url.pathname === '/api/admin/users') return await handleAdminCreateUser(req, res);
     const adminUserMatch = url.pathname.match(/^\/api\/admin\/users\/([^/]+)(?:\/(plan|suspend|reset-usage|notes|password-reset|delete))?$/);
     if (adminUserMatch) {
       const targetId = decodeURIComponent(adminUserMatch[1]);
