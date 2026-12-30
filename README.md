@@ -28,7 +28,10 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 
 - `GET /signup` / `POST /api/auth/signup` `{ name, company, email, password }`: creates an account on the Free plan (20 checks/month) and logs in.
   Paid plans: Starter $49/mo (1,000 checks), Growth $149/mo (5,000 checks),
-  Scale custom/contact.
+  Scale custom/contact. Free is dashboard checks only: API keys, the
+  Gorgias connection, and `/api/v1/*` return 403 `upgrade_required` on
+  Free. Admins (ADMIN_EMAILS) bypass the gate on any plan. Revoking a
+  key and disconnecting Gorgias stay allowed on Free for cleanup.
   Passwords are hashed with scrypt; minimum 8 characters.
 - `GET /login` / `POST /api/auth/login` `{ email, password }`: generic error
   on failure; rate-limited to 10 attempts per email+IP per 15 minutes.

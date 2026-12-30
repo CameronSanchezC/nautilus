@@ -84,10 +84,26 @@ const adminEmails = () => (process.env.ADMIN_EMAILS || 'cameronsanchezc@gmail.co
   .split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
 const isAdmin = (user) => Boolean(user) && adminEmails().includes(normEmail(user.email));
 
+// Integrations (API keys, Gorgias, direct API) are a paid-plan feature.
+// The Free plan is dashboard checks only. Admins always have access, so
+// Cameron's own Free account keeps its live Gorgias connection working.
+const hasIntegrationAccess = (user) => Boolean(user) &&
+  (isAdmin(user) || String(user.plan || 'free').toLowerCase() !== 'free');
+const INTEGRATION_UPGRADE_ERROR =
+  'Integrations are on paid plans. Upgrade to Starter or Growth to ' +
+  'connect Gorgias or use the API. Your free dashboard checks still work.';
+// Sends the 403 itself; returns true when access is allowed.
+function requireIntegrationAccess(res, user) {
+  if (hasIntegrationAccess(user)) return true;
+  sendJson(res, 403, { error: INTEGRATION_UPGRADE_ERROR, code: 'upgrade_required' });
+  return false;
+}
+
 function publicUser(user) {
   return {
     id: user.id,
     isAdmin: isAdmin(user),
+    integrationsAccess: hasIntegrationAccess(user),
     email: user.email,
     name: user.name,
     company: user.company,
@@ -924,12 +940,14 @@ const API_RATE_LIMIT = 300; // per key per hour, on top of the plan limit
 async function handleListKeys(req, res) {
   const user = await currentUser(req);
   if (!user) return sendJson(res, 401, { error: 'Log in to manage API keys.' });
+  if (!requireIntegrationAccess(res, user)) return;
   sendJson(res, 200, { ok: true, keys: await store.listApiKeys(user.id), limit: API_KEY_LIMIT });
 }
 
 async function handleCreateKey(req, res) {
   const user = await currentUser(req);
   if (!user) return sendJson(res, 401, { error: 'Log in to manage API keys.' });
+  if (!requireIntegrationAccess(res, user)) return;
   const body = await readBody(req);
   const name = String(body.name || 'API key').trim().slice(0, 60) || 'API key';
   if (rateLimited('keys|' + user.id, 20, LOGIN_WINDOW_MS)) {
@@ -977,6 +995,10 @@ async function apiKeyUser(req, res) {
   }
   if (found.user.isSuspended) {
     sendJson(res, 403, { error: 'This account is suspended. Contact support to restore access.', code: 'account_suspended' });
+    return null;
+  }
+  if (!hasIntegrationAccess(found.user)) {
+    sendJson(res, 403, { error: INTEGRATION_UPGRADE_ERROR, code: 'upgrade_required' });
     return null;
   }
   if (rateLimited('api|' + found.apiKey.id, API_RATE_LIMIT, ANALYZE_WINDOW_MS)) {
@@ -1120,6 +1142,7 @@ function publicGorgiasConnection(conn) {
 async function handleGetGorgiasConnection(req, res) {
   const user = await currentUser(req);
   if (!user) return sendJson(res, 401, { error: 'Log in to manage integrations.' });
+  if (!requireIntegrationAccess(res, user)) return;
   const conn = await store.getGorgiasConnection(user.id);
   sendJson(res, 200, { ok: true, gorgias: publicGorgiasConnection(conn) });
 }
@@ -1127,6 +1150,7 @@ async function handleGetGorgiasConnection(req, res) {
 async function handleSaveGorgiasConnection(req, res) {
   const user = await currentUser(req);
   if (!user) return sendJson(res, 401, { error: 'Log in to manage integrations.' });
+  if (!requireIntegrationAccess(res, user)) return;
   if (rateLimited('gorgias-save|' + user.id, 20, LOGIN_WINDOW_MS)) {
     return sendJson(res, 429, { error: 'Too many saves. Try again in a few minutes.' });
   }
@@ -1180,6 +1204,7 @@ async function handleDeleteGorgiasConnection(req, res) {
 async function handleTestGorgiasConnection(req, res) {
   const user = await currentUser(req);
   if (!user) return sendJson(res, 401, { error: 'Log in to manage integrations.' });
+  if (!requireIntegrationAccess(res, user)) return;
   await readBody(req).catch(() => ({}));
   if (rateLimited('gorgias-test|' + user.id, 20, LOGIN_WINDOW_MS)) {
     return sendJson(res, 429, { error: 'Too many tests. Try again in a few minutes.' });
