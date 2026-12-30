@@ -89,6 +89,35 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   invalidates all sessions), and `POST .../delete` (hard-deletes the user,
   their sessions and checks; waitlist/unlock rows stay; admins and self
   cannot be deleted).
+- Training upload: admins can upload their own photo in the Training
+  section, label it `real`, `ai_generated`, or `ai_edited`, add an
+  optional claim and note, and run the checker. The photo is checked
+  in memory only and never stored. The run is recorded with source
+  `training`, the ground truth is kept in result metadata, and
+  feedback is auto-labeled `correct` only when the verdict exactly
+  matches the label, otherwise `wrong` (so an AI-generated verdict on
+  an AI-edited photo is a category miss, not a false positive).
+  Training runs are counted separately in training stats
+  (`trainingChecks`, `sourceTotals`, `bySource.training`) and are
+  excluded from plan usage counting, so they never consume monthly
+  checks. API, admin-only:
+  `POST /api/admin/training/upload`
+  `{ imageBase64, mimeType, groundTruth, claimContext, note }`,
+  rate limited to 60 uploads per admin per hour. The response shows
+  the result, ground truth, expected verdict, outcome, unchanged plan
+  usage, and updated stats.
+- User verdict feedback: on the dashboard result and in check history
+  detail, the account owner can mark their own verdict `correct` or
+  `wrong` (report an error), with an optional note, and can change or
+  clear it. API: `POST /api/checks/:checkId/feedback` `{ label, note }`
+  (label also accepts `clear`), logged-in and own checks only, training
+  uploads excluded, rate limited to 60 per user per hour. Reports are
+  stored separately from admin labels (`user_check_feedback` in
+  Postgres, `userCheckFeedback` in the file store), show on the admin
+  Training card with who reported and their note, and no email is sent.
+  Stats and exports use the admin label when present, otherwise the
+  user report, so a check is never counted twice; exports include the
+  user report label/note but omit who reported it.
 - Training: the admin Training section lists recent checks with verdict,
   risk, source, claim, summary, and evidence. Admins mark each verdict
   `correct`, `wrong`, or `unsure`, with an optional reviewer note; one
@@ -101,8 +130,13 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   `POST /api/admin/training/:checkId/feedback` `{ label, note }`
   (label also accepts `clear`), and
   `GET /api/admin/training/export?format=json|csv` for the labeled
-  dataset. Exports contain check/claim/evidence/label metadata only,
-  with no account email and no photo, because photos are never stored.
+  dataset. When a check has a Gorgias ticket id and the account has a saved
+  Gorgias subdomain, the card links to
+  `https://<subdomain>.gorgias.com/app/tickets/<id>` so the reviewer
+  can view the photo in the ticket; Nautilus stores no copy. Exports
+  contain check/claim/evidence/ground-truth/label metadata only (including that
+  ticket link), with no account email and no photo, because photos
+  are never stored.
 - Access is limited to logged-in users whose email is in `ADMIN_EMAILS`
   (comma-separated; defaults to `cameronsanchezc@gmail.com` when unset).
   Non-admins are redirected from `/admin` to `/dashboard` and get 403 from

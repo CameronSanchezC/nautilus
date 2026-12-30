@@ -356,6 +356,34 @@ async function handleDashboard(req, res) {
   });
 }
 
+// Dashboard verdict feedback: the account owner marks their own check
+// correct or wrong (report an error), with an optional note. Stored
+// for admin Training only. No email is sent to anyone.
+const USER_FEEDBACK_LABELS = ['correct', 'wrong', 'clear'];
+
+async function handleCheckFeedback(req, res, checkId) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to report feedback.' });
+  const body = await readBody(req);
+  const label = String(body.label || '').trim().toLowerCase();
+  if (!USER_FEEDBACK_LABELS.includes(label)) {
+    return sendJson(res, 400, { error: 'Label must be correct or wrong.' });
+  }
+  if (rateLimited('check-feedback|' + user.id, 60, ANALYZE_WINDOW_MS)) {
+    return sendJson(res, 429, {
+      error: 'Feedback limit reached for this hour. Try again later.',
+    });
+  }
+  const note = String(body.note || '').trim().slice(0, 2000);
+  const check = await store.setUserCheckFeedback(user.id, checkId, {
+    label, note,
+  });
+  if (!check) return sendJson(res, 404, { error: 'Check not found.' });
+  console.log('[nautilus] user verdict feedback:', user.email,
+    'check', check.id, label);
+  sendJson(res, 200, { ok: true, check });
+}
+
 // Validate/normalize a base64 image payload. Returns {imageBase64, mimeType}
 // or throws {status, error-ish message}.
 function normalizeBase64Image(rawBase64, rawMime) {
@@ -1980,6 +2008,99 @@ async function handleAdminTrainingFeedback(req, res, checkId) {
   sendJson(res, 200, { ok: true, check, stats: await store.trainingStats() });
 }
 
+
+// Admin training upload: Cameron labels his own photo before the check
+// runs, so the verdict can be scored against known ground truth. The
+// photo is checked in memory only and never stored. Source "training"
+// is excluded from plan usage counting in lib/store.js, so these runs
+// never consume the admin account's monthly checks.
+const TRAINING_GROUND_TRUTHS = {
+  real: 'likely_real',
+  likely_real: 'likely_real',
+  ai_generated: 'likely_ai_generated',
+  likely_ai_generated: 'likely_ai_generated',
+  generated: 'likely_ai_generated',
+  ai_edited: 'likely_ai_edited',
+  likely_ai_edited: 'likely_ai_edited',
+  edited: 'likely_ai_edited',
+};
+const TRAINING_GROUND_TRUTH_NAMES = {
+  real: 'Real',
+  ai_generated: 'AI-generated',
+  ai_edited: 'AI-edited',
+};
+
+async function handleAdminTrainingUpload(req, res) {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  const body = await readBody(req);
+  const rawTruth = String(
+    body.groundTruth || body.truth || body.expected || body.label || '')
+    .trim().toLowerCase().replace(/[\s-]+/g, '_');
+  const expectedVerdict = TRAINING_GROUND_TRUTHS[rawTruth];
+  if (!expectedVerdict) {
+    return sendJson(res, 400, {
+      error: 'Label the photo first: real, ai_generated, or ai_edited.',
+    });
+  }
+  const groundTruth = expectedVerdict.replace(/^likely_/, '');
+  if (rateLimited('training-upload|' + admin.id, 60, ANALYZE_WINDOW_MS)) {
+    return sendJson(res, 429, {
+      error: 'Training upload limit reached for this hour. Try again later.',
+    });
+  }
+  let image;
+  try {
+    image = normalizeBase64Image(body.imageBase64, body.mimeType);
+  } catch (err) {
+    return sendJson(res, err.status || 400, { error: err.message });
+  }
+  body.imageBase64 = null; // free the duplicate multi-MB string
+  const claimContext = String(body.claimContext || body.claim || '').slice(0, 500);
+  const note = String(body.note || '').trim().slice(0, 2000);
+  let result;
+  try {
+    result = await runAnalysis({ ...image, claimContext });
+  } catch (err) {
+    const message = err.code === 'checker_not_configured'
+      ? 'The checker is not configured yet (missing OPENAI_API_KEY on the server).'
+      : err.message;
+    return sendJson(res, err.status || 502, { error: message });
+  }
+  // Ground truth rides in result metadata so stats and exports keep it.
+  // No photo bytes are stored anywhere.
+  result.trainingGroundTruth = groundTruth;
+  const outcome = result.verdict === expectedVerdict ? 'correct' : 'wrong';
+  const saved = await store.addCheck({
+    userId: admin.id,
+    email: admin.email,
+    verdict: result.verdict,
+    risk: Number.isFinite(result.riskScore) ? Math.round(result.riskScore) : null,
+    claimContext,
+    result,
+    source: 'training',
+  });
+  const check = await store.setCheckFeedback(saved.id, {
+    label: outcome,
+    note: ('Ground truth: ' + TRAINING_GROUND_TRUTH_NAMES[groundTruth] +
+      '. Auto-labeled from admin training upload.' +
+      (note ? ' ' + note : '')).slice(0, 2000),
+    reviewedBy: admin.email,
+  });
+  console.log('[nautilus] admin training upload:', admin.email,
+    'truth', groundTruth, 'verdict', result.verdict, outcome);
+  sendJson(res, 201, {
+    ok: true,
+    result,
+    check,
+    groundTruth,
+    expectedVerdict,
+    outcome,
+    usage: await usageFor(admin),
+    stats: await store.trainingStats(),
+  });
+}
+
 function csvCell(value) {
   let text = value == null ? '' : String(value);
   // Keep spreadsheet formula injection out of exported claim/note text.
@@ -1989,11 +2110,12 @@ function csvCell(value) {
 
 function trainingCsv(rows) {
   const headers = [
-    'check_id', 'created_at', 'verdict', 'risk', 'source', 'ticket_id',
+    'check_id', 'created_at', 'verdict', 'risk', 'source', 'ground_truth', 'ticket_id', 'ticket_url',
     'claim_context', 'summary', 'evidence', 'text_findings',
     'claim_region', 'recommended_next_step', 'provenance_detected',
     'provenance_method', 'feedback_label', 'feedback_note',
-    'reviewed_at',
+    'feedback_source', 'user_feedback_label', 'user_feedback_note',
+    'user_feedback_at', 'reviewed_at',
   ];
   const lines = [headers.join(',')];
   for (const row of rows) {
@@ -2003,7 +2125,9 @@ function trainingCsv(rows) {
       row.verdict,
       row.risk,
       row.source,
+      row.groundTruth || '',
       row.ticketId,
+      row.ticketUrl || '',
       row.claimContext,
       row.summary,
       (row.evidence || []).join(' | '),
@@ -2014,6 +2138,10 @@ function trainingCsv(rows) {
       row.provenance ? row.provenance.method : '',
       row.feedbackLabel,
       row.feedbackNote,
+      row.feedbackSource || '',
+      row.userFeedbackLabel || '',
+      row.userFeedbackNote || '',
+      row.userFeedbackAt || '',
       row.reviewedAt,
     ].map(csvCell).join(','));
   }
@@ -2102,12 +2230,18 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/auth/reset-password') return await handleResetPassword(req, res);
     if (req.method === 'GET' && url.pathname === '/api/auth/me') return await handleMe(req, res);
     if (req.method === 'GET' && url.pathname === '/api/dashboard') return await handleDashboard(req, res);
+    const checkFeedbackMatch = url.pathname.match(/^\/api\/checks\/([^/]+)\/feedback$/);
+    if (checkFeedbackMatch && req.method === 'POST') {
+      return await handleCheckFeedback(
+        req, res, decodeURIComponent(checkFeedbackMatch[1]));
+    }
     if (req.method === 'POST' && url.pathname === '/api/billing/checkout') return await handleBillingCheckout(req, res);
     if (req.method === 'POST' && url.pathname === '/api/billing/portal') return await handleBillingPortal(req, res);
     if (req.method === 'POST' && url.pathname === '/api/stripe/webhook') return await handleStripeWebhook(req, res);
     if (req.method === 'GET' && url.pathname === '/api/admin/overview') return await handleAdminOverview(req, res, url);
     if (req.method === 'GET' && url.pathname === '/api/admin/training') return await handleAdminTraining(req, res, url);
     if (req.method === 'GET' && url.pathname === '/api/admin/training/export') return await handleAdminTrainingExport(req, res, url);
+    if (req.method === 'POST' && url.pathname === '/api/admin/training/upload') return await handleAdminTrainingUpload(req, res);
     const adminTrainingMatch = url.pathname.match(/^\/api\/admin\/training\/([^/]+)\/feedback$/);
     if (adminTrainingMatch && req.method === 'POST') {
       return await handleAdminTrainingFeedback(
