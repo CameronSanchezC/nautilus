@@ -203,7 +203,15 @@ immediately because Gorgias only waits about 5 seconds and because a
 populated response appears to disturb the Gorgias AI Agent; the verdict
 note lands on the ticket after the check plus the note delay
 (`GORGIAS_NOTE_DELAY_MS`, default 60 seconds). Tickets with no photo are
-skipped in the background with no usage counted. Each attachment is
+skipped in the background with no usage counted. Pull mode is also
+damage-only: the ticket subject or a customer message must mention
+damage or a refund (damaged, broken, cracked, leaking, spilled,
+defective, refund, replacement, and similar words in
+`lib/gorgias.js`), otherwise the ticket is skipped with reason
+`not_damage_claim`, no note, and no usage. A skipped photo is not
+claimed, so a later customer message with damage words can still
+trigger its check. Direct dashboard and API checks are not filtered.
+Each attachment is
 checked once per ticket, so retries and the verdict note cannot retrigger
 a second check or double-count usage. If a check fails, no note is
 posted and that photo is held off for 15 minutes so it cannot loop.

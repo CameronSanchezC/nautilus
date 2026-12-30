@@ -1373,6 +1373,26 @@ async function executeApiCheck(job) {
       // Most tickets have no photo. No usage counted, no note posted.
       return { skipped: true, reason: 'no_image_attachment' };
     }
+    // Damage-only filter: pull mode fires on every ticket message, so
+    // only check when the subject (input.claim, per the recommended
+    // body template) or a customer message reads as a damage or
+    // refund claim. Selfies, product questions, and tracking photos
+    // skip with no usage and no note. No claim is taken on the photo,
+    // so if the customer later adds damage words, a retrigger can
+    // still check it. Direct dashboard/API checks are not filtered:
+    // sending a photo there is already a deliberate check.
+    if (!gorgias.damageClaimMatch(
+      [input.claim, located.customerText].join('\n'))) {
+      // The body template may not carry the real subject, so confirm
+      // against the ticket itself before skipping.
+      const ticket = await gorgias.gorgiasRequest(creds, 'GET',
+        '/api/tickets/' + encodeURIComponent(input.ticketId)).catch(() => null);
+      const subject = ticket && ticket.subject ? String(ticket.subject) : '';
+      if (!gorgias.damageClaimMatch(subject)) {
+        return { skipped: true, reason: 'not_damage_claim' };
+      }
+      input.claim = subject.slice(0, 500);
+    }
     attachmentKey = located.attachmentKey;
     job.claimKey = gorgiasClaimKey(user.id, input.ticketId, attachmentKey);
     if (await store.hasGorgiasAttachmentCheck(user.id, input.ticketId, attachmentKey) ||
