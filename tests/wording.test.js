@@ -25,6 +25,16 @@ test('footer tagline says e-commerce fraud protection', () => {
     '&copy; 2026 Nautilus. E-commerce fraud protection.'));
 });
 
+test('damage-only line in Gorgias section and FAQ', () => {
+  const line = 'Only damage claims checked. No wasted checks, ' +
+    'no customer photos touched otherwise.';
+  const crm = html.slice(html.indexOf('id="crm"'), html.indexOf('id="economics"'));
+  const faq = html.slice(html.indexOf('id="faq"'));
+  assert.ok(crm.includes(line));
+  assert.ok(faq.includes('Do you check every customer photo?'));
+  assert.ok(faq.includes(line));
+});
+
 test('title, pricing, and wordmark preserved, no em dashes', () => {
   assert.ok(html.includes('<title>Nautilus | Fraud Prevention</title>'));
   assert.ok(html.includes('1,000 checks'));
