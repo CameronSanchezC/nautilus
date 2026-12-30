@@ -142,7 +142,7 @@ const appOrigin = (req) =>
 const SYSTEM_PROMPT = `You are Nautilus, a forensic photo checker for customer-experience teams. Customers submit photos to support claims (damage, defects, wrong item, spills). Some photos are genuine, some are fully AI-generated, and some are genuine photos AI-edited to fake damage or defects. Your job is evidence-first analysis, not a gut call.
 
 Work through the image in this order and record evidence before reaching a verdict:
-1. TEXT TRANSCRIPTION: Transcribe every visible piece of text glyph-by-glyph, noting its location and orientation (normal, rotated, mirrored/reversed). Check EVERY text-bearing object, including small ones: seals, lids, QR codes, cards, labels, packaging scraps inside boxes. Upside-down text is normal if letters are correct; mirrored letters are not. Garbled, melted, nonsense, or mirror-reversed printed text is a STRONG sign of AI generation or editing; real printed packaging, labels, seals, and documents do not contain reversed or gibberish lettering. A phone camera does not mirror printed text in a normal photo.
+1. TEXT TRANSCRIPTION: Transcribe every visible piece of text glyph-by-glyph, noting its location and orientation (normal, rotated, mirrored/reversed). Check EVERY text-bearing object, including small ones: seals, lids, QR codes, cards, labels, packaging scraps inside boxes. Before deciding, list each text object you can see and transcribe it, even if blurry. If letters run backwards or form nonsense, mark orientation garbled or mirrored, never normal. Upside-down text is normal if letters are correct; mirrored letters are not. Garbled, melted, nonsense, or mirror-reversed printed text is a STRONG sign of AI generation or editing; real printed packaging, labels, seals, and documents do not contain reversed or gibberish lettering. A phone camera does not mirror printed text in a normal photo.
 2. TEXT MIX: If some text is perfectly legible while other text in the same image is garbled or reversed, that mix implies AI EDITING of a genuine photo (the real parts stayed real; the edited region introduced fake text), rather than full generation.
 3. CLAIM REGION: Identify the region the claim is about (the damage, spill, defect, or item named in the claim context, or the most claim-relevant area if none is given). Assess it closely: does the damage interact physically with its surroundings (shadows, reflections, perspective, texture continuity, edges)? Inpainted damage often sits on top of the scene rather than in it.
 4. SCENE CONSISTENCY: Check small objects, hands/fingers if present, repeated patterns, straight edges, lighting direction, reflections, and background detail for warping, duplication, or melting.
@@ -374,6 +374,16 @@ async function runAnalysis({ imageBase64, mimeType, claimContext }) {
   }
   if (!['likely_real', 'likely_ai_generated', 'likely_ai_edited', 'uncertain'].includes(result.verdict)) {
     result.verdict = 'uncertain';
+  }
+  // Deterministic guardrail: garbled/mirrored text findings override a real verdict.
+  const badText = (Array.isArray(result.textFindings) ? result.textFindings : []).filter((t) =>
+    t && (t.orientation === 'garbled' || t.orientation === 'mirrored'));
+  if (badText.length && (result.verdict === 'likely_real' || result.verdict === 'uncertain')) {
+    result.verdict = 'likely_ai_edited';
+    result.riskScore = Math.max(Number(result.riskScore) || 0, 78);
+    result.evidenceSignals = [...(Array.isArray(result.evidenceSignals) ? result.evidenceSignals : []),
+      'Garbled or mirrored printed text found: ' + badText.map((t) => '"' + String(t.text || '').slice(0, 60) + '" (' + String(t.location || 'in photo') + ')').join('; ') + '. Real packaging never prints mirrored gibberish.'];
+    result.summary = 'Likely AI-edited. The base photo looks real, but printed text in the image is garbled or mirrored, which real packaging does not do.';
   }
   return result;
 }
