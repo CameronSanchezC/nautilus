@@ -89,6 +89,20 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   invalidates all sessions), and `POST .../delete` (hard-deletes the user,
   their sessions and checks; waitlist/unlock rows stay; admins and self
   cannot be deleted).
+- Training: the admin Training section lists recent checks with verdict,
+  risk, source, claim, summary, and evidence. Admins mark each verdict
+  `correct`, `wrong`, or `unsure`, with an optional reviewer note; one
+  current label is stored per check (`check_feedback` in Postgres,
+  `checkFeedback` in the file store) and can be cleared. Stats report
+  labeled/unlabeled counts, accuracy over decisive labels (correct +
+  wrong; unsure excluded), false positives (wrong AI verdicts), false
+  negatives (wrong likely-real verdicts), and their rates. APIs, all
+  admin-only: `GET /api/admin/training?limit=100&filter=unlabeled|all|labeled|correct|wrong|unsure`,
+  `POST /api/admin/training/:checkId/feedback` `{ label, note }`
+  (label also accepts `clear`), and
+  `GET /api/admin/training/export?format=json|csv` for the labeled
+  dataset. Exports contain check/claim/evidence/label metadata only,
+  with no account email and no photo, because photos are never stored.
 - Access is limited to logged-in users whose email is in `ADMIN_EMAILS`
   (comma-separated; defaults to `cameronsanchezc@gmail.com` when unset).
   Non-admins are redirected from `/admin` to `/dashboard` and get 403 from

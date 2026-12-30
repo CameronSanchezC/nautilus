@@ -1946,6 +1946,115 @@ async function handleAdminDeleteUser(req, res, userId) {
   sendJson(res, 200, { ok: true, deletedEmail: deleted.email });
 }
 
+// ---------- admin training ----------
+const TRAINING_LABELS = ['correct', 'wrong', 'unsure', 'clear'];
+
+async function handleAdminTraining(req, res, url) {
+  if (!(await requireAdmin(req, res))) return;
+  const limit = Number.parseInt(url.searchParams.get('limit') || '100', 10);
+  const filter = String(url.searchParams.get('filter') || 'all').toLowerCase();
+  const [checks, stats] = await Promise.all([
+    store.listTrainingChecks(Number.isFinite(limit) ? limit : 100, filter),
+    store.trainingStats(),
+  ]);
+  sendJson(res, 200, { ok: true, checks, stats });
+}
+
+async function handleAdminTrainingFeedback(req, res, checkId) {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  const body = await readBody(req);
+  const label = String(body.label || '').trim().toLowerCase();
+  if (!TRAINING_LABELS.includes(label)) {
+    return sendJson(res, 400, {
+      error: 'Label must be correct, wrong, unsure, or clear.',
+    });
+  }
+  const note = String(body.note || '').trim().slice(0, 2000);
+  const check = await store.setCheckFeedback(checkId, {
+    label, note, reviewedBy: admin.email,
+  });
+  if (!check) return sendJson(res, 404, { error: 'Check not found.' });
+  console.log('[nautilus] admin training label:', admin.email,
+    'check', check.id, label);
+  sendJson(res, 200, { ok: true, check, stats: await store.trainingStats() });
+}
+
+function csvCell(value) {
+  let text = value == null ? '' : String(value);
+  // Keep spreadsheet formula injection out of exported claim/note text.
+  if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
+  return '"' + text.replace(/"/g, '""') + '"';
+}
+
+function trainingCsv(rows) {
+  const headers = [
+    'check_id', 'created_at', 'verdict', 'risk', 'source', 'ticket_id',
+    'claim_context', 'summary', 'evidence', 'text_findings',
+    'claim_region', 'recommended_next_step', 'provenance_detected',
+    'provenance_method', 'feedback_label', 'feedback_note',
+    'reviewed_at',
+  ];
+  const lines = [headers.join(',')];
+  for (const row of rows) {
+    lines.push([
+      row.checkId,
+      row.createdAt,
+      row.verdict,
+      row.risk,
+      row.source,
+      row.ticketId,
+      row.claimContext,
+      row.summary,
+      (row.evidence || []).join(' | '),
+      JSON.stringify(row.textFindings || []),
+      row.claimRegion,
+      row.recommendedNextStep,
+      row.provenance ? row.provenance.detected : '',
+      row.provenance ? row.provenance.method : '',
+      row.feedbackLabel,
+      row.feedbackNote,
+      row.reviewedAt,
+    ].map(csvCell).join(','));
+  }
+  return lines.join('\n') + '\n';
+}
+
+async function handleAdminTrainingExport(req, res, url) {
+  if (!(await requireAdmin(req, res))) return;
+  const format = String(url.searchParams.get('format') || 'json').toLowerCase();
+  if (!['json', 'csv'].includes(format)) {
+    return sendJson(res, 400, { error: 'Format must be json or csv.' });
+  }
+  const rows = await store.exportTrainingDataset(10000);
+  const stamp = new Date().toISOString().slice(0, 10);
+  if (format === 'csv') {
+    const body = trainingCsv(rows);
+    res.writeHead(200, {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Length': Buffer.byteLength(body),
+      'Content-Disposition':
+        'attachment; filename="nautilus-training-' + stamp + '.csv"',
+      'Cache-Control': 'no-store',
+    });
+    return res.end(body);
+  }
+  const body = JSON.stringify({
+    exportedAt: new Date().toISOString(),
+    count: rows.length,
+    note: 'Labeled check metadata only. Nautilus does not store photos.',
+    checks: rows,
+  }, null, 2);
+  res.writeHead(200, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': Buffer.byteLength(body),
+    'Content-Disposition':
+      'attachment; filename="nautilus-training-' + stamp + '.json"',
+    'Cache-Control': 'no-store',
+  });
+  return res.end(body);
+}
+
 const PAGES = {
   '/': 'index.html',
   '/index.html': 'index.html',
@@ -1997,6 +2106,13 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/billing/portal') return await handleBillingPortal(req, res);
     if (req.method === 'POST' && url.pathname === '/api/stripe/webhook') return await handleStripeWebhook(req, res);
     if (req.method === 'GET' && url.pathname === '/api/admin/overview') return await handleAdminOverview(req, res, url);
+    if (req.method === 'GET' && url.pathname === '/api/admin/training') return await handleAdminTraining(req, res, url);
+    if (req.method === 'GET' && url.pathname === '/api/admin/training/export') return await handleAdminTrainingExport(req, res, url);
+    const adminTrainingMatch = url.pathname.match(/^\/api\/admin\/training\/([^/]+)\/feedback$/);
+    if (adminTrainingMatch && req.method === 'POST') {
+      return await handleAdminTrainingFeedback(
+        req, res, decodeURIComponent(adminTrainingMatch[1]));
+    }
     if (req.method === 'POST' && url.pathname === '/api/admin/users') return await handleAdminCreateUser(req, res);
     const adminUserMatch = url.pathname.match(/^\/api\/admin\/users\/([^/]+)(?:\/(plan|suspend|reset-usage|notes|password-reset|delete))?$/);
     if (adminUserMatch) {
