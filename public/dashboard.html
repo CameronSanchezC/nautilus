@@ -25,7 +25,7 @@ main{max-width:1120px;margin:0 auto;padding:36px 28px 90px}
 .hero{position:relative;overflow:hidden;background:var(--ink);color:#eef3f1;border-radius:28px;padding:44px 46px 40px;margin-bottom:22px;box-shadow:var(--shadow)}
 .hero .spiral-wm{position:absolute;right:-70px;top:50%;transform:translateY(-50%);width:380px;height:380px;opacity:.14;pointer-events:none}
 .hero .eyebrow{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:#9fc2bd;font-weight:700;margin-bottom:12px;position:relative}
-.hero h1{font-family:var(--serif);font-weight:500;font-size:46px;line-height:1.1;margin-bottom:10px;position:relative}
+.hero h1{font-family:var(--serif);font-weight:500;font-size:46px;line-height:1.1;margin-bottom:10px;position:relative;white-space:normal;overflow-wrap:break-word;word-break:normal;hyphens:none}
 .hero .sub{color:#c3d2cf;max-width:560px;position:relative}
 .hero-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:24px;position:relative}
 .plan-pill{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 16px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
@@ -83,7 +83,8 @@ h2{font-family:var(--serif);font-weight:500;font-size:28px;margin-bottom:18px}
 /* ---------- account ---------- */
 .account dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 22px;font-size:15px}
 .account dt{color:var(--muted)}
-.account dd{font-weight:600;word-break:break-word}
+.account dd{font-weight:600;word-break:normal;overflow-wrap:break-word;hyphens:none;min-width:0}
+.account dd.break-any{overflow-wrap:anywhere;word-break:break-all}
 /* ---------- billing / buttons ---------- */
 .btn{display:inline-block;border-radius:999px;padding:13px 28px;font-size:15px;font-weight:600;cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:#fff;font-family:var(--sans);transition:background .18s ease,border-color .18s ease,transform .18s ease}
 .btn:hover:not([disabled]){background:var(--teal);border-color:var(--teal);transform:translateY(-1px)}
@@ -150,6 +151,7 @@ td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
 .code{background:var(--ink);color:#e8efed;border-radius:14px;padding:16px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;line-height:1.65;overflow-x:auto;white-space:pre;margin:12px 0;max-width:100%;min-width:0;-webkit-overflow-scrolling:touch}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;word-break:break-all;overflow-wrap:anywhere;min-width:0}
 .key-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:13px 0;font-size:14.5px}
+.key-row strong{white-space:normal;overflow-wrap:break-word;word-break:normal;hyphens:none;min-width:120px}
 .key-row .meta{color:var(--muted);font-size:13px}
 .key-row .spacer{margin-left:auto}
 .reveal{background:var(--teal-soft);border-radius:14px;padding:16px 18px;margin:14px 0;display:none;max-width:100%;overflow:hidden}
@@ -192,7 +194,7 @@ tbody tr.clickable{cursor:pointer}
 .drawer{position:fixed;top:0;right:0;height:100dvh;width:min(430px,92vw);background:var(--bg);z-index:90;box-shadow:-24px 0 60px rgba(8,19,26,.22);transform:translateX(105%);transition:transform .3s cubic-bezier(.32,.72,.24,1);display:flex;flex-direction:column}
 .drawer.open{transform:none}
 .drawer-head{display:flex;align-items:center;gap:14px;padding:22px 26px 16px;border-bottom:1px solid var(--line);background:var(--card)}
-.drawer-head h2{margin:0;font-size:24px;flex:1}
+.drawer-head h2{margin:0;font-size:24px;flex:1;min-width:0;white-space:normal;overflow-wrap:break-word;word-break:normal;hyphens:none}
 .drawer-close{background:none;border:1px solid var(--line);border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);flex:none;transition:background .16s ease}
 .drawer-close:hover{background:var(--teal-soft)}
 .drawer-close svg{width:17px;height:17px}
@@ -200,7 +202,8 @@ tbody tr.clickable{cursor:pointer}
 .drawer-body .kicker{margin-bottom:8px}
 .drawer-body dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 22px;font-size:15px;margin-bottom:20px}
 .drawer-body dt{color:var(--muted)}
-.drawer-body dd{font-weight:600;word-break:break-word;overflow-wrap:anywhere;min-width:0}
+.drawer-body dd{font-weight:600;word-break:normal;overflow-wrap:break-word;hyphens:none;min-width:0}
+.drawer-body dd.break-any{overflow-wrap:anywhere;word-break:break-all}
 .drawer-body p{color:#33454b;font-size:15px;margin:10px 0}
 .key-row.clickable{cursor:pointer}
 @media(max-width:900px){
@@ -425,7 +428,7 @@ tbody tr.clickable{cursor:pointer}
       <dl>
         <dt>Name</dt><dd id="acc-name">–</dd>
         <dt>Company</dt><dd id="acc-company">–</dd>
-        <dt>Email</dt><dd id="acc-email">–</dd>
+        <dt>Email</dt><dd class="break-any" id="acc-email">–</dd>
         <dt>Plan</dt><dd id="acc-plan">–</dd>
         <dt>Status</dt><dd id="acc-status">–</dd>
       </dl>

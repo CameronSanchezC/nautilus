@@ -86,7 +86,10 @@ td{padding:13px 12px;border-bottom:1px solid var(--line);color:#33454b;vertical-
 tbody tr{transition:background .15s ease}
 tbody tr:hover{background:#f7f9f7}
 td:first-child{color:var(--ink);font-weight:600}
-td.wrap{white-space:normal;min-width:180px;overflow-wrap:anywhere}
+td.wrap{white-space:normal;min-width:180px;overflow-wrap:break-word}
+td.name-cell{min-width:170px;white-space:normal;overflow-wrap:break-word;word-break:normal;hyphens:none}
+td.company-cell{min-width:130px;white-space:normal;overflow-wrap:break-word;word-break:normal;hyphens:none}
+td.email-cell{min-width:190px;white-space:normal;overflow-wrap:anywhere;word-break:break-all}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;word-break:break-all;overflow-wrap:anywhere;min-width:0}
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 12px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
 .pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
@@ -121,7 +124,7 @@ select{border:1px solid #c9d2cd;border-radius:999px;padding:7px 12px;font-size:1
 .btn-danger:hover:not([disabled]){background:var(--red-soft);border-color:var(--red)}
 .search{width:100%;max-width:440px;border:1px solid #c9d2cd;border-radius:999px;padding:11px 18px;font-size:15px;font-family:var(--sans);background:#fbfcfb;color:var(--ink);margin:14px 0 18px}
 .search:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal)}
-.user-link{background:none;border:none;padding:0;font:inherit;font-weight:600;color:var(--ink);cursor:pointer;text-align:left;overflow-wrap:anywhere}
+.user-link{background:none;border:none;padding:0;font:inherit;font-weight:600;color:var(--ink);cursor:pointer;text-align:left;white-space:normal;overflow-wrap:break-word;word-break:normal;hyphens:none}
 .user-link:hover{color:var(--teal);text-decoration:underline}
 /* drawer */
 .drawer-scrim{position:fixed;inset:0;background:rgba(8,19,26,.42);opacity:0;pointer-events:none;transition:opacity .25s ease;z-index:80}
@@ -129,7 +132,7 @@ select{border:1px solid #c9d2cd;border-radius:999px;padding:7px 12px;font-size:1
 .drawer{position:fixed;top:0;right:0;height:100dvh;width:min(480px,94vw);background:var(--bg);z-index:90;box-shadow:-24px 0 60px rgba(8,19,26,.22);transform:translateX(105%);transition:transform .3s cubic-bezier(.32,.72,.24,1);display:flex;flex-direction:column}
 .drawer.open{transform:none}
 .drawer-head{display:flex;align-items:center;gap:14px;padding:22px 26px 16px;border-bottom:1px solid var(--line);background:var(--card)}
-.drawer-head h2{margin:0;font-size:24px;flex:1;min-width:0;overflow-wrap:anywhere}
+.drawer-head h2{margin:0;font-size:24px;flex:1;min-width:0;white-space:normal;overflow-wrap:break-word;word-break:normal;hyphens:none}
 .drawer-close{background:none;border:1px solid var(--line);border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);flex:none;transition:background .16s ease}
 .drawer-close:hover{background:var(--teal-soft)}
 .drawer-close svg{width:17px;height:17px}
@@ -138,7 +141,8 @@ select{border:1px solid #c9d2cd;border-radius:999px;padding:7px 12px;font-size:1
 .drawer-body h3:first-child{margin-top:0}
 .drawer-body dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 22px;font-size:15px}
 .drawer-body dt{color:var(--muted)}
-.drawer-body dd{font-weight:600;color:#22333a;word-break:break-word;overflow-wrap:anywhere;min-width:0}
+.drawer-body dd{font-weight:600;color:#22333a;word-break:normal;overflow-wrap:break-word;hyphens:none;min-width:0}
+.drawer-body dd.break-any{overflow-wrap:anywhere;word-break:break-all}
 .drawer-body table{min-width:0;font-size:13.5px}
 .drawer-body td.wrap{min-width:0}
 .detail-pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
@@ -412,11 +416,11 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
       }).join("");
       var pct = u.checksLimit ? Math.min(100, u.usageThisMonth / u.checksLimit * 100) : 0;
       var barCls = pct >= 100 ? "full" : (pct >= 80 ? "near" : "");
-      return "<tr><td>" + '<button class="user-link" type="button" data-user="' + esc(u.id) + '">' +
+      return '<tr><td class="name-cell">' + '<button class="user-link" type="button" data-user="' + esc(u.id) + '" title="' + esc(u.name || u.email) + '">' +
         esc(u.name || u.email) + "</button>" +
         (u.isSuspended ? ' <span class="pill pill-suspended">Suspended</span>' : "") +
-        "</td><td>" + esc(u.company || "—") + "</td>" +
-        "<td>" + esc(u.email) + "</td>" +
+        "</td><td class=\"company-cell\">" + esc(u.company || "—") + "</td>" +
+        '<td class="email-cell">' + esc(u.email) + "</td>" +
         '<td><span class="pill pill-plan">' + esc(cap(u.plan)) + "</span></td>" +
         "<td>" + esc(u.status ? u.status.replace(/_/g, " ") : "—") + "</td>" +
         '<td><div class="usage-cell">' + esc(u.usageThisMonth) + " / " + esc(u.checksLimit) +
@@ -492,7 +496,7 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
       (c.isSuspended ? '<span class="pill pill-suspended">Suspended</span>' : "") +
       '<span class="pill pill-plan">' + esc(cap(c.plan)) + "</span></div>" +
       "<h3>Profile</h3><dl>" +
-      "<dt>Email</dt><dd>" + esc(c.email) + "</dd>" +
+      "<dt>Email</dt><dd class=\"break-any\">" + esc(c.email) + "</dd>" +
       "<dt>Company</dt><dd>" + esc(c.company || "—") + "</dd>" +
       "<dt>Signed up</dt><dd>" + esc(date(c.createdAt)) + "</dd>" +
       "<dt>Plan</dt><dd>" + esc(cap(c.plan)) + " · " + esc(c.checksLimit) + " checks/mo</dd>" +
@@ -605,20 +609,20 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
       $("waitlist").innerHTML = table(
         ["Name","Email","Company","Team size","CRM","Source","Date"],
         d.waitlist.map(function(w){
-          return "<tr><td>" + esc(w.name || "—") + "</td><td>" + esc(w.email) + "</td><td>" +
+          return '<tr><td class="name-cell">' + esc(w.name || "—") + '</td><td class="email-cell">' + esc(w.email) + '</td><td class="company-cell">' +
             esc(w.company || "—") + "</td><td>" + esc(w.teamSize || "—") + "</td><td>" +
             esc(w.crm || "—") + "</td><td>" + esc(w.source) + "</td><td>" + esc(date(w.createdAt)) + "</td></tr>";
         }), "No waitlist signups yet.");
       $("unlocks").innerHTML = table(
         ["Email","Date","On waitlist"],
         d.demoUnlocks.map(function(u){
-          return "<tr><td>" + esc(u.email) + "</td><td>" + esc(date(u.createdAt)) + "</td><td>" +
+          return '<tr><td class="email-cell">' + esc(u.email) + "</td><td>" + esc(date(u.createdAt)) + "</td><td>" +
             (u.upgradedToWaitlist ? "Yes" : "No") + "</td></tr>";
         }), "No demo unlocks yet.");
       $("checks").innerHTML = table(
         ["Date","Email","Verdict","Risk","Claim"],
         d.recentChecks.map(function(c){
-          return "<tr><td>" + esc(date(c.createdAt)) + "</td><td>" + esc(c.email || "—") + "</td>" +
+          return "<tr><td>" + esc(date(c.createdAt)) + '</td><td class="email-cell">' + esc(c.email || "—") + "</td>" +
             '<td><span class="pill ' + pillClass(c.verdict) + '">' + esc(VERDICTS[c.verdict] || c.verdict || "—") + "</span></td>" +
             "<td>" + riskCell(c.risk) + "</td>" +
             '<td class="wrap">' + esc(c.claimContext || "—") + "</td></tr>";
