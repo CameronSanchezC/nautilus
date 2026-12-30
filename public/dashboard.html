@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard — Nautilus</title>
+<style>
+:root{--bg:#f4f5f3;--ink:#08131a;--teal:#2e5a5e;--teal-soft:#e3ecea;--muted:#5a6a6e;--line:#dde2de;--card:#fff;--red:#a33b2e;--shadow:0 18px 44px rgba(8,19,26,.09),0 2px 8px rgba(8,19,26,.05);--shadow-sm:0 8px 24px rgba(8,19,26,.07);--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+header{position:sticky;top:0;background:rgba(244,245,243,.94);border-bottom:1px solid var(--line);z-index:50}
+.header-in{max-width:1120px;margin:0 auto;padding:0 28px;height:68px;display:flex;align-items:center;gap:24px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo-mark{width:38px;height:38px;border-radius:50%;background:var(--ink);display:flex;align-items:center;justify-content:center}
+.logo-mark svg{width:24px;height:24px}
+.brand-name{font-size:14px;letter-spacing:.24em;font-weight:700}
+.brand-sub{font-size:11px;letter-spacing:.24em;color:var(--muted);font-weight:600}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:20px;font-size:14.5px}
+.header-right .who{color:#33454b}
+.logout{background:none;border:1px solid var(--ink);border-radius:999px;padding:8px 20px;font-size:14px;font-weight:600;cursor:pointer;font-family:var(--sans)}
+.logout:hover{background:var(--teal-soft)}
+main{max-width:1120px;margin:0 auto;padding:56px 28px 90px}
+.eyebrow{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--teal);font-weight:600;margin-bottom:12px}
+h1{font-family:var(--serif);font-weight:500;font-size:44px;line-height:1.12;margin-bottom:10px}
+h2{font-family:var(--serif);font-weight:500;font-size:28px;margin-bottom:18px}
+.sub{color:#3c4c51;margin-bottom:40px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:22px}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--shadow-sm);padding:32px 30px}
+.card .kicker{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--teal);font-weight:700;margin-bottom:14px}
+.usage-num{font-family:var(--serif);font-size:48px;line-height:1}
+.usage-num span{font-size:20px;color:var(--muted)}
+.bar{height:10px;border-radius:999px;background:var(--teal-soft);margin:18px 0 10px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--teal);border-radius:999px}
+.note{color:#3c4c51;font-size:14.5px}
+.account dl{display:grid;grid-template-columns:auto 1fr;gap:6px 22px;font-size:15px}
+.account dt{color:var(--muted)}
+.account dd{font-weight:600}
+.panel{background:var(--card);border-radius:24px;box-shadow:var(--shadow);padding:40px;margin-bottom:22px}
+.demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:36px}
+label{display:block;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#33454b;margin:0 0 8px}
+textarea{width:100%;border:1px solid #c9d2cd;border-radius:12px;padding:13px 16px;font-size:15.5px;font-family:var(--sans);background:#fbfcfb;color:var(--ink)}
+textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal)}
+.field{margin:20px 0}
+.drop{border:2px dashed #b9c6c0;border-radius:18px;padding:34px 22px;text-align:center;color:#3c4c51;cursor:pointer;background:#fbfcfb}
+.drop:hover{border-color:var(--teal)}
+.drop strong{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+.drop img{max-width:100%;max-height:300px;border-radius:12px}
+.btn{display:inline-block;border-radius:999px;padding:13px 28px;font-size:15px;font-weight:600;cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:#fff;font-family:var(--sans)}
+.btn:hover{background:var(--teal);border-color:var(--teal)}
+.btn[disabled]{opacity:.55;cursor:wait}
+.verdict-box{border:1px solid var(--line);border-radius:18px;padding:26px;background:#fbfcfb;min-height:200px}
+.verdict-box .placeholder{color:var(--muted);font-size:15px}
+.verdict-label{font-family:var(--serif);font-size:30px;margin-bottom:4px}
+.verdict-box ul{margin:12px 0 12px 20px;color:#33454b;font-size:14.5px}
+.verdict-box p{font-size:15px;color:#33454b;margin:10px 0}
+.reply-box{background:var(--teal-soft);border-radius:14px;padding:16px 18px;font-size:14.5px;margin-top:16px}
+.reply-box .lbl{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--teal);margin-bottom:6px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line)}
+td{padding:13px 12px;border-bottom:1px solid var(--line);color:#33454b;vertical-align:top}
+td:first-child{color:var(--ink);font-weight:600}
+.pill{display:inline-block;border-radius:999px;padding:3px 12px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.pill-real{background:var(--teal-soft);color:var(--teal)}
+.pill-ai{background:#f6e3df;color:var(--red)}
+.pill-unc{background:#eceae2;color:#6b6250}
+.empty{color:var(--muted);padding:8px 0}
+@media(max-width:900px){.grid,.demo-grid{grid-template-columns:1fr}.panel{padding:30px 24px}.brand-sub,.header-right .who{display:none}}
+</style>
+</head>
+<body>
+<header><div class="header-in">
+  <a class="brand" href="/" aria-label="Nautilus home">
+    <span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M50 50 m0 -4 a4 4 0 0 1 4 4 a8 8 0 0 1 -8 8 a14 14 0 0 1 -14 -14 a22 22 0 0 1 22 -22 a32 32 0 0 1 32 32 a44 44 0 0 1 -44 44"/></svg></span>
+    <span><span class="brand-name">NAUTILUS</span> <span class="brand-sub">| FOR CX TEAMS</span></span>
+  </a>
+  <div class="header-right">
+    <span class="who" id="who"></span>
+    <button class="logout" id="logout" type="button">Log out</button>
+  </div>
+</div></header>
+<main>
+  <div class="eyebrow">Dashboard</div>
+  <h1 id="greeting">Your checks.</h1>
+  <p class="sub">Run a claim photo, see the verdict and the evidence, and keep an eye on this month&rsquo;s usage.</p>
+
+  <div class="grid">
+    <div class="card">
+      <div class="kicker">Usage this month</div>
+      <div class="usage-num"><span id="used">–</span> <span id="of-limit"></span></div>
+      <div class="bar"><i id="bar" style="width:0%"></i></div>
+      <p class="note" id="usage-note"></p>
+    </div>
+    <div class="card account">
+      <div class="kicker">Account</div>
+      <dl>
+        <dt>Name</dt><dd id="acc-name">–</dd>
+        <dt>Company</dt><dd id="acc-company">–</dd>
+        <dt>Email</dt><dd id="acc-email">–</dd>
+        <dt>Plan</dt><dd id="acc-plan">–</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Check a claim photo</h2>
+    <div class="demo-grid">
+      <div>
+        <div class="drop" id="drop" role="button" tabindex="0">
+          <strong>Drop a claim photo here</strong>
+          or click to choose a file (JPEG, PNG, WebP — up to about 8MB)
+        </div>
+        <input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+        <div class="field">
+          <label for="claim">What is the customer claiming?</label>
+          <textarea id="claim" rows="3" placeholder="e.g. Protein powder spilled everywhere, wants a refund"></textarea>
+        </div>
+        <button class="btn" id="run" type="button" disabled>Check this photo</button>
+      </div>
+      <div class="verdict-box" id="verdict-box">
+        <p class="placeholder">Your verdict will appear here — the call, the risk score, and the evidence behind it.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Check history</h2>
+    <div id="history"><p class="empty">Loading…</p></div>
+  </div>
+</main>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var esc = function(s){ return String(s == null ? "" : s)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#39;"); };
+  var VERDICTS = {
+    likely_real: "Likely real",
+    likely_ai_generated: "Likely AI-generated",
+    likely_ai_edited: "Likely AI-edited",
+    uncertain: "Uncertain"
+  };
+  var imageData = null, imageMime = "image/jpeg";
+
+  function renderUsage(u){
+    $("used").textContent = u.used;
+    $("of-limit").textContent = "of " + u.limit + " checks";
+    $("bar").style.width = (u.limit ? Math.min(100, u.used / u.limit * 100) : 0) + "%";
+    $("usage-note").textContent = u.remaining > 0
+      ? u.remaining + " checks left on your " + u.plan + " plan this month."
+      : "You have used this month's checks. Your limit resets next month.";
+  }
+
+  function renderHistory(checks){
+    if (!checks.length) {
+      $("history").innerHTML = '<p class="empty">No checks yet. Your first verdict will land here.</p>';
+      return;
+    }
+    var rows = checks.map(function(c){
+      var cls = c.verdict === "likely_real" ? "pill-real"
+        : (c.verdict === "uncertain" ? "pill-unc" : "pill-ai");
+      var date = new Date(c.createdAt).toLocaleString("en-US",
+        { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" });
+      return "<tr><td>" + esc(date) + "</td>" +
+        '<td><span class="pill ' + cls + '">' + esc(VERDICTS[c.verdict] || c.verdict || "—") + "</span></td>" +
+        "<td>" + (c.risk == null ? "—" : esc(c.risk) + " / 100") + "</td>" +
+        "<td>" + esc(c.claimContext || "—") + "</td></tr>";
+    }).join("");
+    $("history").innerHTML = "<table><thead><tr><th>When</th><th>Verdict</th><th>Risk</th><th>Claim</th></tr></thead><tbody>" + rows + "</tbody></table>";
+  }
+
+  function load(){
+    fetch("/api/dashboard").then(function(r){
+      if (r.status === 401) { location.href = "/login"; return null; }
+      return r.json();
+    }).then(function(d){
+      if (!d) return;
+      var u = d.user;
+      $("who").textContent = u.email;
+      if (u.name) $("greeting").textContent = "Welcome, " + u.name.split(" ")[0] + ".";
+      $("acc-name").textContent = u.name || "—";
+      $("acc-company").textContent = u.company || "—";
+      $("acc-email").textContent = u.email;
+      $("acc-plan").textContent = u.plan.charAt(0).toUpperCase() + u.plan.slice(1) +
+        " — " + u.checksLimit + " checks/mo";
+      renderUsage(d.usage);
+      renderHistory(d.checks);
+    }).catch(function(){
+      $("history").innerHTML = '<p class="empty">Could not load your dashboard. Refresh to try again.</p>';
+    });
+  }
+  load();
+
+  $("logout").addEventListener("click", function(){
+    fetch("/api/auth/logout", { method:"POST" }).finally(function(){ location.href = "/"; });
+  });
+
+  var drop = $("drop"), fileInput = $("file");
+  drop.addEventListener("click", function(){ fileInput.click(); });
+  drop.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " ") fileInput.click(); });
+  drop.addEventListener("dragover", function(e){ e.preventDefault(); });
+  drop.addEventListener("drop", function(e){
+    e.preventDefault();
+    if (e.dataTransfer.files.length) readFile(e.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener("change", function(){
+    if (fileInput.files.length) readFile(fileInput.files[0]);
+  });
+  function readFile(file){
+    imageMime = file.type || "image/jpeg";
+    var reader = new FileReader();
+    reader.onload = function(){
+      imageData = String(reader.result).split(",")[1];
+      drop.innerHTML = "";
+      var img = document.createElement("img");
+      img.src = reader.result; img.alt = "Claim photo preview";
+      drop.appendChild(img);
+      $("run").disabled = false;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function renderVerdict(r){
+    var html = '<div class="verdict-label">' + esc(VERDICTS[r.verdict] || "Uncertain") + "</div>";
+    if (r.riskScore != null) html += "<p><strong>Risk score:</strong> " + esc(r.riskScore) + " / 100</p>";
+    if (r.summary) html += "<p>" + esc(r.summary) + "</p>";
+    if (r.evidenceSignals && r.evidenceSignals.length) {
+      html += "<p><strong>Evidence</strong></p><ul>" +
+        r.evidenceSignals.map(function(s){ return "<li>" + esc(s) + "</li>"; }).join("") + "</ul>";
+    }
+    if (r.claimRegion) html += "<p><strong>Claim region:</strong> " + esc(r.claimRegion) + "</p>";
+    if (r.recommendedNextStep) html += "<p><strong>Next step:</strong> " + esc(r.recommendedNextStep) + "</p>";
+    if (r.customerReply) {
+      html += '<div class="reply-box"><div class="lbl">Reply you can send</div>' + esc(r.customerReply) + "</div>";
+    }
+    $("verdict-box").innerHTML = html;
+  }
+
+  $("run").addEventListener("click", function(){
+    if (!imageData) return;
+    var btn = $("run"); btn.disabled = true; btn.textContent = "Checking…";
+    $("verdict-box").innerHTML = '<p class="placeholder">Reading the photo evidence-first — text, claim region, scene consistency…</p>';
+    fetch("/api/analyze", { method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ imageBase64: imageData, mimeType: imageMime,
+        claimContext: $("claim").value.trim() }) })
+      .then(function(r){ return r.json().then(function(d){ return { status:r.status, ok:r.ok, d:d }; }); })
+      .then(function(res){
+        if (res.status === 401) { location.href = "/login"; return; }
+        if (!res.ok) {
+          $("verdict-box").innerHTML = '<div class="verdict-label">' +
+            (res.status === 503 ? "Checker not configured yet" : "Could not check that photo") + "</div>" +
+            "<p>" + esc(res.d.error || "Something went wrong. Try again.") + "</p>";
+          if (res.d.usage) renderUsage(res.d.usage);
+          return;
+        }
+        renderVerdict(res.d.result);
+        if (res.d.usage) renderUsage(res.d.usage);
+        load();
+      })
+      .catch(function(){
+        $("verdict-box").innerHTML = '<p class="placeholder">Could not reach the checker. Try again in a moment.</p>';
+      })
+      .finally(function(){ btn.disabled = false; btn.textContent = "Check this photo"; });
+  });
+})();
+</script>
+</body>
+</html>

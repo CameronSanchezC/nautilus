@@ -173,6 +173,7 @@ footer{border-top:1px solid var(--line);padding:44px 0 54px;color:var(--muted);f
     </nav>
     <div class="header-cta">
       <a class="demo-link" href="#demo">Live demo</a>
+      <a class="demo-link" id="auth-link" href="/login">Log in</a>
       <a class="btn btn-dark" href="#waitlist">Join the waitlist</a>
     </div>
   </div>
@@ -662,6 +663,14 @@ footer{border-top:1px solid var(--line);padding:44px 0 54px;color:var(--muted);f
       .catch(function(e){ err.textContent = e.message; err.style.display = "block"; })
       .finally(function(){ btn.disabled = false; btn.textContent = "Join the waitlist"; });
   });
+
+  /* ---------- auth link ---------- */
+  fetch("/api/auth/me").then(function(r){
+    if (!r.ok) return;
+    var link = $("auth-link");
+    link.textContent = "Dashboard";
+    link.href = "/dashboard";
+  }).catch(function(){});
 
   /* ---------- FAQ ---------- */
   document.querySelectorAll(".faq-q").forEach(function(btn){
