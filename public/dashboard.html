@@ -108,9 +108,15 @@ td:first-child{color:var(--ink);font-weight:600}
         <dt>Plan</dt><dd id="acc-plan">–</dd>
         <dt>Status</dt><dd id="acc-status">–</dd>
       </dl>
-      <div class="billing-actions" id="billing-actions"></div>
-      <p class="note" id="billing-note" style="margin-top:12px"></p>
     </div>
+  </div>
+
+  <div class="panel" id="billing">
+    <div class="kicker">Billing</div>
+    <h2 style="margin-top:6px">Plan &amp; payment</h2>
+    <p class="note" id="billing-summary">Loading your plan…</p>
+    <div class="billing-actions" id="billing-actions"></div>
+    <p class="note" id="billing-note" style="margin-top:12px"></p>
   </div>
 
   <div class="panel">
@@ -208,7 +214,15 @@ td:first-child{color:var(--ink);font-weight:600}
     $("acc-status").textContent = status.charAt(0).toUpperCase() + status.slice(1);
     var box = $("billing-actions");
     box.innerHTML = "";
+    var planName = u.plan.charAt(0).toUpperCase() + u.plan.slice(1);
+    $("billing-summary").textContent = "You are on the " + planName + " plan (" +
+      d.usage.limit + " checks/month). " + status.charAt(0).toUpperCase() + status.slice(1) + ".";
     if (!d.billingConfigured) {
+      [["Upgrade to Starter — $49/mo"], ["Upgrade to Growth — $149/mo"]].forEach(function(p){
+        var b = document.createElement("button");
+        b.className = "btn btn-ghost"; b.type = "button"; b.textContent = p[0]; b.disabled = true;
+        box.appendChild(b);
+      });
       $("billing-note").textContent = "Paid plans are not open yet — billing is being set up. Your free checks still work.";
       return;
     }
