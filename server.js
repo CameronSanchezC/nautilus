@@ -1,4 +1,4 @@
-// Nautilus — standalone server. One dependency (pg) when DATABASE_URL is set;
+// Nautilus, standalone server. One dependency (pg) when DATABASE_URL is set;
 // otherwise a JSON file store with the same interface (see lib/store.js).
 const http = require('http');
 const fs = require('fs');
@@ -142,7 +142,7 @@ const appOrigin = (req) =>
 const SYSTEM_PROMPT = `You are Nautilus, a forensic photo checker for customer-experience teams. Customers submit photos to support claims (damage, defects, wrong item, spills). Some photos are genuine, some are fully AI-generated, and some are genuine photos AI-edited to fake damage or defects. Your job is evidence-first analysis, not a gut call.
 
 Work through the image in this order and record evidence before reaching a verdict:
-1. TEXT TRANSCRIPTION: Transcribe every visible piece of text glyph-by-glyph, noting its location and orientation (normal, rotated, mirrored/reversed). Garbled, melted, nonsense, or mirror-reversed printed text is a STRONG sign of AI generation or editing — real printed packaging, labels, seals, and documents do not contain reversed or gibberish lettering. A phone camera does not mirror printed text in a normal photo.
+1. TEXT TRANSCRIPTION: Transcribe every visible piece of text glyph-by-glyph, noting its location and orientation (normal, rotated, mirrored/reversed). Garbled, melted, nonsense, or mirror-reversed printed text is a STRONG sign of AI generation or editing; real printed packaging, labels, seals, and documents do not contain reversed or gibberish lettering. A phone camera does not mirror printed text in a normal photo.
 2. TEXT MIX: If some text is perfectly legible while other text in the same image is garbled or reversed, that mix implies AI EDITING of a genuine photo (the real parts stayed real; the edited region introduced fake text), rather than full generation.
 3. CLAIM REGION: Identify the region the claim is about (the damage, spill, defect, or item named in the claim context, or the most claim-relevant area if none is given). Assess it closely: does the damage interact physically with its surroundings (shadows, reflections, perspective, texture continuity, edges)? Inpainted damage often sits on top of the scene rather than in it.
 4. SCENE CONSISTENCY: Check small objects, hands/fingers if present, repeated patterns, straight edges, lighting direction, reflections, and background detail for warping, duplication, or melting.
@@ -390,7 +390,7 @@ async function handleAnalyze(req, res) {
     if (usage.remaining <= 0) {
       return sendJson(res, 429, {
         error: 'You have used all ' + usage.limit + ' checks on your ' + usage.plan +
-          ' plan this month. Your limit resets next month — contact us to move up a plan sooner.',
+          ' plan this month. Your limit resets next month; contact us to move up a plan sooner.',
         usage,
       });
     }
@@ -530,7 +530,7 @@ function apiCheckResponse(result, { check, usage, ticketId, source }) {
   if (result.summary) noteLines.push(result.summary);
   if (evidence.length) noteLines.push('Evidence:', ...evidence.map((e) => '- ' + e));
   if (result.recommendedNextStep) noteLines.push('Next step: ' + result.recommendedNextStep);
-  noteLines.push('Decision support only — not proof the photo was faked.');
+  noteLines.push('Decision support only, not proof the photo was faked.');
   const noteText = noteLines.join('\n');
   return {
     ok: true,
@@ -654,7 +654,7 @@ async function handleBillingCheckout(req, res) {
   const body = await readBody(req);
   const plan = String(body.plan || '').toLowerCase();
   if (plan !== 'starter' && plan !== 'growth') {
-    return sendJson(res, 400, { error: 'Choose the Starter or Growth plan. Scale is custom — contact us.' });
+    return sendJson(res, 400, { error: 'Choose the Starter or Growth plan. Scale is custom; contact us.' });
   }
   let customerId = user.stripeCustomerId;
   if (!customerId) {
@@ -805,7 +805,7 @@ async function handleAdminOverview(req, res, url) {
   if (!(await requireAdmin(req, res))) return;
   const overview = await store.adminOverview(50, url.searchParams.get('q') || '');
   // DB expiry is operator-supplied (free-tier databases expire); never
-  // hardcode a date here — set DB_EXPIRES_AT in the environment instead.
+  // hardcode a date here, set DB_EXPIRES_AT in the environment instead.
   const dbExpiry = process.env.DB_EXPIRES_AT
     ? new Date(process.env.DB_EXPIRES_AT) : null;
   sendJson(res, 200, {
@@ -901,7 +901,7 @@ async function handleAdminSetPlan(req, res, userId) {
 }
 
 // Full customer record for the admin detail panel. Admin notes and Stripe
-// IDs are included here only — never in publicUser.
+// IDs are included here only, never in publicUser.
 function adminUserDetail(detail) {
   const u = detail.user;
   return {
@@ -975,7 +975,7 @@ async function handleAdminPasswordReset(req, res, userId) {
   if (!user) return sendJson(res, 404, { error: 'User not found.' });
   console.log('[nautilus] admin password-reset link generated:', admin.email, '->', user.email);
   // The raw token is returned to the admin exactly once, to copy/send
-  // manually — there is no email service wired up yet.
+  // manually, there is no email service wired up yet.
   sendJson(res, 200, {
     ok: true,
     resetUrl: appOrigin(req) + '/reset-password?token=' + encodeURIComponent(token),

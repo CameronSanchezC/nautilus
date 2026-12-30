@@ -1,4 +1,4 @@
-# Nautilus — AI Photo Check for CX Teams
+# Nautilus: AI Photo Check for CX Teams
 
 Standalone Nautilus site for Render: landing page, email-gated live demo,
 customer accounts (signup/login), a dashboard with usage + check history,
@@ -7,35 +7,34 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 
 ## What's here
 
-- `server.js` — HTTP server: pages + JSON APIs.
-- `lib/store.js` — storage layer. Postgres when `DATABASE_URL` is set,
+- `server.js`: HTTP server: pages + JSON APIs.
+- `lib/store.js`: storage layer. Postgres when `DATABASE_URL` is set,
   JSON file (`$DATA_DIR/store.json`) with the same interface when it is not
   (local dev/tests).
-- `lib/auth.js` — scrypt password hashing, opaque session tokens.
-- `lib/stripe.js` — Stripe billing without the SDK: form-encoded API calls,
+- `lib/auth.js`: scrypt password hashing, opaque session tokens.
+- `lib/stripe.js`: Stripe billing without the SDK: form-encoded API calls,
   plan/price resolution, webhook signature verification.
-- `lib/image-fetch.js` — SSRF-guarded server-side image fetching for the
+- `lib/image-fetch.js`: SSRF-guarded server-side image fetching for the
   public API (https only, public IPs only, pinned connections, size/time/
   content-type caps).
-- `public/index.html` — landing page (hero, problem, how it works,
+- `public/index.html`: landing page (hero, problem, how it works,
   email-gated demo, CRM integrations, economics, pricing, waitlist, FAQ).
-- `public/login.html`, `public/signup.html`, `public/dashboard.html` —
+- `public/login.html`, `public/signup.html`, `public/dashboard.html`:
   customer accounts and dashboard.
-- `render.yaml` — Render Blueprint: free web service, health check `/api/health`.
-- `package.json` — `npm start` runs `node server.js`.
+- `render.yaml`: Render Blueprint: free web service, health check `/api/health`.
+- `package.json`: `npm start` runs `node server.js`.
 
 ## Accounts & dashboard
 
-- `GET /signup` / `POST /api/auth/signup` `{ name, company, email, password }`
-  — creates an account on the Free plan (20 checks/month) and logs in.
+- `GET /signup` / `POST /api/auth/signup` `{ name, company, email, password }`: creates an account on the Free plan (20 checks/month) and logs in.
   Paid plans: Starter $49/mo (200 checks), Growth $149/mo (1,000 checks),
   Scale custom/contact.
   Passwords are hashed with scrypt; minimum 8 characters.
-- `GET /login` / `POST /api/auth/login` `{ email, password }` — generic error
+- `GET /login` / `POST /api/auth/login` `{ email, password }`: generic error
   on failure; rate-limited to 10 attempts per email+IP per 15 minutes.
-- `POST /api/auth/logout` — clears the session.
-- `GET /api/auth/me` — current user + usage, or 401.
-- `GET /dashboard` / `GET /api/dashboard` — account info, usage this month
+- `POST /api/auth/logout`: clears the session.
+- `GET /api/auth/me`: current user + usage, or 401.
+- `GET /dashboard` / `GET /api/dashboard`: account info, usage this month
   vs plan limit, and the last 50 checks (verdict, risk, claim, date).
 - Sessions are opaque tokens in an httpOnly, SameSite=Lax cookie (Secure on
   HTTPS), stored server-side as SHA-256 hashes, 30-day expiry.
@@ -53,7 +52,7 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 
 ## Admin view
 
-- `GET /admin` + `GET /api/admin/overview` — totals (users, paid users,
+- `GET /admin` + `GET /api/admin/overview`: totals (users, paid users,
   waitlist, demo unlocks, checks this month/all time, estimated MRR,
   checker/billing configured), recent users with usage, waitlist, demo
   unlocks, and recent checks. The overview also carries `analytics`:
@@ -64,15 +63,14 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   `DB_EXPIRES_AT` env var, `lastWebhookAt` null until webhook tracking
   exists). The admin Overview renders these as charts, a funnel, and a
   health strip.
-- `POST /api/admin/users/:id/plan` `{ plan: "free" | "starter" | "growth" }`
-  — manual plan override (comp/adjust); sets plan + monthly limit and is
+- `POST /api/admin/users/:id/plan` `{ plan: "free" | "starter" | "growth" }`: manual plan override (comp/adjust); sets plan + monthly limit and is
   console-logged. Note: a later Stripe webhook for that user can overwrite it.
-- `POST /api/admin/users` `{ name, email, company, plan, password? }` —
+- `POST /api/admin/users` `{ name, email, company, plan, password? }`:
   admin manually creates a customer account ("Add customer" button in the
   Customers section). Plan sets the monthly limit (free 20 / starter 200 /
   growth 1,000); duplicate email is a 409. If `password` is omitted a
   strong temporary password is generated and returned once in the response
-  (`tempPassword`) for the admin to share manually — only its hash is
+  (`tempPassword`) for the admin to share manually, only its hash is
   stored. The existing `.../password-reset` link can be sent instead.
 - Customer management: search customers by name/email/company
   (`GET /api/admin/overview?q=...`), click a customer for a detail panel
@@ -83,7 +81,7 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   `POST .../reset-usage` (this month's count restarts from now),
   `POST .../notes` `{ notes }`,
   `POST .../password-reset` (returns a one-time `/reset-password?token=...`
-  link, 1h expiry, for the admin to copy/send manually — no email service;
+  link, 1h expiry, for the admin to copy/send manually, no email service;
   `POST /api/auth/reset-password` `{ token, newPassword }` consumes it and
   invalidates all sessions), and `POST .../delete` (hard-deletes the user,
   their sessions and checks; waitlist/unlock rows stay; admins and self
@@ -96,13 +94,13 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 
 ## Billing (Stripe)
 
-- `POST /api/billing/checkout` `{ plan: "starter" | "growth" }` (auth) —
+- `POST /api/billing/checkout` `{ plan: "starter" | "growth" }` (auth):
   creates/reuses the Stripe customer and a subscription Checkout Session;
   returns `{ url }`. Success/cancel return to
   `/dashboard?billing=success|cancelled`.
-- `POST /api/billing/portal` (auth) — Stripe Billing Portal session
+- `POST /api/billing/portal` (auth): Stripe Billing Portal session
   `{ url }` (update card, invoices, cancel). 400 if no billing account yet.
-- `POST /api/stripe/webhook` — signature-verified
+- `POST /api/stripe/webhook`: signature-verified
   (`STRIPE_WEBHOOK_SECRET`). Handles `checkout.session.completed`,
   `customer.subscription.created/updated/deleted`, and
   `invoice.payment_failed`, keeping `plan`, `checks_limit`,
@@ -145,9 +143,9 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   `naut_live_…`, are shown **once** at creation, and are stored only as
   SHA-256 hashes (plus prefix/last4/name/created/last-used for display).
 - `GET /api/keys`, `POST /api/keys` `{ name }` (201, returns the full key
-  once), `POST /api/keys/:id/revoke` or `DELETE /api/keys/:id` — session
+  once), `POST /api/keys/:id/revoke` or `DELETE /api/keys/:id`, session
   auth. Revoked keys stop working immediately.
-- `POST /api/v1/check` — `Authorization: Bearer naut_live_…`, JSON body
+- `POST /api/v1/check`: `Authorization: Bearer naut_live_…`, JSON body
   `{ imageUrl }` **or** `{ imageBase64, mimeType }`, optional
   `{ claim, ticketId, source }` (snake_case aliases accepted).
   `imageUrl` is fetched server-side with SSRF guards: https only, the host
@@ -155,7 +153,7 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   metadata addresses are blocked, including after redirects), the
   connection is pinned to a validated IP, 10s timeout, ~8MB cap, and the
   response must be JPEG/PNG/WebP/GIF.
-- `POST /api/v1/gorgias/check` — same auth/response, plus tolerant input
+- `POST /api/v1/gorgias/check`: same auth/response, plus tolerant input
   shapes (`image_url`, `attachment_url`, `url`, nested `ticket.id`,
   `attachments[0].url`, …) and extra flat response aliases
   (`internalNote`, `note_text`, `tags`, `verdict_label`) for Gorgias
@@ -174,7 +172,7 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   failure, 503 checker not configured (no `OPENAI_API_KEY`; no usage
   counted).
 
-### Gorgias setup (guide — UI labels may vary by plan/version)
+### Gorgias setup (guide, UI labels may vary by plan/version)
 
 1. In Nautilus: dashboard → Integrations → create an API key, copy it.
 2. In Gorgias: **Settings → Integrations → HTTP** → create a new HTTP
@@ -185,7 +183,7 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
    `https://nautilus-quqo.onrender.com/api/v1/gorgias/check`.
 4. Header: `Authorization: Bearer <your API key>` and
    `Content-Type: application/json`.
-5. Request body template (map your ticket/attachment variables — exact
+5. Request body template (map your ticket/attachment variables, exact
    variable names depend on your Gorgias setup):
 
    ```json
@@ -213,12 +211,12 @@ account, and variable names/labels may differ in your workspace.
 
 ## Other APIs
 
-- `GET /api/health` — `{ ok, service, checkerConfigured, storage }`.
-- `POST /api/unlock` `{ email }` — records a demo unlock (tagged
+- `GET /api/health`: `{ ok, service, checkerConfigured, storage }`.
+- `POST /api/unlock` `{ email }`: records a demo unlock (tagged
   `demo-unlock`, distinct from waitlist signups).
-- `POST /api/waitlist` `{ email, name, company, teamSize, crm }` — records a
+- `POST /api/waitlist` `{ email, name, company, teamSize, crm }`: records a
   waitlist signup; upgrades a demo unlock in place. Joining also unlocks the demo.
-- `POST /api/analyze` `{ email, imageBase64, mimeType, claimContext }` —
+- `POST /api/analyze` `{ email, imageBase64, mimeType, claimContext }`:
   anonymous callers need an unlocked email; logged-in callers use their
   session. Calls the OpenAI Chat Completions vision API and returns structured
   JSON: verdict (`likely_real` / `likely_ai_generated` / `likely_ai_edited` /
@@ -230,36 +228,36 @@ account, and variable names/labels may differ in your workspace.
 
 ## Environment variables
 
-- `DATABASE_URL` — Render Postgres internal connection string. When set, all
+- `DATABASE_URL`: Render Postgres internal connection string. When set, all
   data (users, sessions, checks, unlocks, waitlist) lives in Postgres and
   tables are created on boot. When absent, the JSON file store is used.
-- `OPENAI_API_KEY` (required for the checker) — set in Render, never
+- `OPENAI_API_KEY` (required for the checker): set in Render, never
   committed. `render.yaml` declares it with `sync: false`. Currently unset on
   purpose: the checker stays unconfigured and everything stays free.
-- `OPENAI_MODEL` — defaults to `gpt-4o-mini`.
-- `OPENAI_BASE_URL` — optional API base override (tests/proxies);
+- `OPENAI_MODEL`: defaults to `gpt-4o-mini`.
+- `OPENAI_BASE_URL`: optional API base override (tests/proxies);
   defaults to `https://api.openai.com/v1`.
-- `STRIPE_SECRET_KEY` — required for billing; unset = billing 503s cleanly.
-- `STRIPE_WEBHOOK_SECRET` — required to accept Stripe webhooks.
-- `STRIPE_PRICE_STARTER` / `STRIPE_PRICE_GROWTH` — optional pre-made Price
+- `STRIPE_SECRET_KEY`: required for billing; unset = billing 503s cleanly.
+- `STRIPE_WEBHOOK_SECRET`: required to accept Stripe webhooks.
+- `STRIPE_PRICE_STARTER` / `STRIPE_PRICE_GROWTH`: optional pre-made Price
   IDs; auto-created and cached when absent.
-- `APP_URL` — optional public origin for Stripe return URLs; defaults to
+- `APP_URL`: optional public origin for Stripe return URLs; defaults to
   the request host.
-- `ADMIN_EMAILS` — comma-separated emails allowed into `/admin`;
+- `ADMIN_EMAILS`: comma-separated emails allowed into `/admin`;
   defaults to `cameronsanchezc@gmail.com` when unset.
-- `DB_EXPIRES_AT` — optional ISO date the database expires (free-tier
+- `DB_EXPIRES_AT`: optional ISO date the database expires (free-tier
   Postgres); shown as a countdown in the admin health strip when set.
-- `PORT` — set by Render automatically.
-- `DATA_DIR` — file-store location when `DATABASE_URL` is absent;
+- `PORT`: set by Render automatically.
+- `DATA_DIR`: file-store location when `DATABASE_URL` is absent;
   defaults to `./data`.
 
-## Data storage — read this
+## Data storage: read this
 
 Production uses Render's free Postgres via `DATABASE_URL`.
 
 **The free Render Postgres expires on 2027-01-29.** Before then, either
 upgrade it to a paid instance or migrate (dump/restore) to another Postgres
-(Neon/Supabase free tiers work — just swap `DATABASE_URL`). If it lapses,
+(Neon/Supabase free tiers work, just swap `DATABASE_URL`). If it lapses,
 accounts, sessions, checks, unlocks, waitlist, and cached Stripe price IDs
 are lost.
 
