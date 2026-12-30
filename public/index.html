@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nautilus — AI Photo Check for CX Teams</title>
+<meta name="description" content="Nautilus helps customer experience teams identify AI-generated and AI-edited photos in support claims, before refunds go out.">
+<style>
+  :root{
+    --paper:#f6f5f1; --ink:#16181a; --ink-soft:#3c4043; --muted:#757a7e;
+    --teal:#175e5a; --line:#ddd9d0; --card:#fffefb; --warn:#8a4b12; --bad:#8c2f22; --good:#2e6b34;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 28px}
+  h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.12;letter-spacing:-.01em}
+  a{color:var(--teal)}
+  header{border-bottom:1px solid var(--line)}
+  .nav{display:flex;justify-content:space-between;align-items:center;padding:20px 0}
+  .wordmark{font-family:var(--serif);font-size:24px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);text-decoration:none}
+  .nav nav{display:flex;gap:28px;font-size:14px}
+  .nav nav a{color:var(--ink-soft);text-decoration:none}
+  .nav nav a:hover{color:var(--teal)}
+  .btn{display:inline-block;background:var(--ink);color:#fff;border:1px solid var(--ink);padding:13px 26px;font-size:15px;font-family:var(--sans);cursor:pointer;text-decoration:none}
+  .btn:hover{background:var(--teal);border-color:var(--teal)}
+  .btn-ghost{background:transparent;color:var(--ink)}
+  .btn-ghost:hover{background:transparent;color:var(--teal);border-color:var(--teal)}
+  .btn[disabled]{opacity:.5;cursor:wait}
+  section{padding:84px 0;border-bottom:1px solid var(--line)}
+  .kicker{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--teal);margin-bottom:18px}
+  .kicker .no{color:var(--muted)}
+  h2{font-size:40px;margin-bottom:20px;max-width:640px}
+  .lede{font-size:19px;color:var(--ink-soft);max-width:640px}
+  /* hero */
+  .hero{padding:96px 0 84px}
+  .hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:64px;align-items:start}
+  h1{font-size:58px;margin-bottom:24px}
+  .hero .lede{margin-bottom:36px}
+  .hero-ctas{display:flex;gap:14px;flex-wrap:wrap}
+  .hero-note{margin-top:22px;font-size:14px;color:var(--muted)}
+  .verdict-card{background:var(--card);border:1px solid var(--line);padding:28px}
+  .verdict-card .vc-head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:16px}
+  .verdict-card .vc-title{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+  .verdict-card .vc-verdict{font-family:var(--serif);font-size:22px;color:var(--warn)}
+  .risk-row{display:flex;justify-content:space-between;font-size:14px;color:var(--ink-soft);margin-bottom:8px}
+  .risk-bar{height:4px;background:var(--line);margin-bottom:20px}
+  .risk-fill{height:100%;background:var(--warn);width:85%}
+  .verdict-card ul{list-style:none}
+  .verdict-card li{font-size:15px;color:var(--ink-soft);padding:9px 0;border-top:1px solid var(--line)}
+  .verdict-card li:first-child{border-top:none}
+  .verdict-card .vc-foot{margin-top:16px;font-size:13px;color:var(--muted)}
+  /* columns / steps */
+  .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:48px}
+  .col h3{font-size:22px;margin-bottom:10px}
+  .col p{color:var(--ink-soft);font-size:16px}
+  .col .step-no{font-family:var(--serif);font-size:15px;color:var(--teal);display:block;margin-bottom:14px}
+  .stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:52px;border-top:1px solid var(--line);padding-top:36px}
+  .stat .big{font-family:var(--serif);font-size:38px;display:block}
+  .stat .small{font-size:14px;color:var(--muted)}
+  /* forms */
+  .panel{background:var(--card);border:1px solid var(--line);padding:36px;margin-top:44px;max-width:760px}
+  label{display:block;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  input[type=email],input[type=text],input[type=number],textarea,select{
+    width:100%;padding:13px 14px;border:1px solid var(--line);background:#fff;font-family:var(--sans);font-size:16px;color:var(--ink);margin-bottom:18px}
+  input:focus,textarea:focus,select:focus{outline:1px solid var(--teal);border-color:var(--teal)}
+  textarea{resize:vertical;min-height:76px}
+  .form-msg{font-size:15px;margin-top:14px;min-height:24px}
+  .form-msg.err{color:var(--bad)} .form-msg.ok{color:var(--good)}
+  .drop{border:1px dashed #b9b4a6;padding:34px;text-align:center;color:var(--ink-soft);cursor:pointer;margin-bottom:18px;background:#fbfaf6}
+  .drop:hover{border-color:var(--teal);color:var(--teal)}
+  .drop img{max-width:100%;max-height:320px;display:block;margin:0 auto}
+  .small-link{font-size:14px;background:none;border:none;color:var(--muted);cursor:pointer;text-decoration:underline;padding:0;font-family:var(--sans)}
+  .result{margin-top:28px;border-top:1px solid var(--line);padding-top:24px}
+  .result h3{font-size:28px;margin-bottom:6px}
+  .result .summary{color:var(--ink-soft);margin-bottom:18px}
+  .result h4{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin:22px 0 10px}
+  .result ul{list-style:none}
+  .result li{padding:8px 0;border-top:1px solid var(--line);font-size:15px;color:var(--ink-soft)}
+  .reply-box{background:#fbfaf6;border:1px solid var(--line);padding:18px;font-size:15px;color:var(--ink-soft);white-space:pre-wrap}
+  /* pricing */
+  .tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:48px;border:1px solid var(--line);background:var(--card)}
+  .tier{padding:36px 32px;border-left:1px solid var(--line)}
+  .tier:first-child{border-left:none}
+  .tier .t-name{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+  .tier .t-price{font-family:var(--serif);font-size:46px;margin:14px 0 4px}
+  .tier .t-per{font-size:14px;color:var(--muted);margin-bottom:20px}
+  .tier ul{list-style:none}
+  .tier li{font-size:15px;color:var(--ink-soft);padding:8px 0;border-top:1px solid var(--line)}
+  .tier.featured{background:var(--ink);color:#f2f0ea}
+  .tier.featured .t-per,.tier.featured .t-name{color:#a9adb0}
+  .tier.featured li{color:#d8d5cd;border-top-color:#33373b}
+  /* calculator */
+  .calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;margin-top:44px;align-items:start}
+  .calc-out{border-top:2px solid var(--ink);padding-top:24px}
+  .calc-out .big{font-family:var(--serif);font-size:52px;line-height:1.1}
+  .calc-out p{color:var(--ink-soft);margin-top:12px}
+  /* crm */
+  .crm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:48px;border:1px solid var(--line);background:var(--card)}
+  .crm{padding:28px 32px;border-left:1px solid var(--line);border-top:1px solid var(--line)}
+  .crm:nth-child(-n+3){border-top:none}
+  .crm:nth-child(3n+1){border-left:none}
+  .crm .c-name{font-family:var(--serif);font-size:22px}
+  .crm .c-status{font-size:13px;color:var(--muted);margin-top:4px}
+  /* faq */
+  details{border-top:1px solid var(--line);padding:22px 0}
+  details:last-of-type{border-bottom:1px solid var(--line)}
+  summary{font-family:var(--serif);font-size:21px;cursor:pointer;list-style:none}
+  summary::-webkit-details-marker{display:none}
+  details p{color:var(--ink-soft);margin-top:12px;max-width:680px}
+  footer{padding:52px 0 64px;color:var(--muted);font-size:14px}
+  footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+  @media(max-width:820px){
+    h1{font-size:40px} h2{font-size:32px}
+    .hero-grid,.cols,.stat-row,.tiers,.calc-grid,.crm-grid{grid-template-columns:1fr}
+    .tier{border-left:none;border-top:1px solid var(--line)} .tier:first-child{border-top:none}
+    .crm{border-left:none} .crm:nth-child(-n+3){border-top:1px solid var(--line)} .crm:first-child{border-top:none}
+    .nav nav{display:none}
+    section{padding:60px 0}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="wordmark" href="/">Nautilus</a>
+    <nav>
+      <a href="#problem">The problem</a>
+      <a href="#demo">Try a claim photo</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+      <a href="#waitlist">Waitlist</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <!-- Hero -->
+  <div class="wrap hero">
+    <div class="hero-grid">
+      <div>
+        <p class="kicker">For customer experience teams</p>
+        <h1>The photo looks real. The refund is already approved.</h1>
+        <p class="lede">Nautilus checks customer-submitted claim photos for AI generation and AI editing — the spilled product, the cracked screen, the damaged box that never happened — and gives your agents a verdict, the evidence behind it, and a reply they can send.</p>
+        <div class="hero-ctas">
+          <a class="btn" href="#demo">Try a claim photo</a>
+          <a class="btn btn-ghost" href="#waitlist">Join the waitlist</a>
+        </div>
+        <p class="hero-note">Decision support for agents, not an accusation engine. Every verdict shows its evidence.</p>
+      </div>
+      <div class="verdict-card" aria-label="Sample verdict">
+        <div class="vc-head">
+          <span class="vc-title">Sample verdict</span>
+          <span class="vc-verdict">Likely AI-edited</span>
+        </div>
+        <div class="risk-row"><span>Risk score</span><span>85 / 100</span></div>
+        <div class="risk-bar"><div class="risk-fill"></div></div>
+        <ul>
+          <li>Printed seal text in the box is mirror-reversed — real packaging does not print that way.</li>
+          <li>Tub label is legible while the card beside it is garbled: a genuine photo with an edited region.</li>
+          <li>The spill sits on the counter without matching reflections or shadow.</li>
+        </ul>
+        <p class="vc-foot">Recommended: ask for a second photo from a different angle before refunding.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 01 Problem -->
+  <section id="problem"><div class="wrap">
+    <p class="kicker"><span class="no">01 —</span> The problem</p>
+    <h2>Claim photos used to be proof. Now they are a prompt away.</h2>
+    <p class="lede">A customer who wants a refund no longer needs a damaged product. A real photo of the product, edited to add damage, takes seconds — and it lands in your queue looking exactly like the genuine claims around it. Agents cannot be expected to spot reversed label text at ticket speed.</p>
+    <div class="cols">
+      <div class="col"><span class="step-no">Edited, not generated</span><h3>The hard cases are real photos</h3><p>Fully generated images are the easy ones. The costly ones start as a genuine photo of your product, with damage painted in. The scene is real; only the claim is fake.</p></div>
+      <div class="col"><span class="step-no">Evidence, not vibes</span><h3>Agents need a reason</h3><p>A score alone does not help an agent decide, or defend the decision. Nautilus transcribes the text in the image, assesses the claim region, and names the specific signals it found.</p></div>
+      <div class="col"><span class="step-no">No accusations</span><h3>Customers stay customers</h3><p>Most flagged photos deserve a second look, not a fraud accusation. Every verdict comes with a polite, non-accusatory reply your agent can copy as-is.</p></div>
+    </div>
+  </div></section>
+
+  <!-- 02 How it works -->
+  <section id="how"><div class="wrap">
+    <p class="kicker"><span class="no">02 —</span> How it works</p>
+    <h2>Three steps, inside the ticket.</h2>
+    <div class="cols">
+      <div class="col"><span class="step-no">Step one</span><h3>Submit the photo</h3><p>Upload or paste the customer's claim photo, with the claim context — what they say happened — so the check knows where to look.</p></div>
+      <div class="col"><span class="step-no">Step two</span><h3>Read the evidence</h3><p>Nautilus transcribes every piece of visible text, checks orientation, assesses the damage region, and returns a verdict with a risk score.</p></div>
+      <div class="col"><span class="step-no">Step three</span><h3>Act with confidence</h3><p>Approve, ask for another angle, or escalate — with a recommended next step and a customer reply already drafted.</p></div>
+    </div>
+  </div></section>
+
+  <!-- 03 Demo -->
+  <section id="demo"><div class="wrap">
+    <p class="kicker"><span class="no">03 —</span> Live demo</p>
+    <h2>Try a claim photo.</h2>
+    <p class="lede">Use a real claim from your queue, or one you have edited yourself. The checker distinguishes genuine photos from AI-generated and AI-edited ones.</p>
+
+    <div class="panel" id="unlock-panel">
+      <form id="unlock-form">
+        <label for="unlock-email">Work email</label>
+        <input type="email" id="unlock-email" placeholder="you@company.com" autocomplete="email" required>
+        <button class="btn" type="submit" id="unlock-btn">Unlock the demo</button>
+        <p class="form-msg" id="unlock-msg"></p>
+      </form>
+    </div>
+
+    <div class="panel" id="checker-panel" hidden>
+      <p style="margin-bottom:20px;color:var(--ink-soft)">Demo unlocked for <strong id="unlocked-as"></strong>. <button class="small-link" id="reset-email" type="button">Use a different email</button></p>
+      <label>Claim photo</label>
+      <div class="drop" id="drop">Click to choose a photo, or drop one here<input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden></div>
+      <label for="claim-context">Claim context (optional)</label>
+      <textarea id="claim-context" placeholder="e.g. Customer says the tub arrived spilled inside the box"></textarea>
+      <button class="btn" id="analyze-btn" type="button">Check this photo</button>
+      <p class="form-msg" id="analyze-msg"></p>
+      <div class="result" id="result" hidden></div>
+    </div>
+  </div></section>
+
+  <!-- 04 Pricing -->
+  <section id="pricing"><div class="wrap">
+    <p class="kicker"><span class="no">04 —</span> Pricing</p>
+    <h2>Founding pricing, while we build with early teams.</h2>
+    <p class="lede">Proposed founding tiers for waitlist teams. One prevented fraudulent refund typically covers months of checks.</p>
+    <div class="tiers">
+      <div class="tier">
+        <p class="t-name">Starter</p>
+        <p class="t-price">$49</p>
+        <p class="t-per">per month · 200 checks included</p>
+        <ul><li>Verdict, risk score, and evidence</li><li>Copy-ready customer replies</li><li>Email support</li></ul>
+      </div>
+      <div class="tier featured">
+        <p class="t-name">Team</p>
+        <p class="t-price">$149</p>
+        <p class="t-per">per month · 1,000 checks included</p>
+        <ul><li>Everything in Starter</li><li>CRM integration when it ships</li><li>Priority support</li></ul>
+      </div>
+      <div class="tier">
+        <p class="t-name">Custom</p>
+        <p class="t-price">Custom</p>
+        <p class="t-per">volume pricing</p>
+        <ul><li>High-volume check bundles</li><li>API access</li><li>Custom retention terms</li></ul>
+      </div>
+    </div>
+  </div></section>
+
+  <!-- 05 Calculator -->
+  <section id="calculator"><div class="wrap">
+    <p class="kicker"><span class="no">05 —</span> The math</p>
+    <h2>Run your own numbers.</h2>
+    <p class="lede">No invented industry stats — put in your queue's actual figures and see what catching edited claim photos is worth.</p>
+    <div class="calc-grid">
+      <div>
+        <label for="calc-claims">Photo claims per month</label>
+        <input type="number" id="calc-claims" value="500" min="0">
+        <label for="calc-fraud">Share that are AI-edited or generated (%)</label>
+        <input type="number" id="calc-fraud" value="5" min="0" max="100">
+        <label for="calc-value">Average refund / claim value ($)</label>
+        <input type="number" id="calc-value" value="80" min="0">
+        <label for="calc-catch">Share Nautilus helps you catch (%)</label>
+        <input type="number" id="calc-catch" value="70" min="0" max="100">
+      </div>
+      <div class="calc-out">
+        <p style="font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)">Estimated savings</p>
+        <p class="big" id="calc-monthly">$1,400</p>
+        <p id="calc-detail">per month, against a $149 Team plan.</p>
+        <p style="font-size:14px;color:var(--muted)">Estimate only, from your inputs. The catch rate is yours to set — try the demo on your own claims and judge it directly.</p>
+      </div>
+    </div>
+  </div></section>
+
+  <!-- 06 CRM roadmap -->
+  <section id="crm"><div class="wrap">
+    <p class="kicker"><span class="no">06 —</span> Integrations</p>
+    <h2>Built to live where your tickets live.</h2>
+    <p class="lede">CRM and helpdesk integrations are on the roadmap. Join the waitlist and tell us which one to build first — that answer decides the order.</p>
+    <div class="crm-grid">
+      <div class="crm"><p class="c-name">Zendesk</p><p class="c-status">Coming soon</p></div>
+      <div class="crm"><p class="c-name">Salesforce</p><p class="c-status">Coming soon</p></div>
+      <div class="crm"><p class="c-name">HubSpot</p><p class="c-status">Coming soon</p></div>
+      <div class="crm"><p class="c-name">Intercom</p><p class="c-status">Coming soon</p></div>
+      <div class="crm"><p class="c-name">Freshdesk</p><p class="c-status">Coming soon</p></div>
+      <div class="crm"><p class="c-name">Gorgias</p><p class="c-status">Coming soon</p></div>
+    </div>
+  </div></section>
+
+  <!-- 07 FAQ -->
+  <section id="faq"><div class="wrap">
+    <p class="kicker"><span class="no">07 —</span> Questions</p>
+    <h2>Asked plainly, answered plainly.</h2>
+    <div style="margin-top:36px">
+      <details><summary>Does it catch edited photos, or only fully generated ones?</summary><p>Both, and the distinction matters. Nautilus separates likely genuine, likely AI-generated, and likely AI-edited — a real photo with fake damage painted in. The edited case is the one costing CX teams money, and it is the one the checker is tuned for: legible real text sitting next to garbled or reversed text is a telltale sign.</p></details>
+      <details><summary>Is a verdict proof of fraud?</summary><p>No. It is decision support with evidence attached. A sufficiently clean AI image with no text or small objects can still pass, and a genuine photo can occasionally look odd. That is why every verdict shows its signals and recommends a next step — usually asking for a second photo — rather than telling you to deny the claim.</p></details>
+      <details><summary>What do you do with uploaded photos?</summary><p>Demo photos are sent for analysis and are not stored by Nautilus or used to train models. Your email is kept so we can follow up about the waitlist; nothing is shared with third parties.</p></details>
+      <details><summary>How does pricing work?</summary><p>Founding tiers are $49 a month for 200 checks and $149 a month for 1,000, with custom pricing at volume. These are proposed founding prices for early teams while integrations are built.</p></details>
+      <details><summary>When do CRM integrations arrive?</summary><p>After the waitlist tells us which one matters most. Zendesk, Salesforce, HubSpot, Intercom, Freshdesk, and Gorgias are all candidates — your waitlist answer is a vote.</p></details>
+    </div>
+  </div></section>
+
+  <!-- 08 Waitlist -->
+  <section id="waitlist"><div class="wrap">
+    <p class="kicker"><span class="no">08 —</span> Waitlist</p>
+    <h2>Get in before the founding price closes.</h2>
+    <p class="lede">Tell us where to reach you and which CRM your team lives in. Joining the waitlist also unlocks the demo above.</p>
+    <div class="panel">
+      <form id="waitlist-form">
+        <label for="waitlist-email">Work email</label>
+        <input type="email" id="waitlist-email" placeholder="you@company.com" autocomplete="email" required>
+        <label for="waitlist-crm">Which CRM should we build first?</label>
+        <select id="waitlist-crm">
+          <option value="">Select one</option>
+          <option>Zendesk</option><option>Salesforce</option><option>HubSpot</option>
+          <option>Intercom</option><option>Freshdesk</option><option>Gorgias</option>
+          <option>Other</option>
+        </select>
+        <button class="btn" type="submit" id="waitlist-btn">Join the waitlist</button>
+        <p class="form-msg" id="waitlist-msg"></p>
+      </form>
+    </div>
+  </div></section>
+</main>
+
+<footer><div class="wrap">
+  <span>Nautilus — AI photo check for CX teams.</span>
+  <span>Decision support, not proof. Every verdict shows its evidence.</span>
+</div></footer>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+
+  // ----- email gate -----
+  var email = localStorage.getItem('nautilus_email') || '';
+  function showChecker(){
+    $('unlock-panel').hidden = true;
+    $('checker-panel').hidden = false;
+    $('unlocked-as').textContent = email;
+  }
+  if (email) showChecker();
+
+  $('unlock-form').addEventListener('submit', function(e){
+    e.preventDefault();
+    var btn = $('unlock-btn'), msg = $('unlock-msg');
+    btn.disabled = true; msg.textContent = ''; msg.className = 'form-msg';
+    fetch('/api/unlock', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ email: $('unlock-email').value }) })
+      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
+      .then(function(x){
+        if (!x.ok) throw new Error(x.d.error || 'Something went wrong.');
+        email = $('unlock-email').value.trim().toLowerCase();
+        localStorage.setItem('nautilus_email', email);
+        showChecker();
+      })
+      .catch(function(err){ msg.textContent = err.message; msg.className = 'form-msg err'; })
+      .finally(function(){ btn.disabled = false; });
+  });
+
+  $('reset-email').addEventListener('click', function(){
+    localStorage.removeItem('nautilus_email'); email = '';
+    $('checker-panel').hidden = true; $('unlock-panel').hidden = false;
+  });
+
+  // ----- photo picker -----
+  var imageData = null, imageMime = 'image/jpeg';
+  var drop = $('drop'), file = $('file');
+  drop.addEventListener('click', function(){ file.click(); });
+  drop.addEventListener('dragover', function(e){ e.preventDefault(); });
+  drop.addEventListener('drop', function(e){
+    e.preventDefault();
+    if (e.dataTransfer.files.length) readFile(e.dataTransfer.files[0]);
+  });
+  file.addEventListener('change', function(){ if (file.files.length) readFile(file.files[0]); });
+  function readFile(f){
+    var msg = $('analyze-msg');
+    if (f.size > 8 * 1024 * 1024) { msg.textContent = 'That image is over about 8MB. Try a smaller one.'; msg.className = 'form-msg err'; return; }
+    var reader = new FileReader();
+    reader.onload = function(){
+      imageData = reader.result; imageMime = f.type || 'image/jpeg';
+      drop.innerHTML = '<img alt="Claim photo preview">';
+      drop.querySelector('img').src = imageData;
+      msg.textContent = ''; msg.className = 'form-msg';
+    };
+    reader.readAsDataURL(f);
+  }
+
+  // ----- analyze -----
+  var VERDICTS = {
+    likely_real: ['Likely real', 'var(--good)'],
+    likely_ai_generated: ['Likely AI-generated', 'var(--bad)'],
+    likely_ai_edited: ['Likely AI-edited', 'var(--warn)'],
+    uncertain: ['Uncertain', 'var(--ink-soft)']
+  };
+  $('analyze-btn').addEventListener('click', function(){
+    var btn = $('analyze-btn'), msg = $('analyze-msg'), result = $('result');
+    if (!imageData) { msg.textContent = 'Choose a claim photo first.'; msg.className = 'form-msg err'; return; }
+    btn.disabled = true; btn.textContent = 'Checking…';
+    msg.textContent = ''; msg.className = 'form-msg'; result.hidden = true;
+    fetch('/api/analyze', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ email: email, imageBase64: imageData, mimeType: imageMime,
+        claimContext: $('claim-context').value }) })
+      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
+      .then(function(x){
+        if (!x.ok) throw new Error(x.d.error || 'Something went wrong.');
+        renderResult(x.d.result);
+      })
+      .catch(function(err){ msg.textContent = err.message; msg.className = 'form-msg err'; })
+      .finally(function(){ btn.disabled = false; btn.textContent = 'Check this photo'; });
+  });
+
+  function renderResult(r){
+    var v = VERDICTS[r.verdict] || VERDICTS.uncertain;
+    var html = '<h3 style="color:' + v[1] + '">' + v[0] + '</h3>';
+    html += '<div class="risk-row"><span>Risk score</span><span>' + esc(r.riskScore) + ' / 100</span></div>';
+    html += '<div class="risk-bar"><div class="risk-fill" style="width:' + Math.max(0, Math.min(100, r.riskScore || 0)) + '%;background:' + v[1] + '"></div></div>';
+    if (r.summary) html += '<p class="summary">' + esc(r.summary) + '</p>';
+    if (r.evidenceSignals && r.evidenceSignals.length) {
+      html += '<h4>Evidence</h4><ul>' + r.evidenceSignals.map(function(s){ return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>';
+    }
+    if (r.textFindings && r.textFindings.length) {
+      html += '<h4>Text found in the image</h4><ul>' + r.textFindings.map(function(t){
+        return '<li>“' + esc(t.text) + '” — ' + esc(t.location) + ' (' + esc(t.orientation) + ')' +
+          (t.note ? '. ' + esc(t.note) : '') + '</li>'; }).join('') + '</ul>';
+    }
+    if (r.claimRegion) html += '<h4>Claim region</h4><p class="summary">' + esc(r.claimRegion) + '</p>';
+    if (r.areasToZoom && r.areasToZoom.length) {
+      html += '<h4>Worth zooming into</h4><ul>' + r.areasToZoom.map(function(s){ return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>';
+    }
+    if (r.recommendedNextStep) html += '<h4>Recommended next step</h4><p class="summary">' + esc(r.recommendedNextStep) + '</p>';
+    if (r.customerReply) {
+      html += '<h4>Reply you can send</h4><div class="reply-box" id="reply-box">' + esc(r.customerReply) + '</div>';
+      html += '<p style="margin-top:12px"><button class="btn btn-ghost" type="button" id="copy-reply">Copy reply</button></p>';
+    }
+    var result = $('result');
+    result.innerHTML = html; result.hidden = false;
+    var copyBtn = $('copy-reply');
+    if (copyBtn) copyBtn.addEventListener('click', function(){
+      navigator.clipboard.writeText(r.customerReply).then(function(){ copyBtn.textContent = 'Copied'; });
+    });
+  }
+
+  // ----- waitlist -----
+  $('waitlist-form').addEventListener('submit', function(e){
+    e.preventDefault();
+    var btn = $('waitlist-btn'), msg = $('waitlist-msg');
+    btn.disabled = true; msg.textContent = ''; msg.className = 'form-msg';
+    fetch('/api/waitlist', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ email: $('waitlist-email').value, crm: $('waitlist-crm').value }) })
+      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
+      .then(function(x){
+        if (!x.ok) throw new Error(x.d.error || 'Something went wrong.');
+        msg.textContent = x.d.alreadyKnown ? 'You are already on the list — updated your CRM pick.' : 'You are on the list. The demo above is unlocked for you too.';
+        msg.className = 'form-msg ok';
+        email = $('waitlist-email').value.trim().toLowerCase();
+        localStorage.setItem('nautilus_email', email);
+        showChecker();
+      })
+      .catch(function(err){ msg.textContent = err.message; msg.className = 'form-msg err'; })
+      .finally(function(){ btn.disabled = false; });
+  });
+
+  // ----- calculator -----
+  function calc(){
+    var claims = parseFloat($('calc-claims').value) || 0;
+    var fraud = (parseFloat($('calc-fraud').value) || 0) / 100;
+    var value = parseFloat($('calc-value').value) || 0;
+    var catchRate = (parseFloat($('calc-catch').value) || 0) / 100;
+    var monthly = claims * fraud * value * catchRate;
+    $('calc-monthly').textContent = '$' + Math.round(monthly).toLocaleString('en-US');
+    var plan = claims <= 200 ? 49 : 149;
+    $('calc-detail').textContent = 'per month ($' + Math.round(monthly * 12).toLocaleString('en-US') +
+      ' a year), against a $' + plan + ' plan for ' + claims.toLocaleString('en-US') + ' checks.';
+  }
+  ['calc-claims','calc-fraud','calc-value','calc-catch'].forEach(function(id){
+    $(id).addEventListener('input', calc);
+  });
+  calc();
+})();
+</script>
+</body>
+</html>
