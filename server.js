@@ -100,13 +100,24 @@ async function startSession(req, res, user, status = 200) {
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let size = 0;
+    let tooLarge = false;
     const chunks = [];
     req.on('data', (c) => {
       size += c.length;
-      if (size > MAX_BODY_BYTES) { reject(Object.assign(new Error('Request too large'), { status: 413 })); req.destroy(); return; }
-      chunks.push(c);
+      // Do NOT req.destroy() here: killing the socket mid-upload makes the
+      // browser fetch reject with a bare network error, so the user sees a
+      // generic "check your connection" instead of the real 413. Discard
+      // the bytes, drain the request, then reject so the handler can send
+      // a proper JSON error.
+      if (size > MAX_BODY_BYTES) { tooLarge = true; chunks.length = 0; return; }
+      if (!tooLarge) chunks.push(c);
     });
     req.on('end', () => {
+      if (tooLarge) {
+        return reject(Object.assign(
+          new Error('That photo is too large to check. Try a smaller copy or a screenshot of it.'),
+          { status: 413, code: 'image_too_large' }));
+      }
       const text = Buffer.concat(chunks).toString('utf8');
       if (!text.trim()) return resolve({});
       try { return resolve(JSON.parse(text)); } catch { /* fall through */ }
@@ -124,13 +135,17 @@ function readBody(req) {
 function readRawBody(req) {
   return new Promise((resolve, reject) => {
     let size = 0;
+    let tooLarge = false;
     const chunks = [];
     req.on('data', (c) => {
       size += c.length;
-      if (size > 1024 * 1024) { reject(Object.assign(new Error('Request too large'), { status: 413 })); req.destroy(); return; }
-      chunks.push(c);
+      if (size > 1024 * 1024) { tooLarge = true; chunks.length = 0; return; }
+      if (!tooLarge) chunks.push(c);
     });
-    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('end', () => {
+      if (tooLarge) return reject(Object.assign(new Error('Request too large'), { status: 413 }));
+      resolve(Buffer.concat(chunks).toString('utf8'));
+    });
     req.on('error', reject);
   });
 }
@@ -351,6 +366,11 @@ async function callChatJson({ apiKey, baseUrl, model, messages, maxCompletionTok
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey },
       body: bodies.get(key),
+      // Bound the wait: an unbounded model call gets killed by the host
+      // proxy first, which returns an HTML 502 the browser cannot parse,
+      // so the user only sees a generic connection error.
+      signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout
+        ? AbortSignal.timeout(75000) : undefined,
     });
   };
   let upstream;
@@ -372,8 +392,11 @@ async function callChatJson({ apiKey, baseUrl, model, messages, maxCompletionTok
   } catch (err) {
     if (err && err.code === 'analyzer_error') throw err;
     console.error('[nautilus] OpenAI request failed:', err.message);
-    throw Object.assign(new Error('Could not reach the analysis service. Try again in a moment.'),
-      { status: 502, code: 'analyzer_unreachable' });
+    const timedOut = err && (err.name === 'TimeoutError' || err.name === 'AbortError');
+    throw Object.assign(new Error(timedOut
+      ? 'The check took too long and timed out. Tap Check this photo again.'
+      : 'Could not reach the analysis service. Try again in a moment.'),
+      { status: 502, code: timedOut ? 'analyzer_timeout' : 'analyzer_unreachable' });
   }
   if (!upstream.ok) {
     const detail = await upstream.text().catch(() => '');
@@ -1358,8 +1381,12 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/favicon.ico') { res.writeHead(204); return res.end(); }
     sendJson(res, 404, { error: 'Not found' });
   } catch (err) {
-    sendJson(res, err.status || 500, { error: err.status ? err.message : 'Server error' });
     if (!err.status) console.error('[nautilus]', err);
+    if (!res.headersSent && !res.destroyed) {
+      try {
+        sendJson(res, err.status || 500, { error: err.status ? err.message : 'Server error' });
+      } catch { /* socket already gone */ }
+    }
   }
 });
 
