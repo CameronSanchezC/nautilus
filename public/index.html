@@ -393,6 +393,112 @@ footer li a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px
 footer .brand-name{font-size:33px}
 @media(max-width:640px){.brand-name{font-size:25px}footer .brand-name{font-size:28px}}
 @media(prefers-reduced-motion:reduce){.wordmark-spiral{transition:none}}
+/* demo checker: premium upload + verdict */
+#demo .panel{padding:28px;background:radial-gradient(760px 440px at 100% -14%,rgba(46,90,94,.16),transparent 60%),linear-gradient(180deg,#0c1a20,#070f14);border:1px solid rgba(255,255,255,.14);box-shadow:0 36px 90px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.09)}
+#checker .demo-grid{gap:22px;align-items:stretch}
+.checker-card{background:linear-gradient(180deg,#fff,#f7f9f7);border:1px solid rgba(217,224,218,.9);border-radius:24px;padding:30px;box-shadow:inset 0 1px 0 #fff,0 24px 54px rgba(0,0,0,.22)}
+.checker-step{display:flex;align-items:center;gap:10px;margin-bottom:18px;font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--sage-dark)}
+.checker-step .step-n{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--black);color:#fff;font-size:12px;letter-spacing:0}
+#checker label{color:#33454b}
+#checker .drop{position:relative;min-height:252px;border:1.5px dashed #9fb4aa;border-radius:20px;padding:34px 26px;background:radial-gradient(420px 240px at 50% 0%,rgba(46,90,94,.12),transparent 65%),linear-gradient(180deg,#fbfcfa,#eef3f0);outline:none}
+#checker .drop:focus-visible{border-color:var(--teal-2);box-shadow:0 0 0 4px rgba(46,90,94,.18)}
+#checker .drop.drag{border-color:var(--teal-2);border-style:solid;background:radial-gradient(460px 280px at 50% 0%,rgba(31,122,77,.16),transparent 68%),#e8f3ec;box-shadow:0 0 0 5px rgba(31,122,77,.14),0 24px 50px rgba(8,19,26,.12);transform:scale(1.012)}
+.drop-icon{width:58px;height:58px;border-radius:50%;background:var(--black);color:#fff;display:flex;align-items:center;justify-content:center;margin-bottom:18px;box-shadow:0 14px 30px rgba(5,9,11,.24)}
+.drop-icon svg{width:24px;height:24px}
+#checker .drop strong{font-size:20px;font-weight:500;letter-spacing:-.025em;margin-bottom:7px}
+.drop-sub{font-size:14px;color:#52646a;line-height:1.55}
+.drop-browse{display:inline-flex;margin-top:18px;padding:9px 17px;border-radius:999px;background:#fff;border:1px solid #c9d6ce;color:var(--ink);font-size:13.5px;font-weight:700;box-shadow:0 8px 20px rgba(8,19,26,.08)}
+#checker .drop.has-photo{padding:16px;align-items:stretch;justify-content:flex-start;text-align:left;cursor:default;border-style:solid;border-color:#c9d6ce;background:#fff}
+#checker .drop.has-photo:hover{transform:none}
+.photo-preview{position:relative;border-radius:16px;overflow:hidden;background:#0a151b}
+.photo-preview img{display:block;width:100%;max-height:262px;object-fit:cover;border-radius:0;box-shadow:none}
+.photo-meta{display:flex;align-items:center;gap:12px;padding:14px 4px 2px;min-width:0}
+.photo-meta .file-info{flex:1;min-width:0}
+.photo-meta .file-name{display:block;font-size:14.5px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.photo-meta .file-size{display:block;font-size:12.5px;color:var(--sage-dark);margin-top:1px}
+.photo-actions{display:flex;gap:8px;flex-shrink:0}
+.photo-actions button{font-family:var(--sans);font-size:13px;font-weight:700;padding:9px 14px;border-radius:999px;cursor:pointer;border:1px solid #c9d6ce;background:#fff;color:var(--ink);transition:border-color .18s,background .18s}
+.photo-actions button:hover{border-color:var(--teal-2);background:#eef4f2}
+.photo-actions button.remove{color:var(--red)}
+.photo-actions button.remove:hover{border-color:rgba(163,59,46,.45);background:#fbf0ee}
+#checker .field{margin-bottom:20px}
+#checker textarea{min-height:92px;resize:vertical;border-radius:16px}
+.claim-label{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.claim-label .optional{font-size:10.5px;letter-spacing:.12em;color:var(--sage-dark);background:#eef1ee;border-radius:999px;padding:4px 9px}
+#analyze-btn{width:100%;min-height:58px;font-size:16px;box-shadow:0 16px 34px rgba(5,9,11,.20)}
+#analyze-btn[disabled]{cursor:not-allowed;box-shadow:none}
+#analyze-btn .btn-arrow{display:inline-block;transition:transform .2s var(--ease)}
+#analyze-btn:not([disabled]):hover .btn-arrow{transform:translateX(3px)}
+.checker-note{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--sage-dark);margin-top:15px}
+.checker-note svg{flex-shrink:0;color:var(--teal-2)}
+.verdict-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px}
+.verdict-head .checker-step{margin-bottom:0;color:#c9d8d3}
+.verdict-head .step-n{background:#fff;color:var(--black)}
+.never-stored{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#cfe0d9;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+#checker .verdict-box{min-height:100%;border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:34px;color:#e8efed;background:radial-gradient(480px 320px at 100% 0%,rgba(200,80,46,.13),transparent 62%),radial-gradient(520px 380px at 0% 112%,rgba(46,90,94,.38),transparent 64%),linear-gradient(165deg,#10262b,#05090b 68%);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 24px 54px rgba(0,0,0,.28)}
+#checker .verdict-box .placeholder{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:18px;min-height:330px;padding:8px 4px;border:none;background:none;color:#c9d8d3;font-size:16px}
+.placeholder-mark{width:54px;height:54px;border-radius:50%;border:1px solid rgba(157,184,176,.4);display:flex;align-items:center;justify-content:center}
+.placeholder-mark svg{width:32px;height:32px}
+#checker .placeholder strong{display:block;color:#fff;font-size:27px;font-weight:300;letter-spacing:-.035em;line-height:1.12;margin-bottom:8px}
+.placeholder-list{list-style:none;display:grid;gap:10px;margin:0;color:#aebfb9;font-size:14.5px}
+.placeholder-list li{display:flex;align-items:center;gap:10px}
+.placeholder-list .tick{width:20px;height:20px;border-radius:50%;border:1px solid rgba(157,184,176,.45);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.placeholder-list .tick svg{width:10px;height:10px}
+.scan-steps{list-style:none;display:grid;gap:8px;margin:26px 0 0}
+.scan-steps li{display:flex;align-items:center;gap:13px;padding:15px 17px;border:1px solid rgba(255,255,255,.10);border-radius:16px;background:rgba(255,255,255,.035);color:#8fa8a1;font-size:15px;transition:color .3s,background .3s,border-color .3s}
+.scan-steps .scan-dot{width:24px;height:24px;border-radius:50%;border:1.5px solid rgba(157,184,176,.4);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-size:11px}
+.scan-steps li.active{color:#fff;border-color:rgba(157,184,176,.45);background:rgba(255,255,255,.07)}
+.scan-steps li.active .scan-dot{border-color:var(--sage);animation:scanPulse 1.1s ease-in-out infinite}
+.scan-steps li.done{color:#cfe0d9}
+.scan-steps li.done .scan-dot{background:var(--green);border-color:var(--green);color:#fff}
+@keyframes scanPulse{0%,100%{box-shadow:0 0 0 0 rgba(157,184,176,.35)}50%{box-shadow:0 0 0 7px rgba(157,184,176,0)}}
+.scan-bar{height:5px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:22px}
+.scan-bar i{display:block;height:100%;width:8%;border-radius:99px;background:linear-gradient(90deg,var(--teal-2),var(--sage));transition:width .7s var(--ease)}
+.verdict-stamp{display:inline-flex;padding:6px 13px;border:1.5px solid;border-radius:8px;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;transform:rotate(-2deg);margin-bottom:20px}
+.verdict-stamp.edited{color:#f0a183;border-color:#e07a52;background:rgba(200,80,46,.16)}
+.verdict-stamp.generated{color:#241d12;border-color:#e7dcc3;background:#e7dcc3}
+.verdict-stamp.real{color:#9fe0bb;border-color:rgba(92,184,135,.7);background:rgba(31,122,77,.22)}
+.verdict-stamp.uncertain{color:#f2d492;border-color:rgba(217,169,78,.7);background:rgba(154,106,20,.22)}
+#checker .verdict-label{color:#fff;font-size:clamp(36px,4vw,48px)}
+#checker .verdict-box .risk{margin:14px 0 6px}
+#checker .verdict-box .risk .num{color:#fff;font-size:66px}
+#checker .verdict-box .risk .lbl{color:#9db8b0}
+.verdict-meter{margin:12px 0 24px}
+.verdict-meter .risk-track{background:rgba(255,255,255,.14)}
+.verdict-meter .risk-fill{transition:width .9s var(--ease)}
+.verdict-meter .risk-scale{color:#8fa8a1}
+#checker .verdict-box p{color:#c9d8d3;font-size:15.5px}
+#checker .verdict-box .summary{color:#e8efed;font-size:16.5px;line-height:1.65}
+.evidence-title{font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#9db8b0;margin:26px 0 12px}
+.evidence-list{list-style:none;display:grid;gap:9px;margin:0}
+.evidence-list li{display:flex;gap:11px;align-items:flex-start;padding:13px 15px;border:1px solid rgba(255,255,255,.10);border-radius:14px;background:rgba(255,255,255,.045);color:#dce8e2;font-size:14.5px;line-height:1.55}
+.evidence-list .tick{width:20px;height:20px;margin-top:1px;border-radius:50%;background:rgba(157,184,176,.16);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.evidence-list .tick svg{width:10px;height:10px}
+.next-step{margin-top:24px;padding:19px 21px;border-radius:18px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13)}
+.next-step .lbl{font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:800;color:#9db8b0;margin-bottom:7px}
+.next-step p{margin:0;color:#fff}
+#checker .reply-box{background:linear-gradient(180deg,rgba(31,122,77,.24),rgba(31,122,77,.13));border:1px solid rgba(92,184,135,.35);color:#e6f4ec;border-radius:18px;padding:20px 21px}
+#checker .reply-box .lbl{color:#9fe0bb;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}
+.copy-reply{font-family:var(--sans);font-size:12.5px;font-weight:700;letter-spacing:0;text-transform:none;padding:8px 14px;border-radius:999px;border:1px solid rgba(159,224,187,.5);background:rgba(5,9,11,.35);color:#dff3e7;cursor:pointer;transition:background .18s,border-color .18s}
+.copy-reply:hover{background:rgba(5,9,11,.55);border-color:#9fe0bb}
+@media(max-width:900px){
+  #demo .panel{padding:16px;border-radius:24px}
+  .checker-card{padding:24px 20px;border-radius:20px}
+  #checker .verdict-box{padding:28px 22px;border-radius:20px}
+  #checker .verdict-box .placeholder{min-height:250px}
+  #checker .drop{min-height:220px}
+}
+@media(max-width:480px){
+  .photo-meta{flex-wrap:wrap}
+  .photo-actions{width:100%}
+  .photo-actions button{flex:1}
+  .verdict-head{align-items:flex-start;flex-direction:column;gap:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  .scan-steps li.active .scan-dot{animation:none}
+  #checker .drop.drag{transform:none}
+}
+
 </style>
 </head>
 <body>
@@ -487,29 +593,34 @@ footer .brand-name{font-size:33px}
     <div class="panel reveal">
       <div id="checker">
         <div class="demo-grid">
-          <div>
+          <div class="checker-card">
+            <div class="checker-step"><span class="step-n">1</span> Add the photo</div>
             <div class="field">
               <label for="photo-input">Customer photo</label>
-              <div class="drop" id="drop">
-                <strong>Drop a photo here, or click to choose</strong>
-                JPEG, PNG, WebP, or GIF, up to about 8MB
+              <div class="drop" id="drop" role="button" tabindex="0" aria-label="Drop a photo here, or click to choose one">
+                <span class="drop-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
+                <strong>Drop a photo here</strong>
+                <span class="drop-sub">JPEG, PNG, WebP, or GIF, up to about 8MB</span>
+                <span class="drop-browse">Choose a photo</span>
               </div>
               <input type="file" id="photo-input" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none">
             </div>
+            <div class="checker-step"><span class="step-n">2</span> Tell us the claim</div>
             <div class="field">
-              <label for="claim-context">What is the customer claiming? (optional)</label>
+              <label class="claim-label" for="claim-context"><span>What is the customer claiming?</span><span class="optional">Optional</span></label>
               <textarea id="claim-context" rows="3" placeholder="e.g. Tub arrived split, powder spilled everywhere"></textarea>
             </div>
-            <button class="btn btn-dark" id="analyze-btn" disabled>Check this photo</button>
-            <div class="form-err" id="analyze-err"></div>
-            <p class="form-note">Your photo is checked, never stored.</p>
+            <button class="btn btn-dark" id="analyze-btn" disabled>Check this photo <span class="btn-arrow" aria-hidden="true">&rarr;</span></button>
+            <div class="form-err" id="analyze-err" role="alert"></div>
+            <p class="checker-note"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>Your photo is checked, never stored.</p>
             <p class="diff-email" id="diff-email" style="display:none">Unlocked as <span id="unlocked-as"></span> · <button type="button" id="diff-email-btn">Use a different email</button></p>
           </div>
           <div>
-            <label>Verdict</label>
-            <div class="verdict-box" id="verdict-box">
-              <p class="placeholder">Your verdict will appear here: the call, the risk score, and the evidence behind it.</p>
+            <div class="verdict-head">
+              <div class="checker-step"><span class="step-n">3</span> See the verdict</div>
+              <span class="never-stored">Photo never stored</span>
             </div>
+            <div class="verdict-box" id="verdict-box" aria-live="polite"></div>
           </div>
         </div>
       </div>
@@ -805,16 +916,53 @@ footer .brand-name{font-size:33px}
   /* ---------- photo picker ---------- */
   var drop = $("drop"), fileInput = $("photo-input"), analyzeBtn = $("analyze-btn");
   var imageDataUrl = "";
-  drop.addEventListener("click", function(){ fileInput.click(); });
-  drop.addEventListener("dragover", function(ev){ ev.preventDefault(); drop.style.borderColor = "#2e5a5e"; });
-  drop.addEventListener("dragleave", function(){ drop.style.borderColor = ""; });
+  var emptyDropHtml = drop.innerHTML;
+  var TICK = '<svg viewBox="0 0 12 12" fill="none" stroke="#9fe0bb" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M2 6.5 4.8 9 10 3"/></svg>';
+  function placeholderHtml(){
+    return '<div class="placeholder">' +
+      '<span class="placeholder-mark" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" stroke="#9db8b0" stroke-width="6" stroke-linecap="round"><path d="M50 50 m0 -4 a4 4 0 0 1 4 4 a8 8 0 0 1 -8 8 a14 14 0 0 1 -14 -14 a22 22 0 0 1 22 -22 a32 32 0 0 1 32 32 a44 44 0 0 1 -44 44"/></svg></span>' +
+      '<div><strong>Your verdict will appear here.</strong>' +
+      'The call, the risk score, and the evidence behind it, in plain words.</div>' +
+      '<ul class="placeholder-list">' +
+      '<li><span class="tick">' + TICK + '</span>Real, AI-made, or edited</li>' +
+      '<li><span class="tick">' + TICK + '</span>Evidence you can show your team</li>' +
+      '<li><span class="tick">' + TICK + '</span>A reply you can send as-is</li></ul></div>';
+  }
+  $("verdict-box").innerHTML = placeholderHtml();
+  function resetPhoto(){
+    imageDataUrl = "";
+    fileInput.value = "";
+    drop.classList.remove("has-photo", "drag");
+    drop.innerHTML = emptyDropHtml;
+    drop.setAttribute("aria-label", "Drop a photo here, or click to choose one");
+    analyzeBtn.disabled = true;
+    $("verdict-box").innerHTML = placeholderHtml();
+  }
+  drop.addEventListener("click", function(ev){
+    if (ev.target.closest && ev.target.closest(".photo-actions")) return;
+    fileInput.click();
+  });
+  drop.addEventListener("keydown", function(ev){
+    if ((ev.key === "Enter" || ev.key === " ") && !imageDataUrl) { ev.preventDefault(); fileInput.click(); }
+  });
+  ["dragenter", "dragover"].forEach(function(name){
+    drop.addEventListener(name, function(ev){ ev.preventDefault(); drop.classList.add("drag"); });
+  });
+  drop.addEventListener("dragleave", function(ev){
+    if (!drop.contains(ev.relatedTarget)) drop.classList.remove("drag");
+  });
   drop.addEventListener("drop", function(ev){
-    ev.preventDefault(); drop.style.borderColor = "";
+    ev.preventDefault(); drop.classList.remove("drag");
     if (ev.dataTransfer.files && ev.dataTransfer.files[0]) loadFile(ev.dataTransfer.files[0]);
   });
   fileInput.addEventListener("change", function(){
     if (fileInput.files && fileInput.files[0]) loadFile(fileInput.files[0]);
   });
+  function fileSize(bytes){
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  }
   function loadFile(file){
     var err = $("analyze-err"); err.style.display = "none";
     if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type)) {
@@ -826,14 +974,21 @@ footer .brand-name{font-size:33px}
     var reader = new FileReader();
     reader.onload = function(){
       imageDataUrl = reader.result;
-      drop.innerHTML = "";
-      var img = document.createElement("img");
-      img.src = imageDataUrl; img.alt = "Claim photo to check";
-      drop.appendChild(img);
-      var cap = document.createElement("div");
-      cap.textContent = file.name + ", click to choose a different photo";
-      cap.style.marginTop = "12px"; cap.style.fontSize = "13.5px";
-      drop.appendChild(cap);
+      drop.classList.add("has-photo");
+      drop.setAttribute("aria-label", "Photo ready to check: " + file.name);
+      drop.innerHTML =
+        '<div class="photo-preview"><img alt="Customer photo to check"></div>' +
+        '<div class="photo-meta"><span class="file-info">' +
+        '<span class="file-name"></span><span class="file-size"></span></span>' +
+        '<span class="photo-actions">' +
+        '<button type="button" id="photo-replace">Replace</button>' +
+        '<button type="button" class="remove" id="photo-remove">Remove</button>' +
+        '</span></div>';
+      drop.querySelector("img").src = imageDataUrl;
+      drop.querySelector(".file-name").textContent = file.name;
+      drop.querySelector(".file-size").textContent = fileSize(file.size) + " · Ready to check";
+      $("photo-replace").addEventListener("click", function(){ fileInput.click(); });
+      $("photo-remove").addEventListener("click", resetPhoto);
       analyzeBtn.disabled = false;
     };
     reader.readAsDataURL(file);
@@ -842,70 +997,147 @@ footer .brand-name{font-size:33px}
   /* ---------- analyze ---------- */
   var VERDICTS = {
     likely_real: "Likely real",
-    likely_ai_generated: "Likely AI-generated",
+    likely_ai_generated: "Likely AI-made",
     likely_ai_edited: "Likely AI-edited",
-    uncertain: "Uncertain"
+    uncertain: "Not sure"
+  };
+  var STAMPS = {
+    likely_real: "real",
+    likely_ai_generated: "generated",
+    likely_ai_edited: "edited",
+    uncertain: "uncertain"
   };
   analyzeBtn.addEventListener("click", function(){
     if (!imageDataUrl) return;
     if (!unlockedEmail) { openGate(); return; }
     runAnalyze();
   });
+  var scanTimers = [];
+  function stopScan(){
+    scanTimers.forEach(clearTimeout); scanTimers = [];
+  }
+  function startScan(box){
+    stopScan();
+    var steps = ["Reading the photo", "Checking the words", "Looking for edits"];
+    box.innerHTML = '<div class="verdict-label">Checking your photo</div>' +
+      '<p>Give it a few seconds. We show our work, then you decide.</p>' +
+      '<ol class="scan-steps">' + steps.map(function(step){
+        return '<li><span class="scan-dot" aria-hidden="true"></span>' + step + '</li>';
+      }).join("") + '</ol><div class="scan-bar" aria-hidden="true"><i></i></div>';
+    var items = box.querySelectorAll(".scan-steps li");
+    var bar = box.querySelector(".scan-bar i");
+    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    items.forEach(function(item, i){
+      var activate = function(){
+        items.forEach(function(other, j){
+          other.classList.toggle("done", j < i);
+          other.classList.toggle("active", j === i);
+          other.querySelector(".scan-dot").innerHTML = j < i ? TICK : "";
+        });
+        bar.style.width = (18 + i * 34) + "%";
+      };
+      if (reduced) { if (i === 0) activate(); }
+      else scanTimers.push(setTimeout(activate, i * 1400));
+    });
+  }
   function runAnalyze(){
     if (!imageDataUrl || !unlockedEmail) return;
     var err = $("analyze-err"); err.style.display = "none";
     var box = $("verdict-box");
-    analyzeBtn.disabled = true; analyzeBtn.textContent = "Checking…";
-    box.innerHTML = '<p class="placeholder">Reading the text, examining the claim region…</p>';
+    analyzeBtn.disabled = true; analyzeBtn.textContent = "Checking\u2026";
+    startScan(box);
     fetch("/api/analyze", { method:"POST", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({ email: unlockedEmail, imageBase64: imageDataUrl,
         claimContext: $("claim-context").value.trim() }) })
       .then(function(r){ return r.json().then(function(d){ return { status:r.status, ok:r.ok, d:d }; }); })
       .then(function(res){
+        stopScan();
         if (res.status === 503) {
-          box.innerHTML = '<div class="verdict-label">Checker not configured yet</div>' +
-            '<p>The live checker isn&rsquo;t switched on for this site yet, so no verdict was produced. ' +
-            'Join the waitlist below and we&rsquo;ll let you know the moment it is.</p>';
+          box.innerHTML = '<span class="verdict-stamp uncertain">Not switched on yet</span>' +
+            '<div class="verdict-label">Checker is not switched on yet</div>' +
+            '<p>No verdict was produced, and your photo was not stored. ' +
+            'Join the waitlist below and we will let you know the moment it is live.</p>';
           return;
         }
         if (!res.ok) throw new Error(res.d.error || "The check failed. Try again.");
         renderVerdict(res.d.result || {});
       })
       .catch(function(e){
-        box.innerHTML = '<p class="placeholder">Your verdict will appear here: the call, the risk score, and the evidence behind it.</p>';
+        stopScan();
+        box.innerHTML = placeholderHtml();
         err.textContent = e.message; err.style.display = "block";
       })
-      .finally(function(){ analyzeBtn.disabled = false; analyzeBtn.textContent = "Check this photo"; });
+      .finally(function(){
+        analyzeBtn.disabled = !imageDataUrl;
+        analyzeBtn.innerHTML = 'Check this photo <span class="btn-arrow" aria-hidden="true">&rarr;</span>';
+      });
   }
 
+  function evidenceList(items){
+    return '<ul class="evidence-list">' + items.map(function(item){
+      return '<li><span class="tick" aria-hidden="true">' + TICK + '</span><span>' + item + '</span></li>';
+    }).join("") + '</ul>';
+  }
   function renderVerdict(r){
-    var label = VERDICTS[r.verdict] || "Uncertain";
-    var html = '<div class="verdict-label">' + esc(label) + '</div>';
+    var label = VERDICTS[r.verdict] || "Not sure";
+    var stamp = STAMPS[r.verdict] || "uncertain";
+    var html = '<span class="verdict-stamp ' + stamp + '">' + esc(label) + '</span>' +
+      '<div class="verdict-label">' + esc(label) + '</div>';
     if (typeof r.riskScore === "number") {
-      html += '<div class="risk"><span class="num">' + esc(r.riskScore) + '</span>' +
-        '<span class="lbl">Risk score / 100</span></div>';
+      var score = Math.max(0, Math.min(100, Math.round(r.riskScore)));
+      html += '<div class="risk"><span class="num">' + score + '</span>' +
+        '<span class="lbl">Risk score / 100</span></div>' +
+        '<div class="verdict-meter"><div class="risk-track"><div class="risk-fill" style="width:' + score + '%"></div></div>' +
+        '<div class="risk-scale"><span>Low risk</span><span>High risk</span></div></div>';
     }
-    if (r.summary) html += "<p>" + esc(r.summary) + "</p>";
+    if (r.summary) html += '<p class="summary">' + esc(r.summary) + '</p>';
     if (r.evidenceSignals && r.evidenceSignals.length) {
-      html += "<p><strong>Evidence</strong></p><ul>" +
-        r.evidenceSignals.map(function(s){ return "<li>" + esc(s) + "</li>"; }).join("") + "</ul>";
+      html += '<div class="evidence-title">What we found</div>' +
+        evidenceList(r.evidenceSignals.map(esc));
     }
     if (r.textFindings && r.textFindings.length) {
-      html += "<p><strong>Text audit</strong></p><ul>" + r.textFindings.map(function(t){
-        return "<li>&ldquo;" + esc(t.text) + "&rdquo;, " + esc(t.location || "") +
-          (t.orientation ? " (" + esc(t.orientation) + ")" : "") +
-          (t.note ? ": " + esc(t.note) : "") + "</li>";
-      }).join("") + "</ul>";
+      html += '<div class="evidence-title">Words in the photo</div>' +
+        evidenceList(r.textFindings.map(function(t){
+          return '&ldquo;' + esc(t.text) + '&rdquo;' +
+            (t.location ? ', ' + esc(t.location) : '') +
+            (t.orientation ? ' (' + esc(t.orientation) + ')' : '') +
+            (t.note ? ': ' + esc(t.note) : '');
+        }));
     }
-    if (r.claimRegion) html += "<p><strong>Claim region:</strong> " + esc(r.claimRegion) + "</p>";
+    var notes = [];
+    if (r.claimRegion) notes.push('<strong>Where the damage should be:</strong> ' + esc(r.claimRegion));
     if (r.areasToZoom && r.areasToZoom.length) {
-      html += "<p><strong>Zoom in on:</strong> " + r.areasToZoom.map(esc).join("; ") + "</p>";
+      notes.push('<strong>Zoom in on:</strong> ' + r.areasToZoom.map(esc).join('; '));
     }
-    if (r.recommendedNextStep) html += "<p><strong>Next step:</strong> " + esc(r.recommendedNextStep) + "</p>";
+    if (notes.length) {
+      html += '<div class="evidence-title">Worth a closer look</div>' + evidenceList(notes);
+    }
+    if (r.recommendedNextStep) {
+      html += '<div class="next-step"><div class="lbl">What to do next</div><p>' +
+        esc(r.recommendedNextStep) + '</p></div>';
+    }
     if (r.customerReply) {
-      html += '<div class="reply-box"><div class="lbl">Reply you can send</div>' + esc(r.customerReply) + "</div>";
+      html += '<div class="reply-box"><div class="lbl"><span>Reply you can send</span>' +
+        '<button type="button" class="copy-reply" id="reply-copy">Copy reply</button></div>' +
+        '<span id="reply-text">' + esc(r.customerReply) + '</span></div>';
     }
     $("verdict-box").innerHTML = html;
+    var copyBtn = $("reply-copy");
+    if (copyBtn) copyBtn.addEventListener("click", function(){
+      var text = $("reply-text").textContent;
+      var done = function(){
+        copyBtn.textContent = "Copied";
+        setTimeout(function(){ copyBtn.textContent = "Copy reply"; }, 2000);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(function(){});
+      } else {
+        var ta = document.createElement("textarea");
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); done(); } catch(e){}
+        document.body.removeChild(ta);
+      }
+    });
   }
 
   /* ---------- economics sliders ---------- */
