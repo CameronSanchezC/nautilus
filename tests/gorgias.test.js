@@ -172,6 +172,7 @@ test('gorgias POST answers 202 fast, checks in background, dedupes', async (t) =
       OPENAI_API_KEY: 'test-openai-key',
       OPENAI_BASE_URL: 'http://127.0.0.1:' + openAiPort + '/v1',
       INTEGRATION_SECRET_KEY: 'test-integration-secret',
+      GORGIAS_NOTE_DELAY_MS: '800',
       GORGIAS_API_BASE_URL: 'http://127.0.0.1:' + mockPort,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -241,7 +242,8 @@ test('gorgias POST answers 202 fast, checks in background, dedupes', async (t) =
   assert.strictEqual(noAuth.status, 401);
 
   // The exact body Cameron's HTTP integration sends, fired twice at
-  // once (retry / double trigger). Both answer 202 checking well
+  // once (retry / double trigger). Both answer 202 with an EMPTY body
+  // (a populated response appears to break the Gorgias AI Agent) well
   // before the slow checker finishes; only one check runs.
   const started = Date.now();
   const [first, twin] = await Promise.all([
@@ -251,13 +253,17 @@ test('gorgias POST answers 202 fast, checks in background, dedupes', async (t) =
   const elapsed = Date.now() - started;
   for (const res of [first, twin]) {
     assert.strictEqual(res.status, 202);
-    const body = await res.json();
-    assert.strictEqual(body.status, 'checking');
-    assert.strictEqual(body.ticketId, '777');
+    assert.deepStrictEqual(await res.json(), {});
   }
   assert.ok(elapsed < 900, '202 took ' + elapsed + 'ms, checker needs 1000ms+');
   assert.strictEqual(noteCount(), 0, 'note posted before checker finished');
 
+  // Check is recorded, then the note waits out GORGIAS_NOTE_DELAY_MS.
+  for (let i = 0; i < 60 && (await usageUsed()) < 1; i++) {
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  assert.strictEqual(await usageUsed(), 1);
+  assert.strictEqual(noteCount(), 0, 'note posted before the delay elapsed');
   await waitFor(() => noteCount() === 1, 'verdict note');
   await new Promise((r) => setTimeout(r, 500)); // twin job settles
   assert.strictEqual(noteCount(), 1, 'duplicate trigger posted a second note');
@@ -296,11 +302,11 @@ test('gorgias POST answers 202 fast, checks in background, dedupes', async (t) =
   assert.strictEqual(directFirst.status, 202);
   const directTwin = await gorgiasCheck(directBody);
   assert.strictEqual(directTwin.status, 202);
-  assert.strictEqual((await directTwin.json()).duplicate, true);
+  assert.deepStrictEqual(await directTwin.json(), {});
   await waitFor(() => noteCount() === 2, 'direct-image verdict note');
   const directAgain = await gorgiasCheck(directBody);
-  assert.strictEqual(directAgain.status, 200);
-  assert.strictEqual((await directAgain.json()).reason, 'already_checked');
+  assert.strictEqual(directAgain.status, 202);
+  assert.deepStrictEqual(await directAgain.json(), {});
   await new Promise((r) => setTimeout(r, 500));
   assert.strictEqual(noteCount(), 2);
   assert.strictEqual(await usageUsed(), 2);
