@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin — Nautilus</title>
+<style>
+:root{--bg:#f4f5f3;--ink:#08131a;--teal:#2e5a5e;--teal-soft:#e3ecea;--muted:#5a6a6e;--line:#dde2de;--card:#fff;--red:#a33b2e;--shadow:0 18px 44px rgba(8,19,26,.09),0 2px 8px rgba(8,19,26,.05);--shadow-sm:0 8px 24px rgba(8,19,26,.07);--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+header{position:sticky;top:0;background:rgba(244,245,243,.94);border-bottom:1px solid var(--line);z-index:50}
+.header-in{max-width:1180px;margin:0 auto;padding:0 28px;height:68px;display:flex;align-items:center;gap:24px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo-mark{width:38px;height:38px;border-radius:50%;background:var(--ink);display:flex;align-items:center;justify-content:center}
+.logo-mark svg{width:24px;height:24px}
+.brand-name{font-size:14px;letter-spacing:.24em;font-weight:700}
+.brand-sub{font-size:11px;letter-spacing:.24em;color:var(--muted);font-weight:600}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:20px;font-size:14.5px}
+.header-right a{font-weight:600}
+.header-right a:hover{color:var(--teal)}
+.logout{background:none;border:1px solid var(--ink);border-radius:999px;padding:8px 20px;font-size:14px;font-weight:600;cursor:pointer;font-family:var(--sans)}
+.logout:hover{background:var(--teal-soft)}
+main{max-width:1180px;margin:0 auto;padding:56px 28px 90px}
+.eyebrow{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--teal);font-weight:600;margin-bottom:12px}
+h1{font-family:var(--serif);font-weight:500;font-size:44px;line-height:1.12;margin-bottom:10px}
+h2{font-family:var(--serif);font-weight:500;font-size:28px;margin-bottom:18px}
+.sub{color:#3c4c51;margin-bottom:40px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:22px}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--shadow-sm);padding:26px 28px}
+.card .kicker{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--teal);font-weight:700;margin-bottom:10px}
+.stat-num{font-family:var(--serif);font-size:40px;line-height:1}
+.stat-note{color:var(--muted);font-size:13.5px;margin-top:8px}
+.panel{background:var(--card);border-radius:24px;box-shadow:var(--shadow);padding:36px 40px;margin-bottom:22px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14.5px;white-space:nowrap}
+th{text-align:left;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line)}
+td{padding:12px;border-bottom:1px solid var(--line);color:#33454b;vertical-align:top}
+td:first-child{color:var(--ink);font-weight:600}
+td.wrap{white-space:normal;min-width:180px}
+.pill{display:inline-block;border-radius:999px;padding:3px 12px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.pill-real{background:var(--teal-soft);color:var(--teal)}
+.pill-ai{background:#f6e3df;color:var(--red)}
+.pill-unc{background:#eceae2;color:#6b6250}
+.pill-plan{background:#eceae2;color:#33454b}
+.empty{color:var(--muted);padding:8px 0}
+select{border:1px solid #c9d2cd;border-radius:999px;padding:7px 12px;font-size:14px;font-family:var(--sans);background:#fbfcfb;color:var(--ink)}
+.btn{display:inline-block;border-radius:999px;padding:8px 18px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:#fff;font-family:var(--sans)}
+.btn:hover{background:var(--teal);border-color:var(--teal)}
+.btn[disabled]{opacity:.55;cursor:wait}
+.notice{border-radius:16px;padding:16px 20px;margin-bottom:22px;font-size:15px;display:none}
+.notice.ok{display:block;background:var(--teal-soft);color:var(--teal)}
+.notice.warn{display:block;background:#f6e3df;color:var(--red)}
+@media(max-width:900px){.stats{grid-template-columns:1fr 1fr}.panel{padding:28px 22px}.brand-sub{display:none}}
+</style>
+</head>
+<body>
+<header><div class="header-in">
+  <a class="brand" href="/" aria-label="Nautilus home">
+    <span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M50 50 m0 -4 a4 4 0 0 1 4 4 a8 8 0 0 1 -8 8 a14 14 0 0 1 -14 -14 a22 22 0 0 1 22 -22 a32 32 0 0 1 32 32 a44 44 0 0 1 -44 44"/></svg></span>
+    <span><span class="brand-name">NAUTILUS</span> <span class="brand-sub">| FOR CX TEAMS</span></span>
+  </a>
+  <div class="header-right">
+    <a href="/dashboard">Dashboard</a>
+    <button class="logout" id="logout" type="button">Log out</button>
+  </div>
+</div></header>
+<main>
+  <div class="eyebrow">Admin</div>
+  <h1>The business, at a glance.</h1>
+  <p class="sub">Signups, waitlist, demo unlocks, checks, and revenue — plus manual plan overrides.</p>
+  <div class="notice" id="notice" role="status"></div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="panel">
+    <h2>Recent users</h2>
+    <div id="users"><p class="empty">Loading…</p></div>
+  </div>
+
+  <div class="panel">
+    <h2>Waitlist</h2>
+    <div id="waitlist"><p class="empty">Loading…</p></div>
+  </div>
+
+  <div class="panel">
+    <h2>Demo unlocks</h2>
+    <div id="unlocks"><p class="empty">Loading…</p></div>
+  </div>
+
+  <div class="panel">
+    <h2>Recent checks</h2>
+    <div id="checks"><p class="empty">Loading…</p></div>
+  </div>
+</main>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var esc = function(s){ return String(s == null ? "" : s)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#39;"); };
+  var VERDICTS = {
+    likely_real: "Likely real",
+    likely_ai_generated: "Likely AI-generated",
+    likely_ai_edited: "Likely AI-edited",
+    uncertain: "Uncertain"
+  };
+  var date = function(v){
+    return v ? new Date(v).toLocaleString("en-US",
+      { month:"short", day:"numeric", year:"numeric", hour:"numeric", minute:"2-digit" }) : "—";
+  };
+  var cap = function(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : "—"; };
+  function notice(kind, text){
+    var n = $("notice"); n.className = "notice " + kind; n.textContent = text;
+  }
+  function table(headers, rows, emptyText){
+    if (!rows.length) return '<p class="empty">' + esc(emptyText) + "</p>";
+    return "<table><thead><tr>" + headers.map(function(h){ return "<th>" + esc(h) + "</th>"; }).join("") +
+      "</tr></thead><tbody>" + rows.join("") + "</tbody></table>";
+  }
+
+  function renderStats(t){
+    var cards = [
+      ["Users", t.users, t.paidUsers + " paid"],
+      ["Estimated MRR", "$" + t.estimatedMrr, "Starter $49 · Growth $149"],
+      ["Waitlist", t.waitlist, t.demoUnlocks + " demo unlocks"],
+      ["Checks", t.checksThisMonth, t.checksAllTime + " all time"],
+      ["Checker", t.checkerConfigured ? "On" : "Off", t.checkerConfigured ? "OpenAI key set" : "No OPENAI_API_KEY"],
+      ["Billing", t.billingConfigured ? "On" : "Off", t.billingConfigured ? "Stripe key set" : "No STRIPE_SECRET_KEY"]
+    ];
+    $("stats").innerHTML = cards.map(function(c){
+      return '<div class="card"><div class="kicker">' + esc(c[0]) + '</div>' +
+        '<div class="stat-num">' + esc(c[1]) + '</div>' +
+        '<div class="stat-note">' + esc(c[2]) + "</div></div>";
+    }).join("");
+  }
+
+  function renderUsers(users){
+    var rows = users.map(function(u){
+      var options = ["free","starter","growth"].map(function(p){
+        return '<option value="' + p + '"' + (p === u.plan ? " selected" : "") + ">" + cap(p) + "</option>";
+      }).join("");
+      return "<tr><td>" + esc(u.name || "—") + "</td><td>" + esc(u.company || "—") + "</td>" +
+        "<td>" + esc(u.email) + "</td>" +
+        '<td><span class="pill pill-plan">' + esc(cap(u.plan)) + "</span></td>" +
+        "<td>" + esc(u.status ? u.status.replace(/_/g, " ") : "—") + "</td>" +
+        "<td>" + esc(u.usageThisMonth) + " / " + esc(u.checksLimit) + "</td>" +
+        "<td>" + esc(date(u.createdAt)) + "</td>" +
+        '<td><select id="plan-' + esc(u.id) + '" aria-label="Plan for ' + esc(u.email) + '">' + options + "</select> " +
+        '<button class="btn" type="button" data-plan-for="' + esc(u.id) + '">Set plan</button></td></tr>';
+    });
+    $("users").innerHTML = table(
+      ["Name","Company","Email","Plan","Status","Usage","Signed up","Override"],
+      rows, "No users yet.");
+    Array.prototype.forEach.call(document.querySelectorAll("[data-plan-for]"), function(btn){
+      btn.addEventListener("click", function(){
+        var id = btn.getAttribute("data-plan-for");
+        var plan = $("plan-" + id).value;
+        btn.disabled = true;
+        fetch("/api/admin/users/" + encodeURIComponent(id) + "/plan", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ plan: plan })
+        }).then(function(r){ return r.json().then(function(d){ return { ok: r.ok, d: d }; }); })
+          .then(function(res){
+            if (!res.ok) { notice("warn", res.d.error || "Could not change that plan."); btn.disabled = false; return; }
+            notice("ok", res.d.user.email + " is now on " + cap(res.d.user.plan) +
+              " (" + res.d.user.checksLimit + " checks/mo).");
+            load();
+          })
+          .catch(function(){ notice("warn", "Could not reach the server."); btn.disabled = false; });
+      });
+    });
+  }
+
+  function load(){
+    fetch("/api/admin/overview").then(function(r){
+      if (r.status === 401) { location.href = "/login"; return null; }
+      if (r.status === 403) { location.href = "/dashboard"; return null; }
+      return r.json();
+    }).then(function(d){
+      if (!d) return;
+      renderStats(d.totals);
+      renderUsers(d.users);
+      $("waitlist").innerHTML = table(
+        ["Name","Email","Company","Team size","CRM","Source","Date"],
+        d.waitlist.map(function(w){
+          return "<tr><td>" + esc(w.name || "—") + "</td><td>" + esc(w.email) + "</td><td>" +
+            esc(w.company || "—") + "</td><td>" + esc(w.teamSize || "—") + "</td><td>" +
+            esc(w.crm || "—") + "</td><td>" + esc(w.source) + "</td><td>" + esc(date(w.createdAt)) + "</td></tr>";
+        }), "No waitlist signups yet.");
+      $("unlocks").innerHTML = table(
+        ["Email","Date","On waitlist"],
+        d.demoUnlocks.map(function(u){
+          return "<tr><td>" + esc(u.email) + "</td><td>" + esc(date(u.createdAt)) + "</td><td>" +
+            (u.upgradedToWaitlist ? "Yes" : "No") + "</td></tr>";
+        }), "No demo unlocks yet.");
+      $("checks").innerHTML = table(
+        ["Date","Email","Verdict","Risk","Claim"],
+        d.recentChecks.map(function(c){
+          var cls = c.verdict === "likely_real" ? "pill-real"
+            : (c.verdict === "uncertain" ? "pill-unc" : "pill-ai");
+          return "<tr><td>" + esc(date(c.createdAt)) + "</td><td>" + esc(c.email || "—") + "</td>" +
+            '<td><span class="pill ' + cls + '">' + esc(VERDICTS[c.verdict] || c.verdict || "—") + "</span></td>" +
+            "<td>" + (c.risk == null ? "—" : esc(c.risk) + " / 100") + "</td>" +
+            '<td class="wrap">' + esc(c.claimContext || "—") + "</td></tr>";
+        }), "No checks yet.");
+    }).catch(function(){
+      notice("warn", "Could not load the admin overview. Refresh to try again.");
+    });
+  }
+  load();
+
+  $("logout").addEventListener("click", function(){
+    fetch("/api/auth/logout", { method:"POST" }).finally(function(){ location.href = "/"; });
+  });
+})();
+</script>
+</body>
+</html>

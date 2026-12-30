@@ -83,6 +83,7 @@ td:first-child{color:var(--ink);font-weight:600}
   </a>
   <div class="header-right">
     <span class="who" id="who"></span>
+    <a href="/admin" id="admin-link" style="display:none;font-weight:600">Admin</a>
     <button class="logout" id="logout" type="button">Log out</button>
   </div>
 </div></header>
@@ -266,6 +267,7 @@ td:first-child{color:var(--ink);font-weight:600}
       if (!d) return;
       var u = d.user;
       $("who").textContent = u.email;
+      if (u.isAdmin) $("admin-link").style.display = "";
       if (u.name) $("greeting").textContent = "Welcome, " + u.name.split(" ")[0] + ".";
       $("acc-name").textContent = u.name || "—";
       $("acc-company").textContent = u.company || "—";
