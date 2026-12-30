@@ -129,12 +129,13 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   admin-only: `GET /api/admin/training?limit=100&filter=unlabeled|all|labeled|correct|wrong|unsure`,
   `POST /api/admin/training/:checkId/feedback` `{ label, note }`
   (label also accepts `clear`),
-  `POST /api/admin/training/clear-history` `{ confirm: true }`, and
+  `POST /api/admin/training/clear-all-checks` `{ confirm: true }`, and
   `GET /api/admin/training/export?format=json|csv` for the labeled
-  dataset. Clear history deletes only checks with source `training`
-  and feedback attached to those checks. Customer checks and feedback
-  on customer checks stay untouched. The admin button asks for
-  confirmation before calling it. When a check has a Gorgias ticket id and the account has a saved
+  dataset. Clear all review checks deletes every check and all admin
+  and user feedback, from every source (dashboard, demo, API, Gorgias,
+  and training), so accuracy and check stats reset to zero. Customer
+  accounts, plans, keys, and integrations stay untouched. The admin
+  button asks for confirmation before calling it. When a check has a Gorgias ticket id and the account has a saved
   Gorgias subdomain, the card links to
   `https://<subdomain>.gorgias.com/app/tickets/<id>` so the reviewer
   can view the photo in the ticket; Nautilus stores no copy. Exports

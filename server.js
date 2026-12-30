@@ -2008,17 +2008,17 @@ async function handleAdminTrainingFeedback(req, res, checkId) {
   sendJson(res, 200, { ok: true, check, stats: await store.trainingStats() });
 }
 
-async function handleAdminClearTrainingHistory(req, res) {
+async function handleAdminClearAllReviewChecks(req, res) {
   const admin = await requireAdmin(req, res);
   if (!admin) return;
   const body = await readBody(req).catch(() => ({}));
   if (body.confirm !== true) {
     return sendJson(res, 400, {
-      error: 'Confirm clearing training history first.',
+      error: 'Confirm clearing all review checks first.',
     });
   }
-  const deleted = await store.clearTrainingHistory();
-  console.log('[nautilus] admin clear training history:', admin.email,
+  const deleted = await store.clearAllReviewChecks();
+  console.log('[nautilus] admin clear all review checks:', admin.email,
     'checks', deleted.deletedChecks, 'feedback', deleted.deletedFeedback);
   sendJson(res, 200, {
     ok: true,
@@ -2259,7 +2259,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/admin/overview') return await handleAdminOverview(req, res, url);
     if (req.method === 'GET' && url.pathname === '/api/admin/training') return await handleAdminTraining(req, res, url);
     if (req.method === 'GET' && url.pathname === '/api/admin/training/export') return await handleAdminTrainingExport(req, res, url);
-    if (req.method === 'POST' && url.pathname === '/api/admin/training/clear-history') return await handleAdminClearTrainingHistory(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/admin/training/clear-all-checks') return await handleAdminClearAllReviewChecks(req, res);
     if (req.method === 'POST' && url.pathname === '/api/admin/training/upload') return await handleAdminTrainingUpload(req, res);
     const adminTrainingMatch = url.pathname.match(/^\/api\/admin\/training\/([^/]+)\/feedback$/);
     if (adminTrainingMatch && req.method === 'POST') {
