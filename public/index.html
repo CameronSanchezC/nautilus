@@ -42,10 +42,13 @@ em{font-style:normal;color:var(--sage)}
 .btn-ghost:hover{border-color:var(--ink)}
 .u-link{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;text-decoration-color:currentColor;transition:color .18s,text-decoration-color .18s}
 .u-link:hover{color:var(--coral);text-decoration-color:var(--coral)}
-/* header: transparent over hero, solid black on scroll */
-header{position:fixed;inset:0 0 auto;z-index:60;color:#fff;transition:background .3s var(--ease),box-shadow .3s var(--ease)}
-header.scrolled{background:rgba(5,9,11,.97);backdrop-filter:blur(12px) saturate(1.1);-webkit-backdrop-filter:blur(12px) saturate(1.1);box-shadow:0 1px 0 rgba(255,255,255,.16),0 12px 32px rgba(0,0,0,.28)}
-.header-in{display:flex;align-items:center;gap:34px;height:72px}
+/* header: seamless over hero, dark blur once scrolled past it */
+header{position:fixed;inset:0 0 auto;z-index:60;color:#fff;background:transparent;transition:background .3s var(--ease),box-shadow .3s var(--ease)}
+header::before{content:"";position:absolute;inset:0 0 -48px;pointer-events:none;background:linear-gradient(180deg,rgba(5,9,11,.55) 0%,rgba(5,9,11,.28) 55%,rgba(5,9,11,0) 100%);transition:opacity .3s var(--ease)}
+header.scrolled,header.menu-open{background:rgba(5,9,11,.92);backdrop-filter:blur(14px) saturate(1.1);-webkit-backdrop-filter:blur(14px) saturate(1.1);box-shadow:0 1px 0 rgba(255,255,255,.14),0 12px 32px rgba(0,0,0,.28)}
+header.scrolled::before,header.menu-open::before{opacity:0}
+header .brand-name,header nav.main a,header .demo-link{text-shadow:0 1px 14px rgba(0,0,0,.65)}
+.header-in{position:relative;display:flex;align-items:center;gap:34px;height:72px}
 .brand{display:flex;align-items:center;gap:11px;flex-shrink:0}
 
 
@@ -359,10 +362,11 @@ footer li a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px
   .faq-a{padding:0 20px 26px}
   nav.main{display:none}
   .brand-sub{display:none}
-  header{background:rgba(5,9,11,.97);box-shadow:0 1px 0 rgba(255,255,255,.16)}
+  header{background:transparent;box-shadow:none}
+  header.scrolled,header.menu-open{background:rgba(5,9,11,.94)}
   .header-cta{display:none}
   .menu-toggle{display:inline-flex}
-  header.menu-open .mobile-menu{display:block;background:rgba(5,9,11,.98);border-top:1px solid rgba(255,255,255,.14);box-shadow:0 24px 48px rgba(0,0,0,.35)}
+  header.menu-open .mobile-menu{position:relative;display:block;background:transparent;border-top:1px solid rgba(255,255,255,.14);box-shadow:0 24px 48px rgba(0,0,0,.35)}
   .mobile-menu-in{display:flex;flex-direction:column;padding-top:10px;padding-bottom:22px}
   .mobile-menu a{padding:14px 2px;font-size:17px;color:#e2ece7;border-bottom:1px solid rgba(255,255,255,.1)}
   .mobile-menu a:active{color:#fff}
@@ -1381,8 +1385,16 @@ footer li a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px
   });
   /* ---------- header shadow + scroll reveal ---------- */
   var header = document.querySelector("header");
-  var onScroll = function(){ header.classList.toggle("scrolled", window.scrollY > 8); };
-  window.addEventListener("scroll", onScroll, { passive:true }); onScroll();
+  var hero = document.getElementById("top");
+  var onScroll = function(){
+    var pastHero = hero
+      ? window.scrollY > hero.offsetTop + hero.offsetHeight - header.offsetHeight
+      : window.scrollY > 8;
+    header.classList.toggle("scrolled", pastHero);
+  };
+  window.addEventListener("scroll", onScroll, { passive:true });
+  window.addEventListener("resize", onScroll);
+  onScroll();
   /* ---------- mobile menu ---------- */
   var menuToggle = $("menu-toggle");
   var mobileMenu = $("mobile-menu");
