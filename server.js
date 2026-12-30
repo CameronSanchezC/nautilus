@@ -8,7 +8,7 @@ const { createStore } = require('./lib/store');
 const { fetchImageUrl } = require('./lib/image-fetch');
 const auth = require('./lib/auth');
 const stripe = require('./lib/stripe');
-const { TEXT_AUDIT_PROMPT, makeQuadrantCrops, normalizeFinding, mergeTextAudit, applyTextGuardrail } = require('./lib/text-audit');
+const { TEXT_AUDIT_PROMPT, makeQuadrantCrops, normalizeFinding, mergeTextAudit, applyTextGuardrail, badTextFindings } = require('./lib/text-audit');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -324,20 +324,41 @@ const checkerConfigured = () => Boolean(process.env.OPENAI_API_KEY);
 
 // Run the vision analyzer. Throws {status, code, message} on failure.
 // OPENAI_BASE_URL exists so tests (and proxies) can point at a stub.
-async function callChatJson({ apiKey, baseUrl, model, messages }) {
+async function callChatJson({ apiKey, baseUrl, model, messages, maxCompletionTokens }) {
+  // Speed knobs: low reasoning effort on gpt-5 family only (older models may
+  // reject the parameter), plus an output cap so neither pass rambles.
+  const optional = {};
+  if (String(model || '').startsWith('gpt-5')) optional.reasoning_effort = 'low';
+  if (maxCompletionTokens) optional.max_completion_tokens = maxCompletionTokens;
+  const send = (extra) => fetch(baseUrl + '/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey },
+    body: JSON.stringify({
+      model,
+      temperature: 0.1,
+      response_format: { type: 'json_object' },
+      ...extra,
+      messages,
+    }),
+  });
   let upstream;
   try {
-    upstream = await fetch(baseUrl + '/chat/completions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey },
-      body: JSON.stringify({
-        model,
-        temperature: 0.1,
-        response_format: { type: 'json_object' },
-        messages,
-      }),
-    });
+    upstream = await send(optional);
+    if (!upstream.ok && upstream.status === 400 && Object.keys(optional).length) {
+      // If the model rejects a speed knob, retry once without them rather
+      // than failing the check.
+      const detail = await upstream.text().catch(() => '');
+      if (/reasoning_effort|max_completion_tokens/.test(detail)) {
+        console.error('[nautilus] model rejected speed params, retrying without:', detail.slice(0, 300));
+        upstream = await send({});
+      } else {
+        console.error('[nautilus] OpenAI error', upstream.status, detail.slice(0, 500));
+        throw Object.assign(new Error('The analysis service returned an error. Try again in a moment.'),
+          { status: 502, code: 'analyzer_error' });
+      }
+    }
   } catch (err) {
+    if (err && err.code === 'analyzer_error') throw err;
     console.error('[nautilus] OpenAI request failed:', err.message);
     throw Object.assign(new Error('Could not reach the analysis service. Try again in a moment.'),
       { status: 502, code: 'analyzer_unreachable' });
@@ -359,8 +380,7 @@ async function callChatJson({ apiKey, baseUrl, model, messages }) {
 
 // Pass 2: zoomed quadrant crops, one focused text-audit call. Best-effort;
 // any failure returns null and the pass 1 result stands.
-async function runTextAuditPass({ apiKey, baseUrl, model, imageBase64 }) {
-  const crops = await makeQuadrantCrops(imageBase64);
+async function runTextAuditPass({ apiKey, baseUrl, model, crops }) {
   const content = [{
     type: 'text',
     text: 'Four overlapping zoomed crops of one claim photo follow, in order: ' +
@@ -374,7 +394,7 @@ async function runTextAuditPass({ apiKey, baseUrl, model, imageBase64 }) {
     });
   }
   const audit = await callChatJson({
-    apiKey, baseUrl, model,
+    apiKey, baseUrl, model, maxCompletionTokens: 900,
     messages: [
       { role: 'system', content: TEXT_AUDIT_PROMPT },
       { role: 'user', content },
@@ -395,9 +415,18 @@ async function runAnalysis({ imageBase64, mimeType, claimContext }) {
   const model = process.env.OPENAI_MODEL || 'gpt-5.2';
   const baseUrl = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
 
-  // Pass 1: full image.
-  const result = await callChatJson({
-    apiKey, baseUrl, model,
+  // Crop first (fast, local), then run both model calls concurrently.
+  // Pass 1: full image. Pass 2: zoomed quadrant text audit.
+  let crops = null;
+  let cropError = null;
+  try {
+    crops = await makeQuadrantCrops(imageBase64);
+  } catch (err) {
+    cropError = err;
+  }
+
+  const pass1 = callChatJson({
+    apiKey, baseUrl, model, maxCompletionTokens: 1200,
     messages: [
       { role: 'system', content: SYSTEM_PROMPT },
       {
@@ -409,17 +438,41 @@ async function runAnalysis({ imageBase64, mimeType, claimContext }) {
       },
     ],
   });
+  const pass2 = crops
+    ? runTextAuditPass({ apiKey, baseUrl, model, crops })
+    : Promise.reject(cropError || new Error('cropping failed'));
+  const [pass1Settled, pass2Settled] = await Promise.allSettled([pass1, pass2]);
+
+  const auditFindings = pass2Settled.status === 'fulfilled' ? pass2Settled.value : null;
+  if (pass2Settled.status === 'rejected') {
+    console.error('[nautilus] text audit pass failed, using pass 1 only:', pass2Settled.reason && pass2Settled.reason.message);
+  }
+
+  if (pass1Settled.status === 'rejected') {
+    // Pass 1 died. If the zoom audit still found garbled or mirrored text,
+    // that alone is enough for an edited verdict; otherwise surface the error.
+    if (auditFindings && badTextFindings(auditFindings).length) {
+      console.error('[nautilus] pass 1 failed, synthesizing verdict from text audit:', pass1Settled.reason && pass1Settled.reason.message);
+      return mergeTextAudit({
+        verdict: 'uncertain',
+        riskScore: 0,
+        summary: '',
+        textFindings: [],
+        claimRegion: '',
+        evidenceSignals: [],
+        areasToZoom: [],
+        recommendedNextStep: 'Ask the customer for another photo of the item and packaging before deciding.',
+        customerReply: 'Thanks for sending this over. Could you share one more clear photo of the item and its packaging so we can finish reviewing your claim?',
+      }, auditFindings);
+    }
+    throw pass1Settled.reason;
+  }
+
+  const result = pass1Settled.value;
   if (!['likely_real', 'likely_ai_generated', 'likely_ai_edited', 'uncertain'].includes(result.verdict)) {
     result.verdict = 'uncertain';
   }
-
-  // Pass 2: zoomed text audit. Never fail the whole check over pass 2.
-  try {
-    const auditFindings = await runTextAuditPass({ apiKey, baseUrl, model, imageBase64 });
-    if (auditFindings) return mergeTextAudit(result, auditFindings);
-  } catch (err) {
-    console.error('[nautilus] text audit pass failed, using pass 1 only:', err.message);
-  }
+  if (auditFindings) return mergeTextAudit(result, auditFindings);
   return applyTextGuardrail(result);
 }
 
