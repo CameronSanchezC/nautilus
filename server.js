@@ -358,7 +358,7 @@ async function handleDashboard(req, res) {
 
 // Dashboard verdict feedback: the account owner marks their own check
 // correct or wrong (report an error), with an optional note. Stored
-// for admin Training only. No email is sent to anyone.
+// for admin Customer feedback only. No email is sent to anyone.
 const USER_FEEDBACK_LABELS = ['correct', 'wrong', 'clear'];
 
 async function handleCheckFeedback(req, res, checkId) {
@@ -1974,21 +1974,35 @@ async function handleAdminDeleteUser(req, res, userId) {
   sendJson(res, 200, { ok: true, deletedEmail: deleted.email });
 }
 
-// ---------- admin training ----------
+// ---------- admin training and customer feedback ----------
+// Training holds only the signed-in admin's own training uploads.
+// Customer feedback holds user reports and every non-training check.
+// Separate lists, stats, labels, and exports keep the two apart.
 const TRAINING_LABELS = ['correct', 'wrong', 'unsure', 'clear'];
 
-async function handleAdminTraining(req, res, url) {
-  if (!(await requireAdmin(req, res))) return;
+async function handleAdminReview(req, res, url, scope) {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
   const limit = Number.parseInt(url.searchParams.get('limit') || '100', 10);
   const filter = String(url.searchParams.get('filter') || 'all').toLowerCase();
-  const [checks, stats] = await Promise.all([
-    store.listTrainingChecks(Number.isFinite(limit) ? limit : 100, filter),
-    store.trainingStats(),
-  ]);
-  sendJson(res, 200, { ok: true, checks, stats });
+  const capped = Number.isFinite(limit) ? limit : 100;
+  const [checks, stats] = await Promise.all(scope === 'training'
+    ? [store.listTrainingChecks(capped, filter, admin),
+       store.trainingStats(admin)]
+    : [store.listCustomerFeedbackChecks(capped, filter),
+       store.customerFeedbackStats()]);
+  sendJson(res, 200, { ok: true, scope, checks, stats });
 }
 
-async function handleAdminTrainingFeedback(req, res, checkId) {
+async function handleAdminTraining(req, res, url) {
+  return handleAdminReview(req, res, url, 'training');
+}
+
+async function handleAdminCustomerFeedback(req, res, url) {
+  return handleAdminReview(req, res, url, 'customer');
+}
+
+async function handleAdminReviewFeedback(req, res, checkId, scope) {
   const admin = await requireAdmin(req, res);
   if (!admin) return;
   const body = await readBody(req);
@@ -2000,12 +2014,27 @@ async function handleAdminTrainingFeedback(req, res, checkId) {
   }
   const note = String(body.note || '').trim().slice(0, 2000);
   const check = await store.setCheckFeedback(checkId, {
-    label, note, reviewedBy: admin.email,
+    label, note, reviewedBy: admin.email, scope, admin,
   });
   if (!check) return sendJson(res, 404, { error: 'Check not found.' });
-  console.log('[nautilus] admin training label:', admin.email,
+  console.log('[nautilus] admin ' + scope + ' label:', admin.email,
     'check', check.id, label);
-  sendJson(res, 200, { ok: true, check, stats: await store.trainingStats() });
+  sendJson(res, 200, {
+    ok: true,
+    scope,
+    check,
+    stats: scope === 'training'
+      ? await store.trainingStats(admin)
+      : await store.customerFeedbackStats(),
+  });
+}
+
+async function handleAdminTrainingFeedback(req, res, checkId) {
+  return handleAdminReviewFeedback(req, res, checkId, 'training');
+}
+
+async function handleAdminCustomerFeedbackLabel(req, res, checkId) {
+  return handleAdminReviewFeedback(req, res, checkId, 'customer');
 }
 
 async function handleAdminClearMyTrainingChecks(req, res) {
@@ -2023,7 +2052,7 @@ async function handleAdminClearMyTrainingChecks(req, res) {
   sendJson(res, 200, {
     ok: true,
     ...deleted,
-    stats: await store.trainingStats(),
+    stats: await store.trainingStats(admin),
   });
 }
 
@@ -2104,6 +2133,8 @@ async function handleAdminTrainingUpload(req, res) {
       '. Auto-labeled from admin training upload.' +
       (note ? ' ' + note : '')).slice(0, 2000),
     reviewedBy: admin.email,
+    scope: 'training',
+    admin,
   });
   console.log('[nautilus] admin training upload:', admin.email,
     'truth', groundTruth, 'verdict', result.verdict, outcome);
@@ -2115,7 +2146,7 @@ async function handleAdminTrainingUpload(req, res) {
     expectedVerdict,
     outcome,
     usage: await usageFor(admin),
-    stats: await store.trainingStats(),
+    stats: await store.trainingStats(admin),
   });
 }
 
@@ -2166,27 +2197,33 @@ function trainingCsv(rows) {
   return lines.join('\n') + '\n';
 }
 
-async function handleAdminTrainingExport(req, res, url) {
-  if (!(await requireAdmin(req, res))) return;
+async function handleAdminReviewExport(req, res, url, scope) {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
   const format = String(url.searchParams.get('format') || 'json').toLowerCase();
   if (!['json', 'csv'].includes(format)) {
     return sendJson(res, 400, { error: 'Format must be json or csv.' });
   }
-  const rows = await store.exportTrainingDataset(10000);
+  const rows = scope === 'training'
+    ? await store.exportTrainingDataset(10000, admin)
+    : await store.exportCustomerFeedbackDataset(10000);
   const stamp = new Date().toISOString().slice(0, 10);
+  const base = scope === 'training'
+    ? 'nautilus-training-' : 'nautilus-customer-feedback-';
   if (format === 'csv') {
     const body = trainingCsv(rows);
     res.writeHead(200, {
       'Content-Type': 'text/csv; charset=utf-8',
       'Content-Length': Buffer.byteLength(body),
       'Content-Disposition':
-        'attachment; filename="nautilus-training-' + stamp + '.csv"',
+        'attachment; filename="' + base + stamp + '.csv"',
       'Cache-Control': 'no-store',
     });
     return res.end(body);
   }
   const body = JSON.stringify({
     exportedAt: new Date().toISOString(),
+    scope,
     count: rows.length,
     note: 'Labeled check metadata only. Nautilus does not store photos.',
     checks: rows,
@@ -2195,10 +2232,18 @@ async function handleAdminTrainingExport(req, res, url) {
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': Buffer.byteLength(body),
     'Content-Disposition':
-      'attachment; filename="nautilus-training-' + stamp + '.json"',
+      'attachment; filename="' + base + stamp + '.json"',
     'Cache-Control': 'no-store',
   });
   return res.end(body);
+}
+
+async function handleAdminTrainingExport(req, res, url) {
+  return handleAdminReviewExport(req, res, url, 'training');
+}
+
+async function handleAdminCustomerFeedbackExport(req, res, url) {
+  return handleAdminReviewExport(req, res, url, 'customer');
 }
 
 const PAGES = {
@@ -2265,6 +2310,13 @@ const server = http.createServer(async (req, res) => {
     if (adminTrainingMatch && req.method === 'POST') {
       return await handleAdminTrainingFeedback(
         req, res, decodeURIComponent(adminTrainingMatch[1]));
+    }
+    if (req.method === 'GET' && url.pathname === '/api/admin/customer-feedback') return await handleAdminCustomerFeedback(req, res, url);
+    if (req.method === 'GET' && url.pathname === '/api/admin/customer-feedback/export') return await handleAdminCustomerFeedbackExport(req, res, url);
+    const adminCustomerMatch = url.pathname.match(/^\/api\/admin\/customer-feedback\/([^/]+)\/feedback$/);
+    if (adminCustomerMatch && req.method === 'POST') {
+      return await handleAdminCustomerFeedbackLabel(
+        req, res, decodeURIComponent(adminCustomerMatch[1]));
     }
     if (req.method === 'POST' && url.pathname === '/api/admin/users') return await handleAdminCreateUser(req, res);
     const adminUserMatch = url.pathname.match(/^\/api\/admin\/users\/([^/]+)(?:\/(plan|suspend|reset-usage|notes|password-reset|delete))?$/);

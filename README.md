@@ -114,35 +114,48 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   uploads excluded, rate limited to 60 per user per hour. Reports are
   stored separately from admin labels (`user_check_feedback` in
   Postgres, `userCheckFeedback` in the file store), show on the admin
-  Training card with who reported and their note, and no email is sent.
-  Stats and exports use the admin label when present, otherwise the
-  user report, so a check is never counted twice; exports include the
-  user report label/note but omit who reported it.
-- Training: the admin Training section lists recent checks with verdict,
-  risk, source, claim, summary, and evidence. Admins mark each verdict
-  `correct`, `wrong`, or `unsure`, with an optional reviewer note; one
-  current label is stored per check (`check_feedback` in Postgres,
-  `checkFeedback` in the file store) and can be cleared. Stats report
-  labeled/unlabeled counts, accuracy over decisive labels (correct +
-  wrong; unsure excluded), false positives (wrong AI verdicts), false
-  negatives (wrong likely-real verdicts), and their rates. APIs, all
-  admin-only: `GET /api/admin/training?limit=100&filter=unlabeled|all|labeled|correct|wrong|unsure`,
+  Customer feedback card with who reported and their note, and no
+  email is sent. Customer feedback stats and exports use the admin
+  label when present, otherwise the user report, so a check is never
+  counted twice; exports include the user report label/note but omit
+  who reported it.
+- Training and Customer feedback are separate admin sections with
+  separate lists, stats, filters, labels, and exports, so customer
+  activity cannot skew Cameron's training benchmark. Training holds
+  only the signed-in admin's own training-source uploads. Customer
+  feedback holds user reports plus every non-training check
+  (dashboard, demo, API, and Gorgias), where admins mark each verdict
+  `correct`, `wrong`, or `unsure` with an optional reviewer note.
+  Training uploads can also be relabeled or cleared there. One
+  current admin label is stored per check (`check_feedback` in
+  Postgres, `checkFeedback` in the file store). Each section reports
+  its own labeled/unlabeled counts, accuracy over decisive labels
+  (correct + wrong; unsure excluded), false positives (wrong AI
+  verdicts), false negatives (wrong likely-real verdicts), and their
+  rates. Customer feedback filters add `reported` and
+  `reported_wrong` for user reports. APIs, all admin-only:
+  `GET /api/admin/training?limit=100&filter=all|unlabeled|labeled|correct|wrong|unsure`,
   `POST /api/admin/training/:checkId/feedback` `{ label, note }`
-  (label also accepts `clear`),
-  `POST /api/admin/training/clear-my-training-checks` `{ confirm: true }`, and
-  `GET /api/admin/training/export?format=json|csv` for the labeled
-  dataset. Clear my training checks deletes only the signed-in
-  admin's own training-source checks and the feedback on them. His
-  dashboard, demo, API, and Gorgias checks stay. Other customers'
-  checks and feedback, plus all accounts, plans, keys, and
-  integrations, stay untouched. The admin
-  button asks for confirmation before calling it. When a check has a Gorgias ticket id and the account has a saved
-  Gorgias subdomain, the card links to
+  (own training checks only, label also accepts `clear`),
+  `POST /api/admin/training/clear-my-training-checks` `{ confirm: true }`,
+  `GET /api/admin/training/export?format=json|csv`,
+  `GET /api/admin/customer-feedback?limit=100&filter=reported_wrong|reported|unlabeled|all|labeled|correct|wrong|unsure`,
+  `POST /api/admin/customer-feedback/:checkId/feedback` `{ label, note }`
+  (non-training checks only, label also accepts `clear`), and
+  `GET /api/admin/customer-feedback/export?format=json|csv`.
+  Labeling a check through the wrong section returns 404. Clear my
+  training checks deletes only the signed-in admin's own
+  training-source checks and the feedback on them. His dashboard,
+  demo, API, and Gorgias checks stay. Other customers' checks and
+  feedback, plus all accounts, plans, keys, and integrations, stay
+  untouched. The admin button asks for confirmation before calling
+  it. When a customer check has a Gorgias ticket id and the account
+  has a saved Gorgias subdomain, the card links to
   `https://<subdomain>.gorgias.com/app/tickets/<id>` so the reviewer
   can view the photo in the ticket; Nautilus stores no copy. Exports
-  contain check/claim/evidence/ground-truth/label metadata only (including that
-  ticket link), with no account email and no photo, because photos
-  are never stored.
+  contain check/claim/evidence/ground-truth/label metadata only
+  (including that ticket link), with no account email and no photo,
+  because photos are never stored.
 - Access is limited to logged-in users whose email is in `ADMIN_EMAILS`
   (comma-separated; defaults to `cameronsanchezc@gmail.com` when unset).
   Non-admins are redirected from `/admin` to `/dashboard` and get 403 from
