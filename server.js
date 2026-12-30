@@ -1068,6 +1068,15 @@ const server = http.createServer(async (req, res) => {
         return res.end();
       }
     }
+    if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname.startsWith('/assets/')) {
+      const ASSET_TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
+      const type = ASSET_TYPES[path.extname(url.pathname).toLowerCase()];
+      const filePath = path.join(PUBLIC_DIR, 'assets', path.basename(url.pathname));
+      if (!type || !fs.existsSync(filePath)) { sendJson(res, 404, { error: 'Not found' }); return; }
+      const data = fs.readFileSync(filePath);
+      res.writeHead(200, { 'Content-Type': type, 'Content-Length': data.length, 'Cache-Control': 'public, max-age=86400' });
+      return res.end(req.method === 'HEAD' ? undefined : data);
+    }
     if (req.method === 'GET' && PAGES[url.pathname]) {
       const html = fs.readFileSync(path.join(PUBLIC_DIR, PAGES[url.pathname]));
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': html.length });
