@@ -30,11 +30,12 @@ test('admin page has a Training section with review and export controls', () => 
     'id="training-upload-claim"',
     'id="training-upload-run"',
     '/api/admin/training/upload',
-    'id="training-clear-all"',
-    'Clear all review checks',
-    '/api/admin/training/clear-all-checks',
-    'deletes every check and all feedback, from every source',
-    'Customer accounts and plans stay',
+    'id="training-clear-my"',
+    'Clear my training checks',
+    '/api/admin/training/clear-my-training-checks',
+    "deletes only your training checks and the feedback on them",
+    "Your dashboard, API, and Gorgias checks stay",
+    "Other customers' checks and feedback stay",
     'Train with your own photo',
     'training runs do not use plan checks',
     'Photos are not stored here',
@@ -187,12 +188,18 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
     cookie: free.cookie,
     body: { imageBase64, mimeType: 'image/jpeg', groundTruth: 'real' },
   })).status, 403);
-  assert.strictEqual((await call('POST', '/api/admin/training/clear-all-checks', {
+  assert.strictEqual((await call('POST', '/api/admin/training/clear-my-training-checks', {
     body: { confirm: true },
   })).status, 401);
-  assert.strictEqual((await call('POST', '/api/admin/training/clear-all-checks', {
+  assert.strictEqual((await call('POST', '/api/admin/training/clear-my-training-checks', {
     cookie: free.cookie, body: { confirm: true },
   })).status, 403);
+  assert.strictEqual((await call('POST', '/api/admin/training/clear-all-checks', {
+    body: { confirm: true },
+  })).status, 404, 'all-users clear endpoint is gone');
+  assert.strictEqual((await call('POST', '/api/admin/training/clear-my-checks', {
+    body: { confirm: true },
+  })).status, 404, 'broad own-checks clear endpoint is gone');
 
   const admin = await signup('admin@example.com');
   const ac = admin.cookie;
@@ -438,67 +445,121 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
   assert.ok(trainCsv.text.includes('ground_truth'));
   assert.ok(trainCsv.text.includes('"ai_edited"'));
 
-  // Clear all review checks removes every check and all feedback,
-  // every source. Accounts and plans stay untouched.
+  // Clear my training checks removes only the admin's own
+  // training-source checks and feedback. His dashboard and API
+  // checks stay, and another customer's check, feedback, account,
+  // and plan stay untouched.
+  const otherCheck = await call('POST', '/api/analyze', {
+    cookie: free.cookie,
+    body: {
+      imageBase64, mimeType: 'image/jpeg',
+      claimContext: 'case-other-user-preserved damaged tub',
+    },
+  });
+  assert.strictEqual(otherCheck.status, 200);
+  const otherId = otherCheck.data.check.id;
+  const otherReport = await call(
+    'POST',
+    '/api/checks/' + encodeURIComponent(otherId) + '/feedback',
+    { cookie: free.cookie, body: { label: 'wrong', note: 'Keep my report.' } });
+  assert.strictEqual(otherReport.status, 200);
+  const otherLabel = await call(
+    'POST',
+    '/api/admin/training/' + encodeURIComponent(otherId) + '/feedback',
+    { cookie: ac, body: { label: 'correct', note: 'Keep this label too.' } });
+  assert.strictEqual(otherLabel.status, 200);
   const customerReport = await call(
     'POST',
     '/api/checks/' + encodeURIComponent(checkIds['case-uncertain-unsure']) + '/feedback',
-    { cookie: ac, body: { label: 'wrong', note: 'Customer report goes too.' } });
+    { cookie: ac, body: { label: 'wrong', note: 'Dashboard report stays.' } });
   assert.strictEqual(customerReport.status, 200);
   const unconfirmedClear = await call(
-    'POST', '/api/admin/training/clear-all-checks',
+    'POST', '/api/admin/training/clear-my-training-checks',
     { cookie: ac, body: {} });
   assert.strictEqual(unconfirmedClear.status, 400);
   const beforeClear = await call('GET', '/api/admin/training?filter=all',
     { cookie: ac });
-  assert.strictEqual(beforeClear.data.stats.totalChecks, 8,
+  assert.strictEqual(beforeClear.data.stats.totalChecks, 9,
     'missing confirm deletes nothing');
   assert.strictEqual(beforeClear.data.stats.trainingChecks, 3);
   const overviewBefore = await call('GET', '/api/admin/overview',
     { cookie: ac });
   assert.strictEqual(overviewBefore.data.totals.users, 2);
-  assert.strictEqual(overviewBefore.data.totals.checksAllTime, 8);
+  assert.strictEqual(overviewBefore.data.totals.checksAllTime, 9);
   const plansBefore = Object.fromEntries(
     overviewBefore.data.users.map((u) => [u.email, [u.plan, u.checksLimit]]));
   const dashBefore = await call('GET', '/api/dashboard', { cookie: ac });
+  assert.strictEqual(dashBefore.data.usage.used, 5);
+  assert.strictEqual(dashBefore.data.checks.length, 8,
+    'admin dashboard, API, and training checks before clear');
 
-  const clearedAll = await call(
-    'POST', '/api/admin/training/clear-all-checks',
+  const clearedMine = await call(
+    'POST', '/api/admin/training/clear-my-training-checks',
     { cookie: ac, body: { confirm: true } });
-  assert.strictEqual(clearedAll.status, 200);
-  assert.strictEqual(clearedAll.data.deletedChecks, 8,
-    'dashboard, API, and training checks all deleted');
-  assert.strictEqual(clearedAll.data.deletedAdminFeedback, 7);
-  assert.strictEqual(clearedAll.data.deletedUserFeedback, 1);
-  assert.strictEqual(clearedAll.data.deletedFeedback, 8);
-  const reset = clearedAll.data.stats;
-  assert.strictEqual(reset.totalChecks, 0);
+  assert.strictEqual(clearedMine.status, 200);
+  assert.strictEqual(clearedMine.data.deletedChecks, 3,
+    'only admin training checks deleted');
+  assert.strictEqual(clearedMine.data.deletedAdminFeedback, 3);
+  assert.strictEqual(clearedMine.data.deletedUserFeedback, 0);
+  assert.strictEqual(clearedMine.data.deletedFeedback, 3);
+  const reset = clearedMine.data.stats;
+  assert.strictEqual(reset.totalChecks, 6,
+    'admin dashboard and API checks plus other customer check stay');
   assert.strictEqual(reset.trainingChecks, 0);
-  assert.strictEqual(reset.labeled, 0);
+  assert.strictEqual(reset.labeled, 6);
   assert.strictEqual(reset.unlabeled, 0);
-  assert.strictEqual(reset.correct, 0);
-  assert.strictEqual(reset.wrong, 0);
+  assert.strictEqual(reset.correct, 3);
+  assert.strictEqual(reset.wrong, 3);
   assert.strictEqual(reset.unsure, 0);
-  assert.strictEqual(reset.decisive, 0);
-  assert.strictEqual(reset.accuracy, null, 'accuracy resets');
-  assert.strictEqual(reset.falsePositives, 0);
-  assert.strictEqual(reset.falseNegatives, 0);
-  assert.strictEqual(reset.userFeedback, 0);
-  assert.deepStrictEqual(reset.sourceTotals, {});
+  assert.strictEqual(reset.decisive, 6);
+  assert.strictEqual(reset.accuracy, 0.5);
+  assert.strictEqual(reset.falsePositives, 1);
+  assert.strictEqual(reset.falseNegatives, 1);
+  assert.strictEqual(reset.userFeedback, 2);
+  assert.deepStrictEqual(reset.sourceTotals, { dashboard: 5, api: 1 });
 
-  const afterClearAll = await call(
+  const afterClearMine = await call(
     'GET', '/api/admin/training?filter=all', { cookie: ac });
-  assert.strictEqual(afterClearAll.data.checks.length, 0);
+  assert.strictEqual(afterClearMine.data.checks.length, 6);
+  assert.ok(afterClearMine.data.checks.every(
+    (c) => c.source !== 'training'), 'no training checks remain');
+  const keptClaims = afterClearMine.data.checks.map((c) => c.claimContext);
+  for (const claim of [
+    'case-real-correct',
+    'case-edited-wrong',
+    'case-real-wrong',
+    'case-uncertain-unsure',
+    'case-ticket-link damaged tub',
+    'case-other-user-preserved damaged tub',
+  ]) assert.ok(keptClaims.includes(claim), claim + ' preserved');
+  const keptOther = afterClearMine.data.checks.find(
+    (c) => c.claimContext === 'case-other-user-preserved damaged tub');
+  assert.strictEqual(keptOther.feedback.label, 'correct');
+  assert.strictEqual(keptOther.userFeedback.label, 'wrong');
+  assert.strictEqual(keptOther.userFeedback.note, 'Keep my report.');
+  const keptDashboard = afterClearMine.data.checks.find(
+    (c) => c.claimContext === 'case-uncertain-unsure');
+  assert.strictEqual(keptDashboard.userFeedback.label, 'wrong');
+  assert.strictEqual(keptDashboard.userFeedback.note,
+    'Dashboard report stays.');
+  const keptApi = afterClearMine.data.checks.find(
+    (c) => c.claimContext === 'case-ticket-link damaged tub');
+  assert.strictEqual(keptApi.source, 'api');
+  assert.strictEqual(keptApi.feedback.label, 'correct');
   const exportAfterClear = await call(
     'GET', '/api/admin/training/export?format=json', { cookie: ac });
-  assert.strictEqual(exportAfterClear.data.count, 0);
+  assert.strictEqual(exportAfterClear.data.count, 6);
+  assert.ok(exportAfterClear.data.checks.every(
+    (c) => c.source !== 'training'), 'training rows leave export');
+  assert.ok(exportAfterClear.data.checks.some(
+    (c) => c.claimContext === 'case-other-user-preserved damaged tub'));
 
-  // Accounts and plans untouched; only check history and usage reset.
+  // Accounts, plans, admin usage, and non-training history untouched.
   const overviewAfter = await call('GET', '/api/admin/overview',
     { cookie: ac });
   assert.strictEqual(overviewAfter.data.totals.users, 2);
-  assert.strictEqual(overviewAfter.data.totals.checksAllTime, 0);
-  assert.strictEqual(overviewAfter.data.totals.checksThisMonth, 0);
+  assert.strictEqual(overviewAfter.data.totals.checksAllTime, 6);
+  assert.strictEqual(overviewAfter.data.totals.checksThisMonth, 6);
   assert.deepStrictEqual(
     Object.fromEntries(overviewAfter.data.users.map(
       (u) => [u.email, [u.plan, u.checksLimit]])),
@@ -509,16 +570,27 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
   assert.strictEqual(dashAfter.data.user.plan, dashBefore.data.user.plan);
   assert.strictEqual(dashAfter.data.user.checksLimit,
     dashBefore.data.user.checksLimit);
-  assert.strictEqual(dashAfter.data.usage.used, 0);
-  assert.strictEqual(dashAfter.data.checks.length, 0);
+  assert.strictEqual(dashAfter.data.usage.used, 5,
+    'admin dashboard and API usage preserved');
+  assert.strictEqual(dashAfter.data.checks.length, 5,
+    'admin dashboard and API checks preserved');
+  assert.ok(dashAfter.data.checks.every((c) => c.source !== 'training'));
   const freeDash = await call('GET', '/api/dashboard',
     { cookie: free.cookie });
   assert.strictEqual(freeDash.status, 200, 'customer account still works');
+  assert.strictEqual(freeDash.data.checks.length, 1,
+    'other customer check preserved');
+  assert.strictEqual(freeDash.data.checks[0].claimContext,
+    'case-other-user-preserved damaged tub');
+  assert.strictEqual(freeDash.data.checks[0].feedback.label, 'wrong');
+  assert.strictEqual(freeDash.data.usage.used, 1);
 
   const clearedAgain = await call(
-    'POST', '/api/admin/training/clear-all-checks',
+    'POST', '/api/admin/training/clear-my-training-checks',
     { cookie: ac, body: { confirm: true } });
   assert.strictEqual(clearedAgain.status, 200);
   assert.strictEqual(clearedAgain.data.deletedChecks, 0);
   assert.strictEqual(clearedAgain.data.deletedFeedback, 0);
+  assert.strictEqual(clearedAgain.data.stats.totalChecks, 6,
+    'repeat clear preserves admin non-training and other customer checks');
 });
