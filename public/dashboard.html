@@ -142,12 +142,28 @@ td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
 .empty-state{text-align:center;padding:34px 20px;color:var(--muted)}
 .empty-state .spiral{width:54px;height:54px;opacity:.35;margin:0 auto 12px}
 /* ---------- integrations ---------- */
-.int-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
-.int-card{border:1px solid var(--line);border-radius:18px;padding:26px;background:#fbfcfb;transition:transform .18s ease,box-shadow .18s ease;min-width:0;overflow:hidden}
-.int-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-sm)}
-.int-card h3{font-family:var(--serif);font-weight:500;font-size:23px;margin-bottom:8px}
-.int-card ol{margin:12px 0 12px 20px;color:#33454b;font-size:14.5px}
-.int-card li{margin-bottom:7px}
+.int-list{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:34px}
+.int-item{border:1px solid var(--line);border-radius:18px;background:#fbfcfb;min-width:0;overflow:hidden;transition:border-color .18s ease,box-shadow .18s ease}
+.int-item:hover{box-shadow:var(--shadow-sm)}
+.int-item.open{border-color:#c3d0ca;box-shadow:var(--shadow-sm)}
+.int-head{display:flex;align-items:center;gap:16px;width:100%;min-width:0;text-align:left;background:none;border:none;padding:20px 22px;cursor:pointer;font-family:var(--sans);color:var(--ink)}
+.int-head:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.int-mark{width:44px;height:44px;border-radius:14px;background:var(--teal-soft);color:var(--teal);display:flex;align-items:center;justify-content:center;flex:none;font-family:var(--serif);font-size:21px;font-weight:600}
+.int-item.soon .int-mark{background:#eceeec;color:var(--muted)}
+.int-head-text{flex:1;min-width:0}
+.int-head-text h3{font-family:var(--serif);font-weight:500;font-size:22px;line-height:1.2;margin:0}
+.int-head-text p{color:var(--muted);font-size:14px;margin-top:2px;overflow-wrap:break-word}
+.int-status{flex:none;font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;font-weight:700;border-radius:999px;padding:5px 13px;white-space:nowrap}
+.int-status.avail{background:var(--teal-soft);color:var(--teal)}
+.int-status.soon{background:#eceeec;color:var(--muted)}
+.int-chev{flex:none;width:20px;height:20px;color:var(--muted);transition:transform .28s ease}
+.int-item.open .int-chev{transform:rotate(180deg)}
+.int-panel{display:grid;grid-template-rows:0fr;transition:grid-template-rows .32s ease}
+.int-item.open .int-panel{grid-template-rows:1fr}
+.int-panel-in{overflow:hidden;min-height:0;min-width:0}
+.int-body{padding:2px 22px 24px 82px;min-width:0}
+.int-body ol{margin:12px 0 12px 20px;color:#33454b;font-size:14.5px}
+.int-body li{margin-bottom:7px}
 .code{background:var(--ink);color:#e8efed;border-radius:14px;padding:16px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;line-height:1.65;overflow-x:auto;white-space:pre;margin:12px 0;max-width:100%;min-width:0;-webkit-overflow-scrolling:touch}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;word-break:break-all;overflow-wrap:anywhere;min-width:0}
 .key-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:13px 0;font-size:14.5px}
@@ -158,12 +174,10 @@ td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
 .reveal.show{display:block}
 input[type=text]{max-width:100%;min-width:0;flex:1 1 220px;border:1px solid #c9d2cd;border-radius:12px;padding:12px 16px;font-size:15px;font-family:var(--sans);background:#fbfcfb;color:var(--ink)}
 input[type=text]:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal)}
-.soon-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
-.soon-chip{font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 13px}
 @media(max-width:1020px){.stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.grid .account{grid-column:1/-1}}
-@media(max-width:900px){.demo-grid,.int-grid{grid-template-columns:minmax(0,1fr)}.panel{padding:30px 24px}.brand-sub,.header-right .who{display:none}.hero{padding:34px 26px 32px}.hero h1{font-size:36px}}
-@media(max-width:640px){.stats,.grid{grid-template-columns:minmax(0,1fr)}.usage-flex,.donut-flex{flex-direction:column;align-items:flex-start}.hero-stats{gap:22px}main{padding:24px 18px 70px}.header-in{padding:0 18px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.card:hover,.int-card:hover,.btn:hover:not([disabled]){transform:none}}
+@media(max-width:900px){.demo-grid{grid-template-columns:minmax(0,1fr)}.int-body{padding-left:22px}.int-head{padding:18px}.panel{padding:30px 24px}.brand-sub,.header-right .who{display:none}.hero{padding:34px 26px 32px}.hero h1{font-size:36px}}
+@media(max-width:640px){.int-mark{width:38px;height:38px;font-size:18px}.int-head{gap:12px}.int-status{padding:4px 10px}.stats,.grid{grid-template-columns:minmax(0,1fr)}.usage-flex,.donut-flex{flex-direction:column;align-items:flex-start}.hero-stats{gap:22px}main{padding:24px 18px 70px}.header-in{padding:0 18px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.card:hover,.btn:hover:not([disabled]){transform:none}}
 
 /* ---------- sidebar layout ---------- */
 .layout{display:flex;align-items:flex-start;max-width:1360px;margin:0 auto}
@@ -368,42 +382,119 @@ tbody tr.clickable{cursor:pointer}
       <button class="btn" type="button" id="key-create">Create API key</button>
     </div>
     <p class="note" id="keys-note" style="margin-top:10px"></p>
-    <div class="int-grid" style="margin-top:34px">
-      <div class="int-card">
-        <h3>Gorgias</h3>
-        <p class="note">Available now via a Gorgias HTTP integration — no app install needed. When it runs, Nautilus returns a verdict you can post as an internal note and tag on the ticket.</p>
-        <ol>
-          <li>Create an API key above and copy it.</li>
-          <li>In Gorgias, go to <strong>Settings &rarr; Integrations &rarr; HTTP</strong> and create a new integration (labels may vary slightly by plan).</li>
-          <li>Set the method to <strong>POST</strong> and the URL to the endpoint below.</li>
-          <li>Add a header: <span class="mono">Authorization: Bearer &lt;your API key&gt;</span></li>
-          <li>Send a JSON body with the ticket&rsquo;s image URL and claim text — template below. Map your ticket/attachment variables into <span class="mono">image_url</span>, <span class="mono">ticket_id</span>, and <span class="mono">claim</span>.</li>
-          <li>Use the response in a rule/macro: post <span class="mono">noteText</span> as an internal note and add the <span class="mono">tag</span> (e.g. <span class="mono">nautilus-likely-ai-edited</span>) to the ticket.</li>
-        </ol>
-        <p class="note"><strong>Endpoint</strong></p>
-        <div class="code" id="gorgias-endpoint"></div>
-        <p class="note"><strong>Request body template</strong></p>
-        <div class="code" id="gorgias-body"></div>
-        <div class="billing-actions">
-          <button class="btn btn-ghost btn-sm" type="button" data-copy="gorgias-endpoint">Copy endpoint</button>
-          <button class="btn btn-ghost btn-sm" type="button" data-copy="gorgias-body">Copy body template</button>
-          <button class="btn btn-ghost btn-sm" type="button" id="gorgias-detail-btn">Setup detail</button>
+    <h3 style="font-family:var(--serif);font-weight:500;font-size:23px;margin:34px 0 6px">Helpdesks &amp; API</h3>
+    <p class="note">Pick a platform to see its setup. Gorgias and the Generic API are ready now.</p>
+    <div class="int-list">
+      <div class="int-item">
+        <button class="int-head" type="button" id="int-head-gorgias" aria-expanded="false" aria-controls="int-panel-gorgias">
+          <span class="int-mark" aria-hidden="true">G</span>
+          <span class="int-head-text"><h3>Gorgias</h3><p>Verdicts as internal notes and tags, via HTTP integration.</p></span>
+          <span class="int-status avail">Available</span>
+          <svg class="int-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="int-panel" id="int-panel-gorgias" role="region" aria-labelledby="int-head-gorgias" inert>
+          <div class="int-panel-in"><div class="int-body">
+            <p class="note">Available now via a Gorgias HTTP integration — no app install needed. When it runs, Nautilus returns a verdict you can post as an internal note and tag on the ticket.</p>
+            <ol>
+              <li>Create an API key above and copy it.</li>
+              <li>In Gorgias, go to <strong>Settings &rarr; Integrations &rarr; HTTP</strong> and create a new integration (labels may vary slightly by plan).</li>
+              <li>Set the method to <strong>POST</strong> and the URL to the endpoint below.</li>
+              <li>Add a header: <span class="mono">Authorization: Bearer &lt;your API key&gt;</span></li>
+              <li>Send a JSON body with the ticket&rsquo;s image URL and claim text — template below. Map your ticket/attachment variables into <span class="mono">image_url</span>, <span class="mono">ticket_id</span>, and <span class="mono">claim</span>.</li>
+              <li>Use the response in a rule/macro: post <span class="mono">noteText</span> as an internal note and add the <span class="mono">tag</span> (e.g. <span class="mono">nautilus-likely-ai-edited</span>) to the ticket.</li>
+            </ol>
+            <p class="note"><strong>Endpoint</strong></p>
+            <div class="code" id="gorgias-endpoint"></div>
+            <p class="note"><strong>Request body template</strong></p>
+            <div class="code" id="gorgias-body"></div>
+            <div class="billing-actions">
+              <button class="btn btn-ghost btn-sm" type="button" data-copy="gorgias-endpoint">Copy endpoint</button>
+              <button class="btn btn-ghost btn-sm" type="button" data-copy="gorgias-body">Copy body template</button>
+              <button class="btn btn-ghost btn-sm" type="button" id="gorgias-detail-btn">Setup detail</button>
+            </div>
+          </div></div>
         </div>
       </div>
-      <div class="int-card">
-        <h3>Generic API</h3>
-        <p class="note">Any system that can send an HTTPS request can check a photo. Send <span class="mono">imageUrl</span> (https, publicly reachable) or <span class="mono">imageBase64</span>, plus the claim text. You get back the verdict, risk score, evidence, a ready-to-post note, and a tag.</p>
-        <div class="code" id="api-curl"></div>
-        <div class="billing-actions">
-          <button class="btn btn-ghost btn-sm" type="button" data-copy="api-curl">Copy curl example</button>
+      <div class="int-item">
+        <button class="int-head" type="button" id="int-head-generic-api" aria-expanded="false" aria-controls="int-panel-generic-api">
+          <span class="int-mark" aria-hidden="true">{ }</span>
+          <span class="int-head-text"><h3>Generic API</h3><p>Check photos from any system that can send HTTPS.</p></span>
+          <span class="int-status avail">Available</span>
+          <svg class="int-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="int-panel" id="int-panel-generic-api" role="region" aria-labelledby="int-head-generic-api" inert>
+          <div class="int-panel-in"><div class="int-body">
+            <p class="note">Any system that can send an HTTPS request can check a photo. Send <span class="mono">imageUrl</span> (https, publicly reachable) or <span class="mono">imageBase64</span>, plus the claim text. You get back the verdict, risk score, evidence, a ready-to-post note, and a tag.</p>
+            <div class="code" id="api-curl"></div>
+            <div class="billing-actions">
+              <button class="btn btn-ghost btn-sm" type="button" data-copy="api-curl">Copy curl example</button>
+            </div>
+          </div></div>
         </div>
-        <p class="note" style="margin-top:16px">Native apps for other helpdesks are on the roadmap — tell us which one you need and it moves up the list.</p>
-        <div class="soon-row">
-          <span class="soon-chip">Zendesk — coming soon</span>
-          <span class="soon-chip">Intercom — coming soon</span>
-          <span class="soon-chip">Freshdesk — coming soon</span>
-          <span class="soon-chip">HubSpot — coming soon</span>
-          <span class="soon-chip">Salesforce — coming soon</span>
+      </div>
+      <div class="int-item soon">
+        <button class="int-head" type="button" id="int-head-zendesk" aria-expanded="false" aria-controls="int-panel-zendesk">
+          <span class="int-mark" aria-hidden="true">Z</span>
+          <span class="int-head-text"><h3>Zendesk</h3><p>Native app on the roadmap.</p></span>
+          <span class="int-status soon">Coming soon</span>
+          <svg class="int-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="int-panel" id="int-panel-zendesk" role="region" aria-labelledby="int-head-zendesk" inert>
+          <div class="int-panel-in"><div class="int-body">
+            <p class="note">A native Zendesk app is on the roadmap. Until it lands, the Generic API above works with any system that can send an HTTPS request — tell us you need Zendesk and it moves up the list.</p>
+          </div></div>
+        </div>
+      </div>
+      <div class="int-item soon">
+        <button class="int-head" type="button" id="int-head-intercom" aria-expanded="false" aria-controls="int-panel-intercom">
+          <span class="int-mark" aria-hidden="true">I</span>
+          <span class="int-head-text"><h3>Intercom</h3><p>Native app on the roadmap.</p></span>
+          <span class="int-status soon">Coming soon</span>
+          <svg class="int-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="int-panel" id="int-panel-intercom" role="region" aria-labelledby="int-head-intercom" inert>
+          <div class="int-panel-in"><div class="int-body">
+            <p class="note">A native Intercom app is on the roadmap. Until it lands, the Generic API above works with any system that can send an HTTPS request — tell us you need Intercom and it moves up the list.</p>
+          </div></div>
+        </div>
+      </div>
+      <div class="int-item soon">
+        <button class="int-head" type="button" id="int-head-freshdesk" aria-expanded="false" aria-controls="int-panel-freshdesk">
+          <span class="int-mark" aria-hidden="true">F</span>
+          <span class="int-head-text"><h3>Freshdesk</h3><p>Native app on the roadmap.</p></span>
+          <span class="int-status soon">Coming soon</span>
+          <svg class="int-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="int-panel" id="int-panel-freshdesk" role="region" aria-labelledby="int-head-freshdesk" inert>
+          <div class="int-panel-in"><div class="int-body">
+            <p class="note">A native Freshdesk app is on the roadmap. Until it lands, the Generic API above works with any system that can send an HTTPS request — tell us you need Freshdesk and it moves up the list.</p>
+          </div></div>
+        </div>
+      </div>
+      <div class="int-item soon">
+        <button class="int-head" type="button" id="int-head-hubspot" aria-expanded="false" aria-controls="int-panel-hubspot">
+          <span class="int-mark" aria-hidden="true">H</span>
+          <span class="int-head-text"><h3>HubSpot</h3><p>Native app on the roadmap.</p></span>
+          <span class="int-status soon">Coming soon</span>
+          <svg class="int-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="int-panel" id="int-panel-hubspot" role="region" aria-labelledby="int-head-hubspot" inert>
+          <div class="int-panel-in"><div class="int-body">
+            <p class="note">A native HubSpot app is on the roadmap. Until it lands, the Generic API above works with any system that can send an HTTPS request — tell us you need HubSpot and it moves up the list.</p>
+          </div></div>
+        </div>
+      </div>
+      <div class="int-item soon">
+        <button class="int-head" type="button" id="int-head-salesforce" aria-expanded="false" aria-controls="int-panel-salesforce">
+          <span class="int-mark" aria-hidden="true">S</span>
+          <span class="int-head-text"><h3>Salesforce</h3><p>Native app on the roadmap.</p></span>
+          <span class="int-status soon">Coming soon</span>
+          <svg class="int-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="int-panel" id="int-panel-salesforce" role="region" aria-labelledby="int-head-salesforce" inert>
+          <div class="int-panel-in"><div class="int-body">
+            <p class="note">A native Salesforce app is on the roadmap. Until it lands, the Generic API above works with any system that can send an HTTPS request — tell us you need Salesforce and it moves up the list.</p>
+          </div></div>
         </div>
       </div>
     </div>
@@ -844,6 +935,16 @@ tbody tr.clickable{cursor:pointer}
         $("verdict-box").innerHTML = '<p class="placeholder">Could not reach the checker. Try again in a moment.</p>';
       })
       .finally(function(){ btn.disabled = false; btn.textContent = "Check this photo"; });
+  });
+  // ---------- integrations: accordion ----------
+  document.querySelectorAll(".int-head").forEach(function(head){
+    head.addEventListener("click", function(){
+      var itemEl = head.closest(".int-item");
+      var panel = $(head.getAttribute("aria-controls"));
+      var open = itemEl.classList.toggle("open");
+      head.setAttribute("aria-expanded", open ? "true" : "false");
+      if (panel) { if (open) panel.removeAttribute("inert"); else panel.setAttribute("inert", ""); }
+    });
   });
   // ---------- integrations: API keys + copy helpers ----------
   var origin = location.origin;
