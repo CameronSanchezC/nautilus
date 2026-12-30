@@ -292,3 +292,13 @@ npm start            # file store; open http://localhost:3000
 # or, against Postgres:
 DATABASE_URL=postgres://… OPENAI_API_KEY=sk-... npm start
 ```
+
+## Legal pages
+
+`/terms`, `/privacy`, and `/refunds` (`public/terms.html`, `privacy.html`,
+`refunds.html`) are plain-English **drafts, not legal advice**. Before taking
+real payments: fill the visible placeholders (`[Legal entity name]`,
+`[State]`, `[contact email]`) and have a lawyer review them. The privacy
+policy's image claim matches the code: submitted photos are processed for a
+verdict and not stored; only check metadata (verdict, risk, evidence summary,
+claim context, source, ticket ID) is retained.

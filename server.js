@@ -1009,6 +1009,9 @@ const PAGES = {
   '/dashboard': 'dashboard.html',
   '/admin': 'admin.html',
   '/reset-password': 'reset-password.html',
+  '/terms': 'terms.html',
+  '/privacy': 'privacy.html',
+  '/refunds': 'refunds.html',
 };
 
 const server = http.createServer(async (req, res) => {
