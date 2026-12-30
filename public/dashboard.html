@@ -176,6 +176,9 @@ td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
 .int-panel-in{overflow:hidden;min-height:0;min-width:0}
 .int-body{padding:2px 22px 24px 82px;min-width:0}
 .int-body ol{margin:12px 0 12px 20px;color:var(--text-2);font-size:14.5px}
+.gorgias-form{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:14px 0;max-width:560px}
+.gorgias-form .field{display:grid;gap:6px}
+.gorgias-form input{width:100%}
 .int-body li{margin-bottom:7px}
 .code{background:var(--code-bg);color:#e8efed;border-radius:14px;padding:16px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;line-height:1.65;overflow-x:auto;white-space:pre;margin:12px 0;max-width:100%;min-width:0;-webkit-overflow-scrolling:touch}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;word-break:break-all;overflow-wrap:anywhere;min-width:0}
@@ -185,8 +188,8 @@ td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
 .key-row .spacer{margin-left:auto}
 .reveal{background:var(--green-soft);border-radius:14px;padding:16px 18px;margin:14px 0;display:none;max-width:100%;overflow:hidden}
 .reveal.show{display:block}
-input[type=text]{max-width:100%;min-width:0;flex:1 1 220px;border:1px solid var(--border-strong);border-radius:12px;padding:12px 16px;font-size:15px;font-family:var(--sans);background:var(--surface-2);color:var(--ink)}
-input[type=text]:focus{outline:none;border-color:var(--sky);box-shadow:0 0 0 4px var(--input-focus-ring)}
+input[type=text],input[type=email],input[type=password]{max-width:100%;min-width:0;flex:1 1 220px;border:1px solid var(--border-strong);border-radius:12px;padding:12px 16px;font-size:15px;font-family:var(--sans);background:var(--surface-2);color:var(--ink)}
+input[type=text]:focus,input[type=email]:focus,input[type=password]:focus{outline:none;border-color:var(--sky);box-shadow:0 0 0 4px var(--input-focus-ring)}
 @media(max-width:1020px){.stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.grid .account{grid-column:1/-1}}
 @media(max-width:900px){.demo-grid{grid-template-columns:minmax(0,1fr)}.int-body{padding-left:22px}.int-head{padding:18px}.panel{padding:30px 24px}.brand-sub,.header-right .who{display:none}.hero{padding:34px 26px 32px}.hero h1{font-size:36px}}
 @media(max-width:640px){.int-mark{width:38px;height:38px;font-size:18px}.int-head{gap:12px}.int-status{padding:4px 10px}.stats,.grid{grid-template-columns:minmax(0,1fr)}.usage-flex,.donut-flex{flex-direction:column;align-items:flex-start}.hero-stats{gap:22px}main{padding:24px 18px 70px}.header-in{padding:0 18px}}
@@ -641,14 +644,36 @@ footer .brand-name{font-size:33px}
         </button>
         <div class="int-panel" id="int-panel-gorgias" role="region" aria-labelledby="int-head-gorgias" inert>
           <div class="int-panel-in"><div class="int-body">
-            <p class="note">Ready now, no app to install. When it runs, Nautilus sends back a result you can post as an internal note and tag on the ticket.</p>
+            <p class="note">Connect Gorgias once below. After that, when a ticket message arrives, Nautilus answers Gorgias right away, pulls the customer photo from the ticket, checks it, and posts the verdict back as a private internal note with a tag. The customer never sees the note.</p>
+            <p class="note" id="gorgias-status">Loading connection…</p>
+            <div class="gorgias-form">
+              <div class="field">
+                <label for="gorgias-subdomain">Gorgias subdomain</label>
+                <input type="text" id="gorgias-subdomain" placeholder="yourstore (from yourstore.gorgias.com)" autocomplete="off" maxlength="63">
+              </div>
+              <div class="field">
+                <label for="gorgias-email">Gorgias agent email</label>
+                <input type="email" id="gorgias-email" placeholder="you@yourstore.com" autocomplete="off" maxlength="200">
+              </div>
+              <div class="field">
+                <label for="gorgias-api-key">Gorgias REST API key</label>
+                <input type="password" id="gorgias-api-key" placeholder="Paste the key from Gorgias Settings, then REST API" autocomplete="new-password" maxlength="300">
+              </div>
+            </div>
+            <div class="billing-actions">
+              <button class="btn btn-sm" type="button" id="gorgias-save">Save connection</button>
+              <button class="btn btn-ghost btn-sm" type="button" id="gorgias-test">Test connection</button>
+              <button class="btn btn-ghost btn-sm" type="button" id="gorgias-disconnect">Disconnect</button>
+            </div>
+            <p class="note" id="gorgias-note" style="margin-top:10px"></p>
+            <p class="note">Your Gorgias key is stored encrypted and is only used to read ticket photos and post the private verdict note and tag. It is never shown again after you save it.</p>
             <ol>
-              <li>Create an API key above and copy it.</li>
-              <li>In Gorgias, go to <strong>Settings &rarr; Integrations &rarr; HTTP</strong> and create a new integration (labels may vary slightly by plan).</li>
-              <li>Set the method to <strong>POST</strong> and the URL to the endpoint below.</li>
-              <li>Add a header: <span class="mono">Authorization: Bearer &lt;your API key&gt;</span></li>
-              <li>Send a JSON body with the ticket&rsquo;s image URL and claim text: template below. Map your ticket/attachment variables into <span class="mono">image_url</span>, <span class="mono">ticket_id</span>, and <span class="mono">claim</span>.</li>
-              <li>Use the response in a rule/macro: post <span class="mono">noteText</span> as an internal note and add the <span class="mono">tag</span> (e.g. <span class="mono">nautilus-likely-ai-edited</span>) to the ticket.</li>
+              <li>In Gorgias, go to <strong>Settings &rarr; REST API</strong> and create or copy your API key. Paste it above with your subdomain and the agent email that owns the key, then save and test.</li>
+              <li>Create a Nautilus API key above and copy it.</li>
+              <li>In Gorgias, go to <strong>Settings &rarr; Integrations &rarr; HTTP</strong> and create a new integration. Trigger: ticket message created. Method: <strong>POST</strong>. URL: the endpoint below.</li>
+              <li>Add two headers: <span class="mono">Authorization: Bearer &lt;your Nautilus API key&gt;</span> and <span class="mono">Content-Type: application/json</span></li>
+              <li>Send the JSON body below. It only needs the ticket id and subject. Nautilus pulls the photo from the ticket itself, so there is no image URL to map.</li>
+              <li>Tickets with no photo are skipped quietly and do not count toward your limit. Each photo is checked once, even if the ticket gets more messages.</li>
             </ol>
             <p class="note"><strong>Endpoint</strong></p>
             <div class="code" id="gorgias-endpoint"></div>
@@ -1302,9 +1327,8 @@ footer .brand-name{font-size:33px}
   var origin = location.origin;
   $("gorgias-endpoint").textContent = origin + "/api/v1/gorgias/check";
   $("gorgias-body").textContent = JSON.stringify({
-    image_url: "{{ ticket.attachments[0].url }}",
-    ticket_id: "{{ ticket.id }}",
-    claim: "{{ ticket.subject }}"
+    ticket_id: "{{ticket.id}}",
+    claim: "{{ticket.subject}}"
   }, null, 2);
   $("api-curl").textContent = [
     "curl -X POST " + origin + "/api/v1/check \\",
@@ -1402,6 +1426,72 @@ footer .brand-name{font-size:33px}
       .catch(function(){ $("keys-note").textContent = "Could not reach the server. Try again."; })
       .finally(function(){ btn.disabled = false; });
   });
+
+  // ---------- integrations: Gorgias connection ----------
+  function renderGorgias(g){
+    if (g && g.connected) {
+      $("gorgias-status").textContent = "Connected to " + g.subdomain +
+        ".gorgias.com as " + g.email + " (key ending " + g.apiKeyLast4 + ").";
+      $("gorgias-subdomain").value = g.subdomain;
+      $("gorgias-email").value = g.email;
+      $("gorgias-api-key").placeholder = "Saved. Paste a new key only to replace it.";
+    } else {
+      $("gorgias-status").textContent = "Not connected yet.";
+    }
+  }
+  function loadGorgias(){
+    fetch("/api/integrations/gorgias").then(function(r){
+      if (r.status === 401) { location.href = "/login"; return null; }
+      return r.json();
+    }).then(function(d){ if (d) renderGorgias(d.gorgias); })
+      .catch(function(){ $("gorgias-status").textContent = "Could not load the Gorgias connection. Refresh to try again."; });
+  }
+  loadGorgias();
+  $("gorgias-save").addEventListener("click", function(){
+    var btn = $("gorgias-save"); btn.disabled = true;
+    fetch("/api/integrations/gorgias", { method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({
+        subdomain: $("gorgias-subdomain").value.trim(),
+        email: $("gorgias-email").value.trim(),
+        apiKey: $("gorgias-api-key").value.trim()
+      }) })
+      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
+      .then(function(res){
+        if (!res.ok) { $("gorgias-note").textContent = res.d.error || "Could not save the connection."; return; }
+        $("gorgias-api-key").value = "";
+        $("gorgias-note").textContent = "Saved. Now test the connection.";
+        renderGorgias(res.d.gorgias);
+      })
+      .catch(function(){ $("gorgias-note").textContent = "Could not reach the server. Try again."; })
+      .finally(function(){ btn.disabled = false; });
+  });
+  $("gorgias-test").addEventListener("click", function(){
+    var btn = $("gorgias-test"); btn.disabled = true;
+    $("gorgias-note").textContent = "Testing…";
+    fetch("/api/integrations/gorgias/test", { method:"POST",
+      headers:{"Content-Type":"application/json"}, body:"{}" })
+      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
+      .then(function(res){
+        $("gorgias-note").textContent = res.ok
+          ? (res.d.message || "Connected.")
+          : (res.d.error || "Test failed. Check the subdomain, email, and key.");
+      })
+      .catch(function(){ $("gorgias-note").textContent = "Could not reach the server. Try again."; })
+      .finally(function(){ btn.disabled = false; });
+  });
+  $("gorgias-disconnect").addEventListener("click", function(){
+    if (!confirm("Disconnect Gorgias? Ticket photos will stop being checked until you reconnect.")) return;
+    fetch("/api/integrations/gorgias", { method:"DELETE",
+      headers:{"Content-Type":"application/json"}, body:"{}" })
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        $("gorgias-api-key").value = "";
+        $("gorgias-note").textContent = "Disconnected.";
+        renderGorgias(d.gorgias);
+      })
+      .catch(function(){ $("gorgias-note").textContent = "Could not reach the server. Try again."; });
+  });
   $("billing-detail-btn").addEventListener("click", function(){
     var u = lastDash && lastDash.user, usage = lastDash && lastDash.usage;
     if (!u) { openDrawer("Plan details", "<p>Loading your plan…</p>"); return; }
@@ -1420,7 +1510,7 @@ footer .brand-name{font-size:33px}
       "<p>In Gorgias: <strong>Settings &rarr; Integrations &rarr; HTTP</strong>, create an integration, POST to the endpoint below with your API key as a Bearer header.</p>" +
       '<div class="kicker" style="margin-top:18px">Endpoint</div><div class="code">' + esc($("gorgias-endpoint").textContent) + "</div>" +
       '<div class="kicker" style="margin-top:18px">Request body</div><div class="code">' + esc($("gorgias-body").textContent) + "</div>" +
-      "<p>Map the response into a rule or macro: post <span class=\"mono\">noteText</span> as an internal note and add the <span class=\"mono\">tag</span> to the ticket. Attachment URLs must be publicly reachable over https.</p>");
+      "<p>First save your Gorgias subdomain, agent email, and REST API key in the Gorgias panel. Nautilus then pulls the customer photo from the ticket, checks it, and posts the verdict back as a private internal note with a tag. Tickets with no photo are skipped and do not count toward your limit.</p>");
   });
   showSection(location.hash.replace("#", ""), false);
 })();
