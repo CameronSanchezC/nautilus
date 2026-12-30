@@ -23,7 +23,19 @@ test('admin page has a Training section with review and export controls', () => 
     '/api/admin/training/export?format=json',
     '/api/admin/training/export?format=csv',
     'data-training-label',
-    'Photos are not stored',
+    'id="training-upload-file"',
+    'id="training-upload-truth"',
+    'value="ai_generated"',
+    'value="ai_edited"',
+    'id="training-upload-claim"',
+    'id="training-upload-run"',
+    '/api/admin/training/upload',
+    'Train with your own photo',
+    'training runs do not use plan checks',
+    'Photos are not stored here',
+    'Open Gorgias ticket to view photo',
+    'c.ticketUrl',
+    'rel="noopener noreferrer"',
     'False positives',
   ]) assert.ok(html.includes(line), line);
   assert.ok(!html.includes('\u2014'), 'no em dash');
@@ -59,7 +71,19 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
       verdict: 'uncertain', riskScore: 50, summary: 'Mixed evidence.',
       evidenceSignals: ['Lighting is hard to read.'],
     };
-    if (text.includes('case-real-correct')) {
+    if (text.includes('train-category-miss')) {
+      verdict = {
+        verdict: 'likely_ai_generated', riskScore: 88,
+        summary: 'Whole photo looks generated.',
+        evidenceSignals: ['Texture looks synthesized.'],
+      };
+    } else if (text.includes('train-false-negative')) {
+      verdict = {
+        verdict: 'likely_real', riskScore: 9, summary: 'Looks real.',
+        evidenceSignals: ['No edit signs found.'],
+      };
+    } else if (text.includes('train-real-correct') ||
+        text.includes('case-real-correct')) {
       verdict = {
         verdict: 'likely_real', riskScore: 5, summary: 'Looks real.',
         evidenceSignals: ['Printed text is clean.'],
@@ -111,12 +135,13 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
     await new Promise((r) => setTimeout(r, 200));
   }
 
-  const call = async (method, apiPath, { cookie, body } = {}) => {
+  const call = async (method, apiPath, { cookie, body, headers } = {}) => {
     const res = await fetch(base + apiPath, {
       method,
       headers: {
         'Content-Type': 'application/json',
         ...(cookie ? { Cookie: cookie } : {}),
+        ...(headers || {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
@@ -150,6 +175,13 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
   })).status, 403);
   assert.strictEqual((await call('GET', '/api/admin/training/export?format=csv',
     { cookie: free.cookie })).status, 403);
+  assert.strictEqual((await call('POST', '/api/admin/training/upload', {
+    body: { imageBase64, mimeType: 'image/jpeg', groundTruth: 'real' },
+  })).status, 401);
+  assert.strictEqual((await call('POST', '/api/admin/training/upload', {
+    cookie: free.cookie,
+    body: { imageBase64, mimeType: 'image/jpeg', groundTruth: 'real' },
+  })).status, 403);
 
   const admin = await signup('admin@example.com');
   const ac = admin.cookie;
@@ -183,6 +215,7 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
   assert.strictEqual(edited.source, 'dashboard');
   assert.deepStrictEqual(edited.evidence, ['Garbled text on the seal.']);
   assert.strictEqual(edited.feedback, null);
+  assert.strictEqual(edited.ticketUrl, null, 'no ticket, no link');
 
   const label = async (claimContext, feedbackLabel, note) => {
     const r = await call(
@@ -242,7 +275,7 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
   assert.strictEqual(csvExport.status, 200);
   assert.match(csvExport.headers.get('content-type') || '', /text\/csv/);
   assert.ok(csvExport.text.startsWith(
-    'check_id,created_at,verdict,risk,source,ticket_id'));
+    'check_id,created_at,verdict,risk,source,ground_truth,ticket_id'));
   assert.ok(csvExport.text.includes('"case-edited-wrong"'));
   assert.ok(csvExport.text.includes('"\'=SUM(A1:A2), ""quoted"" note"'),
     'CSV escapes quotes and spreadsheet formulas');
@@ -272,4 +305,125 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
   const afterClear = await call('GET', '/api/admin/training/export?format=json',
     { cookie: ac });
   assert.strictEqual(afterClear.data.count, 3);
+
+  // A Gorgias ticket check links back to the ticket, where the photo
+  // lives. Nautilus stores no copy of the photo.
+  const savedConn = await call('POST', '/api/integrations/gorgias', {
+    cookie: ac,
+    body: {
+      subdomain: 'ghost-test',
+      email: 'agent@example.com',
+      apiKey: 'test-gorgias-key-123456',
+    },
+  });
+  assert.strictEqual(savedConn.status, 200);
+  const createdKey = await call('POST', '/api/keys', {
+    cookie: ac, body: { name: 'Training link test' },
+  });
+  assert.strictEqual(createdKey.status, 201);
+  const ticketCheck = await call('POST', '/api/v1/check', {
+    headers: { Authorization: 'Bearer ' + createdKey.data.key },
+    body: {
+      imageBase64, mimeType: 'image/jpeg',
+      claim: 'case-ticket-link damaged tub',
+      ticket_id: '482459766',
+    },
+  });
+  assert.strictEqual(ticketCheck.status, 200);
+  const withTicket = await call('GET', '/api/admin/training?filter=all',
+    { cookie: ac });
+  const linked = withTicket.data.checks.find(
+    (c) => c.claimContext === 'case-ticket-link damaged tub');
+  assert.ok(linked, 'ticket check listed');
+  assert.strictEqual(linked.ticketId, '482459766');
+  assert.strictEqual(linked.ticketUrl,
+    'https://ghost-test.gorgias.com/app/tickets/482459766');
+  const dashboardRow = withTicket.data.checks.find(
+    (c) => c.claimContext === 'case-real-correct');
+  assert.strictEqual(dashboardRow.ticketUrl, null,
+    'subdomain alone does not invent a ticket link');
+
+  const linkedLabel = await call(
+    'POST',
+    '/api/admin/training/' + encodeURIComponent(linked.id) + '/feedback',
+    { cookie: ac, body: { label: 'correct', note: 'Checked in ticket.' } });
+  assert.strictEqual(linkedLabel.status, 200);
+  assert.strictEqual(linkedLabel.data.check.ticketUrl,
+    'https://ghost-test.gorgias.com/app/tickets/482459766');
+  const linkedExport = await call(
+    'GET', '/api/admin/training/export?format=json', { cookie: ac });
+  const exportedLinked = linkedExport.data.checks.find(
+    (c) => c.ticketId === '482459766');
+  assert.strictEqual(exportedLinked.ticketUrl,
+    'https://ghost-test.gorgias.com/app/tickets/482459766');
+  const linkedCsv = await call(
+    'GET', '/api/admin/training/export?format=csv', { cookie: ac });
+  assert.ok(linkedCsv.text.includes('ticket_url'));
+  assert.ok(linkedCsv.text.includes(
+    '"https://ghost-test.gorgias.com/app/tickets/482459766"'));
+
+  // Admin training uploads: known ground truth, auto correct/wrong,
+  // source training, and no plan usage consumed.
+  const usageBefore = await call('GET', '/api/dashboard', { cookie: ac });
+  assert.strictEqual(usageBefore.data.usage.used, 5,
+    'four dashboard checks plus one API check');
+  const badTruth = await call('POST', '/api/admin/training/upload', {
+    cookie: ac,
+    body: { imageBase64, mimeType: 'image/jpeg', groundTruth: 'maybe' },
+  });
+  assert.strictEqual(badTruth.status, 400);
+  const upload = async (groundTruth, claimContext) => {
+    const r = await call('POST', '/api/admin/training/upload', {
+      cookie: ac,
+      body: {
+        imageBase64, mimeType: 'image/jpeg', groundTruth, claimContext,
+        note: 'Admin supplied training photo.',
+      },
+    });
+    assert.strictEqual(r.status, 201, claimContext);
+    assert.strictEqual(r.data.check.source, 'training');
+    assert.strictEqual(r.data.check.groundTruth, groundTruth);
+    assert.strictEqual(r.data.usage.used, 5,
+      'training upload does not consume plan checks');
+    assert.ok(!JSON.stringify(r.data.check).includes('imageBase64'));
+    return r;
+  };
+  const trainReal = await upload('real', 'train-real-correct damaged tub');
+  assert.strictEqual(trainReal.data.outcome, 'correct');
+  assert.strictEqual(trainReal.data.expectedVerdict, 'likely_real');
+  assert.strictEqual(trainReal.data.check.feedback.label, 'correct');
+  assert.match(trainReal.data.check.feedback.note, /Ground truth: Real/);
+  const trainMiss = await upload('ai_edited', 'train-category-miss damaged tub');
+  assert.strictEqual(trainMiss.data.result.verdict, 'likely_ai_generated');
+  assert.strictEqual(trainMiss.data.outcome, 'wrong',
+    'generated verdict on edited photo is a category miss');
+  assert.strictEqual(trainMiss.data.check.feedback.label, 'wrong');
+  const trainFn = await upload('ai_generated', 'train-false-negative damaged tub');
+  assert.strictEqual(trainFn.data.outcome, 'wrong');
+  const trainStats = trainFn.data.stats;
+  assert.strictEqual(trainStats.trainingChecks, 3);
+  assert.strictEqual(trainStats.sourceTotals.training, 3);
+  assert.strictEqual(trainStats.bySource.training.labeled, 3);
+  assert.strictEqual(trainStats.bySource.training.correct, 1);
+  assert.strictEqual(trainStats.bySource.training.wrong, 2);
+  assert.strictEqual(trainStats.correct, 3);
+  assert.strictEqual(trainStats.wrong, 4);
+  assert.ok(Math.abs(trainStats.accuracy - (3 / 7)) < 0.000001);
+  assert.strictEqual(trainStats.falsePositives, 1,
+    'category miss is not a false positive');
+  assert.strictEqual(trainStats.falseNegatives, 2);
+  const usageAfter = await call('GET', '/api/dashboard', { cookie: ac });
+  assert.strictEqual(usageAfter.data.usage.used, 5);
+  const trainExport = await call(
+    'GET', '/api/admin/training/export?format=json', { cookie: ac });
+  const exportedTrain = trainExport.data.checks.find(
+    (c) => c.claimContext === 'train-category-miss damaged tub');
+  assert.strictEqual(exportedTrain.source, 'training');
+  assert.strictEqual(exportedTrain.groundTruth, 'ai_edited');
+  assert.strictEqual(exportedTrain.feedbackLabel, 'wrong');
+  assert.ok(!JSON.stringify(trainExport.data).includes('imageBase64'));
+  const trainCsv = await call(
+    'GET', '/api/admin/training/export?format=csv', { cookie: ac });
+  assert.ok(trainCsv.text.includes('ground_truth'));
+  assert.ok(trainCsv.text.includes('"ai_edited"'));
 });
