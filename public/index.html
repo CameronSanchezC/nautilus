@@ -58,6 +58,13 @@ nav.main a:hover,.demo-link:hover{color:#fff;text-decoration-color:rgba(255,255,
 .header-cta{display:flex;align-items:center;gap:22px}
 .header-cta .demo-link{font-size:14.5px;font-weight:600}
 .header-cta .btn{min-height:42px;padding:10px 22px;font-size:14px}
+/* mobile nav: hidden on desktop, hamburger + dropdown under 900px */
+.menu-toggle{display:none;margin-left:auto;width:44px;height:44px;border:1px solid rgba(255,255,255,.35);border-radius:12px;background:rgba(5,9,11,.35);cursor:pointer;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:0}
+.menu-toggle span{display:block;width:20px;height:2px;border-radius:2px;background:#fff;transition:transform .2s var(--ease),opacity .2s var(--ease)}
+header.menu-open .menu-toggle span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+header.menu-open .menu-toggle span:nth-child(2){opacity:0}
+header.menu-open .menu-toggle span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.mobile-menu{display:none}
 /* hero: full-bleed photo (subject left, dark right for copy) + scrim */
 .hero{position:relative;overflow:hidden;color:#fff;padding:176px 0 0;background:var(--black)}
 .hero::before{content:"";position:absolute;inset:0;background:url("/assets/hero.jpg") center/cover no-repeat}
@@ -352,7 +359,14 @@ footer li a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px
   .faq-a{padding:0 20px 26px}
   nav.main{display:none}
   .brand-sub{display:none}
-  .header-cta .demo-link:first-child{display:none}
+  header{background:rgba(5,9,11,.97);box-shadow:0 1px 0 rgba(255,255,255,.16)}
+  .header-cta{display:none}
+  .menu-toggle{display:inline-flex}
+  header.menu-open .mobile-menu{display:block;background:rgba(5,9,11,.98);border-top:1px solid rgba(255,255,255,.14);box-shadow:0 24px 48px rgba(0,0,0,.35)}
+  .mobile-menu-in{display:flex;flex-direction:column;padding-top:10px;padding-bottom:22px}
+  .mobile-menu a{padding:14px 2px;font-size:17px;color:#e2ece7;border-bottom:1px solid rgba(255,255,255,.1)}
+  .mobile-menu a:active{color:#fff}
+  .mobile-menu .mobile-signup{margin-top:18px;border-bottom:none;min-height:50px;font-size:15.5px;color:var(--black)}
   .hero{padding:138px 0 0}
   .hero::before{background-position:30% center}
   .hero::after{background:linear-gradient(180deg,rgba(5,9,11,.55) 0%,rgba(5,9,11,.25) 30%,rgba(5,9,11,.78) 62%,rgba(5,9,11,.96) 100%)}
@@ -541,7 +555,19 @@ footer li a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px
       <a class="demo-link" id="auth-link" href="/login">Log in</a>
       <a class="btn btn-white" href="/signup">Sign up</a>
     </div>
+    <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu">
+      <span></span><span></span><span></span>
+    </button>
   </div>
+  <nav class="mobile-menu" id="mobile-menu" aria-label="Mobile">
+    <div class="wrap mobile-menu-in">
+      <a href="#how">How it works</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+      <a id="mobile-auth-link" href="/login">Log in</a>
+      <a class="btn btn-white mobile-signup" href="/signup">Sign up</a>
+    </div>
+  </nav>
 </header>
 
 <div class="hero" id="top">
@@ -1323,6 +1349,8 @@ footer li a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px
     var link = $("auth-link");
     link.textContent = "Dashboard";
     link.href = "/dashboard";
+    var mobileLink = $("mobile-auth-link");
+    if (mobileLink) { mobileLink.textContent = "Dashboard"; mobileLink.href = "/dashboard"; }
   }).catch(function(){});
   document.querySelectorAll(".plan-btn").forEach(function(btn){
     btn.addEventListener("click", function(){
@@ -1355,6 +1383,31 @@ footer li a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px
   var header = document.querySelector("header");
   var onScroll = function(){ header.classList.toggle("scrolled", window.scrollY > 8); };
   window.addEventListener("scroll", onScroll, { passive:true }); onScroll();
+  /* ---------- mobile menu ---------- */
+  var menuToggle = $("menu-toggle");
+  var mobileMenu = $("mobile-menu");
+  var closeMenu = function(){
+    header.classList.remove("menu-open");
+    menuToggle.setAttribute("aria-expanded", "false");
+    menuToggle.setAttribute("aria-label", "Open menu");
+  };
+  menuToggle.addEventListener("click", function(){
+    var open = header.classList.toggle("menu-open");
+    menuToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    menuToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  });
+  mobileMenu.querySelectorAll("a").forEach(function(a){
+    a.addEventListener("click", closeMenu);
+  });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && header.classList.contains("menu-open")) {
+      closeMenu();
+      menuToggle.focus();
+    }
+  });
+  window.addEventListener("resize", function(){
+    if (window.innerWidth > 900) closeMenu();
+  });
   var revealEls = document.querySelectorAll(".reveal");
   if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     var io = new IntersectionObserver(function(entries){
