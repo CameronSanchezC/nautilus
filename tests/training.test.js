@@ -12,7 +12,7 @@ const { spawn } = require('child_process');
 const root = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 
-test('admin page has a Training section with review and export controls', () => {
+test('admin page separates Training from Customer feedback', () => {
   const html = read('public/admin.html');
   for (const line of [
     'data-nav="training"',
@@ -22,7 +22,17 @@ test('admin page has a Training section with review and export controls', () => 
     'id="training-list"',
     '/api/admin/training/export?format=json',
     '/api/admin/training/export?format=csv',
-    'data-training-label',
+    'data-review-label',
+    'data-nav="customer-feedback"',
+    'data-section="customer-feedback"',
+    'id="customer-feedback-stats"',
+    'id="customer-feedback-filter"',
+    'id="customer-feedback-list"',
+    '/api/admin/customer-feedback/export?format=json',
+    '/api/admin/customer-feedback/export?format=csv',
+    'value="reported_wrong"',
+    'Only your own training uploads live here',
+    'separate from your Training uploads',
     'id="training-upload-file"',
     'id="training-upload-truth"',
     'value="ai_generated"',
@@ -181,6 +191,14 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
   })).status, 403);
   assert.strictEqual((await call('GET', '/api/admin/training/export?format=csv',
     { cookie: free.cookie })).status, 403);
+  assert.strictEqual((await call('GET', '/api/admin/customer-feedback')).status, 401);
+  assert.strictEqual((await call('GET', '/api/admin/customer-feedback',
+    { cookie: free.cookie })).status, 403);
+  assert.strictEqual((await call('POST', '/api/admin/customer-feedback/123/feedback', {
+    cookie: free.cookie, body: { label: 'correct' },
+  })).status, 403);
+  assert.strictEqual((await call('GET', '/api/admin/customer-feedback/export?format=json',
+    { cookie: free.cookie })).status, 403);
   assert.strictEqual((await call('POST', '/api/admin/training/upload', {
     body: { imageBase64, mimeType: 'image/jpeg', groundTruth: 'real' },
   })).status, 401);
@@ -219,9 +237,17 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
     checkIds[claimContext] = checked.data.check.id;
   }
 
-  const initial = await call('GET', '/api/admin/training?filter=unlabeled',
+  const trainingInitial = await call('GET', '/api/admin/training?filter=all',
+    { cookie: ac });
+  assert.strictEqual(trainingInitial.status, 200);
+  assert.strictEqual(trainingInitial.data.scope, 'training');
+  assert.strictEqual(trainingInitial.data.checks.length, 0,
+    'dashboard checks do not enter Training');
+  assert.strictEqual(trainingInitial.data.stats.totalChecks, 0);
+  const initial = await call('GET', '/api/admin/customer-feedback?filter=unlabeled',
     { cookie: ac });
   assert.strictEqual(initial.status, 200);
+  assert.strictEqual(initial.data.scope, 'customer');
   assert.strictEqual(initial.data.checks.length, 4);
   assert.strictEqual(initial.data.stats.totalChecks, 4);
   assert.strictEqual(initial.data.stats.unlabeled, 4);
@@ -238,7 +264,7 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
   const label = async (claimContext, feedbackLabel, note) => {
     const r = await call(
       'POST',
-      '/api/admin/training/' + encodeURIComponent(checkIds[claimContext]) + '/feedback',
+      '/api/admin/customer-feedback/' + encodeURIComponent(checkIds[claimContext]) + '/feedback',
       { cookie: ac, body: { label: feedbackLabel, note } });
     assert.strictEqual(r.status, 200, claimContext);
     assert.strictEqual(r.data.check.feedback.label, feedbackLabel);
@@ -268,16 +294,16 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
   assert.strictEqual(stats.byVerdict.likely_ai_edited.wrong, 1);
   assert.strictEqual(stats.bySource.dashboard.labeled, 4);
 
-  const wrongOnly = await call('GET', '/api/admin/training?filter=wrong',
+  const wrongOnly = await call('GET', '/api/admin/customer-feedback?filter=wrong',
     { cookie: ac });
   assert.strictEqual(wrongOnly.data.checks.length, 2);
   assert.ok(wrongOnly.data.checks.every((c) => c.feedback.label === 'wrong'));
 
-  const jsonExport = await call('GET', '/api/admin/training/export?format=json',
+  const jsonExport = await call('GET', '/api/admin/customer-feedback/export?format=json',
     { cookie: ac });
   assert.strictEqual(jsonExport.status, 200);
   assert.match(jsonExport.headers.get('content-disposition') || '',
-    /nautilus-training-\d{4}-\d{2}-\d{2}\.json/);
+    /nautilus-customer-feedback-\d{4}-\d{2}-\d{2}\.json/);
   assert.strictEqual(jsonExport.data.count, 4);
   assert.match(jsonExport.data.note, /does not store photos/);
   const exportedEdited = jsonExport.data.checks.find(
@@ -288,7 +314,7 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
   assert.ok(!JSON.stringify(jsonExport.data).includes('imageBase64'));
   assert.ok(!JSON.stringify(jsonExport.data).includes('admin@example.com'));
 
-  const csvExport = await call('GET', '/api/admin/training/export?format=csv',
+  const csvExport = await call('GET', '/api/admin/customer-feedback/export?format=csv',
     { cookie: ac });
   assert.strictEqual(csvExport.status, 200);
   assert.match(csvExport.headers.get('content-type') || '', /text\/csv/);
@@ -299,28 +325,34 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
     'CSV escapes quotes and spreadsheet formulas');
   assert.ok(!csvExport.text.includes('imageBase64'));
 
-  const invalid = await call(
+  const crossScope = await call(
     'POST',
     '/api/admin/training/' + encodeURIComponent(checkIds['case-real-correct']) + '/feedback',
+    { cookie: ac, body: { label: 'correct' } });
+  assert.strictEqual(crossScope.status, 404,
+    'customer checks cannot be labeled through Training');
+  const invalid = await call(
+    'POST',
+    '/api/admin/customer-feedback/' + encodeURIComponent(checkIds['case-real-correct']) + '/feedback',
     { cookie: ac, body: { label: 'maybe' } });
   assert.strictEqual(invalid.status, 400);
-  const missing = await call('POST', '/api/admin/training/nope/feedback', {
+  const missing = await call('POST', '/api/admin/customer-feedback/nope/feedback', {
     cookie: ac, body: { label: 'correct' },
   });
   assert.strictEqual(missing.status, 404);
-  const badFormat = await call('GET', '/api/admin/training/export?format=xml',
+  const badFormat = await call('GET', '/api/admin/customer-feedback/export?format=xml',
     { cookie: ac });
   assert.strictEqual(badFormat.status, 400);
 
   const cleared = await call(
     'POST',
-    '/api/admin/training/' + encodeURIComponent(checkIds['case-uncertain-unsure']) + '/feedback',
+    '/api/admin/customer-feedback/' + encodeURIComponent(checkIds['case-uncertain-unsure']) + '/feedback',
     { cookie: ac, body: { label: 'clear', note: '' } });
   assert.strictEqual(cleared.status, 200);
   assert.strictEqual(cleared.data.check.feedback, null);
   assert.strictEqual(cleared.data.stats.labeled, 3);
   assert.strictEqual(cleared.data.stats.unlabeled, 1);
-  const afterClear = await call('GET', '/api/admin/training/export?format=json',
+  const afterClear = await call('GET', '/api/admin/customer-feedback/export?format=json',
     { cookie: ac });
   assert.strictEqual(afterClear.data.count, 3);
 
@@ -348,7 +380,7 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
     },
   });
   assert.strictEqual(ticketCheck.status, 200);
-  const withTicket = await call('GET', '/api/admin/training?filter=all',
+  const withTicket = await call('GET', '/api/admin/customer-feedback?filter=all',
     { cookie: ac });
   const linked = withTicket.data.checks.find(
     (c) => c.claimContext === 'case-ticket-link damaged tub');
@@ -363,19 +395,19 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
 
   const linkedLabel = await call(
     'POST',
-    '/api/admin/training/' + encodeURIComponent(linked.id) + '/feedback',
+    '/api/admin/customer-feedback/' + encodeURIComponent(linked.id) + '/feedback',
     { cookie: ac, body: { label: 'correct', note: 'Checked in ticket.' } });
   assert.strictEqual(linkedLabel.status, 200);
   assert.strictEqual(linkedLabel.data.check.ticketUrl,
     'https://ghost-test.gorgias.com/app/tickets/482459766');
   const linkedExport = await call(
-    'GET', '/api/admin/training/export?format=json', { cookie: ac });
+    'GET', '/api/admin/customer-feedback/export?format=json', { cookie: ac });
   const exportedLinked = linkedExport.data.checks.find(
     (c) => c.ticketId === '482459766');
   assert.strictEqual(exportedLinked.ticketUrl,
     'https://ghost-test.gorgias.com/app/tickets/482459766');
   const linkedCsv = await call(
-    'GET', '/api/admin/training/export?format=csv', { cookie: ac });
+    'GET', '/api/admin/customer-feedback/export?format=csv', { cookie: ac });
   assert.ok(linkedCsv.text.includes('ticket_url'));
   assert.ok(linkedCsv.text.includes(
     '"https://ghost-test.gorgias.com/app/tickets/482459766"'));
@@ -419,21 +451,40 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
   const trainFn = await upload('ai_generated', 'train-false-negative damaged tub');
   assert.strictEqual(trainFn.data.outcome, 'wrong');
   const trainStats = trainFn.data.stats;
+  assert.strictEqual(trainStats.scope, 'training');
+  assert.strictEqual(trainStats.totalChecks, 3,
+    'customer checks do not enter training stats');
   assert.strictEqual(trainStats.trainingChecks, 3);
-  assert.strictEqual(trainStats.sourceTotals.training, 3);
+  assert.deepStrictEqual(trainStats.sourceTotals, { training: 3 });
   assert.strictEqual(trainStats.bySource.training.labeled, 3);
   assert.strictEqual(trainStats.bySource.training.correct, 1);
   assert.strictEqual(trainStats.bySource.training.wrong, 2);
-  assert.strictEqual(trainStats.correct, 3);
-  assert.strictEqual(trainStats.wrong, 4);
-  assert.ok(Math.abs(trainStats.accuracy - (3 / 7)) < 0.000001);
-  assert.strictEqual(trainStats.falsePositives, 1,
+  assert.strictEqual(trainStats.correct, 1);
+  assert.strictEqual(trainStats.wrong, 2);
+  assert.ok(Math.abs(trainStats.accuracy - (1 / 3)) < 0.000001);
+  assert.strictEqual(trainStats.falsePositives, 0,
     'category miss is not a false positive');
-  assert.strictEqual(trainStats.falseNegatives, 2);
+  assert.strictEqual(trainStats.falseNegatives, 1);
+  assert.strictEqual(trainStats.userFeedback, 0);
+  const customerDuringTraining = await call(
+    'GET', '/api/admin/customer-feedback?filter=all', { cookie: ac });
+  assert.strictEqual(customerDuringTraining.data.stats.totalChecks, 5);
+  assert.ok(customerDuringTraining.data.checks.every(
+    (c) => c.source !== 'training'),
+    'training uploads do not enter Customer feedback');
+  const crossScopeCustomer = await call(
+    'POST',
+    '/api/admin/customer-feedback/' + encodeURIComponent(trainReal.data.check.id) + '/feedback',
+    { cookie: ac, body: { label: 'wrong' } });
+  assert.strictEqual(crossScopeCustomer.status, 404,
+    'training checks cannot be labeled through Customer feedback');
   const usageAfter = await call('GET', '/api/dashboard', { cookie: ac });
   assert.strictEqual(usageAfter.data.usage.used, 5);
   const trainExport = await call(
     'GET', '/api/admin/training/export?format=json', { cookie: ac });
+  assert.strictEqual(trainExport.data.count, 3,
+    'training export holds training uploads only');
+  assert.ok(trainExport.data.checks.every((c) => c.source === 'training'));
   const exportedTrain = trainExport.data.checks.find(
     (c) => c.claimContext === 'train-category-miss damaged tub');
   assert.strictEqual(exportedTrain.source, 'training');
@@ -465,7 +516,7 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
   assert.strictEqual(otherReport.status, 200);
   const otherLabel = await call(
     'POST',
-    '/api/admin/training/' + encodeURIComponent(otherId) + '/feedback',
+    '/api/admin/customer-feedback/' + encodeURIComponent(otherId) + '/feedback',
     { cookie: ac, body: { label: 'correct', note: 'Keep this label too.' } });
   assert.strictEqual(otherLabel.status, 200);
   const customerReport = await call(
@@ -479,9 +530,12 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
   assert.strictEqual(unconfirmedClear.status, 400);
   const beforeClear = await call('GET', '/api/admin/training?filter=all',
     { cookie: ac });
-  assert.strictEqual(beforeClear.data.stats.totalChecks, 9,
+  assert.strictEqual(beforeClear.data.stats.totalChecks, 3,
     'missing confirm deletes nothing');
   assert.strictEqual(beforeClear.data.stats.trainingChecks, 3);
+  const customerBeforeClear = await call(
+    'GET', '/api/admin/customer-feedback?filter=all', { cookie: ac });
+  assert.strictEqual(customerBeforeClear.data.stats.totalChecks, 6);
   const overviewBefore = await call('GET', '/api/admin/overview',
     { cookie: ac });
   assert.strictEqual(overviewBefore.data.totals.users, 2);
@@ -503,23 +557,37 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
   assert.strictEqual(clearedMine.data.deletedUserFeedback, 0);
   assert.strictEqual(clearedMine.data.deletedFeedback, 3);
   const reset = clearedMine.data.stats;
-  assert.strictEqual(reset.totalChecks, 6,
-    'admin dashboard and API checks plus other customer check stay');
+  assert.strictEqual(reset.scope, 'training');
+  assert.strictEqual(reset.totalChecks, 0);
   assert.strictEqual(reset.trainingChecks, 0);
-  assert.strictEqual(reset.labeled, 6);
+  assert.strictEqual(reset.labeled, 0);
   assert.strictEqual(reset.unlabeled, 0);
-  assert.strictEqual(reset.correct, 3);
-  assert.strictEqual(reset.wrong, 3);
-  assert.strictEqual(reset.unsure, 0);
-  assert.strictEqual(reset.decisive, 6);
-  assert.strictEqual(reset.accuracy, 0.5);
-  assert.strictEqual(reset.falsePositives, 1);
-  assert.strictEqual(reset.falseNegatives, 1);
-  assert.strictEqual(reset.userFeedback, 2);
-  assert.deepStrictEqual(reset.sourceTotals, { dashboard: 5, api: 1 });
+  assert.strictEqual(reset.correct, 0);
+  assert.strictEqual(reset.wrong, 0);
+  assert.strictEqual(reset.accuracy, null);
+  assert.deepStrictEqual(reset.sourceTotals, {});
+  const customerReset = await call(
+    'GET', '/api/admin/customer-feedback?filter=all', { cookie: ac });
+  const customerStats = customerReset.data.stats;
+  assert.strictEqual(customerStats.totalChecks, 6,
+    'admin dashboard and API checks plus other customer check stay');
+  assert.strictEqual(customerStats.labeled, 6);
+  assert.strictEqual(customerStats.unlabeled, 0);
+  assert.strictEqual(customerStats.correct, 3);
+  assert.strictEqual(customerStats.wrong, 3);
+  assert.strictEqual(customerStats.unsure, 0);
+  assert.strictEqual(customerStats.decisive, 6);
+  assert.strictEqual(customerStats.accuracy, 0.5);
+  assert.strictEqual(customerStats.falsePositives, 1);
+  assert.strictEqual(customerStats.falseNegatives, 1);
+  assert.strictEqual(customerStats.userFeedback, 2);
+  assert.deepStrictEqual(customerStats.sourceTotals, { dashboard: 5, api: 1 });
 
-  const afterClearMine = await call(
+  const trainingAfterClear = await call(
     'GET', '/api/admin/training?filter=all', { cookie: ac });
+  assert.strictEqual(trainingAfterClear.data.checks.length, 0);
+  const afterClearMine = await call(
+    'GET', '/api/admin/customer-feedback?filter=all', { cookie: ac });
   assert.strictEqual(afterClearMine.data.checks.length, 6);
   assert.ok(afterClearMine.data.checks.every(
     (c) => c.source !== 'training'), 'no training checks remain');
@@ -546,8 +614,11 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
     (c) => c.claimContext === 'case-ticket-link damaged tub');
   assert.strictEqual(keptApi.source, 'api');
   assert.strictEqual(keptApi.feedback.label, 'correct');
-  const exportAfterClear = await call(
+  const trainingExportAfterClear = await call(
     'GET', '/api/admin/training/export?format=json', { cookie: ac });
+  assert.strictEqual(trainingExportAfterClear.data.count, 0);
+  const exportAfterClear = await call(
+    'GET', '/api/admin/customer-feedback/export?format=json', { cookie: ac });
   assert.strictEqual(exportAfterClear.data.count, 6);
   assert.ok(exportAfterClear.data.checks.every(
     (c) => c.source !== 'training'), 'training rows leave export');
@@ -591,6 +662,10 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
   assert.strictEqual(clearedAgain.status, 200);
   assert.strictEqual(clearedAgain.data.deletedChecks, 0);
   assert.strictEqual(clearedAgain.data.deletedFeedback, 0);
-  assert.strictEqual(clearedAgain.data.stats.totalChecks, 6,
+  assert.strictEqual(clearedAgain.data.stats.totalChecks, 0,
+    'repeat clear keeps training empty');
+  const customerAfterRepeat = await call(
+    'GET', '/api/admin/customer-feedback?filter=all', { cookie: ac });
+  assert.strictEqual(customerAfterRepeat.data.stats.totalChecks, 6,
     'repeat clear preserves admin non-training and other customer checks');
 });

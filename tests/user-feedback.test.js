@@ -1,6 +1,6 @@
 // Dashboard user verdict feedback tests.
 // Run: node --test tests/user-feedback.test.js
-// Own checks only, stored for admin Training, no email sent.
+// Own checks only, stored for admin Customer feedback, no email sent.
 const test = require('node:test');
 const assert = require('node:assert');
 const http = require('http');
@@ -36,7 +36,9 @@ test('dashboard and admin pages expose user feedback controls', () => {
     'c.userFeedback',
     'uf.reportedBy',
     'user reports',
-    'Customer reports from the dashboard land here too, with no email sent.',
+    'User reports from the dashboard land here, with no email sent.',
+    'data-section="customer-feedback"',
+    'Only your own training uploads live here',
     'Open Gorgias ticket to view photo',
     'id="training-upload-run"',
   ]) assert.ok(admin.includes(line), line);
@@ -59,7 +61,7 @@ const readJson = (req) => new Promise((resolve) => {
   req.on('end', () => { try { resolve(text ? JSON.parse(text) : {}); } catch { resolve({}); } });
 });
 
-test('user feedback is own-check only and visible in admin Training', async (t) => {
+test('user feedback is own-check only and visible in Customer feedback, not Training', async (t) => {
   const jpeg = fs.readFileSync(path.join(root, 'hero-options', 'A-dark-courier.jpg'));
   const imageBase64 = jpeg.toString('base64');
 
@@ -178,7 +180,13 @@ test('user feedback is own-check only and visible in admin Training', async (t) 
   assert.strictEqual(aDash.data.checks[0].feedback.label, 'wrong',
     'history carries the saved report');
 
-  let training = await call('GET', '/api/admin/training?filter=wrong',
+  const trainingEmpty = await call('GET', '/api/admin/training?filter=all',
+    { cookie: ac });
+  assert.strictEqual(trainingEmpty.data.checks.length, 0,
+    'user reports do not enter Training');
+  assert.strictEqual(trainingEmpty.data.stats.totalChecks, 0);
+  let training = await call(
+    'GET', '/api/admin/customer-feedback?filter=reported_wrong',
     { cookie: ac });
   assert.strictEqual(training.status, 200);
   assert.strictEqual(training.data.checks.length, 1);
@@ -193,11 +201,12 @@ test('user feedback is own-check only and visible in admin Training', async (t) 
   assert.strictEqual(training.data.stats.accuracy, 0);
   assert.strictEqual(training.data.stats.userFeedback, 1);
   assert.strictEqual(training.data.stats.userFeedbackWrong, 1);
+  assert.strictEqual(training.data.stats.userFeedbackWrongUnreviewed, 1);
   assert.strictEqual(training.data.stats.unlabeled, 1);
 
   assert.strictEqual((await feedback(bCookie, bCheck.id, 'correct',
     'Real photo, right call.')).status, 200);
-  training = await call('GET', '/api/admin/training?filter=all', { cookie: ac });
+  training = await call('GET', '/api/admin/customer-feedback?filter=all', { cookie: ac });
   assert.strictEqual(training.data.stats.labeled, 2);
   assert.strictEqual(training.data.stats.correct, 1);
   assert.strictEqual(training.data.stats.wrong, 1);
@@ -207,7 +216,7 @@ test('user feedback is own-check only and visible in admin Training', async (t) 
 
   // Admin label wins for stats and export, user report is preserved.
   const adminLabeled = await call(
-    'POST', '/api/admin/training/' + encodeURIComponent(aCheck.id) + '/feedback',
+    'POST', '/api/admin/customer-feedback/' + encodeURIComponent(aCheck.id) + '/feedback',
     { cookie: ac, body: { label: 'correct', note: 'Reviewed in ticket.' } });
   assert.strictEqual(adminLabeled.status, 200);
   assert.strictEqual(adminLabeled.data.check.feedback.label, 'correct');
@@ -220,8 +229,10 @@ test('user feedback is own-check only and visible in admin Training', async (t) 
   assert.strictEqual(adminLabeled.data.stats.accuracy, 1);
   assert.strictEqual(adminLabeled.data.stats.userFeedback, 2);
   assert.strictEqual(adminLabeled.data.stats.userFeedbackWrong, 1);
+  assert.strictEqual(adminLabeled.data.stats.userFeedbackWrongUnreviewed, 0,
+    'admin review clears the reported-wrong badge count');
 
-  const jsonExport = await call('GET', '/api/admin/training/export?format=json',
+  const jsonExport = await call('GET', '/api/admin/customer-feedback/export?format=json',
     { cookie: ac });
   const exportedA = jsonExport.data.checks.find((c) => c.id === aCheck.id) ||
     jsonExport.data.checks.find((c) => c.checkId === aCheck.id);
@@ -237,7 +248,7 @@ test('user feedback is own-check only and visible in admin Training', async (t) 
     'export omits who reported');
   assert.ok(!JSON.stringify(jsonExport.data).includes('b@example.com'));
 
-  const csvExport = await call('GET', '/api/admin/training/export?format=csv',
+  const csvExport = await call('GET', '/api/admin/customer-feedback/export?format=csv',
     { cookie: ac });
   assert.ok(csvExport.text.includes('feedback_source'));
   assert.ok(csvExport.text.includes('user_feedback_label'));
@@ -252,7 +263,7 @@ test('user feedback is own-check only and visible in admin Training', async (t) 
   const cleared = await feedback(aCookie, aCheck.id, 'clear', '');
   assert.strictEqual(cleared.status, 200);
   assert.strictEqual(cleared.data.check.feedback, null);
-  training = await call('GET', '/api/admin/training?filter=all', { cookie: ac });
+  training = await call('GET', '/api/admin/customer-feedback?filter=all', { cookie: ac });
   const aRow = training.data.checks.find((c) => c.id === aCheck.id);
   assert.strictEqual(aRow.userFeedback, null);
   assert.strictEqual(aRow.feedback.label, 'correct',
@@ -269,4 +280,16 @@ test('user feedback is own-check only and visible in admin Training', async (t) 
   assert.strictEqual(upload.status, 201);
   assert.strictEqual(
     (await feedback(ac, upload.data.check.id, 'wrong')).status, 404);
+  const trainingAfter = await call('GET', '/api/admin/training?filter=all',
+    { cookie: ac });
+  assert.strictEqual(trainingAfter.data.stats.totalChecks, 1);
+  assert.strictEqual(trainingAfter.data.checks[0].id, upload.data.check.id);
+  const customerAfter = await call(
+    'GET', '/api/admin/customer-feedback?filter=all', { cookie: ac });
+  assert.strictEqual(customerAfter.data.stats.totalChecks, 2);
+  assert.ok(customerAfter.data.checks.every((c) => c.source !== 'training'));
+  const trainingExport = await call(
+    'GET', '/api/admin/training/export?format=json', { cookie: ac });
+  assert.strictEqual(trainingExport.data.count, 1);
+  assert.strictEqual(trainingExport.data.checks[0].source, 'training');
 });
