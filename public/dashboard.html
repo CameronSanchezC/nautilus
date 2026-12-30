@@ -644,6 +644,7 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
         <div class="int-panel" id="int-panel-gorgias" role="region" aria-labelledby="int-head-gorgias" inert>
           <div class="int-panel-in"><div class="int-body">
             <p class="note">Connect Gorgias once below. After that, when a ticket message arrives, Nautilus answers Gorgias right away, pulls the customer photo from the ticket, checks it, and posts the verdict back as a private internal note with a tag. The customer never sees the note.</p>
+            <p class="note"><strong>Damage claims only.</strong> Nautilus only checks a ticket when the subject or the customer message mentions damage or a refund, with a word like damaged, broken, cracked, leaking, spilled, defective, refund, or replacement. Other customer photos, like selfies, product questions, or tracking questions, are skipped quietly: no note, and they do not count toward your limit. If the customer later adds damage words, the photo gets checked then. Photos you check yourself in the dashboard or through the API are always checked.</p>
             <p class="note" id="gorgias-status">Loading connection…</p>
             <div class="gorgias-form">
               <div class="field">
@@ -672,7 +673,7 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
               <li>In Gorgias, go to <strong>Settings &rarr; Integrations &rarr; HTTP</strong> and create a new integration. Trigger: ticket message created. Method: <strong>POST</strong>. URL: the endpoint below.</li>
               <li>Add two headers: <span class="mono">Authorization: Bearer &lt;your Nautilus API key&gt;</span> and <span class="mono">Content-Type: application/json</span></li>
               <li>Send the JSON body below. It only needs the ticket id and subject. Nautilus pulls the photo from the ticket itself, so there is no image URL to map.</li>
-              <li>Tickets with no photo are skipped quietly and do not count toward your limit. Each photo is checked once, even if the ticket gets more messages.</li>
+              <li>Tickets with no photo are skipped quietly and do not count toward your limit. So are tickets that do not mention damage or a refund in the subject or customer message. Each damage-claim photo is checked once, even if the ticket gets more messages.</li>
             </ol>
             <p class="note"><strong>Endpoint</strong></p>
             <div class="code" id="gorgias-endpoint"></div>
@@ -1539,7 +1540,7 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       "<p>In Gorgias: <strong>Settings &rarr; Integrations &rarr; HTTP</strong>, create an integration, POST to the endpoint below with your API key as a Bearer header.</p>" +
       '<div class="kicker" style="margin-top:18px">Endpoint</div><div class="code">' + esc($("gorgias-endpoint").textContent) + "</div>" +
       '<div class="kicker" style="margin-top:18px">Request body</div><div class="code">' + esc($("gorgias-body").textContent) + "</div>" +
-      "<p>First save your Gorgias subdomain, agent email, and REST API key in the Gorgias panel. Nautilus then pulls the customer photo from the ticket, checks it, and posts the verdict back as a private internal note with a tag. Tickets with no photo are skipped and do not count toward your limit.</p>");
+      "<p>First save your Gorgias subdomain, agent email, and REST API key in the Gorgias panel. Nautilus then pulls the customer photo from the ticket, checks it, and posts the verdict back as a private internal note with a tag. Only damage and refund claims are checked: the ticket subject or customer message needs a word like damaged, broken, leaking, spilled, defective, refund, or replacement. Tickets with no photo, and tickets that do not mention damage or a refund, are skipped and do not count toward your limit.</p>");
   });
   showSection(location.hash.replace("#", ""), false);
 })();
