@@ -1049,7 +1049,7 @@ footer .brand-name{font-size:33px}
     $("billing-summary").textContent = "You are on the " + planName + " plan (" +
       d.usage.limit + " checks/month). " + cap(status) + ".";
     if (!d.billingConfigured) {
-      [["Upgrade to Starter ($49/mo)"], ["Upgrade to Growth ($149/mo)"]].forEach(function(p){
+      [["Upgrade to Starter ($49/mo, 1,000 checks)"], ["Upgrade to Growth ($149/mo, 5,000 checks)"]].forEach(function(p){
         var b = document.createElement("button");
         b.className = "btn btn-ghost"; b.type = "button"; b.textContent = p[0]; b.disabled = true;
         box.appendChild(b);
@@ -1065,7 +1065,7 @@ footer .brand-name{font-size:33px}
       box.appendChild(manage);
     }
     if (u.plan !== "growth") {
-      [["starter", "Upgrade to Starter ($49/mo)"], ["growth", "Upgrade to Growth ($149/mo)"]]
+      [["starter", "Upgrade to Starter ($49/mo, 1,000 checks)"], ["growth", "Upgrade to Growth ($149/mo, 5,000 checks)"]]
         .filter(function(p){ return p[0] !== u.plan; })
         .forEach(function(p){
           var b = document.createElement("button");
@@ -1502,7 +1502,7 @@ footer .brand-name{font-size:33px}
       "<dt>Remaining</dt><dd>" + esc(usage.remaining) + "</dd>" +
       "<dt>Status</dt><dd>" + esc($("acc-status").textContent) + "</dd>" +
       (u.currentPeriodEnd ? "<dt>Renews</dt><dd>" + esc(new Date(u.currentPeriodEnd).toLocaleDateString("en-US", { month:"long", day:"numeric", year:"numeric" })) + "</dd>" : "") +
-      "</dl><p>Starter is $49/mo for 200 checks, Growth is $149/mo for 1,000. Usage resets on the 1st; your subscription renews on its own billing date through Stripe.</p>");
+      "</dl><p>Starter is $49/mo for 1,000 checks, Growth is $149/mo for 5,000. Usage resets on the 1st; your subscription renews on its own billing date through Stripe.</p>");
   });
   $("gorgias-detail-btn").addEventListener("click", function(){
     openDrawer("Gorgias setup",

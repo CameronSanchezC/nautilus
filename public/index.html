@@ -280,7 +280,15 @@ input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 8px 22px rgba(0,0
 .price.featured .amt span{color:var(--sage)}
 .price .checks{align-self:flex-start;padding:7px 11px;margin:20px 0 14px;border-radius:999px;background:#e7efeb;color:var(--teal);font-size:13.5px;font-weight:700}
 .price.featured .checks{background:rgba(255,255,255,.09);color:#e3ede8;border:1px solid rgba(255,255,255,.12)}
-.price p{color:#3c4c51;font-size:15.5px;line-height:1.65;flex:1;text-wrap:pretty}
+.price p{color:#3c4c51;font-size:15.5px;line-height:1.65;text-wrap:pretty}
+.price ul{list-style:none;margin:22px 0 0;padding:22px 0 0;border-top:1px solid rgba(46,90,94,.16);display:flex;flex-direction:column;gap:11px;flex:1}
+.price.featured ul{border-top-color:rgba(255,255,255,.16)}
+.price li{position:relative;padding-left:26px;color:#3c4c51;font-size:15px;line-height:1.5}
+.price.featured li{color:#c9d8d3}
+.price li::before{content:"";position:absolute;left:2px;top:8px;width:7px;height:7px;border-radius:50%;background:var(--teal)}
+.price.featured li::before{background:var(--sage)}
+.price li .soon{display:inline-block;margin-left:7px;padding:2px 8px;border:1px solid rgba(46,90,94,.35);border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--sage-dark);vertical-align:1px}
+.price.featured li .soon{border-color:rgba(157,184,176,.45);color:var(--sage)}
 .price.featured p{color:#c9d8d3}
 .price .btn{width:100%;margin-top:34px;align-self:stretch}
 .price.featured .btn{background:#fff;color:var(--black);border-color:#fff}
@@ -565,7 +573,7 @@ footer .brand-name{font-size:33px}
     <div class="stats" aria-label="Nautilus at a glance">
       <div class="stat stat-risk"><span class="tag">Example verdict</span><div class="n">85<i>.</i><small>/ 100</small></div><div class="motif"><div class="risk-meter" aria-hidden="true"><div class="risk-track"><div class="risk-fill"></div></div><div class="risk-scale"><span>Low risk</span><span>High risk</span></div></div></div><p>Risk score on a photo that looked completely real. Evidence included.</p></div>
       <div class="stat stat-free"><span class="tag">Free every month</span><div class="n">20<small>checks</small></div><div class="motif"><div class="free-dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></div><p>On every account. No card, no sales call.</p></div>
-      <div class="stat stat-price"><span class="tag">Starter</span><div class="n">$49<small>/ month</small></div><div class="motif"><span class="price-chip"><svg width="13" height="13" viewBox="0 0 12 12" fill="none" stroke="#9fe0bb" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 6.5 4.8 9 10 3"/></svg>1 caught fake = covered</span></div><p>200 checks a month. <a class="u-link" href="#pricing">See pricing</a></p></div>
+      <div class="stat stat-price"><span class="tag">Starter</span><div class="n">$49<small>/ month</small></div><div class="motif"><span class="price-chip"><svg width="13" height="13" viewBox="0 0 12 12" fill="none" stroke="#9fe0bb" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 6.5 4.8 9 10 3"/></svg>1 caught fake = covered</span></div><p>1,000 checks a month. <a class="u-link" href="#pricing">See pricing</a></p></div>
       <div class="stat stat-zero"><span class="tag"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>Never stored</span><div class="n">0</div><div class="motif"><div class="zero-line" aria-hidden="true">No image kept</div></div><p>Photos stored. Ever. Only the verdict and evidence are kept.</p></div>
     </div>
   </div>
@@ -713,15 +721,26 @@ footer .brand-name{font-size:33px}
       <div class="price reveal">
         <div class="tier">Starter</div>
         <div class="amt">$49<span> / month</span></div>
-        <div class="checks">200 checks included</div>
+        <div class="checks">1,000 checks included</div>
         <p>For smaller teams who want a second look at the photos that don&rsquo;t feel right.</p>
+        <ul>
+          <li>Verdict notes inside your Gorgias tickets</li>
+          <li>Dashboard with your check history</li>
+          <li>Email support</li>
+        </ul>
         <button class="btn btn-ghost plan-btn" type="button" data-plan="starter">Start with Starter</button>
       </div>
       <div class="price featured reveal reveal-d1">
         <div class="tier">Growth · <span class="pop-badge">Most popular</span></div>
         <div class="amt">$149<span> / month</span></div>
-        <div class="checks">1,000 checks included</div>
+        <div class="checks">5,000 checks included</div>
         <p>For teams who check every photo, not just the suspicious ones.</p>
+        <ul>
+          <li>Everything in Starter</li>
+          <li>Reply drafts you can send as is</li>
+          <li>Duplicate photo detection<span class="soon">Coming soon</span></li>
+          <li>Team seats<span class="soon">Coming soon</span></li>
+        </ul>
         <button class="btn plan-btn" type="button" data-plan="growth">Start with Growth</button>
       </div>
       <div class="price reveal">
@@ -729,6 +748,12 @@ footer .brand-name{font-size:33px}
         <div class="amt">Custom</div>
         <div class="checks">Lots of checks + API</div>
         <p>Lots of tickets, or a special setup? Talk to us and we&rsquo;ll make it fit.</p>
+        <ul>
+          <li>Everything in Growth</li>
+          <li>API for your own system</li>
+          <li>Custom rules for your team<span class="soon">Coming soon</span></li>
+          <li>Priority support</li>
+        </ul>
         <a class="btn btn-ghost" href="#waitlist">Join the waitlist</a>
       </div>
     </div>
@@ -792,7 +817,7 @@ footer .brand-name{font-size:33px}
       <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">Which help desks do you work with?<span class="chev">+</span></button>
         <div class="faq-a">Gorgias works today, and there&rsquo;s a simple API for everything else. Zendesk, Salesforce, HubSpot, Intercom, and Freshdesk are coming. The order isn&rsquo;t set; founding teams vote in the form above.</div></div>
       <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">What does it cost?<span class="chev">+</span></button>
-        <div class="faq-a">Start free: 20 checks a month on every account. Paid plans start at $49 a month for 200 checks. Stop one or two fake refunds a month and it&rsquo;s paid for itself. The calculator above shows your numbers.</div></div>
+        <div class="faq-a">Start free: 20 checks a month on every account. Paid plans start at $49 a month for 1,000 checks. Stop one or two fake refunds a month and it&rsquo;s paid for itself. The calculator above shows your numbers.</div></div>
     </div>
   </div>
 </section>
