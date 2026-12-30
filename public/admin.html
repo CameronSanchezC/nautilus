@@ -317,6 +317,172 @@ html[data-theme="dark"] .theme-toggle .ic-sun{display:block}
 html[data-theme="dark"] .theme-toggle .ic-moon{display:none}
 body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health-pill,input,textarea,select,.btn,.btn-ghost,.logout,.side-item,.theme-toggle{transition:background-color .25s ease,color .25s ease,border-color .25s ease}
 @media(prefers-reduced-motion:reduce){body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health-pill,input,textarea,select,.btn,.btn-ghost,.logout,.side-item,.theme-toggle{transition:none}}
+
+/* ===== Landing design system (shared dashboard + admin) =====
+   Warm black / teal / sage, huge light type, square tinted stats,
+   pill labels with no decorative dots, solid header. Coral only
+   where it means risk / AI-edited. */
+:root{--black:#05090b;--sage:#9db8b0;--sage-dark:#52646a;--teal-deep:#123f42;
+--header-bg:rgba(244,245,243,.97);--ease:cubic-bezier(.2,.65,.25,1);
+--shadow:0 24px 64px rgba(5,9,11,.14),0 2px 8px rgba(5,9,11,.05);
+--shadow-sm:0 18px 44px rgba(5,9,11,.10);
+--sans:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Segoe UI",Helvetica,Arial,sans-serif}
+html[data-theme="dark"]{--header-bg:rgba(5,5,5,.97);--hero-bg:#050505}
+body{font-size:16px;text-rendering:optimizeLegibility}
+::selection{background:#e8b4a3;color:var(--black)}
+:focus-visible{outline:2px solid #7fc4d8;outline-offset:3px}
+/* solid header, no glass */
+header{background:var(--header-bg);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 1px 0 var(--line)}
+.header-in{height:72px}
+.brand-name{font-weight:700}
+.logo-mark{background:var(--black)}
+html[data-theme="dark"] .logo-mark{background:#fff}
+html[data-theme="dark"] .logo-mark svg{stroke:var(--black)}
+.logout:hover{background:var(--black);color:#fff}
+html[data-theme="dark"] .logout:hover{background:#fff;color:var(--black)}
+/* sidebar */
+.sidebar{top:72px;height:calc(100vh - 72px)}
+.side-label{color:var(--sage-dark);letter-spacing:.24em}
+html[data-theme="dark"] .side-label{color:var(--sage)}
+.side-item{border-radius:999px;padding:11px 16px;font-weight:600;transition:background .2s var(--ease),color .2s var(--ease)}
+.side-item:hover{background:var(--hover-2)}
+.side-item.active{background:var(--black);color:#fff}
+.side-item.active svg{color:var(--sage)}
+html[data-theme="dark"] .side-item.active{background:#fff;color:var(--black)}
+html[data-theme="dark"] .side-item.active svg{color:var(--teal-deep)}
+.side-item .badge{background:var(--sand);color:var(--amber-deep)}
+html[data-theme="dark"] .side-item .badge{background:var(--sand);color:#e8c37c}
+.side-item.active .badge{background:rgba(255,255,255,.18);color:#fff}
+html[data-theme="dark"] .side-item.active .badge{background:rgba(5,9,11,.12);color:var(--black)}
+.side-foot{color:var(--sage-dark)}
+html[data-theme="dark"] .side-foot{color:var(--sage)}
+/* hero: warm black + teal/sage, huge light type */
+.hero{background:radial-gradient(720px 420px at 100% -20%,rgba(46,90,94,.55),transparent 62%),radial-gradient(560px 360px at -8% 112%,rgba(157,184,176,.20),transparent 62%),linear-gradient(145deg,#0c2226,#05090b 58%,#0a2428);color:#fff;border:1px solid rgba(255,255,255,.12);border-radius:28px;padding:48px;box-shadow:0 36px 90px rgba(3,12,14,.28)}
+html[data-theme="dark"] .hero{background:radial-gradient(720px 420px at 100% -20%,rgba(46,90,94,.38),transparent 62%),linear-gradient(145deg,#0a0a0a,#050505 58%,#07181a);border-color:rgba(255,255,255,.09)}
+.hero .spiral-wm{opacity:.10}
+.hero .eyebrow,.eyebrow{display:inline-flex;align-items:center;padding:8px 13px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(255,255,255,.06);font-size:11.5px;letter-spacing:.24em;font-weight:700;text-transform:uppercase;color:#cfe0d9;margin-bottom:22px}
+.hero h1{font-family:var(--sans);font-weight:300;font-size:clamp(44px,5vw,64px);letter-spacing:-.04em;line-height:1;text-wrap:balance;margin-bottom:16px}
+.hero .sub{color:#c9dbd4;font-size:17px;line-height:1.6}
+.plan-pill,.status-pill{border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.05);font-weight:600;letter-spacing:.06em}
+.plan-pill .dot{display:none}
+.status-pill .dot{box-shadow:none}
+.hero-stats{border-top-color:rgba(255,255,255,.14)}
+.hero-stat .n{font-family:var(--sans);font-weight:300;font-size:36px;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.hero-stat .l{color:var(--sage);letter-spacing:.18em}
+/* section heads + pill labels (no dots, no coral ticks) */
+.section-head{margin-bottom:26px}
+.section-head .eyebrow2{display:inline-flex;align-items:center;gap:0;padding:8px 13px;margin-bottom:20px;border:1px solid #cfd9d3;border-radius:999px;background:rgba(255,255,255,.58);font-size:11.5px;letter-spacing:.24em;font-weight:700;text-transform:uppercase;color:var(--sage-dark)}
+.section-head .eyebrow2::before{display:none}
+html[data-theme="dark"] .section-head .eyebrow2{color:#cfe0d9;border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.06)}
+.section-head h1{font-family:var(--sans);font-weight:300;font-size:clamp(40px,4.5vw,56px);letter-spacing:-.04em;line-height:1;text-wrap:balance}
+.section-head p{color:var(--text-3);font-size:16.5px;margin-top:12px}
+h2{font-family:var(--sans);font-weight:300;font-size:clamp(28px,3vw,36px);letter-spacing:-.03em;line-height:1.05;text-wrap:balance}
+.kicker{display:inline-flex;align-items:center;padding:7px 12px;margin-bottom:18px;border:1px solid #cfd9d3;border-radius:999px;background:rgba(255,255,255,.58);font-size:11px;letter-spacing:.22em;font-weight:700;text-transform:uppercase;color:var(--sage-dark)}
+html[data-theme="dark"] .kicker{color:#cfe0d9;border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.06)}
+.drawer-body .kicker{margin-bottom:12px}
+/* panels + cards */
+.panel,.card,.a-card,.health-strip{background:radial-gradient(720px 420px at 100% -12%,rgba(46,90,94,.08),transparent 58%),linear-gradient(180deg,#fff,#fbfcfa);border:1px solid rgba(217,224,218,.9);border-radius:28px;box-shadow:var(--shadow-sm)}
+.panel{padding:40px;box-shadow:var(--shadow)}
+.card{padding:30px;transition:transform .28s var(--ease),box-shadow .28s var(--ease)}
+.card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+html[data-theme="dark"] .panel,html[data-theme="dark"] .card,html[data-theme="dark"] .a-card,html[data-theme="dark"] .health-strip{background:#111;border-color:rgba(255,255,255,.09)}
+.panel-head .ic,.a-head .ic{border-radius:999px}
+.a-head h2{font-size:27px}
+.notice{border-radius:20px}
+/* square distinct stat cards, like landing */
+.stats{gap:14px;align-items:start}
+.stat{aspect-ratio:1/1;flex-direction:column;gap:0;padding:22px;border-radius:24px;overflow:hidden;border:1px solid rgba(255,255,255,.13);color:#fff;box-shadow:0 26px 60px rgba(5,9,11,.20),inset 0 1px 0 rgba(255,255,255,.08)}
+.stat:hover{transform:translateY(-4px)}
+.stat .ic{width:40px;height:40px;border-radius:999px;background:rgba(255,255,255,.12);color:#cfe0d9;margin-bottom:16px}
+.stat>div{display:flex;flex-direction:column;flex:1;min-height:0;width:100%}
+.stat .v{font-family:var(--sans);font-weight:300;font-size:clamp(34px,3.4vw,46px);letter-spacing:-.04em;line-height:1;color:#fff;font-variant-numeric:tabular-nums;overflow-wrap:break-word}
+.stat .l{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#c9dbd4;font-weight:700;margin-top:10px}
+.stat .s{margin-top:auto;padding-top:12px;color:#c9dbd4;font-size:13.5px;line-height:1.45}
+.stat .spark{margin-top:10px}
+.stat .spark polyline{stroke:#9fe0bb}
+.stat .spark polygon{fill:rgba(255,255,255,.10)}
+.stat .pill{font-size:12px}
+/* buttons */
+.btn{min-height:46px;display:inline-flex;align-items:center;justify-content:center;padding:12px 28px;font-size:15px;font-weight:600;letter-spacing:-.01em;transition:background .2s var(--ease),color .2s var(--ease),border-color .2s var(--ease),transform .2s var(--ease),box-shadow .2s var(--ease)}
+.btn:hover:not([disabled]){background:var(--teal-deep);border-color:var(--teal-deep);transform:translateY(-1px);box-shadow:0 10px 28px rgba(5,9,11,.20)}
+.btn:active:not([disabled]){transform:translateY(0);box-shadow:none}
+.btn-ghost{border-color:#9fb0aa}
+.btn-ghost:hover:not([disabled]){background:transparent;border-color:var(--ink);color:var(--ink);box-shadow:none}
+.btn-sm{min-height:38px;padding:8px 18px;font-size:13.5px}
+html[data-theme="dark"] .btn:hover:not([disabled]){background:#fff;border-color:#fff;color:var(--black)}
+html[data-theme="dark"] .btn-ghost:hover:not([disabled]){background:transparent;color:#fff;border-color:#fff}
+/* pills: no decorative dots */
+.pill{padding:4px 12px;letter-spacing:.05em}
+.pill::before{display:none}
+.src-chip{border-color:rgba(37,109,138,.18)}
+.health-pill .dot{box-shadow:none}
+/* tables */
+th{letter-spacing:.14em;color:var(--sage-dark)}
+html[data-theme="dark"] th{color:var(--sage)}
+tbody tr{transition:background .16s var(--ease)}
+tbody tr:hover{background:var(--hover)}
+.risk .num{font-variant-numeric:tabular-nums}
+/* inputs */
+input[type=text],textarea,.search,.field input,.field select,.reset-link input{border-radius:14px;background:var(--surface-2)}
+.search,.reset-link input{border-radius:999px}
+input[type=text]:focus,textarea:focus,.search:focus,.field input:focus,.field select:focus{border-color:var(--teal-2,#2e5a5e);box-shadow:0 0 0 4px rgba(46,90,94,.14)}
+select{border-radius:999px}
+.field label,.drawer-body h3{color:var(--sage-dark);letter-spacing:.18em}
+html[data-theme="dark"] .field label,html[data-theme="dark"] .drawer-body h3{color:var(--sage)}
+/* checker / verdict */
+.drop{border:1.5px dashed #9fb0aa;border-radius:24px;background:var(--surface-2)}
+.drop:hover,.drop:focus-visible{border-color:var(--teal-deep);background:var(--teal-soft)}
+.drop.drag{border-color:var(--coral);background:var(--coral-soft)}
+.drop .drop-ic{background:var(--black);box-shadow:none}
+html[data-theme="dark"] .drop .drop-ic{background:#fff;color:var(--black)}
+.verdict-box{border-radius:24px}
+.verdict-label{font-family:var(--sans);font-weight:300;font-size:38px;letter-spacing:-.03em;line-height:1.05}
+.usage-num,.ring-center .pct,.donut-center .n,.funnel-meta .count,.top-rank{font-family:var(--sans);font-weight:300;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.ring-track{stroke:var(--track)}
+/* integrations */
+.int-item{border-radius:24px;background:var(--surface-2)}
+.int-mark{border-radius:999px;font-family:var(--sans);font-weight:600}
+.int-head-text h3{font-family:var(--sans);font-weight:500;letter-spacing:-.02em;font-size:21px}
+.code{background:var(--black);border-radius:18px}
+html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,.09)}
+/* drawer */
+.drawer{background:var(--bg)}
+.drawer-head{background:var(--header-bg);padding:24px 26px 18px}
+.drawer-head h2{font-size:30px}
+.drawer-close:hover{background:var(--hover-2);color:var(--ink)}
+/* analytics */
+.funnel-bar{height:14px}
+.planmix-bar{height:22px}
+.activity-ic{border-radius:999px}
+@media(max-width:1020px){.stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-width:660px;margin-left:auto;margin-right:auto}}
+@media(max-width:900px){.hero{padding:36px 28px}.hero h1{font-size:clamp(38px,9vw,48px)}.panel{padding:32px 24px}.sidebar{top:0;height:100dvh}}
+@media(max-width:640px){
+  .stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;max-width:none}
+  .stat{padding:14px;border-radius:20px}
+  .stat .ic{width:32px;height:32px;margin-bottom:10px}
+  .stat .v{font-size:30px}
+  .stat .l{font-size:9.5px;letter-spacing:.11em;margin-top:7px}
+  .stat .s{font-size:11.5px;line-height:1.4;padding-top:8px}
+  .hero{padding:32px 24px}
+  .section-head h1{font-size:38px}
+  .card{padding:24px}
+}
+@media(max-width:400px){.stat{padding:12px}.stat .v{font-size:26px}.stat .s{font-size:10.8px}}
+@media(prefers-reduced-motion:reduce){.card:hover,.stat:hover,.btn:hover:not([disabled]){transform:none}}
+
+/* admin stat tints: users teal, money sand, waitlist amber, checks sky, checker ink, payments deep teal */
+.stats .stat:nth-child(1){background:radial-gradient(340px 240px at -10% -20%,rgba(46,160,110,.34),transparent 62%),linear-gradient(165deg,#0d2f2c,#071a1c 74%)}
+.stats .stat:nth-child(2){background:radial-gradient(340px 240px at 110% -20%,rgba(255,255,255,.75),transparent 60%),linear-gradient(165deg,#f3ead8,#e7dcc3 78%);border-color:rgba(255,255,255,.5);color:#241d12}
+.stats .stat:nth-child(2) .ic{background:rgba(154,106,20,.14);color:#6d5518}
+.stats .stat:nth-child(2) .v{font-family:var(--serif);font-weight:400;color:#1c160c}
+.stats .stat:nth-child(2) .l{color:#6d5518}
+.stats .stat:nth-child(2) .s{color:#4c4230}
+.stats .stat:nth-child(3){background:radial-gradient(340px 240px at 110% -20%,rgba(217,169,78,.34),transparent 62%),linear-gradient(165deg,#2a2110,#14100a 74%)}
+.stats .stat:nth-child(3) .ic{color:#e8c37c}
+.stats .stat:nth-child(4){background:radial-gradient(340px 260px at 50% 118%,rgba(37,109,138,.45),transparent 64%),linear-gradient(165deg,#0b1e2a,#050d14 76%)}
+.stats .stat:nth-child(4) .ic{color:#a8d4e6}
+.stats .stat:nth-child(5){background:radial-gradient(340px 240px at -10% -20%,rgba(157,184,176,.28),transparent 62%),linear-gradient(165deg,#10181c,#05090b 74%)}
+.stats .stat:nth-child(6){background:radial-gradient(340px 240px at 110% -20%,rgba(46,90,94,.55),transparent 62%),linear-gradient(165deg,#123f42,#071a1c 76%)}
 </style>
 </head>
 <body>
@@ -336,12 +502,12 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
 <nav class="sidebar" id="sidebar" aria-label="Admin">
   <div class="side-label">Admin</div>
   <button class="side-item" type="button" data-nav="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Overview</button>
-  <button class="side-item" type="button" data-nav="analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analytics</button>
+  <button class="side-item" type="button" data-nav="analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Growth</button>
   <button class="side-item" type="button" data-nav="customers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1.2-3.2 3.7-5 6.5-5s5.3 1.8 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6M18.5 15.4c1.4.7 2.5 2 3 4.1"/></svg>Customers<span class="badge" id="nav-customers-count" style="display:none"></span></button>
   <button class="side-item" type="button" data-nav="waitlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg>Waitlist<span class="badge" id="nav-waitlist-count" style="display:none"></span></button>
-  <button class="side-item" type="button" data-nav="unlocks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 7.8-1.3"/></svg>Demo unlocks<span class="badge" id="nav-unlocks-count" style="display:none"></span></button>
+  <button class="side-item" type="button" data-nav="unlocks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 7.8-1.3"/></svg>Demo emails<span class="badge" id="nav-unlocks-count" style="display:none"></span></button>
   <button class="side-item" type="button" data-nav="checks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Checks<span class="badge" id="nav-checks-count" style="display:none"></span></button>
-  <div class="side-label">Workspace</div>
+  <div class="side-label">Your account</div>
   <a class="side-item" href="/dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/></svg>Back to dashboard</a>
   <div class="side-foot">Nautilus admin.<br>Only your email gets in here.</div>
 </nav>
@@ -353,33 +519,33 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
       <svg class="spiral-wm" viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M50 50 m0 -4 a4 4 0 0 1 4 4 a8 8 0 0 1 -8 8 a14 14 0 0 1 -14 -14 a22 22 0 0 1 22 -22 a32 32 0 0 1 32 32 a44 44 0 0 1 -44 44"/></svg>
       <div class="eyebrow">Admin</div>
       <h1>The business, at a glance.</h1>
-      <p class="sub">Signups, waitlist, demo unlocks, checks, and revenue — plus customer management when someone needs a hand.</p>
+      <p class="sub">Signups, waitlist, demo emails, checks, and money — plus helping customers when someone needs a hand.</p>
       <div class="hero-meta">
-        <span class="status-pill off" id="hero-checker"><span class="dot"></span><span>Checker …</span></span>
-        <span class="status-pill off" id="hero-billing"><span class="dot"></span><span>Billing …</span></span>
+        <span class="status-pill off" id="hero-checker"><span class="dot"></span><span>Photo checker …</span></span>
+        <span class="status-pill off" id="hero-billing"><span class="dot"></span><span>Payments …</span></span>
       </div>
       <div class="hero-stats">
         <div class="hero-stat"><div class="n" id="hero-users">–</div><div class="l">Users</div></div>
-        <div class="hero-stat"><div class="n" id="hero-mrr">–</div><div class="l">Estimated MRR</div></div>
+        <div class="hero-stat"><div class="n" id="hero-mrr">–</div><div class="l">Money each month</div></div>
         <div class="hero-stat"><div class="n" id="hero-waitlist">–</div><div class="l">Waitlist</div></div>
         <div class="hero-stat"><div class="n" id="hero-checks">–</div><div class="l">Checks this month</div></div>
       </div>
     </section>
     <div class="stats" id="stats"></div>
     <div class="health-strip" id="health-strip" aria-label="System health">
-      <span class="h-label">Health</span><span class="note">Loading…</span>
+      <span class="h-label">Is it working?</span><span class="note">Loading…</span>
     </div>
     <div class="analytics-grid">
       <div class="a-card a-wide">
         <div class="a-head"><span class="ic ic-coral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12L16 12h5"/></svg></span>
-        <div><h2>Activity</h2><p>The latest signups, unlocks, and checks.</p></div></div>
+        <div><h2>Activity</h2><p>The latest signups, demo emails, and checks.</p></div></div>
         <div id="analytics-activity"><p class="empty">Loading…</p></div>
       </div>
     </div>
   </section>
 
   <section class="section" data-section="analytics">
-    <div class="section-head"><div class="eyebrow2">Analytics</div><h1>How it's growing.</h1><p>Thirty days of activity, the demo-to-paid funnel, verdicts, plan mix, and your heaviest customers.</p></div>
+    <div class="section-head"><div class="eyebrow2">Growth</div><h1>How it's growing.</h1><p>Thirty days of activity, demo to paid, how checks came out, plans, and your heaviest customers.</p></div>
     <div class="analytics-grid">
       <div class="a-card a-chart">
         <div class="a-head"><span class="ic ic-sky" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
@@ -388,12 +554,12 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
       </div>
       <div class="a-card a-donut">
         <div class="a-head"><span class="ic ic-coral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg></span>
-        <div><h2>Verdicts</h2><p>All checks, by outcome.</p></div></div>
+        <div><h2>How checks came out</h2><p>All checks, by result.</p></div></div>
         <div id="analytics-donut"><p class="empty">Loading…</p></div>
       </div>
       <div class="a-card a-funnel">
         <div class="a-head"><span class="ic ic-amber" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6.5 7.5V19l-3 2v-8.5L4 5z"/></svg></span>
-        <div><h2>Funnel</h2><p>Demo to paid, all time.</p></div></div>
+        <div><h2>Demo to paid</h2><p>Every step, all time.</p></div></div>
         <div id="analytics-funnel"><p class="empty">Loading…</p></div>
       </div>
       <div class="a-card a-top">
@@ -403,7 +569,7 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
       </div>
       <div class="a-card a-planmix">
         <div class="a-head"><span class="ic ic-green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 8c0-2 3-3 7-3s7 1 7 3-3 3-7 3-7 1-7 3 3 3 7 3 7-1 7-3"/></svg></span>
-        <div><h2>Plan mix</h2><p>Where accounts sit today.</p></div></div>
+        <div><h2>Plans</h2><p>Where accounts sit today.</p></div></div>
         <div id="analytics-planmix"><p class="empty">Loading…</p></div>
       </div>
     </div>
@@ -411,7 +577,7 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
 
 
   <section class="section" data-section="customers">
-    <div class="section-head"><div class="eyebrow2">Customers</div><h1>Customer accounts.</h1><p>Search, click a name for the detail drawer, or override a plan inline.</p></div>
+    <div class="section-head"><div class="eyebrow2">Customers</div><h1>Customer accounts.</h1><p>Search, click a name to see the detail, or change a plan right in the list.</p></div>
     <div class="panel">
       <div class="panel-head">
         <span class="ic ic-sky" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1.2-3.2 3.7-5 6.5-5s5.3 1.8 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6M18.5 15.4c1.4.7 2.5 2 3 4.1"/></svg></span>
@@ -424,7 +590,7 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
   </section>
 
   <section class="section" data-section="waitlist">
-    <div class="section-head"><div class="eyebrow2">Waitlist</div><h1>Waitlist signups.</h1><p>Teams who asked for access, with the CRM they want connected.</p></div>
+    <div class="section-head"><div class="eyebrow2">Waitlist</div><h1>Waitlist signups.</h1><p>Teams who asked for access, and the helpdesk they want connected.</p></div>
     <div class="panel">
       <div class="panel-head">
         <span class="ic ic-amber" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg></span>
@@ -435,18 +601,18 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
   </section>
 
   <section class="section" data-section="unlocks">
-    <div class="section-head"><div class="eyebrow2">Demo unlocks</div><h1>Demo unlocks.</h1><p>Work emails that unlocked the live demo checker.</p></div>
+    <div class="section-head"><div class="eyebrow2">Demo emails</div><h1>Demo emails.</h1><p>Work emails people gave to try the live demo.</p></div>
     <div class="panel">
       <div class="panel-head">
         <span class="ic ic-sand" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 7.8-1.3"/></svg></span>
-        <h2>Demo unlocks</h2>
+        <h2>Demo emails</h2>
       </div>
       <div id="unlocks" style="margin-top:16px"><p class="empty">Loading…</p></div>
     </div>
   </section>
 
   <section class="section" data-section="checks">
-    <div class="section-head"><div class="eyebrow2">Checks</div><h1>Recent checks.</h1><p>The latest verdicts across the demo, dashboard, API, and Gorgias.</p></div>
+    <div class="section-head"><div class="eyebrow2">Checks</div><h1>Recent checks.</h1><p>The latest checks across the demo, dashboard, connections, and Gorgias.</p></div>
     <div class="panel">
       <div class="panel-head">
         <span class="ic ic-coral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>
@@ -599,9 +765,9 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
     countUp($("hero-checks"), t.checksThisMonth);
     var hc = $("hero-checker"), hb = $("hero-billing");
     hc.className = "status-pill" + (t.checkerConfigured ? "" : " off");
-    hc.innerHTML = '<span class="dot"></span><span>Checker ' + (t.checkerConfigured ? "on" : "off") + "</span>";
+    hc.innerHTML = '<span class="dot"></span><span>Photo checker ' + (t.checkerConfigured ? "on" : "off") + "</span>";
     hb.className = "status-pill" + (t.billingConfigured ? "" : " off");
-    hb.innerHTML = '<span class="dot"></span><span>Billing ' + (t.billingConfigured ? "on" : "off") + "</span>";
+    hb.innerHTML = '<span class="dot"></span><span>Payments ' + (t.billingConfigured ? "on" : "off") + "</span>";
     setBadge("nav-customers-count", t.users);
     setBadge("nav-waitlist-count", t.waitlist);
     setBadge("nav-unlocks-count", t.demoUnlocks);
@@ -613,11 +779,11 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
     };
     var cards = [
       [ICONS.users, "Users", '<span data-count="' + t.users + '">' + esc(t.users) + "</span>", t.paidUsers + " paid", sparkFor("signups"), "ic-sky"],
-      [ICONS.mrr, "Estimated MRR", '<span data-count="' + t.estimatedMrr + '" data-prefix="$">$' + esc(t.estimatedMrr) + "</span>", "Starter $49 · Growth $149", "", "ic-green"],
-      [ICONS.waitlist, "Waitlist", '<span data-count="' + t.waitlist + '">' + esc(t.waitlist) + "</span>", t.demoUnlocks + " demo unlocks", sparkFor("waitlist"), "ic-amber"],
+      [ICONS.mrr, "Money each month", '<span data-count="' + t.estimatedMrr + '" data-prefix="$">$' + esc(t.estimatedMrr) + "</span>", "Starter $49 · Growth $149", "", "ic-green"],
+      [ICONS.waitlist, "Waitlist", '<span data-count="' + t.waitlist + '">' + esc(t.waitlist) + "</span>", t.demoUnlocks + " demo emails", sparkFor("waitlist"), "ic-amber"],
       [ICONS.checks, "Checks this month", '<span data-count="' + t.checksThisMonth + '">' + esc(t.checksThisMonth) + "</span>", t.checksAllTime + " all time", sparkFor("checks"), "ic-coral"],
-      [ICONS.checker, "Checker", onOff(t.checkerConfigured), t.checkerConfigured ? "OpenAI key set" : "No OPENAI_API_KEY", "", "ic-sky"],
-      [ICONS.billing, "Billing", onOff(t.billingConfigured), t.billingConfigured ? "Stripe key set" : "No STRIPE_SECRET_KEY", "", "ic-sand"]
+      [ICONS.checker, "Photo checker", onOff(t.checkerConfigured), t.checkerConfigured ? "Key is set" : "No key set yet", "", "ic-sky"],
+      [ICONS.billing, "Payments", onOff(t.billingConfigured), t.billingConfigured ? "Stripe key is set" : "No Stripe key yet", "", "ic-sand"]
     ];
     $("stats").innerHTML = cards.map(function(c){
       return '<div class="card stat"><span class="ic ' + (c[5] || "ic-teal") + '" aria-hidden="true">' + c[0] + "</span>" +
@@ -696,7 +862,7 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
     var line = series.map(function(d, i){
       return (padL + slot * i + slot / 2).toFixed(1) + "," + y(d.signups || 0).toFixed(1);
     }).join(" ");
-    parts.push('<polyline points="' + line + '" fill="none" stroke="#c8502e" stroke-width="2.4" ' +
+    parts.push('<polyline points="' + line + '" fill="none" stroke="#2e5a5e" stroke-width="2.4" ' +
       'stroke-linejoin="round" stroke-linecap="round"></polyline>');
     series.forEach(function(d, i){
       if (!(d.signups > 0)) return;
@@ -743,7 +909,7 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
       segs = '<circle cx="80" cy="80" r="' + r + '" fill="none" style="stroke:var(--track)" stroke-width="24"></circle>';
     }
     el.innerHTML = '<div class="donut-wrap">' +
-      '<svg class="donut-svg" viewBox="0 0 160 160" role="img" aria-label="Verdict breakdown, ' +
+      '<svg class="donut-svg" viewBox="0 0 160 160" role="img" aria-label="How checks came out, ' +
       total + ' checks">' + segs +
       '<text x="80" y="78" text-anchor="middle" font-family="Georgia,serif" font-size="30" style="fill:var(--ink)">' +
       total + '</text><text x="80" y="98" text-anchor="middle" font-size="10.5" letter-spacing="1.6" style="fill:var(--muted)">CHECKS</text></svg>' +
@@ -757,14 +923,14 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
   function renderFunnel(funnel){
     var el = $("analytics-funnel");
     var stages = [
-      ["Demo unlocks", (funnel && funnel.demoUnlocks) || 0, "#256d8a"],
+      ["Demo emails", (funnel && funnel.demoUnlocks) || 0, "#256d8a"],
       ["Waitlist", (funnel && funnel.waitlist) || 0, "#9a6a14"],
       ["Signups", (funnel && funnel.users) || 0, "#2e5a5e"],
       ["Paid", (funnel && funnel.paidUsers) || 0, "#1f7a4d"]
     ];
     var max = Math.max.apply(null, stages.map(function(s){ return s[1]; }).concat([1]));
     el.innerHTML = stages.map(function(s, i){
-      var conv = i === 0 ? "top of funnel"
+      var conv = i === 0 ? "start"
         : (stages[i - 1][1] > 0
           ? pctOf(s[1], stages[i - 1][1]) + "% of previous"
           : "— of previous");
@@ -824,7 +990,7 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
   function renderActivity(activity){
     var el = $("analytics-activity");
     if (!activity || !activity.length) {
-      el.innerHTML = emptyState("Nothing yet — signups, unlocks, and checks will land here.");
+      el.innerHTML = emptyState("Nothing yet — signups, demo emails, and checks will land here.");
       return;
     }
     el.innerHTML = '<div class="activity-feed">' + activity.map(function(e){
@@ -847,7 +1013,7 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
       ["Growth", (mix && mix.growth) || 0, "#7fb5b0"]
     ];
     var total = rows.reduce(function(a, r){ return a + r[1]; }, 0);
-    el.innerHTML = '<div class="planmix-bar" role="img" aria-label="Plan mix across ' + total +
+    el.innerHTML = '<div class="planmix-bar" role="img" aria-label="Plans across ' + total +
       ' accounts">' + rows.map(function(r){
         return total > 0 && r[1] > 0
           ? '<i style="width:' + (r[1] / total * 100).toFixed(1) + "%;background:" + r[2] +
@@ -862,7 +1028,7 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
   }
   function renderHealth(health){
     var el = $("health-strip");
-    if (!health) { el.innerHTML = '<span class="h-label">Health</span><span class="note">Unavailable.</span>'; return; }
+    if (!health) { el.innerHTML = '<span class="h-label">Is it working?</span><span class="note">Unavailable.</span>'; return; }
     var pill = function(label, state){
       return '<span class="health-pill' + (state ? " " + state : "") +
         '"><span class="dot"></span>' + esc(label) + "</span>";
@@ -875,10 +1041,10 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
         : days >= 0 ? pill("DB expires " + when + " · " + days + "d left", "warn")
         : pill("DB expired " + when, "off");
     }
-    el.innerHTML = '<span class="h-label">Health</span>' +
-      pill("Checker " + (health.checkerConfigured ? "on" : "off"),
+    el.innerHTML = '<span class="h-label">Is it working?</span>' +
+      pill("Photo checker " + (health.checkerConfigured ? "on" : "off"),
         health.checkerConfigured ? "" : "off") +
-      pill("Billing " + (health.billingConfigured ? "on" : "off"),
+      pill("Payments " + (health.billingConfigured ? "on" : "off"),
         health.billingConfigured ? "" : "off") +
       pill("Storage: " + (health.storage === "postgres" ? "Postgres" : "File"), "") +
       expiry +
@@ -918,7 +1084,7 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
         '<button class="btn btn-sm" type="button" data-plan-for="' + esc(u.id) + '">Set plan</button></div></td></tr>';
     });
     $("users").innerHTML = table(
-      ["Customer","Company","Plan","Usage","Signed up","Override"],
+      ["Customer","Company","Plan","Checks used","Signed up","Change plan"],
       rows, "No customers match.", "customers-table");
     Array.prototype.forEach.call(document.querySelectorAll("[data-plan-for]"), function(btn){
       btn.addEventListener("click", function(){
@@ -1219,7 +1385,7 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
       allUsers = d.users;
       renderUsers(d.users);
       $("waitlist").innerHTML = table(
-        ["Customer","Company","Team size","CRM","Source","Date"],
+        ["Customer","Company","Team size","Helpdesk","Source","Date"],
         d.waitlist.map(function(w){
           return '<tr><td class="customer-cell"><span class="cust-name" title="' + esc(w.name || w.email) + '">' +
             esc(w.name || w.email) + '</span><span class="cust-email" title="' + esc(w.email) + '">' + esc(w.email) +
@@ -1234,7 +1400,7 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
           return '<tr><td class="email-cell" title="' + esc(u.email) + '">' + esc(u.email) +
             '</td><td class="date-cell">' + dateCell(u.createdAt) + '</td><td class="nowrap">' +
             (u.upgradedToWaitlist ? "Yes" : "No") + "</td></tr>";
-        }), "No demo unlocks yet.");
+        }), "No demo emails yet.");
       $("checks").innerHTML = table(
         ["Date","Email","Verdict","Risk","Claim"],
         d.recentChecks.map(function(c){

@@ -273,6 +273,170 @@ html[data-theme="dark"] .theme-toggle .ic-sun{display:block}
 html[data-theme="dark"] .theme-toggle .ic-moon{display:none}
 body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health-pill,input,textarea,select,.btn,.btn-ghost,.logout,.side-item,.theme-toggle{transition:background-color .25s ease,color .25s ease,border-color .25s ease}
 @media(prefers-reduced-motion:reduce){body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health-pill,input,textarea,select,.btn,.btn-ghost,.logout,.side-item,.theme-toggle{transition:none}}
+
+/* ===== Landing design system (shared dashboard + admin) =====
+   Warm black / teal / sage, huge light type, square tinted stats,
+   pill labels with no decorative dots, solid header. Coral only
+   where it means risk / AI-edited. */
+:root{--black:#05090b;--sage:#9db8b0;--sage-dark:#52646a;--teal-deep:#123f42;
+--header-bg:rgba(244,245,243,.97);--ease:cubic-bezier(.2,.65,.25,1);
+--shadow:0 24px 64px rgba(5,9,11,.14),0 2px 8px rgba(5,9,11,.05);
+--shadow-sm:0 18px 44px rgba(5,9,11,.10);
+--sans:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Segoe UI",Helvetica,Arial,sans-serif}
+html[data-theme="dark"]{--header-bg:rgba(5,5,5,.97);--hero-bg:#050505}
+body{font-size:16px;text-rendering:optimizeLegibility}
+::selection{background:#e8b4a3;color:var(--black)}
+:focus-visible{outline:2px solid #7fc4d8;outline-offset:3px}
+/* solid header, no glass */
+header{background:var(--header-bg);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 1px 0 var(--line)}
+.header-in{height:72px}
+.brand-name{font-weight:700}
+.logo-mark{background:var(--black)}
+html[data-theme="dark"] .logo-mark{background:#fff}
+html[data-theme="dark"] .logo-mark svg{stroke:var(--black)}
+.logout:hover{background:var(--black);color:#fff}
+html[data-theme="dark"] .logout:hover{background:#fff;color:var(--black)}
+/* sidebar */
+.sidebar{top:72px;height:calc(100vh - 72px)}
+.side-label{color:var(--sage-dark);letter-spacing:.24em}
+html[data-theme="dark"] .side-label{color:var(--sage)}
+.side-item{border-radius:999px;padding:11px 16px;font-weight:600;transition:background .2s var(--ease),color .2s var(--ease)}
+.side-item:hover{background:var(--hover-2)}
+.side-item.active{background:var(--black);color:#fff}
+.side-item.active svg{color:var(--sage)}
+html[data-theme="dark"] .side-item.active{background:#fff;color:var(--black)}
+html[data-theme="dark"] .side-item.active svg{color:var(--teal-deep)}
+.side-item .badge{background:var(--sand);color:var(--amber-deep)}
+html[data-theme="dark"] .side-item .badge{background:var(--sand);color:#e8c37c}
+.side-item.active .badge{background:rgba(255,255,255,.18);color:#fff}
+html[data-theme="dark"] .side-item.active .badge{background:rgba(5,9,11,.12);color:var(--black)}
+.side-foot{color:var(--sage-dark)}
+html[data-theme="dark"] .side-foot{color:var(--sage)}
+/* hero: warm black + teal/sage, huge light type */
+.hero{background:radial-gradient(720px 420px at 100% -20%,rgba(46,90,94,.55),transparent 62%),radial-gradient(560px 360px at -8% 112%,rgba(157,184,176,.20),transparent 62%),linear-gradient(145deg,#0c2226,#05090b 58%,#0a2428);color:#fff;border:1px solid rgba(255,255,255,.12);border-radius:28px;padding:48px;box-shadow:0 36px 90px rgba(3,12,14,.28)}
+html[data-theme="dark"] .hero{background:radial-gradient(720px 420px at 100% -20%,rgba(46,90,94,.38),transparent 62%),linear-gradient(145deg,#0a0a0a,#050505 58%,#07181a);border-color:rgba(255,255,255,.09)}
+.hero .spiral-wm{opacity:.10}
+.hero .eyebrow,.eyebrow{display:inline-flex;align-items:center;padding:8px 13px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(255,255,255,.06);font-size:11.5px;letter-spacing:.24em;font-weight:700;text-transform:uppercase;color:#cfe0d9;margin-bottom:22px}
+.hero h1{font-family:var(--sans);font-weight:300;font-size:clamp(44px,5vw,64px);letter-spacing:-.04em;line-height:1;text-wrap:balance;margin-bottom:16px}
+.hero .sub{color:#c9dbd4;font-size:17px;line-height:1.6}
+.plan-pill,.status-pill{border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.05);font-weight:600;letter-spacing:.06em}
+.plan-pill .dot{display:none}
+.status-pill .dot{box-shadow:none}
+.hero-stats{border-top-color:rgba(255,255,255,.14)}
+.hero-stat .n{font-family:var(--sans);font-weight:300;font-size:36px;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.hero-stat .l{color:var(--sage);letter-spacing:.18em}
+/* section heads + pill labels (no dots, no coral ticks) */
+.section-head{margin-bottom:26px}
+.section-head .eyebrow2{display:inline-flex;align-items:center;gap:0;padding:8px 13px;margin-bottom:20px;border:1px solid #cfd9d3;border-radius:999px;background:rgba(255,255,255,.58);font-size:11.5px;letter-spacing:.24em;font-weight:700;text-transform:uppercase;color:var(--sage-dark)}
+.section-head .eyebrow2::before{display:none}
+html[data-theme="dark"] .section-head .eyebrow2{color:#cfe0d9;border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.06)}
+.section-head h1{font-family:var(--sans);font-weight:300;font-size:clamp(40px,4.5vw,56px);letter-spacing:-.04em;line-height:1;text-wrap:balance}
+.section-head p{color:var(--text-3);font-size:16.5px;margin-top:12px}
+h2{font-family:var(--sans);font-weight:300;font-size:clamp(28px,3vw,36px);letter-spacing:-.03em;line-height:1.05;text-wrap:balance}
+.kicker{display:inline-flex;align-items:center;padding:7px 12px;margin-bottom:18px;border:1px solid #cfd9d3;border-radius:999px;background:rgba(255,255,255,.58);font-size:11px;letter-spacing:.22em;font-weight:700;text-transform:uppercase;color:var(--sage-dark)}
+html[data-theme="dark"] .kicker{color:#cfe0d9;border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.06)}
+.drawer-body .kicker{margin-bottom:12px}
+/* panels + cards */
+.panel,.card,.a-card,.health-strip{background:radial-gradient(720px 420px at 100% -12%,rgba(46,90,94,.08),transparent 58%),linear-gradient(180deg,#fff,#fbfcfa);border:1px solid rgba(217,224,218,.9);border-radius:28px;box-shadow:var(--shadow-sm)}
+.panel{padding:40px;box-shadow:var(--shadow)}
+.card{padding:30px;transition:transform .28s var(--ease),box-shadow .28s var(--ease)}
+.card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+html[data-theme="dark"] .panel,html[data-theme="dark"] .card,html[data-theme="dark"] .a-card,html[data-theme="dark"] .health-strip{background:#111;border-color:rgba(255,255,255,.09)}
+.panel-head .ic,.a-head .ic{border-radius:999px}
+.a-head h2{font-size:27px}
+.notice{border-radius:20px}
+/* square distinct stat cards, like landing */
+.stats{gap:14px;align-items:start}
+.stat{aspect-ratio:1/1;flex-direction:column;gap:0;padding:22px;border-radius:24px;overflow:hidden;border:1px solid rgba(255,255,255,.13);color:#fff;box-shadow:0 26px 60px rgba(5,9,11,.20),inset 0 1px 0 rgba(255,255,255,.08)}
+.stat:hover{transform:translateY(-4px)}
+.stat .ic{width:40px;height:40px;border-radius:999px;background:rgba(255,255,255,.12);color:#cfe0d9;margin-bottom:16px}
+.stat>div{display:flex;flex-direction:column;flex:1;min-height:0;width:100%}
+.stat .v{font-family:var(--sans);font-weight:300;font-size:clamp(34px,3.4vw,46px);letter-spacing:-.04em;line-height:1;color:#fff;font-variant-numeric:tabular-nums;overflow-wrap:break-word}
+.stat .l{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#c9dbd4;font-weight:700;margin-top:10px}
+.stat .s{margin-top:auto;padding-top:12px;color:#c9dbd4;font-size:13.5px;line-height:1.45}
+.stat .spark{margin-top:10px}
+.stat .spark polyline{stroke:#9fe0bb}
+.stat .spark polygon{fill:rgba(255,255,255,.10)}
+.stat .pill{font-size:12px}
+/* buttons */
+.btn{min-height:46px;display:inline-flex;align-items:center;justify-content:center;padding:12px 28px;font-size:15px;font-weight:600;letter-spacing:-.01em;transition:background .2s var(--ease),color .2s var(--ease),border-color .2s var(--ease),transform .2s var(--ease),box-shadow .2s var(--ease)}
+.btn:hover:not([disabled]){background:var(--teal-deep);border-color:var(--teal-deep);transform:translateY(-1px);box-shadow:0 10px 28px rgba(5,9,11,.20)}
+.btn:active:not([disabled]){transform:translateY(0);box-shadow:none}
+.btn-ghost{border-color:#9fb0aa}
+.btn-ghost:hover:not([disabled]){background:transparent;border-color:var(--ink);color:var(--ink);box-shadow:none}
+.btn-sm{min-height:38px;padding:8px 18px;font-size:13.5px}
+html[data-theme="dark"] .btn:hover:not([disabled]){background:#fff;border-color:#fff;color:var(--black)}
+html[data-theme="dark"] .btn-ghost:hover:not([disabled]){background:transparent;color:#fff;border-color:#fff}
+/* pills: no decorative dots */
+.pill{padding:4px 12px;letter-spacing:.05em}
+.pill::before{display:none}
+.src-chip{border-color:rgba(37,109,138,.18)}
+.health-pill .dot{box-shadow:none}
+/* tables */
+th{letter-spacing:.14em;color:var(--sage-dark)}
+html[data-theme="dark"] th{color:var(--sage)}
+tbody tr{transition:background .16s var(--ease)}
+tbody tr:hover{background:var(--hover)}
+.risk .num{font-variant-numeric:tabular-nums}
+/* inputs */
+input[type=text],textarea,.search,.field input,.field select,.reset-link input{border-radius:14px;background:var(--surface-2)}
+.search,.reset-link input{border-radius:999px}
+input[type=text]:focus,textarea:focus,.search:focus,.field input:focus,.field select:focus{border-color:var(--teal-2,#2e5a5e);box-shadow:0 0 0 4px rgba(46,90,94,.14)}
+select{border-radius:999px}
+.field label,.drawer-body h3{color:var(--sage-dark);letter-spacing:.18em}
+html[data-theme="dark"] .field label,html[data-theme="dark"] .drawer-body h3{color:var(--sage)}
+/* checker / verdict */
+.drop{border:1.5px dashed #9fb0aa;border-radius:24px;background:var(--surface-2)}
+.drop:hover,.drop:focus-visible{border-color:var(--teal-deep);background:var(--teal-soft)}
+.drop.drag{border-color:var(--coral);background:var(--coral-soft)}
+.drop .drop-ic{background:var(--black);box-shadow:none}
+html[data-theme="dark"] .drop .drop-ic{background:#fff;color:var(--black)}
+.verdict-box{border-radius:24px}
+.verdict-label{font-family:var(--sans);font-weight:300;font-size:38px;letter-spacing:-.03em;line-height:1.05}
+.usage-num,.ring-center .pct,.donut-center .n,.funnel-meta .count,.top-rank{font-family:var(--sans);font-weight:300;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.ring-track{stroke:var(--track)}
+/* integrations */
+.int-item{border-radius:24px;background:var(--surface-2)}
+.int-mark{border-radius:999px;font-family:var(--sans);font-weight:600}
+.int-head-text h3{font-family:var(--sans);font-weight:500;letter-spacing:-.02em;font-size:21px}
+.code{background:var(--black);border-radius:18px}
+html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,.09)}
+/* drawer */
+.drawer{background:var(--bg)}
+.drawer-head{background:var(--header-bg);padding:24px 26px 18px}
+.drawer-head h2{font-size:30px}
+.drawer-close:hover{background:var(--hover-2);color:var(--ink)}
+/* analytics */
+.funnel-bar{height:14px}
+.planmix-bar{height:22px}
+.activity-ic{border-radius:999px}
+@media(max-width:1020px){.stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-width:660px;margin-left:auto;margin-right:auto}}
+@media(max-width:900px){.hero{padding:36px 28px}.hero h1{font-size:clamp(38px,9vw,48px)}.panel{padding:32px 24px}.sidebar{top:0;height:100dvh}}
+@media(max-width:640px){
+  .stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;max-width:none}
+  .stat{padding:14px;border-radius:20px}
+  .stat .ic{width:32px;height:32px;margin-bottom:10px}
+  .stat .v{font-size:30px}
+  .stat .l{font-size:9.5px;letter-spacing:.11em;margin-top:7px}
+  .stat .s{font-size:11.5px;line-height:1.4;padding-top:8px}
+  .hero{padding:32px 24px}
+  .section-head h1{font-size:38px}
+  .card{padding:24px}
+}
+@media(max-width:400px){.stat{padding:12px}.stat .v{font-size:26px}.stat .s{font-size:10.8px}}
+@media(prefers-reduced-motion:reduce){.card:hover,.stat:hover,.btn:hover:not([disabled]){transform:none}}
+
+/* dashboard stat tints: checks teal, flagged coral, plan sand, since sky */
+.stats .stat:nth-child(1){background:radial-gradient(340px 240px at -10% -20%,rgba(46,160,110,.34),transparent 62%),linear-gradient(165deg,#0d2f2c,#071a1c 74%)}
+.stats .stat:nth-child(2){background:radial-gradient(340px 240px at 110% -20%,rgba(200,80,46,.42),transparent 62%),linear-gradient(165deg,#2a1712,#120d0c 72%)}
+.stats .stat:nth-child(2) .ic{color:#f4b294}
+.stats .stat:nth-child(3){background:radial-gradient(340px 240px at 110% -20%,rgba(255,255,255,.75),transparent 60%),linear-gradient(165deg,#f3ead8,#e7dcc3 78%);border-color:rgba(255,255,255,.5);color:#241d12}
+.stats .stat:nth-child(3) .ic{background:rgba(154,106,20,.14);color:#6d5518}
+.stats .stat:nth-child(3) .v{font-family:var(--serif);font-weight:400;color:#1c160c}
+.stats .stat:nth-child(3) .l{color:#6d5518}
+.stats .stat:nth-child(3) .s{color:#4c4230}
+.stats .stat:nth-child(4){background:radial-gradient(340px 260px at 50% 118%,rgba(37,109,138,.45),transparent 64%),linear-gradient(165deg,#0b1e2a,#050d14 76%)}
+.stats .stat:nth-child(4) .ic{color:#a8d4e6}
 </style>
 </head>
 <body>
@@ -291,7 +455,7 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
 </div></header>
 <div class="layout">
 <nav class="sidebar" id="sidebar" aria-label="Dashboard">
-  <div class="side-label">Workspace</div>
+  <div class="side-label">Your account</div>
   <button class="side-item" type="button" data-nav="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Overview</button>
   <button class="side-item" type="button" data-nav="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Run a check</button>
   <button class="side-item" type="button" data-nav="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>History<span class="badge" id="nav-history-count" style="display:none"></span></button>
@@ -301,7 +465,7 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
   <button class="side-item" type="button" data-nav="billing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19"/></svg>Billing</button>
   <button class="side-item" type="button" data-nav="account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-3.6 4.5-5.5 8-5.5s6.5 1.9 8 5.5"/></svg>Account</button>
   <a class="side-item" href="/admin" id="admin-nav" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/></svg>Admin</a>
-  <div class="side-foot">Nautilus for CX teams.<br>Verdicts are decision support, not proof.</div>
+  <div class="side-foot">Nautilus for customer teams.<br>We show the evidence. You make the call.</div>
 </nav>
 <main>
 <section class="section" data-section="overview">
@@ -309,14 +473,14 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
     <svg class="spiral-wm" viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M50 50 m0 -4 a4 4 0 0 1 4 4 a8 8 0 0 1 -8 8 a14 14 0 0 1 -14 -14 a22 22 0 0 1 22 -22 a32 32 0 0 1 32 32 a44 44 0 0 1 -44 44"/></svg>
     <div class="eyebrow">Dashboard</div>
     <h1 id="greeting">Your checks.</h1>
-    <p class="sub" id="hero-sub">Run a claim photo, see the verdict and the evidence, and keep an eye on this month&rsquo;s usage.</p>
+    <p class="sub" id="hero-sub">Check a customer photo, see why it looks real or fake, and keep an eye on this month&rsquo;s checks.</p>
     <div class="hero-meta">
       <span class="plan-pill"><span class="dot"></span><span id="hero-plan">Free plan</span></span>
       <span class="plan-pill" id="hero-company" style="display:none"></span>
     </div>
     <div class="hero-stats">
       <div class="hero-stat"><div class="n" id="hero-checks">–</div><div class="l">Checks this month</div></div>
-      <div class="hero-stat"><div class="n" id="hero-flagged">–</div><div class="l">Flagged rate</div></div>
+      <div class="hero-stat"><div class="n" id="hero-flagged">–</div><div class="l">Share flagged</div></div>
       <div class="hero-stat"><div class="n" id="hero-remaining">–</div><div class="l">Checks remaining</div></div>
     </div>
   </section>
@@ -329,7 +493,7 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
     </div>
     <div class="card stat">
       <span class="ic ic-coral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg></span>
-      <div><div class="v" id="stat-flagged">–</div><div class="l">Flagged rate</div><div class="s" id="stat-flagged-sub">AI-edited or AI-generated</div></div>
+      <div><div class="v" id="stat-flagged">–</div><div class="l">Share flagged</div><div class="s" id="stat-flagged-sub">Looked AI-made or AI-edited</div></div>
     </div>
     <div class="card stat">
       <span class="ic ic-sand" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>
@@ -343,11 +507,11 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
 
   <div class="grid">
     <div class="card">
-      <div class="kicker">Usage this month</div>
+      <div class="kicker">Checks this month</div>
       <div class="usage-flex">
         <div class="ring-wrap" aria-hidden="true">
           <svg viewBox="0 0 128 128"><circle class="ring-track" cx="64" cy="64" r="56"/><circle class="ring-fill" id="usage-ring" cx="64" cy="64" r="56" stroke-dasharray="351.86" stroke-dashoffset="351.86"/></svg>
-          <div class="ring-center"><span class="pct" id="usage-pct">0%</span><span class="of">of limit</span></div>
+          <div class="ring-center"><span class="pct" id="usage-pct">0%</span><span class="of">of your limit</span></div>
         </div>
         <div style="flex:1;min-width:180px">
           <div class="usage-num"><span id="used">–</span> <span id="of-limit"></span></div>
@@ -357,25 +521,25 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
       </div>
     </div>
     <div class="card">
-      <div class="kicker">Verdict breakdown</div>
+      <div class="kicker">How checks came out</div>
       <div id="breakdown"><p class="empty">Loading…</p></div>
     </div>
   </div>
 
 </section>
 <section class="section" data-section="check">
-  <div class="section-head"><div class="eyebrow2">Run a check</div><h1>Check a claim photo.</h1><p>Evidence-first verdicts on the photos customers send with refund and damage claims.</p></div>
+  <div class="section-head"><div class="eyebrow2">Run a check</div><h1>Check a customer photo.</h1><p>See if the photo looks real, AI-made, or AI-edited — and the evidence behind the call.</p></div>
   <div class="panel">
     <div class="panel-head">
       <span class="ic ic-coral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>
       <h2>New check</h2>
     </div>
-    <p class="note">Drop the customer&rsquo;s photo, add what they&rsquo;re claiming, and get the call with the evidence behind it.</p>
+    <p class="note">Drop the customer&rsquo;s photo, add what they&rsquo;re claiming, and see the call with the evidence behind it.</p>
     <div class="demo-grid">
       <div>
         <div class="drop" id="drop" role="button" tabindex="0">
           <span class="drop-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
-          <strong>Drop a claim photo here</strong>
+          <strong>Drop the customer&rsquo;s photo here</strong>
           or click to choose a file (JPEG, PNG, WebP — up to about 8MB)
         </div>
         <input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
@@ -386,14 +550,14 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
         <button class="btn" id="run" type="button" disabled>Check this photo</button>
       </div>
       <div class="verdict-box" id="verdict-box">
-        <p class="placeholder">Your verdict will appear here — the call, the risk score, and the evidence behind it.</p>
+        <p class="placeholder">Your result will appear here — the call, how risky it looks, and the evidence behind it.</p>
       </div>
     </div>
   </div>
 
 </section>
 <section class="section" data-section="billing">
-  <div class="section-head"><div class="eyebrow2">Billing</div><h1>Plan &amp; payment.</h1><p>Your subscription, usage limit, and payment method — managed through Stripe.</p></div>
+  <div class="section-head"><div class="eyebrow2">Billing</div><h1>Plan &amp; payment.</h1><p>Your plan, how many checks you get, and how you pay — handled by Stripe.</p></div>
   <div class="panel" id="billing">
     <div class="kicker">Billing</div>
     <div class="panel-head">
@@ -408,15 +572,15 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
 
 </section>
 <section class="section" data-section="integrations">
-  <div class="section-head"><div class="eyebrow2">Integrations</div><h1>Connect your helpdesk.</h1><p>API keys and the Gorgias HTTP integration, so verdicts land inside the ticket.</p></div>
+  <div class="section-head"><div class="eyebrow2">Integrations</div><h1>Connect your helpdesk.</h1><p>Connect Gorgias or your own system, so results land inside the ticket.</p></div>
   <div class="panel" id="integrations">
     <div class="kicker">Integrations</div>
     <div class="panel-head">
       <span class="ic ic-sky" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0V7z"/><path d="M12 16v5"/></svg></span>
       <h2>API keys &amp; Gorgias</h2>
     </div>
-    <p class="note" style="margin:10px 0 24px">Connect Nautilus to your helpdesk so claim photos get checked inside the ticket. API checks count toward your monthly plan limit, same as dashboard checks.</p>
-    <h3 style="font-family:var(--serif);font-weight:500;font-size:23px;margin-bottom:6px">API keys</h3>
+    <p class="note" style="margin:10px 0 24px">Connect Nautilus to your helpdesk so customer photos get checked inside the ticket. Checks from a connection count toward your monthly limit, same as checks here.</p>
+    <h3 style="font-family:var(--sans);font-weight:500;letter-spacing:-.02em;font-size:22px;margin-bottom:6px">API keys</h3>
     <p class="note">Up to 5 active keys. A key is shown once when you create it — store it somewhere safe. Revoking a key stops it working immediately.</p>
     <div class="reveal" id="key-reveal" role="status">
       <p class="note" style="margin-bottom:8px"><strong>Copy your new key now — you won&rsquo;t see it again.</strong></p>
@@ -429,19 +593,19 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
       <button class="btn" type="button" id="key-create">Create API key</button>
     </div>
     <p class="note" id="keys-note" style="margin-top:10px"></p>
-    <h3 style="font-family:var(--serif);font-weight:500;font-size:23px;margin:34px 0 6px">Helpdesks &amp; API</h3>
-    <p class="note">Pick a platform to see its setup. Gorgias and the Generic API are ready now.</p>
+    <h3 style="font-family:var(--sans);font-weight:500;letter-spacing:-.02em;font-size:22px;margin:34px 0 6px">Connect a helpdesk</h3>
+    <p class="note">Pick a platform to see how to connect it. Gorgias and connecting your own system are ready now.</p>
     <div class="int-list">
       <div class="int-item">
         <button class="int-head" type="button" id="int-head-gorgias" aria-expanded="false" aria-controls="int-panel-gorgias">
           <span class="int-mark" aria-hidden="true">G</span>
-          <span class="int-head-text"><h3>Gorgias</h3><p>Verdicts as internal notes and tags, via HTTP integration.</p></span>
+          <span class="int-head-text"><h3>Gorgias</h3><p>Results as internal notes and tags on the ticket.</p></span>
           <span class="int-status avail">Available</span>
           <svg class="int-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </button>
         <div class="int-panel" id="int-panel-gorgias" role="region" aria-labelledby="int-head-gorgias" inert>
           <div class="int-panel-in"><div class="int-body">
-            <p class="note">Available now via a Gorgias HTTP integration — no app install needed. When it runs, Nautilus returns a verdict you can post as an internal note and tag on the ticket.</p>
+            <p class="note">Ready now, no app to install. When it runs, Nautilus sends back a result you can post as an internal note and tag on the ticket.</p>
             <ol>
               <li>Create an API key above and copy it.</li>
               <li>In Gorgias, go to <strong>Settings &rarr; Integrations &rarr; HTTP</strong> and create a new integration (labels may vary slightly by plan).</li>
@@ -465,13 +629,13 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
       <div class="int-item">
         <button class="int-head" type="button" id="int-head-generic-api" aria-expanded="false" aria-controls="int-panel-generic-api">
           <span class="int-mark" aria-hidden="true">{ }</span>
-          <span class="int-head-text"><h3>Generic API</h3><p>Check photos from any system that can send HTTPS.</p></span>
+          <span class="int-head-text"><h3>Your own system</h3><p>Check photos from any system that can send HTTPS.</p></span>
           <span class="int-status avail">Available</span>
           <svg class="int-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </button>
         <div class="int-panel" id="int-panel-generic-api" role="region" aria-labelledby="int-head-generic-api" inert>
           <div class="int-panel-in"><div class="int-body">
-            <p class="note">Any system that can send an HTTPS request can check a photo. Send <span class="mono">imageUrl</span> (https, publicly reachable) or <span class="mono">imageBase64</span>, plus the claim text. You get back the verdict, risk score, evidence, a ready-to-post note, and a tag.</p>
+            <p class="note">Any system that can send a web request can check a photo. Send <span class="mono">imageUrl</span> (https, publicly reachable) or <span class="mono">imageBase64</span>, plus the claim text. You get back the call, how risky it looks, the evidence, a ready-to-post note, and a tag.</p>
             <div class="code" id="api-curl"></div>
             <div class="billing-actions">
               <button class="btn btn-ghost btn-sm" type="button" data-copy="api-curl">Copy curl example</button>
@@ -482,65 +646,65 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
       <div class="int-item soon">
         <button class="int-head" type="button" id="int-head-zendesk" aria-expanded="false" aria-controls="int-panel-zendesk">
           <span class="int-mark" aria-hidden="true">Z</span>
-          <span class="int-head-text"><h3>Zendesk</h3><p>Native app on the roadmap.</p></span>
+          <span class="int-head-text"><h3>Zendesk</h3><p>Coming soon.</p></span>
           <span class="int-status soon">Coming soon</span>
           <svg class="int-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </button>
         <div class="int-panel" id="int-panel-zendesk" role="region" aria-labelledby="int-head-zendesk" inert>
           <div class="int-panel-in"><div class="int-body">
-            <p class="note">A native Zendesk app is on the roadmap. Until it lands, the Generic API above works with any system that can send an HTTPS request — tell us you need Zendesk and it moves up the list.</p>
+            <p class="note">A built-in Zendesk connection is coming. Until then, connecting your own system above works — tell us you need Zendesk and it moves up the list.</p>
           </div></div>
         </div>
       </div>
       <div class="int-item soon">
         <button class="int-head" type="button" id="int-head-intercom" aria-expanded="false" aria-controls="int-panel-intercom">
           <span class="int-mark" aria-hidden="true">I</span>
-          <span class="int-head-text"><h3>Intercom</h3><p>Native app on the roadmap.</p></span>
+          <span class="int-head-text"><h3>Intercom</h3><p>Coming soon.</p></span>
           <span class="int-status soon">Coming soon</span>
           <svg class="int-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </button>
         <div class="int-panel" id="int-panel-intercom" role="region" aria-labelledby="int-head-intercom" inert>
           <div class="int-panel-in"><div class="int-body">
-            <p class="note">A native Intercom app is on the roadmap. Until it lands, the Generic API above works with any system that can send an HTTPS request — tell us you need Intercom and it moves up the list.</p>
+            <p class="note">A built-in Intercom connection is coming. Until then, connecting your own system above works — tell us you need Intercom and it moves up the list.</p>
           </div></div>
         </div>
       </div>
       <div class="int-item soon">
         <button class="int-head" type="button" id="int-head-freshdesk" aria-expanded="false" aria-controls="int-panel-freshdesk">
           <span class="int-mark" aria-hidden="true">F</span>
-          <span class="int-head-text"><h3>Freshdesk</h3><p>Native app on the roadmap.</p></span>
+          <span class="int-head-text"><h3>Freshdesk</h3><p>Coming soon.</p></span>
           <span class="int-status soon">Coming soon</span>
           <svg class="int-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </button>
         <div class="int-panel" id="int-panel-freshdesk" role="region" aria-labelledby="int-head-freshdesk" inert>
           <div class="int-panel-in"><div class="int-body">
-            <p class="note">A native Freshdesk app is on the roadmap. Until it lands, the Generic API above works with any system that can send an HTTPS request — tell us you need Freshdesk and it moves up the list.</p>
+            <p class="note">A built-in Freshdesk connection is coming. Until then, connecting your own system above works — tell us you need Freshdesk and it moves up the list.</p>
           </div></div>
         </div>
       </div>
       <div class="int-item soon">
         <button class="int-head" type="button" id="int-head-hubspot" aria-expanded="false" aria-controls="int-panel-hubspot">
           <span class="int-mark" aria-hidden="true">H</span>
-          <span class="int-head-text"><h3>HubSpot</h3><p>Native app on the roadmap.</p></span>
+          <span class="int-head-text"><h3>HubSpot</h3><p>Coming soon.</p></span>
           <span class="int-status soon">Coming soon</span>
           <svg class="int-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </button>
         <div class="int-panel" id="int-panel-hubspot" role="region" aria-labelledby="int-head-hubspot" inert>
           <div class="int-panel-in"><div class="int-body">
-            <p class="note">A native HubSpot app is on the roadmap. Until it lands, the Generic API above works with any system that can send an HTTPS request — tell us you need HubSpot and it moves up the list.</p>
+            <p class="note">A built-in HubSpot connection is coming. Until then, connecting your own system above works — tell us you need HubSpot and it moves up the list.</p>
           </div></div>
         </div>
       </div>
       <div class="int-item soon">
         <button class="int-head" type="button" id="int-head-salesforce" aria-expanded="false" aria-controls="int-panel-salesforce">
           <span class="int-mark" aria-hidden="true">S</span>
-          <span class="int-head-text"><h3>Salesforce</h3><p>Native app on the roadmap.</p></span>
+          <span class="int-head-text"><h3>Salesforce</h3><p>Coming soon.</p></span>
           <span class="int-status soon">Coming soon</span>
           <svg class="int-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </button>
         <div class="int-panel" id="int-panel-salesforce" role="region" aria-labelledby="int-head-salesforce" inert>
           <div class="int-panel-in"><div class="int-body">
-            <p class="note">A native Salesforce app is on the roadmap. Until it lands, the Generic API above works with any system that can send an HTTPS request — tell us you need Salesforce and it moves up the list.</p>
+            <p class="note">A built-in Salesforce connection is coming. Until then, connecting your own system above works — tell us you need Salesforce and it moves up the list.</p>
           </div></div>
         </div>
       </div>
@@ -549,7 +713,7 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
 
 </section>
 <section class="section" data-section="history">
-  <div class="section-head"><div class="eyebrow2">History</div><h1>Check history.</h1><p>Every verdict across the dashboard, API, and Gorgias. Click a row for the detail drawer.</p></div>
+  <div class="section-head"><div class="eyebrow2">History</div><h1>Check history.</h1><p>Every check — from here, Gorgias, or your own system. Click a row to see the detail.</p></div>
   <div class="panel">
     <div class="panel-head">
       <span class="ic ic-teal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
@@ -559,7 +723,7 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
   </div>
 </section>
 <section class="section" data-section="account">
-  <div class="section-head"><div class="eyebrow2">Account</div><h1>Your account.</h1><p>Who this workspace belongs to and which plan it is on.</p></div>
+  <div class="section-head"><div class="eyebrow2">Account</div><h1>Your account.</h1><p>Who this account belongs to and which plan it is on.</p></div>
   <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
     <div class="card account">
       <div class="kicker">Account</div>
@@ -572,8 +736,8 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
       </dl>
     </div>
     <div class="card">
-      <div class="kicker">Workspace</div>
-      <p class="note">Checks from the dashboard, API, and Gorgias all count toward the same monthly limit. Usage resets on the 1st of each month.</p>
+      <div class="kicker">Your checks</div>
+      <p class="note">Checks from here, Gorgias, and your own system all count toward the same monthly limit. Your checks reset on the 1st of each month.</p>
       <div class="billing-actions">
         <button class="btn btn-ghost btn-sm" type="button" data-nav="billing">Manage billing</button>
         <button class="btn btn-ghost btn-sm" type="button" data-nav="integrations">Integrations</button>
@@ -671,14 +835,14 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
     var date = new Date(c.createdAt).toLocaleString("en-US",
       { month:"long", day:"numeric", year:"numeric", hour:"numeric", minute:"2-digit" });
     openDrawer("Check detail",
-      '<div class="kicker">Verdict</div>' +
+      '<div class="kicker">The call</div>' +
       '<p style="margin:0 0 14px"><span class="pill ' + pillClass(c.verdict) + '">' +
         esc(VERDICTS[c.verdict] || c.verdict || "—") + "</span></p>" +
       "<dl><dt>Risk score</dt><dd>" + (c.risk == null ? "—" : esc(c.risk) + " / 100") + "</dd>" +
       "<dt>When</dt><dd>" + esc(date) + "</dd>" +
       "<dt>Source</dt><dd>" + esc(c.source || "dashboard") + (c.ticketId ? " · ticket #" + esc(c.ticketId) : "") + "</dd></dl>" +
-      '<div class="kicker">Customer claim</div><p>' + esc(c.claimContext || "No claim text was provided.") + "</p>" +
-      "<p>Verdicts are decision support, not proof. Pair the risk score with the evidence before deciding on a refund.</p>" +
+      '<div class="kicker">What the customer said</div><p>' + esc(c.claimContext || "They did not say.") + "</p>" +
+      "<p>This helps you decide — it is not proof. Look at the evidence before you refund.</p>" +
       '<div class="billing-actions"><button class="btn btn-sm" type="button" id="drawer-run-check">Run another check</button></div>');
     $("drawer-run-check").addEventListener("click", function(){ closeDrawer(); showSection("check"); });
   }
@@ -720,11 +884,11 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
     $("stat-flagged").textContent = rate == null ? "–" : rate + "%";
     $("stat-flagged-sub").textContent = total
       ? flagged + " of " + total + " recent checks flagged"
-      : "AI-edited or AI-generated";
+      : "Looked AI-made or AI-edited";
     if (!total) {
       $("breakdown").innerHTML = '<div class="empty-state">' +
         '<svg class="spiral" viewBox="0 0 100 100" fill="none" stroke="#256d8a" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M50 50 m0 -4 a4 4 0 0 1 4 4 a8 8 0 0 1 -8 8 a14 14 0 0 1 -14 -14 a22 22 0 0 1 22 -22 a32 32 0 0 1 32 32 a44 44 0 0 1 -44 44"/></svg>' +
-        '<p>No verdicts yet.<br>Run your first check and the split lands here.</p></div>';
+        '<p>No checks yet.<br>Run your first one and the split lands here.</p></div>';
       return;
     }
     var order = ["likely_real", "likely_ai_edited", "likely_ai_generated", "uncertain"];
@@ -829,7 +993,7 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
         b.className = "btn btn-ghost"; b.type = "button"; b.textContent = p[0]; b.disabled = true;
         box.appendChild(b);
       });
-      $("billing-note").textContent = "Paid plans are not open yet — billing is being set up. Your free checks still work.";
+      $("billing-note").textContent = "Paid plans are not open yet — payments are being set up. Your free checks still work.";
       return;
     }
     var subscribed = u.plan === "starter" || u.plan === "growth";
@@ -876,7 +1040,7 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
       if (u.isAdmin) { $("admin-link").style.display = ""; $("admin-nav").style.display = ""; }
       if (u.name) $("greeting").textContent = "Welcome, " + u.name.split(" ")[0] + ".";
       if (u.company) {
-        $("hero-sub").textContent = "Claim-photo checks for " + u.company + " — verdicts, evidence, and this month's usage at a glance.";
+        $("hero-sub").textContent = "Photo checks for " + u.company + " — the call, the evidence, and this month's checks at a glance.";
         var hc = $("hero-company");
         hc.textContent = u.company;
         hc.style.display = "";
@@ -903,7 +1067,7 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
       renderHistory(d.checks);
     }).catch(function(){
       $("history").innerHTML = '<p class="empty">Could not load your dashboard. Refresh to try again.</p>';
-      $("breakdown").innerHTML = '<p class="empty">Could not load verdicts. Refresh to try again.</p>';
+      $("breakdown").innerHTML = '<p class="empty">Could not load your checks. Refresh to try again.</p>';
     });
   }
   load();
@@ -943,13 +1107,13 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
 
   function renderVerdict(r){
     var html = '<div class="verdict-label">' + esc(VERDICTS[r.verdict] || "Uncertain") + "</div>";
-    if (r.riskScore != null) html += "<p><strong>Risk score:</strong> " + esc(r.riskScore) + " / 100</p>";
+    if (r.riskScore != null) html += "<p><strong>How risky it looks:</strong> " + esc(r.riskScore) + " / 100</p>";
     if (r.summary) html += "<p>" + esc(r.summary) + "</p>";
     if (r.evidenceSignals && r.evidenceSignals.length) {
       html += "<p><strong>Evidence</strong></p><ul>" +
         r.evidenceSignals.map(function(s){ return "<li>" + esc(s) + "</li>"; }).join("") + "</ul>";
     }
-    if (r.claimRegion) html += "<p><strong>Claim region:</strong> " + esc(r.claimRegion) + "</p>";
+    if (r.claimRegion) html += "<p><strong>Where the damage should be:</strong> " + esc(r.claimRegion) + "</p>";
     if (r.recommendedNextStep) html += "<p><strong>Next step:</strong> " + esc(r.recommendedNextStep) + "</p>";
     if (r.customerReply) {
       html += '<div class="reply-box"><div class="lbl">Reply you can send</div>' + esc(r.customerReply) + "</div>";
@@ -960,7 +1124,7 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
   $("run").addEventListener("click", function(){
     if (!imageData) return;
     var btn = $("run"); btn.disabled = true; btn.textContent = "Checking…";
-    $("verdict-box").innerHTML = '<p class="placeholder">Reading the photo evidence-first — text, claim region, scene consistency…</p>';
+    $("verdict-box").innerHTML = '<p class="placeholder">Reading the photo — the words, the claimed damage, and whether it all fits…</p>';
     fetch("/api/analyze", { method:"POST", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({ imageBase64: imageData, mimeType: imageMime,
         claimContext: $("claim").value.trim() }) })
@@ -969,7 +1133,7 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
         if (res.status === 401) { location.href = "/login"; return; }
         if (!res.ok) {
           $("verdict-box").innerHTML = '<div class="verdict-label">' +
-            (res.status === 503 ? "Checker not configured yet" : "Could not check that photo") + "</div>" +
+            (res.status === 503 ? "Checking is not switched on yet" : "Could not check that photo") + "</div>" +
             "<p>" + esc(res.d.error || "Something went wrong. Try again.") + "</p>";
           if (res.d.usage) renderUsage(res.d.usage);
           return;
@@ -979,7 +1143,7 @@ body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health
         load();
       })
       .catch(function(){
-        $("verdict-box").innerHTML = '<p class="placeholder">Could not reach the checker. Try again in a moment.</p>';
+        $("verdict-box").innerHTML = '<p class="placeholder">Could not check that photo. Try again in a moment.</p>';
       })
       .finally(function(){ btn.disabled = false; btn.textContent = "Check this photo"; });
   });
