@@ -1127,11 +1127,34 @@ footer .brand-name{font-size:33px}
   fileInput.addEventListener("change", function(){
     if (fileInput.files.length) readFile(fileInput.files[0]);
   });
+  // Shrink the photo in the browser before upload (max 1600px, JPEG).
+  // The server downscales to 1600px anyway, so no detail is lost, but a
+  // multi-MB phone screenshot no longer uploads megabytes of base64 that
+  // can blow the request-size limit or stall on a phone connection.
+  function downscale(dataUrl, done){
+    var img = new Image();
+    img.onload = function(){
+      try {
+        var scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+        if (!scale || scale >= 1) return done(null);
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.naturalWidth * scale);
+        canvas.height = Math.round(img.naturalHeight * scale);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        done(canvas.toDataURL("image/jpeg", 0.85));
+      } catch (e) { done(null); }
+    };
+    img.onerror = function(){ done(null); };
+    img.src = dataUrl;
+  }
   function readFile(file){
     imageMime = file.type || "image/jpeg";
     var reader = new FileReader();
     reader.onload = function(){
       imageData = String(reader.result).split(",")[1];
+      downscale(reader.result, function(smaller){
+        if (smaller) { imageData = smaller.split(",")[1]; imageMime = "image/jpeg"; }
+      });
       drop.innerHTML = "";
       var wrap = document.createElement("div");
       wrap.className = "photo-preview";
@@ -1233,7 +1256,13 @@ footer .brand-name{font-size:33px}
     fetch("/api/analyze", { method:"POST", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({ imageBase64: imageData, mimeType: imageMime,
         claimContext: $("claim").value.trim() }) })
-      .then(function(r){ return r.json().then(function(d){ return { status:r.status, ok:r.ok, d:d }; }); })
+      .then(function(r){ return r.text().then(function(t){
+        var d = null;
+        try { d = JSON.parse(t); } catch (e) { /* non-JSON, e.g. proxy 502 page */ }
+        if (!d) throw new Error("The server returned " + r.status +
+          " without a verdict. Wait a few seconds and tap Check this photo again.");
+        return { status:r.status, ok:r.ok, d:d };
+      }); })
       .then(function(res){
         if (res.status === 401) { stopScan(); location.href = "/login"; return; }
         if (!res.ok) {
@@ -1251,10 +1280,11 @@ footer .brand-name{font-size:33px}
           load();
         });
       })
-      .catch(function(){
+      .catch(function(err){
         stopScan();
         box.innerHTML = '<div class="verdict-label">Could not check that photo</div>' +
-          '<p>That check did not go through. Check your connection and tap Check this photo again.</p>';
+          '<p>' + esc(err && err.message ? err.message :
+            "That check did not go through. Check your connection and tap Check this photo again.") + '</p>';
       })
       .finally(function(){ if (!scanBusy) { btn.disabled = false; btn.textContent = "Check this photo"; } });
   });

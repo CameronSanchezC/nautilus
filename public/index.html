@@ -998,6 +998,24 @@ footer .brand-name{font-size:33px}
     var reader = new FileReader();
     reader.onload = function(){
       imageDataUrl = reader.result;
+      // Shrink before upload (max 1600px, JPEG): the server downscales to
+      // 1600px anyway, and a multi-MB screenshot upload can stall or blow
+      // the request-size limit. Preview keeps the original.
+      (function(){
+        var img = new Image();
+        img.onload = function(){
+          try {
+            var scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+            if (!scale || scale >= 1) return;
+            var canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.naturalWidth * scale);
+            canvas.height = Math.round(img.naturalHeight * scale);
+            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+            imageDataUrl = canvas.toDataURL("image/jpeg", 0.85);
+          } catch (e) { /* keep original */ }
+        };
+        img.src = reader.result;
+      })();
       drop.classList.add("has-photo");
       drop.setAttribute("aria-label", "Photo ready to check: " + file.name);
       drop.innerHTML =
@@ -1107,7 +1125,13 @@ footer .brand-name{font-size:33px}
     fetch("/api/analyze", { method:"POST", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({ email: unlockedEmail, imageBase64: imageDataUrl,
         claimContext: $("claim-context").value.trim() }) })
-      .then(function(r){ return r.json().then(function(d){ return { status:r.status, ok:r.ok, d:d }; }); })
+      .then(function(r){ return r.text().then(function(t){
+        var d = null;
+        try { d = JSON.parse(t); } catch (e) { /* non-JSON, e.g. proxy 502 page */ }
+        if (!d) throw new Error("The server returned " + r.status +
+          " without a verdict. Wait a few seconds and tap Check this photo again.");
+        return { status:r.status, ok:r.ok, d:d };
+      }); })
       .then(function(res){
         if (res.status === 503) {
           stopScan();
