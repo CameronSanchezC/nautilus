@@ -56,7 +56,14 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 - `GET /admin` + `GET /api/admin/overview` — totals (users, paid users,
   waitlist, demo unlocks, checks this month/all time, estimated MRR,
   checker/billing configured), recent users with usage, waitlist, demo
-  unlocks, and recent checks.
+  unlocks, and recent checks. The overview also carries `analytics`:
+  a zero-filled 30-day timeseries (signups/waitlist/demo unlocks/checks,
+  UTC days), funnel totals, verdict breakdown, plan mix, top 5 customers
+  by this month's usage, a merged 15-event activity feed, and a health
+  block (checker/billing/storage/server time; `dbExpiresAt` from the
+  `DB_EXPIRES_AT` env var, `lastWebhookAt` null until webhook tracking
+  exists). The admin Overview renders these as charts, a funnel, and a
+  health strip.
 - `POST /api/admin/users/:id/plan` `{ plan: "free" | "starter" | "growth" }`
   — manual plan override (comp/adjust); sets plan + monthly limit and is
   console-logged. Note: a later Stripe webhook for that user can overwrite it.
@@ -233,6 +240,8 @@ account, and variable names/labels may differ in your workspace.
   the request host.
 - `ADMIN_EMAILS` — comma-separated emails allowed into `/admin`;
   defaults to `cameronsanchezc@gmail.com` when unset.
+- `DB_EXPIRES_AT` — optional ISO date the database expires (free-tier
+  Postgres); shown as a countdown in the admin health strip when set.
 - `PORT` — set by Render automatically.
 - `DATA_DIR` — file-store location when `DATABASE_URL` is absent;
   defaults to `./data`.

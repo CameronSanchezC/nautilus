@@ -804,6 +804,10 @@ async function requireAdmin(req, res) {
 async function handleAdminOverview(req, res, url) {
   if (!(await requireAdmin(req, res))) return;
   const overview = await store.adminOverview(50, url.searchParams.get('q') || '');
+  // DB expiry is operator-supplied (free-tier databases expire); never
+  // hardcode a date here — set DB_EXPIRES_AT in the environment instead.
+  const dbExpiry = process.env.DB_EXPIRES_AT
+    ? new Date(process.env.DB_EXPIRES_AT) : null;
   sendJson(res, 200, {
     ok: true,
     ...overview,
@@ -811,6 +815,18 @@ async function handleAdminOverview(req, res, url) {
       ...overview.totals,
       checkerConfigured: checkerConfigured(),
       billingConfigured: stripe.billingConfigured(),
+    },
+    analytics: {
+      ...(overview.analytics || {}),
+      health: {
+        checkerConfigured: checkerConfigured(),
+        billingConfigured: stripe.billingConfigured(),
+        storage: process.env.DATABASE_URL ? 'postgres' : 'file',
+        dbExpiresAt: dbExpiry && !Number.isNaN(dbExpiry.getTime())
+          ? dbExpiry.toISOString() : null,
+        serverTime: new Date().toISOString(),
+        lastWebhookAt: null, // no webhook tracking yet
+      },
     },
   });
 }
