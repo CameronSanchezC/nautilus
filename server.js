@@ -16,8 +16,17 @@ const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024; // ~8MB decoded
 const MAX_BODY_BYTES = 12 * 1024 * 1024; // base64 overhead + JSON
-const ANALYZE_LIMIT = 10; // per email+IP per hour (anonymous demo)
-const ANALYZE_WINDOW_MS = 60 * 60 * 1000;
+const ANALYZE_WINDOW_MS = 60 * 60 * 1000; // API key rate window
+// Anonymous demo caps, rolling 24 hours. The global cap protects the
+// OpenAI credit even if someone rotates emails. Env can tune both,
+// but defaults are the product rule: 2 per person, 50 total.
+const positiveIntEnv = (name, fallback) => {
+  const n = Number.parseInt(process.env[name], 10);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+};
+const DEMO_DAILY_LIMIT = positiveIntEnv('DEMO_DAILY_LIMIT', 2); // per email+IP
+const DEMO_GLOBAL_DAILY_LIMIT = positiveIntEnv('DEMO_GLOBAL_DAILY_LIMIT', 50);
+const DEMO_WINDOW_MS = 24 * 60 * 60 * 1000;
 const LOGIN_LIMIT = 10; // per email+IP per 15 minutes
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 
@@ -34,13 +43,30 @@ const clientIp = (req) =>
   (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 
 const rateBuckets = new Map();
-function rateLimited(key, limit = ANALYZE_LIMIT, windowMs = ANALYZE_WINDOW_MS) {
+function rateHits(key, windowMs) {
   const now = Date.now();
   const hits = (rateBuckets.get(key) || []).filter((t) => now - t < windowMs);
-  if (hits.length >= limit) { rateBuckets.set(key, hits); return true; }
-  hits.push(now);
   rateBuckets.set(key, hits);
+  return hits;
+}
+function rateLimited(key, limit, windowMs = ANALYZE_WINDOW_MS) {
+  const hits = rateHits(key, windowMs);
+  if (hits.length >= limit) return true;
+  hits.push(Date.now());
   return false;
+}
+// Demo gate: check both caps before consuming either, so a global-cap
+// block does not burn the visitor's own 2, and vice versa.
+// Returns 'personal', 'global', or null when the check may run.
+function demoCapBlock(email, ip) {
+  const personal = rateHits('demo|' + email + '|' + ip, DEMO_WINDOW_MS);
+  if (personal.length >= DEMO_DAILY_LIMIT) return 'personal';
+  const global = rateHits('demo|global', DEMO_WINDOW_MS);
+  if (global.length >= DEMO_GLOBAL_DAILY_LIMIT) return 'global';
+  const now = Date.now();
+  personal.push(now);
+  global.push(now);
+  return null;
 }
 
 function sendJson(res, status, obj, extraHeaders) {
@@ -796,8 +822,22 @@ async function handleAnalyze(req, res) {
     return sendJson(res, err.status || 400, { error: err.message });
   }
   body.imageBase64 = null; // free the duplicate multi-MB string
-  if (!user && rateLimited(email + '|' + clientIp(req))) {
-    return sendJson(res, 429, { error: 'Demo limit reached for now. Try again in an hour, or join the waitlist.' });
+  if (!user) {
+    const block = demoCapBlock(email, clientIp(req));
+    if (block === 'personal') {
+      return sendJson(res, 429, {
+        error: 'You have used your ' + DEMO_DAILY_LIMIT + ' free demo checks for today. ' +
+          'Sign up free for 20 checks a month, or try again tomorrow.',
+        code: 'demo_limit_reached',
+      });
+    }
+    if (block === 'global') {
+      return sendJson(res, 429, {
+        error: 'The free demo has hit its limit for today. ' +
+          'Sign up free for 20 checks a month, or try again tomorrow.',
+        code: 'demo_global_limit_reached',
+      });
+    }
   }
   const claimContext = String(body.claimContext || '').slice(0, 500);
   let result;

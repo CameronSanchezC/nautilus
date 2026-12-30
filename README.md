@@ -251,7 +251,10 @@ Not yet verified against a live Gorgias account.
   `uncertain`), risk score 0–100, text findings, claim-region assessment,
   evidence signals, areas to zoom, recommended next step, and a polite
   non-accusatory customer reply. OpenAI provenance (C2PA/SynthID) runs in parallel; detected overrides real/uncertain, not_detected changes nothing. Images capped at ~8MB; anonymous demo
-  rate-limited to 10 checks/hour per email+IP. Without `OPENAI_API_KEY` it
+  capped at 2 checks per email+IP per rolling 24 hours, plus a global
+  cap of 50 demo checks per rolling 24 hours to protect the OpenAI
+  credit (tune with `DEMO_DAILY_LIMIT` / `DEMO_GLOBAL_DAILY_LIMIT`).
+  Logged-in dashboard checks are not demo-capped. Without `OPENAI_API_KEY` it
   returns a clear 503 and no usage is counted.
 
 ## Environment variables
