@@ -128,9 +128,13 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   negatives (wrong likely-real verdicts), and their rates. APIs, all
   admin-only: `GET /api/admin/training?limit=100&filter=unlabeled|all|labeled|correct|wrong|unsure`,
   `POST /api/admin/training/:checkId/feedback` `{ label, note }`
-  (label also accepts `clear`), and
+  (label also accepts `clear`),
+  `POST /api/admin/training/clear-history` `{ confirm: true }`, and
   `GET /api/admin/training/export?format=json|csv` for the labeled
-  dataset. When a check has a Gorgias ticket id and the account has a saved
+  dataset. Clear history deletes only checks with source `training`
+  and feedback attached to those checks. Customer checks and feedback
+  on customer checks stay untouched. The admin button asks for
+  confirmation before calling it. When a check has a Gorgias ticket id and the account has a saved
   Gorgias subdomain, the card links to
   `https://<subdomain>.gorgias.com/app/tickets/<id>` so the reviewer
   can view the photo in the ticket; Nautilus stores no copy. Exports
