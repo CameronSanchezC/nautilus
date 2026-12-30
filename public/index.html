@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nautilus — AI Photo Detection for CX Teams</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <meta name="description" content="Customers can fake a damaged-item photo in seconds. Nautilus shows your team the evidence before you refund it.">
 <link rel="preload" as="image" href="/assets/hero.jpg" fetchpriority="high">
 <style>
@@ -46,9 +47,9 @@ header{position:fixed;inset:0 0 auto;z-index:60;color:#fff;transition:background
 header.scrolled{background:rgba(5,9,11,.97);backdrop-filter:blur(12px) saturate(1.1);-webkit-backdrop-filter:blur(12px) saturate(1.1);box-shadow:0 1px 0 rgba(255,255,255,.16),0 12px 32px rgba(0,0,0,.28)}
 .header-in{display:flex;align-items:center;gap:34px;height:72px}
 .brand{display:flex;align-items:center;gap:11px;flex-shrink:0}
-.logo-mark{width:36px;height:36px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;transition:transform .3s}
-.brand:hover .logo-mark{transform:rotate(-14deg)}
-.logo-mark svg{width:24px;height:24px}
+
+
+
 .brand-name{font-size:14px;letter-spacing:.24em;font-weight:700}
 .brand-sub{font-size:11px;letter-spacing:.24em;color:var(--sage);font-weight:600}
 nav.main{display:flex;gap:28px;margin-left:auto;font-size:14.5px;color:#d7e2de}
@@ -304,7 +305,7 @@ input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 8px 22px rgba(0,0
 footer{background-color:#05090b;background-image:radial-gradient(760px 420px at 100% -20%,rgba(46,90,94,.18),transparent 60%),linear-gradient(180deg,#070f14,#05090b);color:#b9cdc5;font-size:14.5px;padding:60px 0 40px;border-top:1px solid var(--line-dark)}
 .footer-grid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr 1fr;gap:44px;margin-bottom:54px}
 .footer-brand p{margin-top:18px;max-width:310px;color:#9db8b0;line-height:1.65}
-footer .logo-mark{background:#fff}
+
 footer .brand-name{color:#fff}
 footer h4{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#fff;margin-bottom:18px}
 footer ul{list-style:none}
@@ -370,21 +371,30 @@ footer li a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px
   .footer-brand{grid-column:1/-1}
   .final-cta{padding:72px 0 64px}
 }
-@media(max-width:480px){.header-in{gap:10px}.brand{gap:8px}.logo-mark{width:32px;height:32px}.brand-name{font-size:12px;letter-spacing:.18em}.header-cta{gap:10px}.header-cta .demo-link{font-size:13.5px}.header-cta .btn{padding:8px 15px}}
+@media(max-width:480px){.header-in{gap:10px}.brand{gap:8px}.brand-name{font-size:12px;letter-spacing:.18em}.header-cta{gap:10px}.header-cta .demo-link{font-size:13.5px}.header-cta .btn{padding:8px 15px}}
 @media(max-width:400px){.stat{padding:12px}.stat .tag{font-size:8px;padding:3px 7px;margin-bottom:7px}.stat .n{font-size:32px}.stat .motif{min-height:20px;margin-top:7px}.stat p{font-size:10.8px;line-height:1.38;padding-top:6px}.price-chip{font-size:9.5px;padding:5px 8px}}
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   .reveal{opacity:1;transform:none;filter:none}
 }
+
+/* Logo D: italic serif wordmark, sage spiral superscript */
+.brand{gap:0;text-decoration:none;color:inherit}
+.brand-name{position:relative;display:inline-block;padding-right:.48em;font-family:var(--serif,Georgia,"Times New Roman",serif);font-style:italic;font-weight:500;font-size:29px;line-height:1;letter-spacing:-.01em;text-transform:none;color:inherit;white-space:nowrap}
+.wordmark-spiral{position:absolute;right:0;top:-.1em;width:.4em;height:.4em;transition:transform .35s ease}
+.wordmark-spiral svg{display:block;width:100%;height:100%}
+.brand:hover .wordmark-spiral{transform:rotate(-18deg)}
+footer .brand-name{font-size:33px}
+@media(max-width:640px){.brand-name{font-size:25px}footer .brand-name{font-size:28px}}
+@media(prefers-reduced-motion:reduce){.wordmark-spiral{transition:none}}
 </style>
 </head>
 <body>
 <header>
   <div class="wrap header-in">
     <a class="brand" href="#top" aria-label="Nautilus home">
-      <span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" stroke="#08131a" stroke-width="5" stroke-linecap="round"><path d="M50 50 m0 -4 a4 4 0 0 1 4 4 a8 8 0 0 1 -8 8 a14 14 0 0 1 -14 -14 a22 22 0 0 1 22 -22 a32 32 0 0 1 32 32 a44 44 0 0 1 -44 44"/></svg></span>
-      <span><span class="brand-name">NAUTILUS</span> <span class="brand-sub">| FOR CX TEAMS</span></span>
+      <span class="brand-name">Nautilus<span class="wordmark-spiral" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" stroke="#9db8b0" stroke-width="9" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M50 50 m0 -4 a4 4 0 0 1 4 4 a8 8 0 0 1 -8 8 a14 14 0 0 1 -14 -14 a22 22 0 0 1 22 -22 a32 32 0 0 1 32 32 a44 44 0 0 1 -44 44"/></svg></span></span>
     </a>
     <nav class="main">
       <a href="#problem">The problem</a>
@@ -678,8 +688,7 @@ footer li a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px
     <div class="footer-grid">
       <div class="footer-brand">
         <a class="brand" href="#top" aria-label="Nautilus home">
-          <span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" stroke="#08131a" stroke-width="5" stroke-linecap="round"><path d="M50 50 m0 -4 a4 4 0 0 1 4 4 a8 8 0 0 1 -8 8 a14 14 0 0 1 -14 -14 a22 22 0 0 1 22 -22 a32 32 0 0 1 32 32 a44 44 0 0 1 -44 44"/></svg></span>
-          <span><span class="brand-name">NAUTILUS</span> <span class="brand-sub">| FOR CX TEAMS</span></span>
+          <span class="brand-name">Nautilus<span class="wordmark-spiral" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" stroke="#9db8b0" stroke-width="9" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M50 50 m0 -4 a4 4 0 0 1 4 4 a8 8 0 0 1 -8 8 a14 14 0 0 1 -14 -14 a22 22 0 0 1 22 -22 a32 32 0 0 1 32 32 a44 44 0 0 1 -44 44"/></svg></span></span>
         </a>
         <p>Spot fake customer photos before you refund them. Evidence your team can act on &mdash; never proof, never an accusation.</p>
       </div>
