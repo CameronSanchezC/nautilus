@@ -157,15 +157,17 @@ Work through the image in this order and record evidence before reaching a verdi
 
 This is decision support, not proof. Be specific and cite what you actually see; never invent text or objects that are not in the image.
 
+Keep the detail short and plain. evidenceSignals: at most 4 short bullets, only things that actually matter. textFindings: report every garbled, mirrored, or unreadable text you find, but at most 2 normal ones; a list of correctly printed label lines is noise. Locations must be plain places a person would say, like "on the can" or "on the seal inside the box"; never mention crops or positions in the image. areasToZoom: only regions that are genuinely suspicious; if nothing is suspicious, return an empty array. claimRegion: only fill this in if the claim region looks suspicious or inconsistent; if it looks normal, return an empty string. Do not add filler detail to look thorough.
+
 Respond with ONLY a JSON object in exactly this shape:
 {
   "verdict": "likely_real" | "likely_ai_generated" | "likely_ai_edited" | "uncertain",
   "riskScore": <integer 0-100>,
   "summary": "<one or two plain sentences>",
-  "textFindings": [{"text": "<transcription>", "location": "<where>", "orientation": "normal|rotated|mirrored|garbled", "note": "<why it matters>"}],
-  "claimRegion": "<assessment of the claim/damage region>",
-  "evidenceSignals": ["<specific signal>", "..."],
-  "areasToZoom": ["<region worth a closer look>", "..."],
+  "textFindings": [{"text": "<transcription>", "location": "<plain place, e.g. on the can>", "orientation": "normal|rotated|mirrored|garbled|unreadable", "note": "<why it matters>"}],
+  "claimRegion": "<only if the claim region looks suspicious, else empty string>",
+  "evidenceSignals": ["<at most 4 short plain bullets>"],
+  "areasToZoom": ["<only genuinely suspicious regions, else empty array>"],
   "recommendedNextStep": "<what the agent should do next>",
   "customerReply": "<a polite, non-accusatory reply the agent can copy to the customer; never accuse them of faking anything>"
 }`;
