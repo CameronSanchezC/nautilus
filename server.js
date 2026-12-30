@@ -339,6 +339,50 @@ async function handleMe(req, res) {
   sendJson(res, 200, { ok: true, user: publicUser(user), usage: await usageFor(user) });
 }
 
+// Profile edits are name and company only, for the account owner and
+// for admins editing a customer. Email is the login identity, so it
+// is never accepted here: an email field in the body is ignored and
+// the stored email cannot change through this path. Partial updates
+// are allowed; a present name must be non-empty, company may be
+// cleared. Values are trimmed, inner whitespace collapsed, and capped
+// at 120 characters (rejected, not silently cut).
+const PROFILE_MAX = 120;
+function parseProfile(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { error: 'Send a name or company to update.' };
+  }
+  const profile = {};
+  for (const field of ['name', 'company']) {
+    if (!(field in body)) continue;
+    if (typeof body[field] !== 'string') {
+      return { error: (field === 'name' ? 'Name' : 'Company') +
+        ' must be text.' };
+    }
+    const value = body[field].trim().replace(/\s+/g, ' ');
+    if (value.length > PROFILE_MAX) {
+      return { error: (field === 'name' ? 'Name' : 'Company') +
+        ' must be ' + PROFILE_MAX + ' characters or fewer.' };
+    }
+    if (field === 'name' && !value) return { error: 'Enter a name.' };
+    profile[field] = value;
+  }
+  if (!Object.keys(profile).length) {
+    return { error: 'Send a name or company to update.' };
+  }
+  return { profile };
+}
+
+async function handleUpdateProfile(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to edit your profile.' });
+  const { profile, error } = parseProfile(await readBody(req));
+  if (error) return sendJson(res, 400, { error });
+  const updated = await store.updateUserProfile(user.id, profile);
+  if (!updated) return sendJson(res, 404, { error: 'Account not found.' });
+  console.log('[nautilus] profile updated:', updated.email);
+  sendJson(res, 200, { ok: true, user: publicUser(updated) });
+}
+
 async function handleDashboard(req, res) {
   const user = await currentUser(req);
   if (!user) return sendJson(res, 401, { error: 'Log in to see your dashboard.' });
@@ -1938,6 +1982,19 @@ async function handleAdminNotes(req, res, userId) {
   sendJson(res, 200, { ok: true, adminNotes: user.adminNotes });
 }
 
+// Admin edits a customer's name and company from the drawer. Same
+// validation as the owner's own profile edit; email stays read-only.
+async function handleAdminUpdateProfile(req, res, userId) {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  const { profile, error } = parseProfile(await readBody(req));
+  if (error) return sendJson(res, 400, { error });
+  const user = await store.updateUserProfile(userId, profile);
+  if (!user) return sendJson(res, 404, { error: 'User not found.' });
+  console.log('[nautilus] admin profile updated:', admin.email, '->', user.email);
+  sendJson(res, 200, { ok: true, user: publicUser(user) });
+}
+
 async function handleAdminPasswordReset(req, res, userId) {
   const admin = await requireAdmin(req, res);
   if (!admin) return;
@@ -2293,6 +2350,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/auth/reset-password') return await handleResetPassword(req, res);
     if (req.method === 'GET' && url.pathname === '/api/auth/me') return await handleMe(req, res);
     if (req.method === 'GET' && url.pathname === '/api/dashboard') return await handleDashboard(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/account/profile') return await handleUpdateProfile(req, res);
     const checkFeedbackMatch = url.pathname.match(/^\/api\/checks\/([^/]+)\/feedback$/);
     if (checkFeedbackMatch && req.method === 'POST') {
       return await handleCheckFeedback(
@@ -2319,7 +2377,7 @@ const server = http.createServer(async (req, res) => {
         req, res, decodeURIComponent(adminCustomerMatch[1]));
     }
     if (req.method === 'POST' && url.pathname === '/api/admin/users') return await handleAdminCreateUser(req, res);
-    const adminUserMatch = url.pathname.match(/^\/api\/admin\/users\/([^/]+)(?:\/(plan|suspend|reset-usage|notes|password-reset|delete))?$/);
+    const adminUserMatch = url.pathname.match(/^\/api\/admin\/users\/([^/]+)(?:\/(plan|suspend|reset-usage|notes|profile|password-reset|delete))?$/);
     if (adminUserMatch) {
       const targetId = decodeURIComponent(adminUserMatch[1]);
       const action = adminUserMatch[2] || null;
@@ -2328,6 +2386,7 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'POST' && action === 'suspend') return await handleAdminSuspend(req, res, targetId);
       if (req.method === 'POST' && action === 'reset-usage') return await handleAdminResetUsage(req, res, targetId);
       if (req.method === 'POST' && action === 'notes') return await handleAdminNotes(req, res, targetId);
+      if (req.method === 'POST' && action === 'profile') return await handleAdminUpdateProfile(req, res, targetId);
       if (req.method === 'POST' && action === 'password-reset') return await handleAdminPasswordReset(req, res, targetId);
       if (req.method === 'POST' && action === 'delete') return await handleAdminDeleteUser(req, res, targetId);
     }

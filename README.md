@@ -39,6 +39,13 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 - `GET /api/auth/me`: current user + usage, or 401.
 - `GET /dashboard` / `GET /api/dashboard`: account info, usage this month
   vs plan limit, and the last 50 checks (verdict, risk, claim, date).
+- `POST /api/account/profile` `{ name?, company? }`: the signed-in owner
+  edits their own name and company from the dashboard Account section.
+  Name and company only: email is the login identity and cannot be
+  changed here (an email field in the body is ignored). Partial updates
+  are allowed; a present name must be non-empty, company may be cleared,
+  values are trimmed with inner whitespace collapsed, and anything over
+  120 characters is a 400. Unauthenticated is a 401.
 - Sessions are opaque tokens in an httpOnly, SameSite=Lax cookie (Secure on
   HTTPS), stored server-side as SHA-256 hashes, 30-day expiry.
 - Logged-in `POST /api/analyze` counts toward the monthly limit, is saved to
@@ -77,9 +84,13 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   stored. The existing `.../password-reset` link can be sent instead.
 - Customer management: search customers by name/email/company
   (`GET /api/admin/overview?q=...`), click a customer for a detail panel
-  (profile, plan/status/renewal, usage, recent checks, Stripe IDs, editable
-  admin notes). Actions, all admin-only and console-logged:
-  `GET /api/admin/users/:id`, `POST .../suspend` `{ suspended }` (suspended
+  (editable name/company profile, plan/status/renewal, usage, recent
+  checks, Stripe IDs, editable admin notes). Actions, all admin-only
+  and console-logged:
+  `GET /api/admin/users/:id`, `POST .../profile` `{ name?, company? }`
+  (edit the customer's name and company in the drawer; same validation
+  as the owner's profile edit, email stays read-only),
+  `POST .../suspend` `{ suspended }` (suspended
   users cannot log in and existing sessions stop working),
   `POST .../reset-usage` (this month's count restarts from now),
   `POST .../notes` `{ notes }`,
