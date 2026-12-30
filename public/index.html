@@ -396,15 +396,12 @@ footer li a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px
   .reveal{opacity:1;transform:none;filter:none}
 }
 
-/* Logo D: italic serif wordmark, sage spiral superscript */
+/* Italic serif wordmark */
 .brand{gap:0;text-decoration:none;color:inherit}
-.brand-name{position:relative;display:inline-block;padding-right:.48em;font-family:var(--serif,Georgia,"Times New Roman",serif);font-style:italic;font-weight:500;font-size:29px;line-height:1;letter-spacing:-.01em;text-transform:none;color:inherit;white-space:nowrap}
-.wordmark-spiral{position:absolute;right:0;top:-.1em;width:.4em;height:.4em;transition:transform .35s ease}
-.wordmark-spiral svg{display:block;width:100%;height:100%}
-.brand:hover .wordmark-spiral{transform:rotate(-18deg)}
-footer .brand-name{font-size:33px}
+.brand-name{display:inline-block;font-family:var(--serif,Georgia,"Times New Roman",serif);font-style:italic;font-weight:500;font-size:29px;line-height:1;letter-spacing:-.01em;text-transform:none;color:inherit;white-space:nowrap}
+.brand:hover footer .brand-name{font-size:33px}
 @media(max-width:640px){.brand-name{font-size:25px}footer .brand-name{font-size:28px}}
-@media(prefers-reduced-motion:reduce){.wordmark-spiral{transition:none}}
+@media(prefers-reduced-motion:reduce){}
 /* demo checker: premium upload + verdict */
 #demo .panel{max-width:100%;overflow:hidden;padding:28px;background:radial-gradient(760px 440px at 100% -14%,rgba(46,90,94,.16),transparent 60%),linear-gradient(180deg,#0c1a20,#070f14);border:1px solid rgba(255,255,255,.14);box-shadow:0 36px 90px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.09)}
 #checker{min-width:0;max-width:100%}
@@ -453,8 +450,7 @@ footer .brand-name{font-size:33px}
 .never-stored{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#cfe0d9;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
 #checker .verdict-box{min-width:0;max-width:100%;min-height:100%;border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:34px;color:#e8efed;background:radial-gradient(480px 320px at 100% 0%,rgba(200,80,46,.13),transparent 62%),radial-gradient(520px 380px at 0% 112%,rgba(46,90,94,.38),transparent 64%),linear-gradient(165deg,#10262b,#05090b 68%);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 24px 54px rgba(0,0,0,.28)}
 #checker .verdict-box .placeholder{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:18px;min-height:330px;padding:8px 4px;border:none;background:none;color:#c9d8d3;font-size:16px}
-.placeholder-mark{width:54px;height:54px;border-radius:50%;border:1px solid rgba(157,184,176,.4);display:flex;align-items:center;justify-content:center}
-.placeholder-mark svg{width:32px;height:32px}
+.placeholder-mark{width:54px;height:54px;border-radius:50%;border:1px solid rgba(157,184,176,.4);display:flex;align-items:center;justify-content:center;font-family:var(--serif,Georgia,serif);font-style:italic;font-size:27px;color:#9db8b0}
 #checker .placeholder strong{display:block;color:#fff;font-size:27px;font-weight:300;letter-spacing:-.035em;line-height:1.12;margin-bottom:8px}
 .placeholder-list{list-style:none;display:grid;gap:10px;margin:0;color:#aebfb9;font-size:14.5px}
 .placeholder-list li{display:flex;align-items:center;gap:10px}
@@ -531,7 +527,7 @@ footer .brand-name{font-size:33px}
 <header>
   <div class="wrap header-in">
     <a class="brand" href="#top" aria-label="Nautilus home">
-      <span class="brand-name">Nautilus<span class="wordmark-spiral" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" stroke="#9db8b0" stroke-width="9" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M50 50 m0 -4 a4 4 0 0 1 4 4 a8 8 0 0 1 -8 8 a14 14 0 0 1 -14 -14 a22 22 0 0 1 22 -22 a32 32 0 0 1 32 32 a44 44 0 0 1 -44 44"/></svg></span></span>
+      <span class="brand-name">Nautilus</span>
     </a>
     <nav class="main">
       <a href="#problem">The problem</a>
@@ -838,7 +834,7 @@ footer .brand-name{font-size:33px}
     <div class="footer-grid">
       <div class="footer-brand">
         <a class="brand" href="#top" aria-label="Nautilus home">
-          <span class="brand-name">Nautilus<span class="wordmark-spiral" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" stroke="#9db8b0" stroke-width="9" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M50 50 m0 -4 a4 4 0 0 1 4 4 a8 8 0 0 1 -8 8 a14 14 0 0 1 -14 -14 a22 22 0 0 1 22 -22 a32 32 0 0 1 32 32 a44 44 0 0 1 -44 44"/></svg></span></span>
+          <span class="brand-name">Nautilus</span>
         </a>
         <p>Spot fake customer photos before you refund them. Evidence your team can act on, never proof, never an accusation.</p>
       </div>
@@ -969,7 +965,7 @@ footer .brand-name{font-size:33px}
   var TICK = '<svg viewBox="0 0 12 12" fill="none" stroke="#9fe0bb" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M2 6.5 4.8 9 10 3"/></svg>';
   function placeholderHtml(){
     return '<div class="placeholder">' +
-      '<span class="placeholder-mark" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" stroke="#9db8b0" stroke-width="6" stroke-linecap="round"><path d="M50 50 m0 -4 a4 4 0 0 1 4 4 a8 8 0 0 1 -8 8 a14 14 0 0 1 -14 -14 a22 22 0 0 1 22 -22 a32 32 0 0 1 32 32 a44 44 0 0 1 -44 44"/></svg></span>' +
+      '<span class="placeholder-mark" aria-hidden="true">N</span>' +
       '<div><strong>Your verdict will appear here.</strong>' +
       'The call, the risk score, and the evidence behind it, in plain words.</div>' +
       '<ul class="placeholder-list">' +

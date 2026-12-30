@@ -36,21 +36,18 @@ input:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--
 .switch{margin-top:26px;text-align:center;color:#3c4c51;font-size:15px}
 .switch a{color:var(--teal);font-weight:700}
 
-/* Logo D: italic serif wordmark, sage spiral superscript */
+/* Italic serif wordmark */
 .brand{gap:0;text-decoration:none;color:inherit}
-.brand-name{position:relative;display:inline-block;padding-right:.48em;font-family:var(--serif,Georgia,"Times New Roman",serif);font-style:italic;font-weight:500;font-size:29px;line-height:1;letter-spacing:-.01em;text-transform:none;color:inherit;white-space:nowrap}
-.wordmark-spiral{position:absolute;right:0;top:-.1em;width:.4em;height:.4em;transition:transform .35s ease}
-.wordmark-spiral svg{display:block;width:100%;height:100%}
-.brand:hover .wordmark-spiral{transform:rotate(-18deg)}
-footer .brand-name{font-size:33px}
+.brand-name{display:inline-block;font-family:var(--serif,Georgia,"Times New Roman",serif);font-style:italic;font-weight:500;font-size:29px;line-height:1;letter-spacing:-.01em;text-transform:none;color:inherit;white-space:nowrap}
+.brand:hover footer .brand-name{font-size:33px}
 @media(max-width:640px){.brand-name{font-size:25px}footer .brand-name{font-size:28px}}
-@media(prefers-reduced-motion:reduce){.wordmark-spiral{transition:none}}
+@media(prefers-reduced-motion:reduce){}
 </style>
 </head>
 <body>
 <header><div class="header-in">
   <a class="brand" href="/" aria-label="Nautilus home">
-    <span class="brand-name">Nautilus<span class="wordmark-spiral" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" stroke="#9db8b0" stroke-width="9" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M50 50 m0 -4 a4 4 0 0 1 4 4 a8 8 0 0 1 -8 8 a14 14 0 0 1 -14 -14 a22 22 0 0 1 22 -22 a32 32 0 0 1 32 32 a44 44 0 0 1 -44 44"/></svg></span></span>
+    <span class="brand-name">Nautilus</span>
   </a>
 </div></header>
 <main>
