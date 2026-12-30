@@ -232,6 +232,32 @@ select{border:1px solid var(--border-strong);border-radius:999px;padding:7px 12p
 @media(max-width:1020px){.a-chart,.a-donut,.a-funnel,.a-top,.a-activity,.a-planmix{grid-column:span 12}}
 @media(max-width:640px){.a-card{padding:24px 20px}.top-usage{width:110px}.health-strip .h-time{margin-left:0}}
 
+/* training */
+.training-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 20px}
+.training-toolbar .spacer{flex:1}
+.training-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:22px}
+.training-stat{background:var(--surface-2);border:1px solid var(--line);border-radius:20px;padding:20px;min-width:0}
+.training-stat .v{font-family:var(--sans);font-weight:300;font-size:34px;letter-spacing:-.03em;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.training-stat .l{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-top:9px}
+.training-stat .s{font-size:13px;color:var(--muted);margin-top:5px;line-height:1.45}
+.training-list{display:flex;flex-direction:column;gap:16px}
+.training-card{border:1px solid var(--line);border-radius:22px;padding:24px;background:var(--surface-2);min-width:0}
+.training-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.training-meta{font-size:13px;color:var(--muted);font-weight:600}
+.training-claim{font-size:16px;font-weight:650;color:var(--ink);overflow-wrap:break-word}
+.training-summary{color:var(--text-3);margin-top:6px;overflow-wrap:break-word}
+.training-evidence{margin:14px 0 0 18px;color:var(--text-2)}
+.training-evidence li{margin:5px 0;overflow-wrap:break-word}
+.training-note{margin-top:18px;min-height:76px}
+.training-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.training-actions .btn[aria-pressed="true"]{background:var(--teal-deep);border-color:var(--teal-deep);color:#fff}
+.training-actions .btn-ghost[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+html[data-theme="dark"] .training-actions .btn-ghost[aria-pressed="true"]{background:#fff;border-color:#fff;color:var(--black)}
+.training-saved{font-size:13px;color:var(--muted);font-weight:600}
+.training-empty-note{color:var(--muted);font-size:14px;margin-top:12px}
+@media(max-width:900px){.training-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.training-stats{grid-template-columns:minmax(0,1fr)}.training-card{padding:20px}.training-toolbar .btn{flex:1 1 auto}}
+
 /* add customer */
 .panel-head .btn{margin-left:auto;flex:none}
 .add-form{display:flex;flex-direction:column;gap:16px}
@@ -511,6 +537,7 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
   <button class="side-item" type="button" data-nav="waitlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg>Waitlist<span class="badge" id="nav-waitlist-count" style="display:none"></span></button>
   <button class="side-item" type="button" data-nav="unlocks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 7.8-1.3"/></svg>Demo emails<span class="badge" id="nav-unlocks-count" style="display:none"></span></button>
   <button class="side-item" type="button" data-nav="checks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Checks<span class="badge" id="nav-checks-count" style="display:none"></span></button>
+  <button class="side-item" type="button" data-nav="training"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 4.5-9 4.5-9-4.5L12 3z"/><path d="M7 10.2V16c0 1.7 2.2 3 5 3s5-1.3 5-3v-5.8"/><path d="M21 7.5V16"/></svg>Training<span class="badge" id="nav-training-count" style="display:none"></span></button>
   <div class="side-label">Your account</div>
   <a class="side-item" href="/dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/></svg>Back to dashboard</a>
   <div class="side-foot">Nautilus admin.<br>Only your email gets in here.</div>
@@ -624,6 +651,33 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       <div id="checks" style="margin-top:16px"><p class="empty">Loading…</p></div>
     </div>
   </section>
+
+  <section class="section" data-section="training">
+    <div class="section-head"><div class="eyebrow2">Training</div><h1>Teach it what right looks like.</h1><p>Mark recent verdicts correct, wrong, or unsure. Labels build the benchmark and export for prompt and threshold tuning. Photos are not stored, so this is verdict and evidence metadata only.</p></div>
+    <div id="training-stats" class="training-stats"><p class="empty">Loading…</p></div>
+    <div class="panel">
+      <div class="panel-head">
+        <span class="ic ic-teal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 4.5-9 4.5-9-4.5L12 3z"/><path d="M7 10.2V16c0 1.7 2.2 3 5 3s5-1.3 5-3v-5.8"/><path d="M21 7.5V16"/></svg></span>
+        <h2>Review checks</h2>
+      </div>
+      <div class="training-toolbar">
+        <label class="training-meta" for="training-filter">Show</label>
+        <select id="training-filter">
+          <option value="unlabeled">Needs review</option>
+          <option value="all">All recent</option>
+          <option value="labeled">Labeled</option>
+          <option value="correct">Correct</option>
+          <option value="wrong">Wrong</option>
+          <option value="unsure">Unsure</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" type="button" id="training-refresh">Refresh</button>
+        <span class="spacer"></span>
+        <a class="btn btn-ghost btn-sm" href="/api/admin/training/export?format=json">Export JSON</a>
+        <a class="btn btn-ghost btn-sm" href="/api/admin/training/export?format=csv">Export CSV</a>
+      </div>
+      <div id="training-list"><p class="empty">Loading…</p></div>
+    </div>
+  </section>
 </main>
 </div>
 <div class="drawer-scrim" id="drawer-scrim"></div>
@@ -697,7 +751,7 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
   }
 
   // ---------- sidebar nav + hash routing ----------
-  var SECTIONS = ["overview", "analytics", "customers", "waitlist", "unlocks", "checks"];
+  var SECTIONS = ["overview", "analytics", "customers", "waitlist", "unlocks", "checks", "training"];
   function showSection(name, push){
     if (SECTIONS.indexOf(name) === -1) name = "overview";
     document.querySelectorAll("[data-section]").forEach(function(s){
@@ -711,6 +765,7 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
     }
     closeSidebar();
     window.scrollTo(0, 0);
+    if (name === "training") loadTraining();
   }
   document.querySelectorAll("[data-nav]").forEach(function(b){
     b.addEventListener("click", function(){ showSection(b.getAttribute("data-nav")); });
@@ -1375,6 +1430,135 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
     });
   }
 
+  // ---------- training ----------
+  var trainingLoaded = false;
+  function pct(v){
+    return v == null ? "-" : Math.round(v * 1000) / 10 + "%";
+  }
+  function trainingStat(value, label, sub){
+    return '<div class="training-stat"><div class="v">' + esc(value) +
+      '</div><div class="l">' + esc(label) + '</div><div class="s">' +
+      esc(sub) + "</div></div>";
+  }
+  function renderTrainingStats(stats){
+    if (!stats) return;
+    setBadge("nav-training-count", stats.unlabeled || 0);
+    $("training-stats").innerHTML =
+      trainingStat(pct(stats.accuracy), "Accuracy",
+        stats.correct + " correct, " + stats.wrong + " wrong. Unsure labels do not count.") +
+      trainingStat(stats.falsePositives, "False positives",
+        pct(stats.falsePositiveRate) + " of labeled real photos were flagged as AI.") +
+      trainingStat(stats.falseNegatives, "False negatives",
+        pct(stats.falseNegativeRate) + " of labeled AI photos were called real.") +
+      trainingStat(stats.labeled + " / " + stats.totalChecks, "Labeled",
+        stats.unlabeled + " waiting, " + stats.unsure + " marked unsure.");
+  }
+  function sourceLabel(source){
+    return { demo: "Demo", dashboard: "Dashboard", api: "API", gorgias: "Gorgias" }[source] ||
+      cap(source || "dashboard");
+  }
+  function trainingCard(c){
+    var feedback = c.feedback || null;
+    var label = feedback ? feedback.label : "";
+    var evidence = (c.evidence || []).length
+      ? '<ul class="training-evidence">' + c.evidence.map(function(item){
+          return "<li>" + esc(item) + "</li>";
+        }).join("") + "</ul>"
+      : '<p class="training-empty-note">No evidence bullets were saved for this check.</p>';
+    var buttons = ["correct", "wrong", "unsure"].map(function(name){
+      return '<button class="btn btn-sm' + (name === "correct" ? "" : " btn-ghost") +
+        '" type="button" data-training-label="' + name + '" data-check-id="' +
+        esc(c.id) + '" aria-pressed="' + (label === name ? "true" : "false") + '">' +
+        cap(name) + "</button>";
+    }).join("");
+    if (feedback) {
+      buttons += '<button class="btn btn-ghost btn-sm" type="button" ' +
+        'data-training-label="clear" data-check-id="' + esc(c.id) +
+        '" aria-pressed="false">Clear</button>';
+    }
+    var saved = feedback
+      ? "Saved as " + feedback.label + " by " + (feedback.reviewedBy || "admin") +
+        (feedback.updatedAt ? " on " + date(feedback.updatedAt) : "") + "."
+      : "Not reviewed yet.";
+    return '<article class="training-card" data-training-card="' + esc(c.id) + '">' +
+      '<div class="training-top"><span class="pill ' + pillClass(c.verdict) + '">' +
+        esc(VERDICTS[c.verdict] || c.verdict || "-") + "</span>" +
+        '<span class="training-meta">Risk ' + esc(c.risk == null ? "-" : c.risk + " / 100") + "</span>" +
+        '<span class="training-meta">' + esc(sourceLabel(c.source)) + "</span>" +
+        (c.ticketId ? '<span class="training-meta">Ticket ' + esc(c.ticketId) + "</span>" : "") +
+        '<span class="training-meta">' + esc(date(c.createdAt)) + "</span></div>" +
+      '<p class="training-claim">' + esc(c.claimContext || "No claim text saved.") + "</p>" +
+      (c.summary ? '<p class="training-summary">' + esc(c.summary) + "</p>" : "") +
+      evidence +
+      '<label class="training-meta" for="training-note-' + esc(c.id) +
+        '" style="display:block;margin-top:18px">Reviewer note</label>' +
+      '<textarea class="training-note" id="training-note-' + esc(c.id) +
+        '" maxlength="2000" placeholder="Why is this verdict right or wrong?">' +
+        esc(feedback ? feedback.note : "") + "</textarea>" +
+      '<div class="training-actions">' + buttons +
+        '<span class="training-saved" role="status">' + esc(saved) + "</span></div>" +
+      "</article>";
+  }
+  function renderTraining(checks){
+    $("training-list").innerHTML = checks.length
+      ? '<div class="training-list">' + checks.map(trainingCard).join("") + "</div>"
+      : emptyState("No checks match this filter yet.");
+    document.querySelectorAll("[data-training-label]").forEach(function(button){
+      button.addEventListener("click", function(){
+        saveTrainingLabel(button);
+      });
+    });
+  }
+  function loadTraining(){
+    var filter = $("training-filter").value || "unlabeled";
+    $("training-list").innerHTML = '<p class="empty">Loading…</p>';
+    fetch("/api/admin/training?limit=100&filter=" + encodeURIComponent(filter))
+      .then(function(r){
+        if (r.status === 401) { location.href = "/login"; return null; }
+        if (r.status === 403) { location.href = "/dashboard"; return null; }
+        return r.json();
+      })
+      .then(function(d){
+        if (!d) return;
+        if (!d.ok) throw new Error(d.error || "Could not load training checks.");
+        trainingLoaded = true;
+        renderTrainingStats(d.stats);
+        renderTraining(d.checks || []);
+      })
+      .catch(function(){
+        $("training-list").innerHTML = emptyState("Could not load training checks. Refresh to try again.");
+      });
+  }
+  function saveTrainingLabel(button){
+    var id = button.getAttribute("data-check-id");
+    var label = button.getAttribute("data-training-label");
+    var card = button.closest("[data-training-card]");
+    var noteField = card ? card.querySelector(".training-note") : null;
+    var saved = card ? card.querySelector(".training-saved") : null;
+    var buttons = card ? card.querySelectorAll("[data-training-label]") : [];
+    buttons.forEach(function(b){ b.disabled = true; });
+    if (saved) saved.textContent = "Saving…";
+    fetch("/api/admin/training/" + encodeURIComponent(id) + "/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ label: label, note: noteField ? noteField.value : "" })
+    }).then(function(r){
+      return r.json().then(function(d){ return { ok: r.ok, d: d }; });
+    }).then(function(res){
+      if (!res.ok || !res.d.ok) throw new Error(res.d.error || "Could not save that label.");
+      renderTrainingStats(res.d.stats);
+      notice("ok", label === "clear" ? "Training label cleared." :
+        "Saved as " + label + ".");
+      loadTraining();
+    }).catch(function(err){
+      buttons.forEach(function(b){ b.disabled = false; });
+      if (saved) saved.textContent = err.message || "Could not save that label.";
+      notice("warn", err.message || "Could not save that label.");
+    });
+  }
+  $("training-filter").addEventListener("change", loadTraining);
+  $("training-refresh").addEventListener("click", loadTraining);
+
   function load(query){
     fetch("/api/admin/overview" + (query ? "?q=" + encodeURIComponent(query) : "")).then(function(r){
       if (r.status === 401) { location.href = "/login"; return null; }
@@ -1430,6 +1614,7 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
   });
   showSection(location.hash.replace("#", ""), false);
   load();
+  if (!trainingLoaded) loadTraining();
 
   $("logout").addEventListener("click", function(){
     fetch("/api/auth/logout", { method:"POST" }).finally(function(){ location.href = "/"; });
