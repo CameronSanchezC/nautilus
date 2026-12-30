@@ -49,6 +49,13 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
 .btn{display:inline-block;border-radius:999px;padding:13px 28px;font-size:15px;font-weight:600;cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:#fff;font-family:var(--sans)}
 .btn:hover{background:var(--teal);border-color:var(--teal)}
 .btn[disabled]{opacity:.55;cursor:wait}
+.btn-ghost{background:transparent;color:var(--ink)}
+.btn-ghost:hover{background:var(--teal-soft);border-color:var(--ink)}
+.notice{border-radius:16px;padding:16px 20px;margin-bottom:22px;font-size:15px;display:none}
+.notice.ok{display:block;background:var(--teal-soft);color:var(--teal)}
+.notice.warn{display:block;background:#eceae2;color:#6b6250}
+.billing-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.billing-actions .btn{padding:11px 24px;font-size:14.5px}
 .verdict-box{border:1px solid var(--line);border-radius:18px;padding:26px;background:#fbfcfb;min-height:200px}
 .verdict-box .placeholder{color:var(--muted);font-size:15px}
 .verdict-label{font-family:var(--serif);font-size:30px;margin-bottom:4px}
@@ -83,6 +90,7 @@ td:first-child{color:var(--ink);font-weight:600}
   <div class="eyebrow">Dashboard</div>
   <h1 id="greeting">Your checks.</h1>
   <p class="sub">Run a claim photo, see the verdict and the evidence, and keep an eye on this month&rsquo;s usage.</p>
+  <div class="notice" id="billing-notice" role="status"></div>
 
   <div class="grid">
     <div class="card">
@@ -98,7 +106,10 @@ td:first-child{color:var(--ink);font-weight:600}
         <dt>Company</dt><dd id="acc-company">–</dd>
         <dt>Email</dt><dd id="acc-email">–</dd>
         <dt>Plan</dt><dd id="acc-plan">–</dd>
+        <dt>Status</dt><dd id="acc-status">–</dd>
       </dl>
+      <div class="billing-actions" id="billing-actions"></div>
+      <p class="note" id="billing-note" style="margin-top:12px"></p>
     </div>
   </div>
 
@@ -169,6 +180,70 @@ td:first-child{color:var(--ink);font-weight:600}
     $("history").innerHTML = "<table><thead><tr><th>When</th><th>Verdict</th><th>Risk</th><th>Claim</th></tr></thead><tbody>" + rows + "</tbody></table>";
   }
 
+  function billingPost(path, body, btn){
+    btn.disabled = true;
+    fetch(path, { method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify(body || {}) })
+      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
+      .then(function(res){
+        if (res.ok && res.d.url) { location.href = res.d.url; return; }
+        $("billing-note").textContent = res.d.error || "Billing is unavailable right now.";
+        btn.disabled = false;
+      })
+      .catch(function(){
+        $("billing-note").textContent = "Could not reach billing. Try again in a moment.";
+        btn.disabled = false;
+      });
+  }
+
+  function renderBilling(d){
+    var u = d.user;
+    var status = u.subscriptionStatus
+      ? u.subscriptionStatus.replace(/_/g, " ")
+      : (u.plan === "free" ? "Free tier" : "Active");
+    if (u.currentPeriodEnd) {
+      status += " · renews " + new Date(u.currentPeriodEnd).toLocaleDateString("en-US",
+        { month:"short", day:"numeric", year:"numeric" });
+    }
+    $("acc-status").textContent = status.charAt(0).toUpperCase() + status.slice(1);
+    var box = $("billing-actions");
+    box.innerHTML = "";
+    if (!d.billingConfigured) {
+      $("billing-note").textContent = "Paid plans are not open yet — billing is being set up. Your free checks still work.";
+      return;
+    }
+    var subscribed = u.plan === "starter" || u.plan === "growth";
+    if (subscribed || u.hasBillingAccount) {
+      var manage = document.createElement("button");
+      manage.className = "btn"; manage.type = "button"; manage.textContent = "Manage billing";
+      manage.addEventListener("click", function(){ billingPost("/api/billing/portal", {}, manage); });
+      box.appendChild(manage);
+    }
+    if (u.plan !== "growth") {
+      [["starter", "Upgrade to Starter — $49/mo"], ["growth", "Upgrade to Growth — $149/mo"]]
+        .filter(function(p){ return p[0] !== u.plan; })
+        .forEach(function(p){
+          var b = document.createElement("button");
+          b.className = "btn" + (subscribed || u.hasBillingAccount ? " btn-ghost" : "");
+          b.type = "button"; b.textContent = p[1];
+          b.addEventListener("click", function(){ billingPost("/api/billing/checkout", { plan:p[0] }, b); });
+          box.appendChild(b);
+        });
+    }
+  }
+
+  (function(){
+    var billing = new URLSearchParams(location.search).get("billing");
+    var notice = $("billing-notice");
+    if (billing === "success") {
+      notice.className = "notice ok";
+      notice.textContent = "Payment received — your plan updates here within a few seconds. Refresh if it has not changed yet.";
+    } else if (billing === "cancelled") {
+      notice.className = "notice warn";
+      notice.textContent = "Checkout cancelled. No charge was made, and your current plan is unchanged.";
+    }
+  })();
+
   function load(){
     fetch("/api/dashboard").then(function(r){
       if (r.status === 401) { location.href = "/login"; return null; }
@@ -184,6 +259,7 @@ td:first-child{color:var(--ink);font-weight:600}
       $("acc-plan").textContent = u.plan.charAt(0).toUpperCase() + u.plan.slice(1) +
         " — " + u.checksLimit + " checks/mo";
       renderUsage(d.usage);
+      renderBilling(d);
       renderHistory(d.checks);
     }).catch(function(){
       $("history").innerHTML = '<p class="empty">Could not load your dashboard. Refresh to try again.</p>';

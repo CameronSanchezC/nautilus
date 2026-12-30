@@ -387,14 +387,14 @@ footer{border-top:1px solid var(--line);padding:44px 0 54px;color:var(--muted);f
         <div class="amt">$49<span> / month</span></div>
         <div class="checks">200 checks included</div>
         <p>For smaller teams that want a second opinion on the claims that don&rsquo;t smell right.</p>
-        <a class="btn btn-ghost" href="#waitlist">Join the waitlist</a>
+        <button class="btn btn-ghost plan-btn" type="button" data-plan="starter">Start with Starter</button>
       </div>
       <div class="price featured">
         <div class="tier">Growth</div>
         <div class="amt">$149<span> / month</span></div>
         <div class="checks">1,000 checks included</div>
         <p>For teams checking claim photos as a matter of routine, not exception.</p>
-        <a class="btn btn-dark" href="#waitlist">Join the waitlist</a>
+        <button class="btn btn-dark plan-btn" type="button" data-plan="growth">Start with Growth</button>
       </div>
       <div class="price">
         <div class="tier">Scale</div>
@@ -404,6 +404,7 @@ footer{border-top:1px solid var(--line);padding:44px 0 54px;color:var(--muted);f
         <a class="btn btn-ghost" href="#waitlist">Join the waitlist</a>
       </div>
     </div>
+    <p id="pricing-note" style="text-align:center;color:#5a6a6e;font-size:14.5px;margin-top:18px"></p>
   </div>
 </section>
 
@@ -664,13 +665,35 @@ footer{border-top:1px solid var(--line);padding:44px 0 54px;color:var(--muted);f
       .finally(function(){ btn.disabled = false; btn.textContent = "Join the waitlist"; });
   });
 
-  /* ---------- auth link ---------- */
+  /* ---------- auth link + pricing ---------- */
+  var loggedIn = false;
   fetch("/api/auth/me").then(function(r){
     if (!r.ok) return;
+    loggedIn = true;
     var link = $("auth-link");
     link.textContent = "Dashboard";
     link.href = "/dashboard";
   }).catch(function(){});
+  document.querySelectorAll(".plan-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      if (!loggedIn) { location.href = "/signup"; return; }
+      btn.disabled = true;
+      fetch("/api/billing/checkout", { method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({ plan: btn.getAttribute("data-plan") }) })
+        .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, status:r.status, d:d }; }); })
+        .then(function(res){
+          if (res.ok && res.d.url) { location.href = res.d.url; return; }
+          if (res.status === 401) { location.href = "/signup"; return; }
+          $("pricing-note").textContent = res.d.error || "Billing is unavailable right now.";
+          btn.disabled = false;
+        })
+        .catch(function(){
+          $("pricing-note").textContent = "Could not reach billing. Try again in a moment.";
+          btn.disabled = false;
+        });
+    });
+  });
 
   /* ---------- FAQ ---------- */
   document.querySelectorAll(".faq-q").forEach(function(btn){
