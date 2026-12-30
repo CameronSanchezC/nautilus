@@ -900,32 +900,69 @@ const VERDICT_LABELS = {
   uncertain: 'Uncertain',
 };
 
+// Agents scan notes in seconds, so keep only the strongest signals.
+// Normal/rotated text is context, not evidence, and generic label
+// observations ("brand name on packaging") only dilute the real tells.
+const WEAK_EVIDENCE = /\b(brand name|product (name|description)|packaging|label text|text (is|appears|looks) (clear|normal|readable)|no (visible )?signs? of|consistent with (a )?real)\b/i;
+function evidenceStrength(text) {
+  const s = String(text || '');
+  if (/provenance signal detected/i.test(s)) return 100;
+  if (/garbled|mirrored|nonsense text|reversed (text|letters)/i.test(s)) return 90;
+  if (/distorted|melted|warped|unnatural|inconsistent|impossible|duplicated|merged/i.test(s)) return 70;
+  if (/unreadable/i.test(s)) return 40;
+  return 50;
+}
+function cleanEvidence(result) {
+  const candidates = [];
+  for (const raw of Array.isArray(result.evidenceSignals) ? result.evidenceSignals : []) {
+    const text = String(raw || '').trim().slice(0, 220);
+    if (text && !WEAK_EVIDENCE.test(text)) candidates.push(text);
+  }
+  for (const t of Array.isArray(result.textFindings) ? result.textFindings : []) {
+    const orientation = String((t && t.orientation) || '').toLowerCase();
+    if (!['garbled', 'mirrored'].includes(orientation)) continue;
+    const where = String(t.location || 'in the photo').trim();
+    const read = String(t.text || '').trim().slice(0, 60);
+    candidates.push(
+      (orientation === 'mirrored' ? 'Mirrored' : 'Garbled') + ' text ' + where +
+      (read && read.toLowerCase() !== 'unreadable' ? ': "' + read + '"' : '') + '.');
+  }
+  const seen = new Set();
+  return candidates
+    .map((text, i) => ({ text, i, score: evidenceStrength(text) }))
+    .sort((a, b) => b.score - a.score || a.i - b.i)
+    .filter(({ text }) => {
+      const key = text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 3)
+    .map(({ text }) => text);
+}
+
 // Shape an analyzer result for API/Gorgias consumers: flat fields that map
 // cleanly onto an internal note + tag in a helpdesk.
 function apiCheckResponse(result, { check, usage, ticketId, source }) {
   const risk = Number.isFinite(result.riskScore)
     ? Math.max(0, Math.min(100, Math.round(result.riskScore))) : null;
-  const evidence = []
-    .concat(Array.isArray(result.evidenceSignals) ? result.evidenceSignals : [])
-    .concat((Array.isArray(result.textFindings) ? result.textFindings : [])
-      .map((t) => [t.location, t.note].filter(Boolean).join(': ') ||
-        ('Text reads "' + (t.text || '') + '" (' + (t.orientation || 'normal') + ')')))
-    .map((e) => String(e).slice(0, 500))
-    .filter(Boolean)
-    .slice(0, 12);
+  const evidence = cleanEvidence(result);
   // Qualitative, derived from how far the risk score sits from the middle.
   const confidence = result.verdict === 'uncertain' || risk == null ? 'low'
     : (risk >= 80 || risk <= 20) ? 'high'
     : (risk >= 60 || risk <= 40) ? 'medium' : 'low';
   const tag = 'nautilus-' + String(result.verdict || 'uncertain').replace(/_/g, '-');
   const noteLines = [
-    'Nautilus photo check: ' + (VERDICT_LABELS[result.verdict] || 'Uncertain') +
-      (risk == null ? '' : ' (risk ' + risk + '/100)'),
+    'Nautilus: ' + (VERDICT_LABELS[result.verdict] || 'Uncertain') +
+      (risk == null ? '' : ' · risk ' + risk + '/100'),
   ];
-  if (result.summary) noteLines.push(result.summary);
-  if (evidence.length) noteLines.push('Evidence:', ...evidence.map((e) => '- ' + e));
-  if (result.recommendedNextStep) noteLines.push('Next step: ' + result.recommendedNextStep);
-  noteLines.push('Decision support only, not proof the photo was faked.');
+  if (evidence.length) {
+    noteLines.push('', 'Why:', ...evidence.map((e) => '• ' + e));
+  }
+  if (result.recommendedNextStep) {
+    noteLines.push('', 'Next: ' + String(result.recommendedNextStep).trim().slice(0, 220));
+  }
+  noteLines.push('', 'Decision support only, not proof.');
   const noteText = noteLines.join('\n');
   return {
     ok: true,
