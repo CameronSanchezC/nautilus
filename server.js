@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { createStore } = require('./lib/store');
 const auth = require('./lib/auth');
+const stripe = require('./lib/stripe');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -55,6 +56,9 @@ function publicUser(user) {
     company: user.company,
     plan: user.plan,
     checksLimit: user.checksLimit,
+    subscriptionStatus: user.subscriptionStatus || null,
+    currentPeriodEnd: user.currentPeriodEnd || null,
+    hasBillingAccount: Boolean(user.stripeCustomerId),
     createdAt: user.createdAt,
   };
 }
@@ -98,6 +102,25 @@ function readBody(req) {
     req.on('error', reject);
   });
 }
+
+// Raw body for Stripe webhooks: signature verification needs exact bytes.
+function readRawBody(req) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > 1024 * 1024) { reject(Object.assign(new Error('Request too large'), { status: 413 })); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+const appOrigin = (req) =>
+  (process.env.APP_URL || '').replace(/\/$/, '') ||
+  ((req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim() + '://' + req.headers.host);
 
 // ---------- detector prompt (evidence-first) ----------
 const SYSTEM_PROMPT = `You are Nautilus, a forensic photo checker for customer-experience teams. Customers submit photos to support claims (damage, defects, wrong item, spills). Some photos are genuine, some are fully AI-generated, and some are genuine photos AI-edited to fake damage or defects. Your job is evidence-first analysis, not a gut call.
@@ -225,6 +248,7 @@ async function handleDashboard(req, res) {
     usage,
     checks,
     checkerConfigured: Boolean(process.env.OPENAI_API_KEY),
+    billingConfigured: stripe.billingConfigured(),
   });
 }
 
@@ -318,6 +342,155 @@ async function handleAnalyze(req, res) {
   sendJson(res, 200, payload);
 }
 
+// ---------- billing (Stripe) ----------
+const billingNotConfigured = (res) =>
+  sendJson(res, 503, { error: 'Billing is not configured yet. Check back soon.' });
+
+async function handleBillingCheckout(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to upgrade.' });
+  if (!stripe.billingConfigured()) return billingNotConfigured(res);
+  const body = await readBody(req);
+  const plan = String(body.plan || '').toLowerCase();
+  if (plan !== 'starter' && plan !== 'growth') {
+    return sendJson(res, 400, { error: 'Choose the Starter or Growth plan. Scale is custom — contact us.' });
+  }
+  let customerId = user.stripeCustomerId;
+  if (!customerId) {
+    const customer = await stripe.stripeRequest('POST', '/v1/customers', {
+      email: user.email,
+      name: user.name || undefined,
+      metadata: { user_id: String(user.id) },
+    });
+    customerId = customer.id;
+    await store.updateUserBilling(user.id, { stripeCustomerId: customerId });
+  }
+  const priceId = await stripe.ensurePriceId(store, plan);
+  const origin = appOrigin(req);
+  const session = await stripe.stripeRequest('POST', '/v1/checkout/sessions', {
+    mode: 'subscription',
+    customer: customerId,
+    client_reference_id: String(user.id),
+    line_items: [{ price: priceId, quantity: 1 }],
+    success_url: origin + '/dashboard?billing=success',
+    cancel_url: origin + '/dashboard?billing=cancelled',
+    metadata: { user_id: String(user.id), plan },
+    subscription_data: { metadata: { user_id: String(user.id), plan } },
+  });
+  sendJson(res, 200, { ok: true, url: session.url });
+}
+
+async function handleBillingPortal(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to manage billing.' });
+  if (!stripe.billingConfigured()) return billingNotConfigured(res);
+  await readBody(req).catch(() => ({})); // drain body if any
+  if (!user.stripeCustomerId) {
+    return sendJson(res, 400, { error: 'No billing account yet. Upgrade to a paid plan first.' });
+  }
+  const session = await stripe.stripeRequest('POST', '/v1/billing_portal/sessions', {
+    customer: user.stripeCustomerId,
+    return_url: appOrigin(req) + '/dashboard',
+  });
+  sendJson(res, 200, { ok: true, url: session.url });
+}
+
+// Apply a Stripe subscription object to its user. Active/trialing (and
+// past_due, while Stripe retries the card) keep the paid plan; canceled /
+// unpaid / incomplete_expired drop to the free tier (20 checks/mo).
+async function applySubscription(sub) {
+  if (!sub) return;
+  const meta = sub.metadata || {};
+  let user = null;
+  if (meta.user_id) user = await store.getUserById(meta.user_id);
+  if (!user) user = await store.getUserByStripeSubscriptionId(sub.id);
+  if (!user && sub.customer) user = await store.getUserByStripeCustomerId(sub.customer);
+  if (!user) { console.log('[nautilus] webhook: no user for subscription', sub.id); return; }
+  let plan = meta.plan;
+  if (plan !== 'starter' && plan !== 'growth') {
+    const priceId = sub.items && sub.items.data && sub.items.data[0] &&
+      sub.items.data[0].price && sub.items.data[0].price.id;
+    plan = await stripe.planForPriceId(store, priceId);
+  }
+  const status = sub.status || null;
+  const periodEndSec = sub.current_period_end ||
+    (sub.items && sub.items.data && sub.items.data[0] && sub.items.data[0].current_period_end);
+  const fields = {
+    stripeCustomerId: sub.customer || user.stripeCustomerId,
+    stripeSubscriptionId: sub.id,
+    subscriptionStatus: status,
+    currentPeriodEnd: periodEndSec ? new Date(periodEndSec * 1000) : null,
+  };
+  if (['active', 'trialing', 'past_due'].includes(status) && plan && stripe.PLANS[plan]) {
+    fields.plan = plan;
+    fields.checksLimit = stripe.PLANS[plan].checksLimit;
+  } else if (['canceled', 'unpaid', 'incomplete_expired'].includes(status)) {
+    fields.plan = 'free';
+    fields.checksLimit = stripe.PLANS.free.checksLimit;
+    if (status === 'canceled') fields.stripeSubscriptionId = null;
+  }
+  await store.updateUserBilling(user.id, fields);
+  console.log('[nautilus] billing:', user.email, 'plan', fields.plan || user.plan, 'status', status);
+}
+
+async function handleStripeWebhook(req, res) {
+  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  const raw = await readRawBody(req);
+  if (!secret) return billingNotConfigured(res);
+  if (!stripe.verifyWebhookSignature(raw, req.headers['stripe-signature'], secret)) {
+    return sendJson(res, 400, { error: 'Invalid webhook signature.' });
+  }
+  let event;
+  try { event = JSON.parse(raw); } catch { return sendJson(res, 400, { error: 'Invalid JSON.' }); }
+  const obj = event.data && event.data.object;
+  try {
+    switch (event.type) {
+      case 'checkout.session.completed': {
+        const userId = obj.client_reference_id || (obj.metadata && obj.metadata.user_id);
+        if (userId) {
+          await store.updateUserBilling(userId, {
+            stripeCustomerId: obj.customer || undefined,
+            stripeSubscriptionId: obj.subscription || undefined,
+          });
+        }
+        // Pull the subscription for authoritative status/plan/period.
+        if (obj.subscription && stripe.billingConfigured()) {
+          const sub = await stripe.stripeRequest('GET', '/v1/subscriptions/' + obj.subscription);
+          if (!sub.metadata || !sub.metadata.user_id) {
+            sub.metadata = { ...(sub.metadata || {}), user_id: userId, plan: obj.metadata && obj.metadata.plan };
+          }
+          await applySubscription(sub);
+        } else if (userId && obj.metadata && stripe.PLANS[obj.metadata.plan]) {
+          const plan = obj.metadata.plan;
+          await store.updateUserBilling(userId, {
+            plan, checksLimit: stripe.PLANS[plan].checksLimit, subscriptionStatus: 'active',
+          });
+        }
+        break;
+      }
+      case 'customer.subscription.created':
+      case 'customer.subscription.updated':
+      case 'customer.subscription.deleted':
+        await applySubscription(obj);
+        break;
+      case 'invoice.payment_failed': {
+        const user = await store.getUserByStripeCustomerId(obj.customer);
+        if (user) {
+          await store.updateUserBilling(user.id, { subscriptionStatus: 'past_due' });
+          console.log('[nautilus] billing: payment failed for', user.email);
+        }
+        break;
+      }
+      default:
+        break; // ignore everything else
+    }
+  } catch (err) {
+    console.error('[nautilus] webhook handling failed:', event.type, err.message);
+    return sendJson(res, 500, { error: 'Webhook handling failed.' });
+  }
+  sendJson(res, 200, { received: true });
+}
+
 const PAGES = {
   '/': 'index.html',
   '/index.html': 'index.html',
@@ -335,6 +508,7 @@ const server = http.createServer(async (req, res) => {
         ok: true,
         service: 'nautilus',
         checkerConfigured: Boolean(process.env.OPENAI_API_KEY),
+        billingConfigured: stripe.billingConfigured(),
         storage: process.env.DATABASE_URL ? 'postgres' : 'file',
       });
     }
@@ -346,6 +520,9 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/auth/logout') return await handleLogout(req, res);
     if (req.method === 'GET' && url.pathname === '/api/auth/me') return await handleMe(req, res);
     if (req.method === 'GET' && url.pathname === '/api/dashboard') return await handleDashboard(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/billing/checkout') return await handleBillingCheckout(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/billing/portal') return await handleBillingPortal(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/stripe/webhook') return await handleStripeWebhook(req, res);
     if (req.method === 'GET' && PAGES[url.pathname]) {
       const html = fs.readFileSync(path.join(PUBLIC_DIR, PAGES[url.pathname]));
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': html.length });

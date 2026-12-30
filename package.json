@@ -1,1 +1,15 @@
-{"dependencies":{"pg":"^8.13.0"},"description":"Nautilus — AI-generated / AI-edited customer photo detection for CX teams","engines":{"node":">=18"},"name":"nautilus","private":true,"scripts":{"start":"node server.js"},"version":"0.2.0"}
+{
+  "dependencies": {
+    "pg": "^8.13.0"
+  },
+  "description": "Nautilus \u2014 AI-generated / AI-edited customer photo detection for CX teams",
+  "engines": {
+    "node": ">=18"
+  },
+  "name": "nautilus",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "version": "0.3.0"
+}

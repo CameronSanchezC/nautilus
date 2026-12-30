@@ -9,6 +9,10 @@ services:
     envVars:
       - key: OPENAI_API_KEY
         sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
       - key: OPENAI_MODEL
         value: gpt-4o-mini
       - key: NODE_VERSION

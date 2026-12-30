@@ -1,7 +1,8 @@
 # Nautilus — AI Photo Check for CX Teams
 
 Standalone Nautilus site for Render: landing page, email-gated live demo,
-customer accounts (signup/login), and a dashboard with usage + check history.
+customer accounts (signup/login), a dashboard with usage + check history,
+and Stripe subscription billing.
 One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 
 ## What's here
@@ -11,6 +12,8 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   JSON file (`$DATA_DIR/store.json`) with the same interface when it is not
   (local dev/tests).
 - `lib/auth.js` — scrypt password hashing, opaque session tokens.
+- `lib/stripe.js` — Stripe billing without the SDK: form-encoded API calls,
+  plan/price resolution, webhook signature verification.
 - `public/index.html` — landing page (hero, problem, how it works,
   email-gated demo, CRM roadmap, economics, pricing, waitlist, FAQ).
 - `public/login.html`, `public/signup.html`, `public/dashboard.html` —
@@ -21,7 +24,9 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 ## Accounts & dashboard
 
 - `GET /signup` / `POST /api/auth/signup` `{ name, company, email, password }`
-  — creates an account on the Starter plan (200 checks/month) and logs in.
+  — creates an account on the Free plan (20 checks/month) and logs in.
+  Paid plans: Starter $49/mo (200 checks), Growth $149/mo (1,000 checks),
+  Scale custom/contact.
   Passwords are hashed with scrypt; minimum 8 characters.
 - `GET /login` / `POST /api/auth/login` `{ email, password }` — generic error
   on failure; rate-limited to 10 attempts per email+IP per 15 minutes.
@@ -34,9 +39,58 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 - Logged-in `POST /api/analyze` counts toward the monthly limit, is saved to
   check history, and returns `usage`. Over the limit it returns 429 with a
   clear message. The anonymous email-gated demo flow is unchanged.
+- Billing: dashboard shows plan + subscription status, upgrade buttons
+  (Starter/Growth), and Manage billing (Stripe portal) once subscribed.
+  Pricing-section buttons go to Stripe Checkout when logged in, `/signup`
+  when logged out. Without `STRIPE_SECRET_KEY`, billing endpoints return a
+  clear 503 and the UI says paid plans are not open yet.
 - Magic-link login is not built yet: it needs an email provider. The auth
   module is structured so it can be added (issue a single-use token, email
   the link, exchange it for a session).
+
+## Billing (Stripe)
+
+- `POST /api/billing/checkout` `{ plan: "starter" | "growth" }` (auth) —
+  creates/reuses the Stripe customer and a subscription Checkout Session;
+  returns `{ url }`. Success/cancel return to
+  `/dashboard?billing=success|cancelled`.
+- `POST /api/billing/portal` (auth) — Stripe Billing Portal session
+  `{ url }` (update card, invoices, cancel). 400 if no billing account yet.
+- `POST /api/stripe/webhook` — signature-verified
+  (`STRIPE_WEBHOOK_SECRET`). Handles `checkout.session.completed`,
+  `customer.subscription.created/updated/deleted`, and
+  `invoice.payment_failed`, keeping `plan`, `checks_limit`,
+  `subscription_status`, and `current_period_end` in sync. Active/trialing
+  (and past_due while Stripe retries) keep the paid plan; canceled/unpaid
+  drop to Free (20 checks/mo) so the product stays usable.
+- Prices: set `STRIPE_PRICE_STARTER` / `STRIPE_PRICE_GROWTH` to pre-made
+  Price IDs, or leave them unset and the first checkout creates the
+  Product + recurring Price ($49 / $149 monthly) and caches the IDs in the
+  `settings` table.
+
+### Stripe setup (do test mode first)
+
+1. Create a Stripe account at stripe.com. Stay in **test mode** (toggle in
+   the dashboard) until a full test checkout + webhook cycle works.
+2. Developers → API keys: copy the **Secret key** (`sk_test_…` in test
+   mode, `sk_live_…` live). Paste it into Render → nautilus service →
+   Environment as `STRIPE_SECRET_KEY`. Never commit it.
+3. Developers → Webhooks → Add endpoint:
+   `https://nautilus-quqo.onrender.com/api/stripe/webhook`
+   Events: `checkout.session.completed`,
+   `customer.subscription.created`, `customer.subscription.updated`,
+   `customer.subscription.deleted`, `invoice.payment_failed`.
+   Copy the endpoint's **Signing secret** (`whsec_…`) into Render as
+   `STRIPE_WEBHOOK_SECRET`.
+4. Optional: enable the Billing Portal (Settings → Billing → Customer
+   portal) so Manage billing works.
+5. Test: sign up on the site, upgrade with test card `4242 4242 4242 4242`
+   (any future expiry/CVC), confirm the dashboard plan flips and the
+   webhook deliveries show 200 in Stripe. Then repeat steps 2–3 with live
+   keys (live mode has its own webhook endpoint + secret).
+6. Before live mode: activate the Stripe account (business/bank details)
+   so payouts work. Stripe takes ~2.9% + 30¢ per successful charge;
+   there is no monthly Stripe fee.
 
 ## Other APIs
 
@@ -64,6 +118,12 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   committed. `render.yaml` declares it with `sync: false`. Currently unset on
   purpose: the checker stays unconfigured and everything stays free.
 - `OPENAI_MODEL` — defaults to `gpt-4o-mini`.
+- `STRIPE_SECRET_KEY` — required for billing; unset = billing 503s cleanly.
+- `STRIPE_WEBHOOK_SECRET` — required to accept Stripe webhooks.
+- `STRIPE_PRICE_STARTER` / `STRIPE_PRICE_GROWTH` — optional pre-made Price
+  IDs; auto-created and cached when absent.
+- `APP_URL` — optional public origin for Stripe return URLs; defaults to
+  the request host.
 - `PORT` — set by Render automatically.
 - `DATA_DIR` — file-store location when `DATABASE_URL` is absent;
   defaults to `./data`.
@@ -75,7 +135,8 @@ Production uses Render's free Postgres via `DATABASE_URL`.
 **The free Render Postgres expires on 2027-01-29.** Before then, either
 upgrade it to a paid instance or migrate (dump/restore) to another Postgres
 (Neon/Supabase free tiers work — just swap `DATABASE_URL`). If it lapses,
-accounts, sessions, checks, unlocks, and waitlist data are lost.
+accounts, sessions, checks, unlocks, waitlist, and cached Stripe price IDs
+are lost.
 
 Without `DATABASE_URL`, data goes to `$DATA_DIR/store.json`. On Render's free
 web tier that disk is ephemeral (wiped on deploy/restart), so the file store
