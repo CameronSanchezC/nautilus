@@ -9,6 +9,7 @@ const { createStore } = require('./lib/store');
 const { fetchImageUrl } = require('./lib/image-fetch');
 const auth = require('./lib/auth');
 const stripe = require('./lib/stripe');
+const gorgias = require('./lib/gorgias');
 const { TEXT_AUDIT_PROMPT, prepareImage, makeQuadrantCrops, normalizeFinding, mergeTextAudit, applyTextGuardrail, badTextFindings } = require('./lib/text-audit');
 
 const PORT = process.env.PORT || 3000;
@@ -971,49 +972,265 @@ function extractCheckInput(body) {
   };
 }
 
-async function handleApiCheck(req, res, source) {
-  const found = await apiKeyUser(req, res);
-  if (!found) return;
-  const { user } = found;
+
+// ---------- Gorgias connection (dashboard) ----------
+// Masked view only: subdomain, email, last 4 of the key. The full key is
+// encrypted at rest and never returned.
+function publicGorgiasConnection(conn) {
+  if (!conn) return { connected: false };
+  return {
+    connected: true,
+    subdomain: conn.subdomain,
+    email: conn.email,
+    apiKeyLast4: conn.apiKeyLast4,
+    updatedAt: conn.updatedAt,
+  };
+}
+
+async function handleGetGorgiasConnection(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to manage integrations.' });
+  const conn = await store.getGorgiasConnection(user.id);
+  sendJson(res, 200, { ok: true, gorgias: publicGorgiasConnection(conn) });
+}
+
+async function handleSaveGorgiasConnection(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to manage integrations.' });
+  if (rateLimited('gorgias-save|' + user.id, 20, LOGIN_WINDOW_MS)) {
+    return sendJson(res, 429, { error: 'Too many saves. Try again in a few minutes.' });
+  }
   const body = await readBody(req);
-  const input = extractCheckInput(body);
-  if (!input.imageUrl && !input.imageBase64) {
+  const subdomain = gorgias.normalizeSubdomain(body.subdomain);
+  const email = normEmail(body.email);
+  const apiKey = String(body.apiKey || body.api_key || '').trim();
+  if (!subdomain) {
     return sendJson(res, 400, {
-      error: 'Send imageUrl (https) or imageBase64 with the photo to check.',
-      code: 'no_image',
+      error: 'Enter your Gorgias subdomain, like yourstore from yourstore.gorgias.com.',
     });
   }
-  const usage = await usageFor(user);
-  if (usage.remaining <= 0) {
-    return sendJson(res, 429, {
-      error: 'Monthly check limit reached (' + usage.used + '/' + usage.limit +
-        ' on the ' + usage.plan + ' plan). Upgrade or wait for next month.',
-      code: 'usage_limit_reached',
-      usage: { used: usage.used, limit: usage.limit, remaining: 0, plan: usage.plan },
+  if (!EMAIL_RE.test(email)) {
+    return sendJson(res, 400, { error: 'Enter the Gorgias agent email that owns the API key.' });
+  }
+  const existing = await store.getGorgiasConnection(user.id);
+  if (!apiKey && !existing) {
+    return sendJson(res, 400, {
+      error: 'Paste your Gorgias REST API key. In Gorgias it is under Settings, then REST API.',
     });
   }
-  if (!checkerConfigured()) {
-    return sendJson(res, 503, {
-      error: 'The checker is not configured yet (missing OPENAI_API_KEY on the server). No usage was counted.',
-      code: 'checker_not_configured',
-    });
+  if (apiKey && (apiKey.length < 8 || apiKey.length > 300)) {
+    return sendJson(res, 400, { error: 'That API key looks too short. Copy the full key from Gorgias.' });
   }
-  let image;
+  let encrypted;
+  let last4;
+  if (apiKey) {
+    try { encrypted = gorgias.encryptSecret(apiKey); }
+    catch (err) { return sendJson(res, err.status || 500, { error: err.message }); }
+    last4 = apiKey.slice(-4);
+  } else {
+    encrypted = existing.apiKeyEncrypted;
+    last4 = existing.apiKeyLast4;
+  }
+  const saved = await store.saveGorgiasConnection(user.id, {
+    subdomain, email, apiKeyEncrypted: encrypted, apiKeyLast4: last4,
+  });
+  console.log('[nautilus] gorgias connected:', user.email, subdomain + '.gorgias.com');
+  sendJson(res, 200, { ok: true, gorgias: publicGorgiasConnection(saved) });
+}
+
+async function handleDeleteGorgiasConnection(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to manage integrations.' });
+  await readBody(req).catch(() => ({}));
+  await store.deleteGorgiasConnection(user.id);
+  console.log('[nautilus] gorgias disconnected:', user.email);
+  sendJson(res, 200, { ok: true, gorgias: { connected: false } });
+}
+
+async function handleTestGorgiasConnection(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to manage integrations.' });
+  await readBody(req).catch(() => ({}));
+  if (rateLimited('gorgias-test|' + user.id, 20, LOGIN_WINDOW_MS)) {
+    return sendJson(res, 429, { error: 'Too many tests. Try again in a few minutes.' });
+  }
+  const creds = await gorgiasCredsFor(user.id);
+  if (!creds) {
+    return sendJson(res, 400, { error: 'Save your Gorgias subdomain, email, and API key first.' });
+  }
   try {
+    await gorgias.testConnection(creds);
+  } catch (err) {
+    return sendJson(res, err.status || 502, { error: err.message, code: err.code });
+  }
+  sendJson(res, 200, { ok: true, message: 'Connected. Gorgias accepted the email and API key.' });
+}
+
+// Decrypted credentials for server-side Gorgias calls, or null.
+async function gorgiasCredsFor(userId) {
+  const conn = await store.getGorgiasConnection(userId);
+  if (!conn) return null;
+  return {
+    subdomain: conn.subdomain,
+    email: conn.email,
+    apiKey: gorgias.decryptSecret(conn.apiKeyEncrypted),
+  };
+}
+
+// ---------- Gorgias async jobs ----------
+// Gorgias HTTP integrations give up after about 5 seconds, and a photo
+// check takes longer than that. So /api/v1/gorgias/check validates auth
+// and the saved connection, answers 202 { status: "checking" } right
+// away, and runs the pull, check, internal note, and tag in the
+// background. The direct API (/api/v1/check) stays synchronous.
+//
+// Dedupe: a claim map keyed by user + ticket + attachment identity stops
+// retries and the verdict note's own retrigger from double-checking or
+// double-counting a photo. Completed checks also dedupe through the
+// store (result.gorgiasAttachmentKey), which survives restarts. A failed
+// job keeps its claim for a while as a tombstone, so a failure cannot
+// loop through the note retrigger; a later ticket message after the
+// tombstone expires can retry it.
+const GORGIAS_MAX_CONCURRENT = 2; // checker is memory-heavy on small hosts
+const GORGIAS_FAILURE_TOMBSTONE_MS = 15 * 60 * 1000;
+const gorgiasQueue = [];
+const gorgiasPendingJobs = new Set(); // queued + running, for usage checks
+const gorgiasClaims = new Map(); // claimKey -> { state, at }
+let gorgiasActive = 0;
+
+// Identity for a photo sent directly (image_url / base64) instead of
+// pulled from the ticket. URL query strings are dropped because signed
+// URLs change between retries; the path identifies the upload.
+function directAttachmentKey(input) {
+  let identity;
+  if (input.imageUrl) {
+    try {
+      const parsed = new URL(input.imageUrl);
+      identity = 'url:' + parsed.origin + parsed.pathname;
+    } catch {
+      identity = 'url:' + input.imageUrl;
+    }
+  } else {
+    identity = 'b64:' + crypto.createHash('sha256')
+      .update(String(input.imageBase64 || '')).digest('hex');
+  }
+  return 'direct:' + crypto.createHash('sha256')
+    .update(String(input.ticketId || '') + '|' + identity)
+    .digest('hex').slice(0, 32);
+}
+
+const gorgiasClaimKey = (userId, ticketId, attachmentKey) =>
+  String(userId) + '|' + String(ticketId || '') + '|' + attachmentKey;
+
+// Synchronous check-and-set, so two background jobs racing the same
+// attachment cannot both win. Returns false when already claimed.
+function claimGorgiasPhoto(claimKey) {
+  const existing = gorgiasClaims.get(claimKey);
+  if (existing) {
+    const expired = existing.state === 'failed' &&
+      Date.now() - existing.at > GORGIAS_FAILURE_TOMBSTONE_MS;
+    if (!expired) return false;
+    gorgiasClaims.delete(claimKey);
+  }
+  gorgiasClaims.set(claimKey, { state: 'running', at: Date.now() });
+  return true;
+}
+
+function finishGorgiasClaim(claimKey, ok) {
+  if (!claimKey) return;
+  if (ok) {
+    // The stored check dedupes from here, including across restarts.
+    gorgiasClaims.delete(claimKey);
+    return;
+  }
+  gorgiasClaims.set(claimKey, { state: 'failed', at: Date.now() });
+  const timer = setTimeout(() => {
+    const claim = gorgiasClaims.get(claimKey);
+    if (claim && claim.state === 'failed') gorgiasClaims.delete(claimKey);
+  }, GORGIAS_FAILURE_TOMBSTONE_MS);
+  if (timer.unref) timer.unref();
+}
+
+function enqueueGorgiasJob(job) {
+  gorgiasPendingJobs.add(job);
+  gorgiasQueue.push(job);
+  // Answer Gorgias first; start work on the next tick.
+  setImmediate(pumpGorgiasQueue);
+}
+
+function pumpGorgiasQueue() {
+  while (gorgiasActive < GORGIAS_MAX_CONCURRENT && gorgiasQueue.length) {
+    const job = gorgiasQueue.shift();
+    gorgiasActive += 1;
+    runGorgiasJob(job).finally(() => {
+      gorgiasActive -= 1;
+      gorgiasPendingJobs.delete(job);
+      pumpGorgiasQueue();
+    });
+  }
+}
+
+async function runGorgiasJob(job) {
+  try {
+    const outcome = await executeApiCheck(job);
+    finishGorgiasClaim(job.claimKey, true);
+    if (outcome && outcome.skipped) {
+      console.log('[nautilus] gorgias check skipped:', outcome.reason,
+        job.user.email, 'ticket', job.input.ticketId || '-');
+    }
+  } catch (err) {
+    finishGorgiasClaim(job.claimKey, false);
+    // No note is posted on failure: a failure note would retrigger the
+    // integration and loop. The tombstone claim holds retries off.
+    console.error('[nautilus] gorgias check failed:', job.user.email,
+      'ticket', job.input.ticketId || '-', err.code || '', err.message);
+  }
+}
+
+// Run one check end to end: get the photo, dedupe, analyze, record,
+// and for Gorgias post the verdict note + tag back. Used synchronously
+// by /api/v1/check and in the background by /api/v1/gorgias/check.
+// job.claimKey is set by the caller when the attachment identity is
+// known up front (direct image), or filled in here after the pull.
+async function executeApiCheck(job) {
+  const { user, input, source, pullFromGorgias } = job;
+  let creds = job.creds || null;
+  let image;
+  let attachmentKey = job.attachmentKey || '';
+  if (pullFromGorgias) {
+    const located = await gorgias.locateTicketImage(creds, input.ticketId);
+    if (!located) {
+      // Most tickets have no photo. No usage counted, no note posted.
+      return { skipped: true, reason: 'no_image_attachment' };
+    }
+    attachmentKey = located.attachmentKey;
+    job.claimKey = gorgiasClaimKey(user.id, input.ticketId, attachmentKey);
+    if (await store.hasGorgiasAttachmentCheck(user.id, input.ticketId, attachmentKey) ||
+        !claimGorgiasPhoto(job.claimKey)) {
+      // Already checked this exact photo, or a twin job is on it. This
+      // also stops the verdict note from retriggering a second check.
+      job.claimKey = ''; // not our claim to finish
+      return { skipped: true, reason: 'already_checked' };
+    }
+    image = await gorgias.downloadTicketImage(creds, located);
+    if (!input.claim) {
+      // Best effort claim context from the ticket subject.
+      const ticket = await gorgias.gorgiasRequest(creds, 'GET',
+        '/api/tickets/' + encodeURIComponent(input.ticketId)).catch(() => null);
+      if (ticket && ticket.subject) input.claim = String(ticket.subject).slice(0, 500);
+    }
+  } else {
+    if (attachmentKey &&
+        await store.hasGorgiasAttachmentCheck(user.id, input.ticketId, attachmentKey)) {
+      return { skipped: true, reason: 'already_checked' };
+    }
     image = input.imageBase64
       ? normalizeBase64Image(input.imageBase64, input.mimeType)
       : await fetchImageUrl(input.imageUrl);
-  } catch (err) {
-    return sendJson(res, err.status || 400, { error: err.message, code: err.code || 'invalid_image' });
   }
   input.imageBase64 = null; // free the duplicate multi-MB string
-  body.imageBase64 = null;
-  let result;
-  try {
-    result = await runAnalysis({ ...image, claimContext: input.claim });
-  } catch (err) {
-    return sendJson(res, err.status || 502, { error: err.message, code: err.code || 'analyzer_error' });
-  }
+  const result = await runAnalysis({ ...image, claimContext: input.claim });
+  if (attachmentKey) result.gorgiasAttachmentKey = attachmentKey;
   const check = await store.addCheck({
     userId: user.id,
     email: user.email,
@@ -1036,8 +1253,162 @@ async function handleApiCheck(req, res, source) {
     payload.note_text = payload.noteText;
     payload.tags = [payload.tag];
     payload.verdict_label = payload.verdictLabel;
+    // Post the verdict back into the ticket when Gorgias is connected.
+    // Best effort: the check already counted, so a Gorgias write failure
+    // is reported in the payload, not as a failed check.
+    payload.gorgiasNotePosted = false;
+    payload.gorgiasTagAdded = false;
+    if (input.ticketId) {
+      try {
+        if (!creds) creds = await gorgiasCredsFor(user.id);
+        if (creds) {
+          await gorgias.postInternalNote(creds, input.ticketId, payload.noteText, input.claim);
+          payload.gorgiasNotePosted = true;
+          await gorgias.addTicketTag(creds, input.ticketId, payload.tag);
+          payload.gorgiasTagAdded = true;
+        }
+      } catch (err) {
+        payload.gorgiasError = err.message;
+        console.error('[nautilus] gorgias write-back failed:', user.email,
+          'ticket', input.ticketId, err.message);
+      }
+    }
   }
-  sendJson(res, 200, payload);
+  return payload;
+}
+
+async function handleApiCheck(req, res, source) {
+  const found = await apiKeyUser(req, res);
+  if (!found) return;
+  const { user } = found;
+  const body = await readBody(req);
+  const input = extractCheckInput(body);
+  // Gorgias pull mode: no image in the request, just a ticket id. Nautilus
+  // fetches the photo from Gorgias itself, since Gorgias HTTP integrations
+  // cannot pass an attachment URL variable.
+  const pullFromGorgias = source === 'gorgias' && !input.imageUrl &&
+    !input.imageBase64 && Boolean(input.ticketId);
+  if (!input.imageUrl && !input.imageBase64 && !pullFromGorgias) {
+    return sendJson(res, 400, {
+      error: source === 'gorgias'
+        ? 'Send ticket_id so Nautilus can pull the photo from Gorgias, or send image_url.'
+        : 'Send imageUrl (https) or imageBase64 with the photo to check.',
+      code: 'no_image',
+    });
+  }
+  if (source !== 'gorgias') {
+    // Direct API: synchronous, verdict in the response.
+    const usage = await usageFor(user);
+    if (usage.remaining <= 0) {
+      return sendJson(res, 429, {
+        error: 'Monthly check limit reached (' + usage.used + '/' + usage.limit +
+          ' on the ' + usage.plan + ' plan). Upgrade or wait for next month.',
+        code: 'usage_limit_reached',
+        usage: { used: usage.used, limit: usage.limit, remaining: 0, plan: usage.plan },
+      });
+    }
+    if (!checkerConfigured()) {
+      return sendJson(res, 503, {
+        error: 'The checker is not configured yet (missing OPENAI_API_KEY on the server). No usage was counted.',
+        code: 'checker_not_configured',
+      });
+    }
+    body.imageBase64 = null; // input holds the only copy now
+    try {
+      const payload = await executeApiCheck(
+        { user, input, source, pullFromGorgias: false, creds: null });
+      return sendJson(res, 200, payload);
+    } catch (err) {
+      return sendJson(res, err.status || 400,
+        { error: err.message, code: err.code || 'invalid_image' });
+    }
+  }
+
+  // Gorgias: validate everything cheap now, answer 202, work in the
+  // background. Gorgias only waits about 5 seconds for this response.
+  let creds = null;
+  try {
+    creds = await gorgiasCredsFor(user.id);
+  } catch (err) {
+    return sendJson(res, err.status || 500, { error: err.message, code: err.code });
+  }
+  if (pullFromGorgias && !creds) {
+    return sendJson(res, 400, {
+      error: 'Gorgias is not connected yet. In the Nautilus dashboard, open ' +
+        'Integrations, then Gorgias, and save your subdomain, agent email, ' +
+        'and Gorgias REST API key.',
+      code: 'gorgias_not_connected',
+    });
+  }
+  if (!checkerConfigured()) {
+    return sendJson(res, 503, {
+      error: 'The checker is not configured yet (missing OPENAI_API_KEY on the server). No usage was counted.',
+      code: 'checker_not_configured',
+    });
+  }
+  // Direct image: the attachment identity is known now, so dedupe and
+  // claim before answering. Pull mode dedupes in the background once
+  // the attachment is located.
+  let attachmentKey = '';
+  let claimKey = '';
+  if (!pullFromGorgias) {
+    attachmentKey = directAttachmentKey(input);
+    claimKey = gorgiasClaimKey(user.id, input.ticketId, attachmentKey);
+    const existingClaim = gorgiasClaims.get(claimKey);
+    if (existingClaim && existingClaim.state === 'failed' &&
+        Date.now() - existingClaim.at <= GORGIAS_FAILURE_TOMBSTONE_MS) {
+      return sendJson(res, 200, {
+        ok: true, skipped: true, reason: 'recent_failure',
+        ticketId: input.ticketId || null, source,
+        message: 'That photo failed to check recently, so it is held off for a few minutes.',
+      });
+    }
+    if (existingClaim && existingClaim.state !== 'failed') {
+      return sendJson(res, 202, {
+        ok: true, status: 'checking', duplicate: true,
+        ticketId: input.ticketId || null, source,
+        message: 'That photo is already being checked.',
+      });
+    }
+    if (await store.hasGorgiasAttachmentCheck(user.id, input.ticketId, attachmentKey)) {
+      return sendJson(res, 200, {
+        ok: true, skipped: true, reason: 'already_checked',
+        ticketId: input.ticketId || null, source,
+        message: 'That photo was already checked for this ticket.',
+      });
+    }
+  }
+  const usage = await usageFor(user);
+  // Queued and running jobs will count when they finish, so they hold
+  // a slot against the monthly limit starting now.
+  const pendingForUser = [...gorgiasPendingJobs]
+    .filter((job) => String(job.user.id) === String(user.id)).length;
+  if (usage.remaining <= pendingForUser) {
+    return sendJson(res, 429, {
+      error: 'Monthly check limit reached (' + usage.used + '/' + usage.limit +
+        ' on the ' + usage.plan + ' plan). Upgrade or wait for next month.',
+      code: 'usage_limit_reached',
+      usage: { used: usage.used, limit: usage.limit, remaining: 0, plan: usage.plan },
+    });
+  }
+  if (claimKey && !claimGorgiasPhoto(claimKey)) {
+    // Lost a race with a twin request between the checks above.
+    return sendJson(res, 202, {
+      ok: true, status: 'checking', duplicate: true,
+      ticketId: input.ticketId || null, source,
+      message: 'That photo is already being checked.',
+    });
+  }
+  enqueueGorgiasJob({
+    user, input, source, pullFromGorgias, creds, attachmentKey, claimKey,
+  });
+  return sendJson(res, 202, {
+    ok: true, status: 'checking',
+    ticketId: input.ticketId || null, source,
+    message: creds && input.ticketId
+      ? 'Checking the photo. The verdict will post as a private internal note on the ticket.'
+      : 'Checking the photo. The verdict will appear in your Nautilus history.',
+  });
 }
 
 // ---------- billing (Stripe) ----------
@@ -1433,6 +1804,10 @@ const server = http.createServer(async (req, res) => {
     if (keyMatch && (req.method === 'DELETE' || (req.method === 'POST' && keyMatch[2] === 'revoke'))) {
       return await handleRevokeKey(req, res, decodeURIComponent(keyMatch[1]));
     }
+    if (req.method === 'GET' && url.pathname === '/api/integrations/gorgias') return await handleGetGorgiasConnection(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/integrations/gorgias') return await handleSaveGorgiasConnection(req, res);
+    if (req.method === 'DELETE' && url.pathname === '/api/integrations/gorgias') return await handleDeleteGorgiasConnection(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/integrations/gorgias/test') return await handleTestGorgiasConnection(req, res);
     if (req.method === 'POST' && url.pathname === '/api/v1/check') return await handleApiCheck(req, res, 'api');
     if (req.method === 'POST' && url.pathname === '/api/v1/gorgias/check') return await handleApiCheck(req, res, 'gorgias');
     if (req.method === 'POST' && url.pathname === '/api/auth/signup') return await handleSignup(req, res);

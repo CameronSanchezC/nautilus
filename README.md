@@ -153,12 +153,26 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   metadata addresses are blocked, including after redirects), the
   connection is pinned to a validated IP, 10s timeout, ~8MB cap, and the
   response must be JPEG/PNG/WebP/GIF.
-- `POST /api/v1/gorgias/check`: same auth/response, plus tolerant input
+- `POST /api/v1/gorgias/check`: same auth, plus tolerant input
   shapes (`image_url`, `attachment_url`, `url`, nested `ticket.id`,
-  `attachments[0].url`, …) and extra flat response aliases
-  (`internalNote`, `note_text`, `tags`, `verdict_label`) for Gorgias
-  response mapping. Checks are recorded with `source` = `api`/`gorgias`
-  and the ticket ID, and count toward the owner's monthly plan limit.
+  `attachments[0].url`, …). Gorgias HTTP integrations time out after
+  about 5 seconds and a check takes longer, so this endpoint is async:
+  it validates auth and the saved connection, answers
+  `202 { ok: true, status: "checking", ticketId, source }` right away,
+  then pulls the photo (with only `ticket_id`, using the owner's saved
+  connection), checks it, and posts the verdict back as a private
+  internal note plus tag in the background. A retry for a photo already
+  being checked also gets `202` with `duplicate: true`; a photo already
+  checked gets `200 { skipped: true, reason: "already_checked" }`.
+  Validation errors (401/400/429/503) still return synchronously.
+  Checks are recorded with `source` = `api`/`gorgias` and the ticket ID,
+  and count toward the owner's monthly plan limit; queued jobs hold a
+  slot against the limit. The direct `POST /api/v1/check` stays
+  synchronous with the verdict in the response.
+- `GET/POST/DELETE /api/integrations/gorgias`, `POST
+  /api/integrations/gorgias/test`: session auth. Save/test/disconnect the
+  per-user Gorgias subdomain + agent email + REST API key. Responses only
+  ever show the key masked by last 4.
 - Response: `{ ok, checkId, verdict, verdictLabel, risk, confidence,
   summary, evidence[], recommendedAction, customerReply, noteText, tag,
   ticketId, source, usage: { used, limit, remaining, plan } }`.
@@ -172,42 +186,51 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   failure, 503 checker not configured (no `OPENAI_API_KEY`; no usage
   counted).
 
-### Gorgias setup (guide, UI labels may vary by plan/version)
+### Gorgias setup (pull mode)
 
-1. In Nautilus: dashboard → Integrations → create an API key, copy it.
-2. In Gorgias: **Settings → Integrations → HTTP** → create a new HTTP
-   integration (on some plans this lives under Settings → App Store /
-   Integrations → "HTTP integration"; a rule/macro action can also call
-   it). Name it e.g. "Nautilus photo check".
-3. Method **POST**, URL
+Gorgias HTTP integrations cannot pass a ticket attachment URL variable, so
+Nautilus pulls the photo itself: Gorgias sends the ticket id, Nautilus
+reads the ticket messages through the Gorgias REST API, downloads the
+newest customer photo, checks it, and posts the verdict back as a private
+internal note plus a tag. The endpoint answers `202 { status: "checking" }`
+immediately because Gorgias only waits about 5 seconds; the verdict note
+lands on the ticket when the check finishes. Tickets with no photo are
+skipped in the background with no usage counted. Each attachment is
+checked once per ticket, so retries and the verdict note cannot retrigger
+a second check or double-count usage. If a check fails, no note is
+posted and that photo is held off for 15 minutes so it cannot loop.
+
+1. In Gorgias: **Settings -> REST API**, create or copy the API key.
+2. In Nautilus: dashboard -> Integrations -> Gorgias. Save the subdomain
+   (the `yourstore` in `yourstore.gorgias.com`), the agent email that owns
+   the key, and the key. The key is stored AES-256-GCM encrypted (set
+   `INTEGRATION_SECRET_KEY` in the server environment before saving;
+   changing it later makes saved keys unreadable) and is only ever shown
+   masked by its last 4 characters. Click **Test connection**.
+3. In Nautilus: create an API key above the Gorgias panel and copy it.
+4. In Gorgias: **Settings -> Integrations -> HTTP**, create an
+   integration. Trigger: ticket message created. Method **POST**, URL
    `https://nautilus-quqo.onrender.com/api/v1/gorgias/check`.
-4. Header: `Authorization: Bearer <your API key>` and
+5. Headers: `Authorization: Bearer <your Nautilus API key>` and
    `Content-Type: application/json`.
-5. Request body template (map your ticket/attachment variables, exact
-   variable names depend on your Gorgias setup):
+6. Request body:
 
    ```json
    {
-     "image_url": "{{ ticket.attachments[0].url }}",
-     "ticket_id": "{{ ticket.id }}",
-     "claim": "{{ ticket.subject }}"
+     "ticket_id": "{{ticket.id}}",
+     "claim": "{{ticket.subject}}"
    }
    ```
 
-   The attachment URL must be publicly fetchable over https; if your
-   Gorgias attachments are signed/private, send `imageBase64` from a
-   middleware instead.
-6. Response mapping / follow-up actions: post the `noteText` field as an
-   **internal note** on the ticket and add the `tag` field
-   (e.g. `nautilus-likely-ai-edited`) as a ticket tag. Optionally branch
-   a rule on `verdict` / `risk` (e.g. risk ≥ 70 → assign to a lead
-   before any refund).
-7. Test on a ticket with a known photo, then check the Nautilus
-   dashboard history (source shows `gorgias · #<ticket id>`).
+7. Test on a ticket with a known photo. The verdict appears as a private
+   internal note and a `nautilus-...` tag on the ticket, and in the
+   Nautilus dashboard history. Sending `image_url` instead still works
+   for systems that have a public photo URL; with a saved Gorgias
+   connection and a ticket id, the note and tag are still posted back.
 
-Note: these steps are a guide written against Gorgias's documented HTTP
-integration pattern; they have not been verified against a live Gorgias
-account, and variable names/labels may differ in your workspace.
+Note: built against the Gorgias REST API docs (ticket messages,
+internal-note creation, ticket tags, Basic auth with email + API key).
+Not yet verified against a live Gorgias account.
 
 ## Other APIs
 
