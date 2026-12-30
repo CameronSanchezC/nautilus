@@ -1080,8 +1080,12 @@ async function gorgiasCredsFor(userId) {
 // ---------- Gorgias async jobs ----------
 // Gorgias HTTP integrations give up after about 5 seconds, and a photo
 // check takes longer than that. So /api/v1/gorgias/check validates auth
-// and the saved connection, answers 202 { status: "checking" } right
-// away, and runs the pull, check, internal note, and tag in the
+// and the saved connection, answers 202 with an empty JSON body {}
+// right away, and runs the pull, check, internal note, and tag in the
+// background. The empty body is deliberate: Gorgias stores HTTP
+// integration responses as back-office data, and a populated response
+// appears to break the Gorgias AI Agent on the same ticket (Cameron,
+// Dec 30 2026: AI Agent failed only with this integration live).
 // background. The direct API (/api/v1/check) stays synchronous.
 //
 // Dedupe: a claim map keyed by user + ticket + attachment identity stops
@@ -1093,6 +1097,17 @@ async function gorgiasCredsFor(userId) {
 // tombstone expires can retry it.
 const GORGIAS_MAX_CONCURRENT = 2; // checker is memory-heavy on small hosts
 const GORGIAS_FAILURE_TOMBSTONE_MS = 15 * 60 * 1000;
+// Wait before posting the verdict note, so the Gorgias AI Agent can
+// finish the customer message first; a note landing mid-processing
+// may also disturb it. Override with GORGIAS_NOTE_DELAY_MS (0 = post
+// immediately). Note posting is detached, so the delay does not hold
+// a checker slot; a restart during the delay loses the note (the
+// check itself is already recorded in Nautilus history).
+const gorgiasNoteDelayMs = () => {
+  const raw = Number(process.env.GORGIAS_NOTE_DELAY_MS);
+  if (!Number.isFinite(raw)) return 60000;
+  return Math.min(300000, Math.max(0, raw));
+};
 const gorgiasQueue = [];
 const gorgiasPendingJobs = new Set(); // queued + running, for usage checks
 const gorgiasClaims = new Map(); // claimKey -> { state, at }
@@ -1259,18 +1274,27 @@ async function executeApiCheck(job) {
     payload.gorgiasNotePosted = false;
     payload.gorgiasTagAdded = false;
     if (input.ticketId) {
-      try {
-        if (!creds) creds = await gorgiasCredsFor(user.id);
-        if (creds) {
-          await gorgias.postInternalNote(creds, input.ticketId, payload.noteText, input.claim);
+      if (!creds) creds = await gorgiasCredsFor(user.id).catch(() => null);
+      if (creds) {
+        const delayMs = gorgiasNoteDelayMs();
+        payload.gorgiasNoteDelayMs = delayMs;
+        const postNote = async () => {
+          try {
+            await gorgias.postInternalNote(creds, input.ticketId, payload.noteText, input.claim);
+            await gorgias.addTicketTag(creds, input.ticketId, payload.tag);
+          } catch (err) {
+            console.error('[nautilus] gorgias write-back failed:', user.email,
+              'ticket', input.ticketId, err.message);
+          }
+        };
+        if (delayMs > 0) {
+          const timer = setTimeout(postNote, delayMs);
+          if (timer.unref) timer.unref();
+        } else {
+          await postNote();
           payload.gorgiasNotePosted = true;
-          await gorgias.addTicketTag(creds, input.ticketId, payload.tag);
           payload.gorgiasTagAdded = true;
         }
-      } catch (err) {
-        payload.gorgiasError = err.message;
-        console.error('[nautilus] gorgias write-back failed:', user.email,
-          'ticket', input.ticketId, err.message);
       }
     }
   }
@@ -1357,25 +1381,13 @@ async function handleApiCheck(req, res, source) {
     const existingClaim = gorgiasClaims.get(claimKey);
     if (existingClaim && existingClaim.state === 'failed' &&
         Date.now() - existingClaim.at <= GORGIAS_FAILURE_TOMBSTONE_MS) {
-      return sendJson(res, 200, {
-        ok: true, skipped: true, reason: 'recent_failure',
-        ticketId: input.ticketId || null, source,
-        message: 'That photo failed to check recently, so it is held off for a few minutes.',
-      });
+      return sendJson(res, 202, {}); // empty: see AI Agent note above
     }
     if (existingClaim && existingClaim.state !== 'failed') {
-      return sendJson(res, 202, {
-        ok: true, status: 'checking', duplicate: true,
-        ticketId: input.ticketId || null, source,
-        message: 'That photo is already being checked.',
-      });
+      return sendJson(res, 202, {});
     }
     if (await store.hasGorgiasAttachmentCheck(user.id, input.ticketId, attachmentKey)) {
-      return sendJson(res, 200, {
-        ok: true, skipped: true, reason: 'already_checked',
-        ticketId: input.ticketId || null, source,
-        message: 'That photo was already checked for this ticket.',
-      });
+      return sendJson(res, 202, {});
     }
   }
   const usage = await usageFor(user);
@@ -1393,22 +1405,12 @@ async function handleApiCheck(req, res, source) {
   }
   if (claimKey && !claimGorgiasPhoto(claimKey)) {
     // Lost a race with a twin request between the checks above.
-    return sendJson(res, 202, {
-      ok: true, status: 'checking', duplicate: true,
-      ticketId: input.ticketId || null, source,
-      message: 'That photo is already being checked.',
-    });
+    return sendJson(res, 202, {});
   }
   enqueueGorgiasJob({
     user, input, source, pullFromGorgias, creds, attachmentKey, claimKey,
   });
-  return sendJson(res, 202, {
-    ok: true, status: 'checking',
-    ticketId: input.ticketId || null, source,
-    message: creds && input.ticketId
-      ? 'Checking the photo. The verdict will post as a private internal note on the ticket.'
-      : 'Checking the photo. The verdict will appear in your Nautilus history.',
-  });
+  return sendJson(res, 202, {});
 }
 
 // ---------- billing (Stripe) ----------

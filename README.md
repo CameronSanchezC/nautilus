@@ -157,13 +157,16 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   shapes (`image_url`, `attachment_url`, `url`, nested `ticket.id`,
   `attachments[0].url`, …). Gorgias HTTP integrations time out after
   about 5 seconds and a check takes longer, so this endpoint is async:
-  it validates auth and the saved connection, answers
-  `202 { ok: true, status: "checking", ticketId, source }` right away,
-  then pulls the photo (with only `ticket_id`, using the owner's saved
-  connection), checks it, and posts the verdict back as a private
-  internal note plus tag in the background. A retry for a photo already
-  being checked also gets `202` with `duplicate: true`; a photo already
-  checked gets `200 { skipped: true, reason: "already_checked" }`.
+  it validates auth and the saved connection, answers `202 {}` (empty
+  JSON body, deliberately: Gorgias stores integration responses as
+  back-office data and a populated response appears to break the
+  Gorgias AI Agent on the same ticket) right away, then pulls the
+  photo (with only `ticket_id`, using the owner's saved connection),
+  checks it, and posts the verdict back as a private internal note
+  plus tag in the background. Retries, duplicates, and already-checked
+  photos get the same empty `202 {}`. The note post is delayed by
+  `GORGIAS_NOTE_DELAY_MS` (default 60000, 0 = immediate) so the AI
+  Agent can finish the customer message first.
   Validation errors (401/400/429/503) still return synchronously.
   Checks are recorded with `source` = `api`/`gorgias` and the ticket ID,
   and count toward the owner's monthly plan limit; queued jobs hold a
@@ -192,9 +195,11 @@ Gorgias HTTP integrations cannot pass a ticket attachment URL variable, so
 Nautilus pulls the photo itself: Gorgias sends the ticket id, Nautilus
 reads the ticket messages through the Gorgias REST API, downloads the
 newest customer photo, checks it, and posts the verdict back as a private
-internal note plus a tag. The endpoint answers `202 { status: "checking" }`
-immediately because Gorgias only waits about 5 seconds; the verdict note
-lands on the ticket when the check finishes. Tickets with no photo are
+internal note plus a tag. The endpoint answers `202 {}` (empty body)
+immediately because Gorgias only waits about 5 seconds and because a
+populated response appears to disturb the Gorgias AI Agent; the verdict
+note lands on the ticket after the check plus the note delay
+(`GORGIAS_NOTE_DELAY_MS`, default 60 seconds). Tickets with no photo are
 skipped in the background with no usage counted. Each attachment is
 checked once per ticket, so retries and the verdict note cannot retrigger
 a second check or double-count usage. If a check fails, no note is
