@@ -330,7 +330,7 @@ async function runAnalysis({ imageBase64, mimeType, claimContext }) {
       new Error('The checker is not configured yet (missing OPENAI_API_KEY on the server).'),
       { status: 503, code: 'checker_not_configured' });
   }
-  const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
+  const model = process.env.OPENAI_MODEL || 'gpt-4o';
   const baseUrl = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
   let upstream;
   try {
