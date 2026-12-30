@@ -5,17 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Admin — Nautilus</title>
 <style>
-:root{--bg:#f4f5f3;--ink:#08131a;--teal:#2e5a5e;--teal-soft:#e3ecea;--muted:#5a6a6e;--line:#dde2de;--card:#fff;--red:#a33b2e;--red-soft:#f6e3df;--unc-soft:#eceae2;--shadow:0 18px 44px rgba(8,19,26,.09),0 2px 8px rgba(8,19,26,.05);--shadow-sm:0 8px 24px rgba(8,19,26,.07);--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+:root{--bg:#f4f5f3;--ink:#08131a;--teal:#2e5a5e;--teal-soft:#e3ecea;--teal-deep:#1d4044;--coral:#c8502e;--coral-soft:#fbe9e2;--coral-deep:#9c3d20;--amber:#9a6a14;--amber-soft:#f7ecd2;--amber-deep:#7c5510;--green:#1f7a4d;--green-soft:#e2f2e7;--sky:#256d8a;--sky-soft:#e2eff4;--sand:#efe6d4;--muted:#5a6a6e;--line:#dde2de;--card:#fff;--red:#a33b2e;--red-soft:#f6e3df;--unc-soft:#eceae2;--shadow:0 18px 44px rgba(8,19,26,.09),0 2px 8px rgba(8,19,26,.05);--shadow-sm:0 8px 24px rgba(8,19,26,.07);--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
-header{position:sticky;top:0;background:rgba(244,245,243,.94);border-bottom:1px solid var(--line);z-index:50}
+::selection{background:#bcd6d0;color:var(--ink)}
+:focus-visible{outline:3px solid rgba(37,109,138,.55);outline-offset:3px;border-radius:6px}
+header{position:sticky;top:0;background:rgba(244,245,243,.9);backdrop-filter:blur(14px) saturate(1.35);-webkit-backdrop-filter:blur(14px) saturate(1.35);border-bottom:1px solid var(--line);z-index:50}
 .header-in{max-width:1360px;margin:0 auto;padding:0 28px;height:68px;display:flex;align-items:center;gap:16px}
 .brand{display:flex;align-items:center;gap:12px}
 .logo-mark{width:38px;height:38px;border-radius:50%;background:var(--ink);display:flex;align-items:center;justify-content:center;flex:none}
 .logo-mark svg{width:24px;height:24px}
-.brand-name{font-size:14px;letter-spacing:.24em;font-weight:700}
-.brand-sub{font-size:11px;letter-spacing:.24em;color:var(--muted);font-weight:600}
+.brand-name{font-size:14px;letter-spacing:.24em;font-weight:750}
+.brand-sub{font-size:11px;letter-spacing:.24em;color:var(--muted);font-weight:650}
 .header-right{margin-left:auto;display:flex;align-items:center;gap:20px;font-size:14.5px}
 .header-right a{font-weight:600}
 .header-right a:hover{color:var(--teal)}
@@ -32,7 +34,8 @@ header{position:sticky;top:0;background:rgba(244,245,243,.94);border-bottom:1px 
 .side-item svg{width:19px;height:19px;flex:none}
 .side-item:hover{background:#e9edea;color:var(--ink)}
 .side-item.active{background:var(--ink);color:#fff}
-.side-item .badge{margin-left:auto;background:var(--teal-soft);color:var(--teal);border-radius:999px;font-size:11.5px;font-weight:700;padding:1px 9px}
+.side-item.active svg{color:#e8a58c}
+.side-item .badge{margin-left:auto;background:var(--sky-soft);color:var(--sky);border-radius:999px;font-size:11.5px;font-weight:700;padding:1px 9px}
 .side-item.active .badge{background:rgba(255,255,255,.18);color:#fff}
 .side-foot{margin-top:auto;padding:16px 14px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
 main{flex:1;min-width:0;max-width:1120px;margin:0 auto;padding:36px 28px 90px}
@@ -40,19 +43,20 @@ main{flex:1;min-width:0;max-width:1120px;margin:0 auto;padding:36px 28px 90px}
 .section.active{display:block;animation:fadeUp .28s ease}
 @keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .section-head{margin-bottom:22px}
-.section-head .eyebrow2{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--teal);font-weight:700;margin-bottom:8px}
+.section-head .eyebrow2{display:flex;align-items:center;gap:12px;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--teal-deep);font-weight:750;margin-bottom:10px}
+.section-head .eyebrow2::before{content:"";width:30px;height:2px;background:var(--coral);border-radius:2px;flex:none}
 .section-head h1{font-family:var(--serif);font-weight:500;font-size:38px;line-height:1.12}
 .section-head p{color:#3c4c51;margin-top:6px;max-width:640px}
 /* hero */
-.hero{position:relative;overflow:hidden;background:var(--ink);color:#eef3f1;border-radius:28px;padding:44px 46px 40px;margin-bottom:22px;box-shadow:var(--shadow)}
+.hero{position:relative;overflow:hidden;background:radial-gradient(560px 300px at 92% 0%,rgba(200,80,46,.22),transparent 65%),radial-gradient(520px 300px at 4% 100%,rgba(37,109,138,.28),transparent 65%),var(--ink);color:#eef3f1;border-radius:28px;padding:44px 46px 40px;margin-bottom:22px;box-shadow:var(--shadow)}
 .hero .spiral-wm{position:absolute;right:-70px;top:50%;transform:translateY(-50%);width:380px;height:380px;opacity:.14;pointer-events:none}
-.hero .eyebrow{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:#9fc2bd;font-weight:700;margin-bottom:12px;position:relative}
+.hero .eyebrow{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:#a8d8d2;font-weight:700;margin-bottom:12px;position:relative}
 .hero h1{font-family:var(--serif);font-weight:500;font-size:46px;line-height:1.1;margin-bottom:10px;position:relative}
 .hero .sub{color:#c3d2cf;max-width:580px;position:relative}
 .hero-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:24px;position:relative}
 .status-pill{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 16px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-.status-pill .dot{width:8px;height:8px;border-radius:50%;background:#7fb5ad}
-.status-pill.off .dot{background:#d08a7d}
+.status-pill .dot{width:8px;height:8px;border-radius:50%;background:#7fc79b;box-shadow:0 0 0 4px rgba(31,122,77,.25)}
+.status-pill.off .dot{background:#e8a58c;box-shadow:0 0 0 4px rgba(200,80,46,.25)}
 .hero-stats{display:flex;gap:34px;flex-wrap:wrap;margin-top:28px;padding-top:24px;border-top:1px solid rgba(255,255,255,.16);position:relative}
 .hero-stat .n{font-family:var(--serif);font-size:30px;line-height:1.1}
 .hero-stat .l{font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:#9fc2bd;font-weight:700;margin-top:3px}
@@ -65,16 +69,22 @@ h2{font-family:var(--serif);font-weight:500;font-size:28px;margin-bottom:18px}
 .panel-head .ic{width:42px;height:42px;border-radius:13px;background:var(--teal-soft);color:var(--teal);display:flex;align-items:center;justify-content:center;flex:none}
 .panel-head .ic svg{width:21px;height:21px}
 .panel-head h2{margin:0}
-.card{background:var(--card);border-radius:20px;box-shadow:var(--shadow-sm);padding:26px 28px;min-width:0;transition:transform .18s ease,box-shadow .18s ease}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--shadow-sm);padding:28px;min-width:0;transition:transform .18s ease,box-shadow .18s ease}
 .card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
 .notice{border-radius:16px;padding:16px 20px;margin-bottom:22px;font-size:15px;display:none}
-.notice.ok{display:block;background:var(--teal-soft);color:var(--teal)}
-.notice.warn{display:block;background:var(--red-soft);color:var(--red)}
+.notice.ok{display:block;background:var(--green-soft);color:var(--green)}
+.notice.warn{display:block;background:var(--amber-soft);color:var(--amber-deep)}
 /* stat cards */
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-bottom:22px}
 .stat{display:flex;gap:16px;align-items:flex-start}
 .stat .ic{width:44px;height:44px;border-radius:14px;background:var(--teal-soft);color:var(--teal);display:flex;align-items:center;justify-content:center;flex:none}
 .stat .ic svg{width:22px;height:22px}
+.ic-coral{background:var(--coral-soft)!important;color:var(--coral)!important}
+.ic-amber{background:var(--amber-soft)!important;color:var(--amber)!important}
+.ic-green{background:var(--green-soft)!important;color:var(--green)!important}
+.ic-sky{background:var(--sky-soft)!important;color:var(--sky)!important}
+.ic-sand{background:var(--sand)!important;color:var(--amber-deep)!important}
+.ic-teal{background:var(--teal-soft)!important;color:var(--teal)!important}
 .stat .v{font-family:var(--serif);font-size:27px;line-height:1.15;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .stat .l{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-top:2px}
 .stat .s{font-size:13px;color:var(--muted)}
@@ -87,7 +97,7 @@ table.checks-table{min-width:820px}
 th{text-align:left;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:16px 14px;border-bottom:1px solid var(--line);color:#33454b;vertical-align:middle}
 tbody tr{transition:background .15s ease}
-tbody tr:hover{background:#f7f9f7}
+tbody tr:hover{background:#faf7ef}
 td:first-child{color:var(--ink);font-weight:600}
 td.wrap{white-space:normal;min-width:180px;overflow-wrap:break-word}
 td.name-cell{min-width:170px;white-space:normal;overflow-wrap:break-word;word-break:normal;hyphens:none}
@@ -108,46 +118,46 @@ td.email-cell{min-width:180px;max-width:260px;white-space:nowrap;overflow:hidden
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;word-break:break-all;overflow-wrap:anywhere;min-width:0}
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 12px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
 .pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
-.pill-real{background:var(--teal-soft);color:var(--teal)}
-.pill-edited{background:var(--red-soft);color:var(--red)}
-.pill-generated{background:#e2e6e8;color:var(--ink)}
-.pill-ai{background:var(--red-soft);color:var(--red)}
-.pill-unc{background:var(--unc-soft);color:#6b6250}
-.pill-plan{background:var(--unc-soft);color:#33454b}
+.pill-real{background:var(--green-soft);color:var(--green)}
+.pill-edited{background:var(--coral-soft);color:var(--coral-deep)}
+.pill-generated{background:var(--sand);color:var(--ink)}
+.pill-ai{background:var(--coral-soft);color:var(--coral-deep)}
+.pill-unc{background:var(--amber-soft);color:var(--amber-deep)}
+.pill-plan{background:var(--sand);color:var(--amber-deep)}
 .pill-plan::before{display:none}
 .pill-suspended{background:var(--red-soft);color:var(--red)}
-.pill-on{background:var(--teal-soft);color:var(--teal)}
-.pill-off{background:var(--red-soft);color:var(--red)}
+.pill-on{background:var(--green-soft);color:var(--green)}
+.pill-off{background:var(--coral-soft);color:var(--coral-deep)}
 .risk{display:flex;align-items:center;gap:10px;min-width:118px}
-.risk .meter{flex:1;height:6px;border-radius:999px;background:var(--teal-soft);overflow:hidden}
+.risk .meter{flex:1;height:6px;border-radius:999px;background:#edf0ec;overflow:hidden}
 .risk .meter i{display:block;height:100%;border-radius:999px}
 .risk .num{font-weight:700;color:var(--ink);font-size:13.5px;white-space:nowrap}
 .usage-cell{min-width:120px;white-space:nowrap}
 .usage-cell .bar{height:6px;border-radius:999px;background:var(--teal-soft);overflow:hidden;margin-top:6px}
 .usage-cell .bar i{display:block;height:100%;border-radius:999px;background:var(--teal)}
-.usage-cell .bar i.near{background:#b5762e}.usage-cell .bar i.full{background:var(--red)}
+.usage-cell .bar i.near{background:var(--amber)}.usage-cell .bar i.full{background:var(--coral)}
 .empty{color:var(--muted);padding:8px 0}
 .empty-state{text-align:center;padding:34px 20px;color:var(--muted)}
 .empty-state .spiral{width:54px;height:54px;opacity:.35;margin:0 auto 12px}
 select{border:1px solid #c9d2cd;border-radius:999px;padding:7px 12px;font-size:14px;font-family:var(--sans);background:#fbfcfb;color:var(--ink);max-width:100%}
-.btn{display:inline-block;border-radius:999px;padding:9px 18px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:#fff;font-family:var(--sans);transition:background .18s ease,border-color .18s ease,transform .18s ease}
-.btn:hover:not([disabled]){background:var(--teal);border-color:var(--teal);transform:translateY(-1px)}
+.btn{display:inline-block;border-radius:999px;padding:10px 20px;font-size:14px;font-weight:650;cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:#fff;font-family:var(--sans);transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.btn:hover:not([disabled]){background:var(--teal-deep);border-color:var(--teal-deep);transform:translateY(-1px);box-shadow:0 12px 26px rgba(29,64,68,.22)}
 .btn[disabled]{opacity:.55;cursor:wait}
-.btn-ghost{background:#fff;color:var(--ink)}
-.btn-ghost:hover:not([disabled]){background:var(--teal-soft);border-color:var(--ink)}
+.btn-ghost{background:rgba(255,255,255,.65);color:var(--ink)}
+.btn-ghost:hover:not([disabled]){background:#fff;border-color:var(--teal);color:var(--teal-deep)}
 .btn-danger{background:#fff;color:var(--red);border-color:var(--red)}
 .btn-danger:hover:not([disabled]){background:var(--red-soft);border-color:var(--red)}
 .search{width:100%;max-width:440px;border:1px solid #c9d2cd;border-radius:999px;padding:11px 18px;font-size:15px;font-family:var(--sans);background:#fbfcfb;color:var(--ink);margin:14px 0 18px}
-.search:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal)}
+.search:focus{outline:none;border-color:var(--sky);box-shadow:0 0 0 4px rgba(37,109,138,.14)}
 .user-link{background:none;border:none;padding:0;font:inherit;font-weight:700;color:var(--ink);cursor:pointer;text-align:left;display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .user-link:hover{color:var(--teal);text-decoration:underline}
 /* analytics */
 .health-strip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border-radius:20px;box-shadow:var(--shadow-sm);padding:16px 22px;margin-bottom:22px;min-width:0}
 .health-strip .h-label{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-right:2px}
 .health-pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:5px 14px;font-size:13px;font-weight:600;color:#33454b;white-space:nowrap}
-.health-pill .dot{width:8px;height:8px;border-radius:50%;background:var(--teal);flex:none}
-.health-pill.off .dot{background:var(--red)}
-.health-pill.warn .dot{background:#b5762e}
+.health-pill .dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
+.health-pill.off .dot{background:var(--coral)}
+.health-pill.warn .dot{background:var(--amber)}
 .health-strip .h-time{margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap}
 .analytics-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:22px;margin-bottom:22px}
 .a-card{background:var(--card);border-radius:24px;box-shadow:var(--shadow);padding:28px 30px;min-width:0;overflow:hidden}
@@ -177,7 +187,7 @@ select{border:1px solid #c9d2cd;border-radius:999px;padding:7px 12px;font-size:1
 .funnel-meta .stage{font-weight:700;color:var(--ink);white-space:nowrap}
 .funnel-meta .count{font-family:var(--serif);font-size:19px}
 .funnel-meta .conv{margin-left:auto;color:var(--muted);font-size:12.5px;white-space:nowrap}
-.funnel-bar{height:16px;border-radius:999px;background:var(--teal-soft);overflow:hidden}
+.funnel-bar{height:16px;border-radius:999px;background:#edf0ec;overflow:hidden}
 .funnel-bar i{display:block;height:100%;border-radius:999px;background:var(--teal);transition:width .5s ease}
 .top-row{display:flex;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);min-width:0}
 .top-row:last-child{border-bottom:none;padding-bottom:0}
@@ -190,19 +200,23 @@ select{border:1px solid #c9d2cd;border-radius:999px;padding:7px 12px;font-size:1
 .top-usage .u-meta{display:flex;justify-content:flex-end;gap:8px;font-size:13px;font-weight:700;color:var(--ink);white-space:nowrap}
 .top-usage .bar{height:6px;border-radius:999px;background:var(--teal-soft);overflow:hidden;margin-top:5px}
 .top-usage .bar i{display:block;height:100%;border-radius:999px;background:var(--teal)}
-.top-usage .bar i.near{background:#b5762e}.top-usage .bar i.full{background:var(--red)}
+.top-usage .bar i.near{background:var(--amber)}.top-usage .bar i.full{background:var(--coral)}
 .activity-feed{display:flex;flex-direction:column}
 .activity-item{display:flex;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);min-width:0}
 .activity-item:last-child{border-bottom:none;padding-bottom:0}
 .activity-item:first-child{padding-top:0}
 .activity-ic{width:36px;height:36px;border-radius:11px;background:var(--teal-soft);color:var(--teal);display:flex;align-items:center;justify-content:center;flex:none}
 .activity-ic svg{width:18px;height:18px}
+.activity-ic.act-signup{background:var(--green-soft);color:var(--green)}
+.activity-ic.act-waitlist{background:var(--amber-soft);color:var(--amber)}
+.activity-ic.act-demo_unlock{background:var(--sand);color:var(--amber-deep)}
+.activity-ic.act-check{background:var(--coral-soft);color:var(--coral)}
 .activity-body{flex:1;min-width:0}
 .activity-body .a-line{font-size:14.5px;color:#33454b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .activity-body .a-line b{color:var(--ink)}
 .activity-body .a-sub{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .activity-when{font-size:12.5px;color:var(--muted);white-space:nowrap;padding-top:2px}
-.planmix-bar{display:flex;height:26px;border-radius:999px;overflow:hidden;background:var(--teal-soft);margin-bottom:16px}
+.planmix-bar{display:flex;height:26px;border-radius:999px;overflow:hidden;background:#edf0ec;margin-bottom:16px}
 .planmix-bar i{display:block;height:100%;transition:width .5s ease}
 .planmix-legend{display:flex;flex-direction:column;gap:9px;font-size:14px}
 .planmix-legend .row{display:flex;align-items:center;gap:9px;color:#33454b}
@@ -210,8 +224,8 @@ select{border:1px solid #c9d2cd;border-radius:999px;padding:7px 12px;font-size:1
 .planmix-legend .n{margin-left:auto;font-weight:700;color:var(--ink);white-space:nowrap}
 .planmix-legend .pct{color:var(--muted);font-size:12.5px;white-space:nowrap;min-width:38px;text-align:right}
 .spark{display:block;margin-top:8px}
-.stat .spark polyline{fill:none;stroke:var(--teal);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
-.stat .spark polygon{fill:rgba(46,90,94,.12);stroke:none}
+.stat .spark polyline{fill:none;stroke:var(--sky);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.stat .spark polygon{fill:rgba(37,109,138,.12);stroke:none}
 @media(max-width:1020px){.a-chart,.a-donut,.a-funnel,.a-top,.a-activity,.a-planmix{grid-column:span 12}}
 @media(max-width:640px){.a-card{padding:24px 20px}.top-usage{width:110px}.health-strip .h-time{margin-left:0}}
 
@@ -221,12 +235,12 @@ select{border:1px solid #c9d2cd;border-radius:999px;padding:7px 12px;font-size:1
 .field label{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--teal);font-weight:700;margin-bottom:7px}
 .field input,.field select{width:100%;border:1px solid #c9d2cd;border-radius:14px;padding:12px 16px;font-size:15px;font-family:var(--sans);background:#fbfcfb;color:var(--ink);min-width:0}
 .field select{border-radius:14px}
-.field input:focus,.field select:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal)}
+.field input:focus,.field select:focus{outline:none;border-color:var(--sky);box-shadow:0 0 0 4px rgba(37,109,138,.14)}
 .field .hint{font-size:13px;color:var(--muted);margin-top:6px}
 .pw-row{display:flex;gap:10px;flex-wrap:wrap}
 .pw-row input{flex:1 1 200px}
-.temp-pw{background:var(--teal-soft);border-radius:16px;padding:18px 20px;margin-bottom:20px;min-width:0}
-.temp-pw .tp-label{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--teal);font-weight:700;margin-bottom:8px}
+.temp-pw{background:var(--green-soft);border-radius:16px;padding:18px 20px;margin-bottom:20px;min-width:0}
+.temp-pw .tp-label{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--green);font-weight:700;margin-bottom:8px}
 .temp-pw .reset-link{margin-top:0}
 .form-error{display:none;background:var(--red-soft);color:var(--red);border-radius:14px;padding:12px 16px;font-size:14.5px}
 .form-error.show{display:block}
@@ -234,12 +248,12 @@ select{border:1px solid #c9d2cd;border-radius:999px;padding:7px 12px;font-size:1
 /* drawer */
 .drawer-scrim{position:fixed;inset:0;background:rgba(8,19,26,.42);opacity:0;pointer-events:none;transition:opacity .25s ease;z-index:80}
 .drawer-scrim.open{opacity:1;pointer-events:auto}
-.drawer{position:fixed;top:0;right:0;height:100dvh;width:min(480px,94vw);background:var(--bg);z-index:90;box-shadow:-24px 0 60px rgba(8,19,26,.22);transform:translateX(105%);transition:transform .3s cubic-bezier(.32,.72,.24,1);display:flex;flex-direction:column}
+.drawer{position:fixed;top:0;right:0;height:100dvh;width:min(460px,94vw);background:var(--bg);z-index:90;box-shadow:-24px 0 60px rgba(8,19,26,.22);transform:translateX(105%);transition:transform .3s cubic-bezier(.32,.72,.24,1);display:flex;flex-direction:column}
 .drawer.open{transform:none}
 .drawer-head{display:flex;align-items:center;gap:14px;padding:22px 26px 16px;border-bottom:1px solid var(--line);background:var(--card)}
 .drawer-head h2{margin:0;font-size:24px;flex:1;min-width:0;white-space:normal;overflow-wrap:break-word;word-break:normal;hyphens:none}
 .drawer-close{background:none;border:1px solid var(--line);border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);flex:none;transition:background .16s ease}
-.drawer-close:hover{background:var(--teal-soft)}
+.drawer-close:hover{background:var(--coral-soft);color:var(--coral)}
 .drawer-close svg{width:17px;height:17px}
 .drawer-body{padding:24px 26px 44px;overflow-y:auto;overflow-x:hidden;min-width:0}
 .drawer-body h3{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--teal);margin:26px 0 12px}
@@ -252,7 +266,7 @@ select{border:1px solid #c9d2cd;border-radius:999px;padding:7px 12px;font-size:1
 .drawer-body td.wrap{min-width:0}
 .detail-pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
 textarea{width:100%;border:1px solid #c9d2cd;border-radius:12px;padding:12px 14px;font-size:14.5px;font-family:var(--sans);background:#fbfcfb;color:var(--ink);min-height:96px;resize:vertical}
-textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal)}
+textarea:focus{outline:none;border-color:var(--sky);box-shadow:0 0 0 4px rgba(37,109,138,.14)}
 .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
 .reset-link{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
 .reset-link input{flex:1 1 220px;min-width:0;border:1px solid #c9d2cd;border-radius:999px;padding:9px 16px;font-size:13.5px;font-family:var(--sans);background:#fbfcfb;color:var(--ink)}
@@ -320,7 +334,7 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
     </div>
     <div class="analytics-grid">
       <div class="a-card a-wide">
-        <div class="a-head"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12L16 12h5"/></svg></span>
+        <div class="a-head"><span class="ic ic-coral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12L16 12h5"/></svg></span>
         <div><h2>Activity</h2><p>The latest signups, unlocks, and checks.</p></div></div>
         <div id="analytics-activity"><p class="empty">Loading…</p></div>
       </div>
@@ -331,27 +345,27 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
     <div class="section-head"><div class="eyebrow2">Analytics</div><h1>How it's growing.</h1><p>Thirty days of activity, the demo-to-paid funnel, verdicts, plan mix, and your heaviest customers.</p></div>
     <div class="analytics-grid">
       <div class="a-card a-chart">
-        <div class="a-head"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+        <div class="a-head"><span class="ic ic-sky" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
         <div><h2>Last 30 days</h2><p>Daily checks (bars) and signups (line).</p></div></div>
         <div id="analytics-chart"><p class="empty">Loading…</p></div>
       </div>
       <div class="a-card a-donut">
-        <div class="a-head"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg></span>
+        <div class="a-head"><span class="ic ic-coral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg></span>
         <div><h2>Verdicts</h2><p>All checks, by outcome.</p></div></div>
         <div id="analytics-donut"><p class="empty">Loading…</p></div>
       </div>
       <div class="a-card a-funnel">
-        <div class="a-head"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6.5 7.5V19l-3 2v-8.5L4 5z"/></svg></span>
+        <div class="a-head"><span class="ic ic-amber" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6.5 7.5V19l-3 2v-8.5L4 5z"/></svg></span>
         <div><h2>Funnel</h2><p>Demo to paid, all time.</p></div></div>
         <div id="analytics-funnel"><p class="empty">Loading…</p></div>
       </div>
       <div class="a-card a-top">
-        <div class="a-head"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></svg></span>
+        <div class="a-head"><span class="ic ic-sand" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></svg></span>
         <div><h2>Top customers</h2><p>Most checks this month — closest to their limit first.</p></div></div>
         <div id="analytics-top"><p class="empty">Loading…</p></div>
       </div>
       <div class="a-card a-planmix">
-        <div class="a-head"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 8c0-2 3-3 7-3s7 1 7 3-3 3-7 3-7 1-7 3 3 3 7 3 7-1 7-3"/></svg></span>
+        <div class="a-head"><span class="ic ic-green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 8c0-2 3-3 7-3s7 1 7 3-3 3-7 3-7 1-7 3 3 3 7 3 7-1 7-3"/></svg></span>
         <div><h2>Plan mix</h2><p>Where accounts sit today.</p></div></div>
         <div id="analytics-planmix"><p class="empty">Loading…</p></div>
       </div>
@@ -363,7 +377,7 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
     <div class="section-head"><div class="eyebrow2">Customers</div><h1>Customer accounts.</h1><p>Search, click a name for the detail drawer, or override a plan inline.</p></div>
     <div class="panel">
       <div class="panel-head">
-        <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1.2-3.2 3.7-5 6.5-5s5.3 1.8 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6M18.5 15.4c1.4.7 2.5 2 3 4.1"/></svg></span>
+        <span class="ic ic-sky" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1.2-3.2 3.7-5 6.5-5s5.3 1.8 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6M18.5 15.4c1.4.7 2.5 2 3 4.1"/></svg></span>
         <h2>Customers</h2>
         <button class="btn" type="button" id="add-customer-btn">+ Add customer</button>
       </div>
@@ -376,7 +390,7 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
     <div class="section-head"><div class="eyebrow2">Waitlist</div><h1>Waitlist signups.</h1><p>Teams who asked for access, with the CRM they want connected.</p></div>
     <div class="panel">
       <div class="panel-head">
-        <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg></span>
+        <span class="ic ic-amber" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg></span>
         <h2>Waitlist</h2>
       </div>
       <div id="waitlist" style="margin-top:16px"><p class="empty">Loading…</p></div>
@@ -387,7 +401,7 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
     <div class="section-head"><div class="eyebrow2">Demo unlocks</div><h1>Demo unlocks.</h1><p>Work emails that unlocked the live demo checker.</p></div>
     <div class="panel">
       <div class="panel-head">
-        <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 7.8-1.3"/></svg></span>
+        <span class="ic ic-sand" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 7.8-1.3"/></svg></span>
         <h2>Demo unlocks</h2>
       </div>
       <div id="unlocks" style="margin-top:16px"><p class="empty">Loading…</p></div>
@@ -398,7 +412,7 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
     <div class="section-head"><div class="eyebrow2">Checks</div><h1>Recent checks.</h1><p>The latest verdicts across the demo, dashboard, API, and Gorgias.</p></div>
     <div class="panel">
       <div class="panel-head">
-        <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>
+        <span class="ic ic-coral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>
         <h2>Recent checks</h2>
       </div>
       <div id="checks" style="margin-top:16px"><p class="empty">Loading…</p></div>
@@ -457,13 +471,13 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
   function riskCell(risk){
     if (risk == null) return "—";
     var r = Math.max(0, Math.min(100, Number(risk) || 0));
-    var col = r >= 70 ? "#a33b2e" : (r >= 40 ? "#b5762e" : "#2e5a5e");
+    var col = r >= 70 ? "#c8502e" : (r >= 40 ? "#9a6a14" : "#1f7a4d");
     return '<div class="risk"><span class="meter"><i style="width:' + r + "%;background:" + col + '"></i></span>' +
       '<span class="num">' + esc(risk) + " / 100</span></div>";
   }
   function emptyState(text){
     return '<div class="empty-state">' +
-      '<svg class="spiral" viewBox="0 0 100 100" fill="none" stroke="#2e5a5e" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M50 50 m0 -4 a4 4 0 0 1 4 4 a8 8 0 0 1 -8 8 a14 14 0 0 1 -14 -14 a22 22 0 0 1 22 -22 a32 32 0 0 1 32 32 a44 44 0 0 1 -44 44"/></svg>' +
+      '<svg class="spiral" viewBox="0 0 100 100" fill="none" stroke="#256d8a" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M50 50 m0 -4 a4 4 0 0 1 4 4 a8 8 0 0 1 -8 8 a14 14 0 0 1 -14 -14 a22 22 0 0 1 22 -22 a32 32 0 0 1 32 32 a44 44 0 0 1 -44 44"/></svg>' +
       "<p>" + esc(text) + "</p></div>";
   }
   function table(headers, rows, emptyText, cls){
@@ -561,15 +575,15 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
         ? sparkline(series.map(function(d){ return d[field] || 0; })) : "";
     };
     var cards = [
-      [ICONS.users, "Users", '<span data-count="' + t.users + '">' + esc(t.users) + "</span>", t.paidUsers + " paid", sparkFor("signups")],
-      [ICONS.mrr, "Estimated MRR", '<span data-count="' + t.estimatedMrr + '" data-prefix="$">$' + esc(t.estimatedMrr) + "</span>", "Starter $49 · Growth $149", ""],
-      [ICONS.waitlist, "Waitlist", '<span data-count="' + t.waitlist + '">' + esc(t.waitlist) + "</span>", t.demoUnlocks + " demo unlocks", sparkFor("waitlist")],
-      [ICONS.checks, "Checks this month", '<span data-count="' + t.checksThisMonth + '">' + esc(t.checksThisMonth) + "</span>", t.checksAllTime + " all time", sparkFor("checks")],
-      [ICONS.checker, "Checker", onOff(t.checkerConfigured), t.checkerConfigured ? "OpenAI key set" : "No OPENAI_API_KEY", ""],
-      [ICONS.billing, "Billing", onOff(t.billingConfigured), t.billingConfigured ? "Stripe key set" : "No STRIPE_SECRET_KEY", ""]
+      [ICONS.users, "Users", '<span data-count="' + t.users + '">' + esc(t.users) + "</span>", t.paidUsers + " paid", sparkFor("signups"), "ic-sky"],
+      [ICONS.mrr, "Estimated MRR", '<span data-count="' + t.estimatedMrr + '" data-prefix="$">$' + esc(t.estimatedMrr) + "</span>", "Starter $49 · Growth $149", "", "ic-green"],
+      [ICONS.waitlist, "Waitlist", '<span data-count="' + t.waitlist + '">' + esc(t.waitlist) + "</span>", t.demoUnlocks + " demo unlocks", sparkFor("waitlist"), "ic-amber"],
+      [ICONS.checks, "Checks this month", '<span data-count="' + t.checksThisMonth + '">' + esc(t.checksThisMonth) + "</span>", t.checksAllTime + " all time", sparkFor("checks"), "ic-coral"],
+      [ICONS.checker, "Checker", onOff(t.checkerConfigured), t.checkerConfigured ? "OpenAI key set" : "No OPENAI_API_KEY", "", "ic-sky"],
+      [ICONS.billing, "Billing", onOff(t.billingConfigured), t.billingConfigured ? "Stripe key set" : "No STRIPE_SECRET_KEY", "", "ic-sand"]
     ];
     $("stats").innerHTML = cards.map(function(c){
-      return '<div class="card stat"><span class="ic" aria-hidden="true">' + c[0] + "</span>" +
+      return '<div class="card stat"><span class="ic ' + (c[5] || "ic-teal") + '" aria-hidden="true">' + c[0] + "</span>" +
         '<div><div class="v">' + c[2] + '</div><div class="l">' + esc(c[1]) + '</div>' +
         '<div class="s">' + esc(c[3]) + "</div>" + (c[4] || "") + "</div></div>";
     }).join("");
@@ -611,10 +625,10 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
     return total > 0 ? Math.round(n / total * 100) : 0;
   }
   var VERDICT_COLORS = [
-    ["likely_real", "Likely real", "#2e5a5e"],
-    ["likely_ai_edited", "Likely AI-edited", "#a33b2e"],
+    ["likely_real", "Likely real", "#1f7a4d"],
+    ["likely_ai_edited", "Likely AI-edited", "#c8502e"],
     ["likely_ai_generated", "Likely AI-generated", "#08131a"],
-    ["uncertain", "Uncertain", "#a89f8d"],
+    ["uncertain", "Uncertain", "#9a6a14"],
     ["other", "Other", "#5a6a6e"]
   ];
   function renderChart(series){
@@ -639,18 +653,18 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
       var bh = (d.checks || 0) / max * ih;
       parts.push('<rect x="' + (cx - barW / 2).toFixed(1) + '" y="' + y(d.checks || 0).toFixed(1) +
         '" width="' + barW.toFixed(1) + '" height="' + Math.max(bh, d.checks ? 2 : 0).toFixed(1) +
-        '" rx="2.5" fill="#2e5a5e" opacity="0.82"><title>' + esc(d.date) + ": " +
+        '" rx="2.5" fill="#256d8a" opacity="0.85"><title>' + esc(d.date) + ": " +
         (d.checks || 0) + " checks, " + (d.signups || 0) + " signups</title></rect>");
     });
     var line = series.map(function(d, i){
       return (padL + slot * i + slot / 2).toFixed(1) + "," + y(d.signups || 0).toFixed(1);
     }).join(" ");
-    parts.push('<polyline points="' + line + '" fill="none" stroke="#08131a" stroke-width="2.4" ' +
+    parts.push('<polyline points="' + line + '" fill="none" stroke="#c8502e" stroke-width="2.4" ' +
       'stroke-linejoin="round" stroke-linecap="round"></polyline>');
     series.forEach(function(d, i){
       if (!(d.signups > 0)) return;
       parts.push('<circle cx="' + (padL + slot * i + slot / 2).toFixed(1) + '" cy="' +
-        y(d.signups).toFixed(1) + '" r="3.4" fill="#08131a"><title>' + esc(d.date) + ": " +
+        y(d.signups).toFixed(1) + '" r="3.4" fill="#c8502e"><title>' + esc(d.date) + ": " +
         d.signups + " signups</title></circle>");
     });
     [0, Math.floor(series.length / 2), series.length - 1].forEach(function(i){
@@ -663,8 +677,8 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
     var totalChecks = series.reduce(function(a, d){ return a + (d.checks || 0); }, 0);
     var totalSignups = series.reduce(function(a, d){ return a + (d.signups || 0); }, 0);
     el.innerHTML =
-      '<div class="legend"><span><span class="sw" style="background:#2e5a5e"></span>Checks · ' +
-      totalChecks + '</span><span><span class="sw line" style="background:#08131a"></span>Signups · ' +
+      '<div class="legend"><span><span class="sw" style="background:#256d8a"></span>Checks · ' +
+      totalChecks + '</span><span><span class="sw line" style="background:#c8502e"></span>Signups · ' +
       totalSignups + "</span></div>" +
       '<svg class="chart-svg" viewBox="0 0 ' + W + " " + H + '" role="img" ' +
       'aria-label="Daily checks and signups for the last 30 days">' + parts.join("") + "</svg>" +
@@ -706,10 +720,10 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
   function renderFunnel(funnel){
     var el = $("analytics-funnel");
     var stages = [
-      ["Demo unlocks", (funnel && funnel.demoUnlocks) || 0, "#7fa8a3"],
-      ["Waitlist", (funnel && funnel.waitlist) || 0, "#4d7a7e"],
+      ["Demo unlocks", (funnel && funnel.demoUnlocks) || 0, "#256d8a"],
+      ["Waitlist", (funnel && funnel.waitlist) || 0, "#9a6a14"],
       ["Signups", (funnel && funnel.users) || 0, "#2e5a5e"],
-      ["Paid", (funnel && funnel.paidUsers) || 0, "#08131a"]
+      ["Paid", (funnel && funnel.paidUsers) || 0, "#1f7a4d"]
     ];
     var max = Math.max.apply(null, stages.map(function(s){ return s[1]; }).concat([1]));
     el.innerHTML = stages.map(function(s, i){
@@ -779,7 +793,7 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
     el.innerHTML = '<div class="activity-feed">' + activity.map(function(e){
       var who = e.name || e.email || "Someone";
       var detail = activityDetail(e);
-      return '<div class="activity-item"><span class="activity-ic" aria-hidden="true">' +
+      return '<div class="activity-item"><span class="activity-ic act-' + esc(e.type || "check") + '" aria-hidden="true">' +
         (ACTIVITY_ICONS[e.type] || ACTIVITY_ICONS.check) + "</span>" +
         '<div class="activity-body"><div class="a-line"><b>' + esc(e.label) + "</b> · " +
         esc(who) + "</div>" +
@@ -791,8 +805,8 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
   function renderPlanMix(mix){
     var el = $("analytics-planmix");
     var rows = [
-      ["Free", (mix && mix.free) || 0, "#a89f8d"],
-      ["Starter", (mix && mix.starter) || 0, "#2e5a5e"],
+      ["Free", (mix && mix.free) || 0, "#c9bfa5"],
+      ["Starter", (mix && mix.starter) || 0, "#256d8a"],
       ["Growth", (mix && mix.growth) || 0, "#08131a"]
     ];
     var total = rows.reduce(function(a, r){ return a + r[1]; }, 0);
