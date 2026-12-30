@@ -141,6 +141,79 @@ select{border:1px solid #c9d2cd;border-radius:999px;padding:7px 12px;font-size:1
 .search:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal)}
 .user-link{background:none;border:none;padding:0;font:inherit;font-weight:700;color:var(--ink);cursor:pointer;text-align:left;display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .user-link:hover{color:var(--teal);text-decoration:underline}
+/* analytics */
+.health-strip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border-radius:20px;box-shadow:var(--shadow-sm);padding:16px 22px;margin-bottom:22px;min-width:0}
+.health-strip .h-label{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-right:2px}
+.health-pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:5px 14px;font-size:13px;font-weight:600;color:#33454b;white-space:nowrap}
+.health-pill .dot{width:8px;height:8px;border-radius:50%;background:var(--teal);flex:none}
+.health-pill.off .dot{background:var(--red)}
+.health-pill.warn .dot{background:#b5762e}
+.health-strip .h-time{margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap}
+.analytics-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:22px;margin-bottom:22px}
+.a-card{background:var(--card);border-radius:24px;box-shadow:var(--shadow);padding:28px 30px;min-width:0;overflow:hidden}
+.a-chart{grid-column:span 8}.a-donut{grid-column:span 4}
+.a-funnel{grid-column:span 5}.a-top{grid-column:span 7}
+.a-activity{grid-column:span 7}.a-planmix{grid-column:span 5}
+.a-wide{grid-column:span 12}
+.a-head{display:flex;align-items:flex-start;gap:14px;margin-bottom:16px}
+.a-head .ic{width:42px;height:42px;border-radius:13px;background:var(--teal-soft);color:var(--teal);display:flex;align-items:center;justify-content:center;flex:none}
+.a-head .ic svg{width:21px;height:21px}
+.a-head h2{margin:0;font-size:24px}
+.a-head p{color:var(--muted);font-size:13.5px;margin-top:1px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:#33454b;font-weight:600;margin-bottom:10px}
+.legend .sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend .sw.line{height:3px;border-radius:2px;vertical-align:middle}
+.chart-svg{width:100%;height:auto;display:block}
+.donut-wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.donut-svg{width:148px;height:148px;flex:none}
+.donut-legend{flex:1;min-width:150px;display:flex;flex-direction:column;gap:9px;font-size:14px}
+.donut-legend .row{display:flex;align-items:center;gap:9px;color:#33454b;min-width:0}
+.donut-legend .sw{width:11px;height:11px;border-radius:3px;flex:none}
+.donut-legend .n{margin-left:auto;font-weight:700;color:var(--ink);white-space:nowrap}
+.donut-legend .pct{color:var(--muted);font-size:12.5px;white-space:nowrap;min-width:38px;text-align:right}
+.funnel-stage{margin-bottom:14px}
+.funnel-stage:last-child{margin-bottom:0}
+.funnel-meta{display:flex;align-items:baseline;gap:10px;font-size:14px;margin-bottom:5px;min-width:0}
+.funnel-meta .stage{font-weight:700;color:var(--ink);white-space:nowrap}
+.funnel-meta .count{font-family:var(--serif);font-size:19px}
+.funnel-meta .conv{margin-left:auto;color:var(--muted);font-size:12.5px;white-space:nowrap}
+.funnel-bar{height:16px;border-radius:999px;background:var(--teal-soft);overflow:hidden}
+.funnel-bar i{display:block;height:100%;border-radius:999px;background:var(--teal);transition:width .5s ease}
+.top-row{display:flex;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);min-width:0}
+.top-row:last-child{border-bottom:none;padding-bottom:0}
+.top-row:first-of-type{padding-top:0}
+.top-rank{font-family:var(--serif);font-size:19px;color:var(--teal);width:22px;flex:none;text-align:center}
+.top-who{flex:1;min-width:0}
+.top-who .nm{display:block;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-who .em{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-usage{width:170px;flex:none}
+.top-usage .u-meta{display:flex;justify-content:flex-end;gap:8px;font-size:13px;font-weight:700;color:var(--ink);white-space:nowrap}
+.top-usage .bar{height:6px;border-radius:999px;background:var(--teal-soft);overflow:hidden;margin-top:5px}
+.top-usage .bar i{display:block;height:100%;border-radius:999px;background:var(--teal)}
+.top-usage .bar i.near{background:#b5762e}.top-usage .bar i.full{background:var(--red)}
+.activity-feed{display:flex;flex-direction:column}
+.activity-item{display:flex;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);min-width:0}
+.activity-item:last-child{border-bottom:none;padding-bottom:0}
+.activity-item:first-child{padding-top:0}
+.activity-ic{width:36px;height:36px;border-radius:11px;background:var(--teal-soft);color:var(--teal);display:flex;align-items:center;justify-content:center;flex:none}
+.activity-ic svg{width:18px;height:18px}
+.activity-body{flex:1;min-width:0}
+.activity-body .a-line{font-size:14.5px;color:#33454b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.activity-body .a-line b{color:var(--ink)}
+.activity-body .a-sub{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.activity-when{font-size:12.5px;color:var(--muted);white-space:nowrap;padding-top:2px}
+.planmix-bar{display:flex;height:26px;border-radius:999px;overflow:hidden;background:var(--teal-soft);margin-bottom:16px}
+.planmix-bar i{display:block;height:100%;transition:width .5s ease}
+.planmix-legend{display:flex;flex-direction:column;gap:9px;font-size:14px}
+.planmix-legend .row{display:flex;align-items:center;gap:9px;color:#33454b}
+.planmix-legend .sw{width:11px;height:11px;border-radius:3px;flex:none}
+.planmix-legend .n{margin-left:auto;font-weight:700;color:var(--ink);white-space:nowrap}
+.planmix-legend .pct{color:var(--muted);font-size:12.5px;white-space:nowrap;min-width:38px;text-align:right}
+.spark{display:block;margin-top:8px}
+.stat .spark polyline{fill:none;stroke:var(--teal);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.stat .spark polygon{fill:rgba(46,90,94,.12);stroke:none}
+@media(max-width:1020px){.a-chart,.a-donut,.a-funnel,.a-top,.a-activity,.a-planmix{grid-column:span 12}}
+@media(max-width:640px){.a-card{padding:24px 20px}.top-usage{width:110px}.health-strip .h-time{margin-left:0}}
 /* drawer */
 .drawer-scrim{position:fixed;inset:0;background:rgba(8,19,26,.42);opacity:0;pointer-events:none;transition:opacity .25s ease;z-index:80}
 .drawer-scrim.open{opacity:1;pointer-events:auto}
@@ -195,6 +268,7 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
 <nav class="sidebar" id="sidebar" aria-label="Admin">
   <div class="side-label">Admin</div>
   <button class="side-item" type="button" data-nav="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Overview</button>
+  <button class="side-item" type="button" data-nav="analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analytics</button>
   <button class="side-item" type="button" data-nav="customers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1.2-3.2 3.7-5 6.5-5s5.3 1.8 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6M18.5 15.4c1.4.7 2.5 2 3 4.1"/></svg>Customers<span class="badge" id="nav-customers-count" style="display:none"></span></button>
   <button class="side-item" type="button" data-nav="waitlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg>Waitlist<span class="badge" id="nav-waitlist-count" style="display:none"></span></button>
   <button class="side-item" type="button" data-nav="unlocks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 7.8-1.3"/></svg>Demo unlocks<span class="badge" id="nav-unlocks-count" style="display:none"></span></button>
@@ -224,7 +298,49 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
       </div>
     </section>
     <div class="stats" id="stats"></div>
+    <div class="health-strip" id="health-strip" aria-label="System health">
+      <span class="h-label">Health</span><span class="note">Loading…</span>
+    </div>
+    <div class="analytics-grid">
+      <div class="a-card a-wide">
+        <div class="a-head"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12L16 12h5"/></svg></span>
+        <div><h2>Activity</h2><p>The latest signups, unlocks, and checks.</p></div></div>
+        <div id="analytics-activity"><p class="empty">Loading…</p></div>
+      </div>
+    </div>
   </section>
+
+  <section class="section" data-section="analytics">
+    <div class="section-head"><div class="eyebrow2">Analytics</div><h1>How it's growing.</h1><p>Thirty days of activity, the demo-to-paid funnel, verdicts, plan mix, and your heaviest customers.</p></div>
+    <div class="analytics-grid">
+      <div class="a-card a-chart">
+        <div class="a-head"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+        <div><h2>Last 30 days</h2><p>Daily checks (bars) and signups (line).</p></div></div>
+        <div id="analytics-chart"><p class="empty">Loading…</p></div>
+      </div>
+      <div class="a-card a-donut">
+        <div class="a-head"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg></span>
+        <div><h2>Verdicts</h2><p>All checks, by outcome.</p></div></div>
+        <div id="analytics-donut"><p class="empty">Loading…</p></div>
+      </div>
+      <div class="a-card a-funnel">
+        <div class="a-head"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6.5 7.5V19l-3 2v-8.5L4 5z"/></svg></span>
+        <div><h2>Funnel</h2><p>Demo to paid, all time.</p></div></div>
+        <div id="analytics-funnel"><p class="empty">Loading…</p></div>
+      </div>
+      <div class="a-card a-top">
+        <div class="a-head"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></svg></span>
+        <div><h2>Top customers</h2><p>Most checks this month — closest to their limit first.</p></div></div>
+        <div id="analytics-top"><p class="empty">Loading…</p></div>
+      </div>
+      <div class="a-card a-planmix">
+        <div class="a-head"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 8c0-2 3-3 7-3s7 1 7 3-3 3-7 3-7 1-7 3 3 3 7 3 7-1 7-3"/></svg></span>
+        <div><h2>Plan mix</h2><p>Where accounts sit today.</p></div></div>
+        <div id="analytics-planmix"><p class="empty">Loading…</p></div>
+      </div>
+    </div>
+  </section>
+
 
   <section class="section" data-section="customers">
     <div class="section-head"><div class="eyebrow2">Customers</div><h1>Customer accounts.</h1><p>Search, click a name for the detail drawer, or override a plan inline.</p></div>
@@ -344,7 +460,7 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
   }
 
   // ---------- sidebar nav + hash routing ----------
-  var SECTIONS = ["overview", "customers", "waitlist", "unlocks", "checks"];
+  var SECTIONS = ["overview", "analytics", "customers", "waitlist", "unlocks", "checks"];
   function showSection(name, push){
     if (SECTIONS.indexOf(name) === -1) name = "overview";
     document.querySelectorAll("[data-section]").forEach(function(s){
@@ -406,11 +522,11 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
     billing: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/></svg>'
   };
 
-  function renderStats(t){
-    $("hero-users").textContent = t.users;
-    $("hero-mrr").textContent = "$" + t.estimatedMrr;
-    $("hero-waitlist").textContent = t.waitlist;
-    $("hero-checks").textContent = t.checksThisMonth;
+  function renderStats(t, series){
+    countUp($("hero-users"), t.users);
+    countUp($("hero-mrr"), t.estimatedMrr, "$");
+    countUp($("hero-waitlist"), t.waitlist);
+    countUp($("hero-checks"), t.checksThisMonth);
     var hc = $("hero-checker"), hb = $("hero-billing");
     hc.className = "status-pill" + (t.checkerConfigured ? "" : " off");
     hc.innerHTML = '<span class="dot"></span><span>Checker ' + (t.checkerConfigured ? "on" : "off") + "</span>";
@@ -421,19 +537,292 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
     setBadge("nav-unlocks-count", t.demoUnlocks);
     setBadge("nav-checks-count", t.checksThisMonth);
     var onOff = function(on){ return '<span class="pill ' + (on ? "pill-on" : "pill-off") + '">' + (on ? "On" : "Off") + "</span>"; };
+    var sparkFor = function(field){
+      return series && series.length
+        ? sparkline(series.map(function(d){ return d[field] || 0; })) : "";
+    };
     var cards = [
-      [ICONS.users, "Users", esc(t.users), t.paidUsers + " paid"],
-      [ICONS.mrr, "Estimated MRR", "$" + esc(t.estimatedMrr), "Starter $49 · Growth $149"],
-      [ICONS.waitlist, "Waitlist", esc(t.waitlist), t.demoUnlocks + " demo unlocks"],
-      [ICONS.checks, "Checks this month", esc(t.checksThisMonth), t.checksAllTime + " all time"],
-      [ICONS.checker, "Checker", onOff(t.checkerConfigured), t.checkerConfigured ? "OpenAI key set" : "No OPENAI_API_KEY"],
-      [ICONS.billing, "Billing", onOff(t.billingConfigured), t.billingConfigured ? "Stripe key set" : "No STRIPE_SECRET_KEY"]
+      [ICONS.users, "Users", '<span data-count="' + t.users + '">' + esc(t.users) + "</span>", t.paidUsers + " paid", sparkFor("signups")],
+      [ICONS.mrr, "Estimated MRR", '<span data-count="' + t.estimatedMrr + '" data-prefix="$">$' + esc(t.estimatedMrr) + "</span>", "Starter $49 · Growth $149", ""],
+      [ICONS.waitlist, "Waitlist", '<span data-count="' + t.waitlist + '">' + esc(t.waitlist) + "</span>", t.demoUnlocks + " demo unlocks", sparkFor("waitlist")],
+      [ICONS.checks, "Checks this month", '<span data-count="' + t.checksThisMonth + '">' + esc(t.checksThisMonth) + "</span>", t.checksAllTime + " all time", sparkFor("checks")],
+      [ICONS.checker, "Checker", onOff(t.checkerConfigured), t.checkerConfigured ? "OpenAI key set" : "No OPENAI_API_KEY", ""],
+      [ICONS.billing, "Billing", onOff(t.billingConfigured), t.billingConfigured ? "Stripe key set" : "No STRIPE_SECRET_KEY", ""]
     ];
     $("stats").innerHTML = cards.map(function(c){
       return '<div class="card stat"><span class="ic" aria-hidden="true">' + c[0] + "</span>" +
         '<div><div class="v">' + c[2] + '</div><div class="l">' + esc(c[1]) + '</div>' +
-        '<div class="s">' + esc(c[3]) + "</div></div></div>";
+        '<div class="s">' + esc(c[3]) + "</div>" + (c[4] || "") + "</div></div>";
     }).join("");
+    Array.prototype.forEach.call($("stats").querySelectorAll("[data-count]"), function(el){
+      countUp(el, el.getAttribute("data-count"), el.getAttribute("data-prefix") || "");
+    });
+    countedUp = true;
+  }
+
+// ---------- analytics ----------
+  var reducedMotion = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var countedUp = false;
+  function countUp(el, target, prefix){
+    if (!el) return;
+    target = Number(target) || 0;
+    if (reducedMotion || countedUp) { el.textContent = (prefix || "") + target; return; }
+    var start = null, dur = 700;
+    function frame(ts){
+      if (!start) start = ts;
+      var p = Math.min(1, (ts - start) / dur);
+      el.textContent = (prefix || "") + Math.round(target * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  function sparkline(values){
+    if (!values || values.length < 2) return "";
+    var w = 120, h = 30, max = Math.max.apply(null, values.concat([1]));
+    var pts = values.map(function(v, i){
+      return (i / (values.length - 1) * w).toFixed(1) + "," +
+        (h - 3 - (v / max) * (h - 7)).toFixed(1);
+    });
+    return '<svg class="spark" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + " " + h +
+      '" aria-hidden="true"><polygon points="0,' + h + " " + pts.join(" ") + " " + w + "," + h +
+      '"></polygon><polyline points="' + pts.join(" ") + '"></polyline></svg>';
+  }
+  function pctOf(n, total){
+    return total > 0 ? Math.round(n / total * 100) : 0;
+  }
+  var VERDICT_COLORS = [
+    ["likely_real", "Likely real", "#2e5a5e"],
+    ["likely_ai_edited", "Likely AI-edited", "#a33b2e"],
+    ["likely_ai_generated", "Likely AI-generated", "#08131a"],
+    ["uncertain", "Uncertain", "#a89f8d"],
+    ["other", "Other", "#5a6a6e"]
+  ];
+  function renderChart(series){
+    var el = $("analytics-chart");
+    if (!series || !series.length) { el.innerHTML = emptyState("No activity in the last 30 days."); return; }
+    var W = 720, H = 250, padL = 34, padR = 10, padT = 14, padB = 30;
+    var iw = W - padL - padR, ih = H - padT - padB;
+    var max = 1;
+    series.forEach(function(d){ max = Math.max(max, d.checks || 0, d.signups || 0); });
+    var slot = iw / series.length, barW = Math.max(3, slot * 0.58);
+    var y = function(v){ return padT + ih - (v / max) * ih; };
+    var parts = [];
+    [0, 0.5, 1].forEach(function(f){
+      var yy = padT + ih - f * ih;
+      parts.push('<line x1="' + padL + '" y1="' + yy + '" x2="' + (W - padR) + '" y2="' + yy +
+        '" stroke="#dde2de" stroke-width="1"></line>' +
+        '<text x="' + (padL - 7) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="11" fill="#5a6a6e">' +
+        Math.round(max * f) + "</text>");
+    });
+    series.forEach(function(d, i){
+      var cx = padL + slot * i + slot / 2;
+      var bh = (d.checks || 0) / max * ih;
+      parts.push('<rect x="' + (cx - barW / 2).toFixed(1) + '" y="' + y(d.checks || 0).toFixed(1) +
+        '" width="' + barW.toFixed(1) + '" height="' + Math.max(bh, d.checks ? 2 : 0).toFixed(1) +
+        '" rx="2.5" fill="#2e5a5e" opacity="0.82"><title>' + esc(d.date) + ": " +
+        (d.checks || 0) + " checks, " + (d.signups || 0) + " signups</title></rect>");
+    });
+    var line = series.map(function(d, i){
+      return (padL + slot * i + slot / 2).toFixed(1) + "," + y(d.signups || 0).toFixed(1);
+    }).join(" ");
+    parts.push('<polyline points="' + line + '" fill="none" stroke="#08131a" stroke-width="2.4" ' +
+      'stroke-linejoin="round" stroke-linecap="round"></polyline>');
+    series.forEach(function(d, i){
+      if (!(d.signups > 0)) return;
+      parts.push('<circle cx="' + (padL + slot * i + slot / 2).toFixed(1) + '" cy="' +
+        y(d.signups).toFixed(1) + '" r="3.4" fill="#08131a"><title>' + esc(d.date) + ": " +
+        d.signups + " signups</title></circle>");
+    });
+    [0, Math.floor(series.length / 2), series.length - 1].forEach(function(i){
+      var d = series[i];
+      var label = new Date(d.date + "T12:00:00Z").toLocaleDateString("en-US",
+        { month: "short", day: "numeric", timeZone: "UTC" });
+      parts.push('<text x="' + (padL + slot * i + slot / 2).toFixed(1) + '" y="' + (H - 8) +
+        '" text-anchor="middle" font-size="11.5" fill="#5a6a6e">' + esc(label) + "</text>");
+    });
+    var totalChecks = series.reduce(function(a, d){ return a + (d.checks || 0); }, 0);
+    var totalSignups = series.reduce(function(a, d){ return a + (d.signups || 0); }, 0);
+    el.innerHTML =
+      '<div class="legend"><span><span class="sw" style="background:#2e5a5e"></span>Checks · ' +
+      totalChecks + '</span><span><span class="sw line" style="background:#08131a"></span>Signups · ' +
+      totalSignups + "</span></div>" +
+      '<svg class="chart-svg" viewBox="0 0 ' + W + " " + H + '" role="img" ' +
+      'aria-label="Daily checks and signups for the last 30 days">' + parts.join("") + "</svg>" +
+      (totalChecks === 0 && totalSignups === 0
+        ? '<p class="stat-note">Quiet so far — bars and line appear as activity lands.</p>' : "");
+  }
+  function renderDonut(breakdown){
+    var el = $("analytics-donut");
+    var rows = VERDICT_COLORS.map(function(v){
+      return { key: v[0], label: v[1], color: v[2], n: (breakdown && breakdown[v[0]]) || 0 };
+    }).filter(function(r){ return r.key !== "other" || r.n > 0; });
+    var total = rows.reduce(function(a, r){ return a + r.n; }, 0);
+    var r = 62, c = 2 * Math.PI * r, offset = 0, segs = "";
+    if (total > 0) {
+      rows.forEach(function(row){
+        if (!row.n) return;
+        var frac = row.n / total;
+        segs += '<circle cx="80" cy="80" r="' + r + '" fill="none" stroke="' + row.color +
+          '" stroke-width="24" stroke-dasharray="' + Math.max(frac * c - 2, 0.5).toFixed(1) + " " +
+          c.toFixed(1) + '" stroke-dashoffset="' + (-offset * c).toFixed(1) +
+          '" transform="rotate(-90 80 80)"><title>' + esc(row.label) + ": " + row.n + "</title></circle>";
+        offset += frac;
+      });
+    } else {
+      segs = '<circle cx="80" cy="80" r="' + r + '" fill="none" stroke="#e3ecea" stroke-width="24"></circle>';
+    }
+    el.innerHTML = '<div class="donut-wrap">' +
+      '<svg class="donut-svg" viewBox="0 0 160 160" role="img" aria-label="Verdict breakdown, ' +
+      total + ' checks">' + segs +
+      '<text x="80" y="78" text-anchor="middle" font-family="Georgia,serif" font-size="30" fill="#08131a">' +
+      total + '</text><text x="80" y="98" text-anchor="middle" font-size="10.5" letter-spacing="1.6" fill="#5a6a6e">CHECKS</text></svg>' +
+      '<div class="donut-legend">' + rows.map(function(row){
+        return '<div class="row"><span class="sw" style="background:' + row.color + '"></span>' +
+          "<span>" + esc(row.label) + '</span><span class="n">' + row.n +
+          '</span><span class="pct">' + pctOf(row.n, total) + "%</span></div>";
+      }).join("") + "</div></div>" +
+      (total === 0 ? '<p class="stat-note">No checks yet — the donut fills in with the first verdict.</p>' : "");
+  }
+  function renderFunnel(funnel){
+    var el = $("analytics-funnel");
+    var stages = [
+      ["Demo unlocks", (funnel && funnel.demoUnlocks) || 0, "#7fa8a3"],
+      ["Waitlist", (funnel && funnel.waitlist) || 0, "#4d7a7e"],
+      ["Signups", (funnel && funnel.users) || 0, "#2e5a5e"],
+      ["Paid", (funnel && funnel.paidUsers) || 0, "#08131a"]
+    ];
+    var max = Math.max.apply(null, stages.map(function(s){ return s[1]; }).concat([1]));
+    el.innerHTML = stages.map(function(s, i){
+      var conv = i === 0 ? "top of funnel"
+        : (stages[i - 1][1] > 0
+          ? pctOf(s[1], stages[i - 1][1]) + "% of previous"
+          : "— of previous");
+      return '<div class="funnel-stage"><div class="funnel-meta"><span class="stage">' + esc(s[0]) +
+        '</span><span class="count">' + s[1] + '</span><span class="conv">' + esc(conv) +
+        '</span></div><div class="funnel-bar"><i style="width:' +
+        (s[1] / max * 100).toFixed(1) + "%;background:" + s[2] + '"></i></div></div>';
+    }).join("");
+  }
+  function renderTop(top){
+    var el = $("analytics-top");
+    if (!top || !top.length) { el.innerHTML = emptyState("No customers yet."); return; }
+    el.innerHTML = top.map(function(u, i){
+      var pct = u.checksLimit ? Math.min(100, u.usageThisMonth / u.checksLimit * 100) : 0;
+      var barCls = pct >= 100 ? "full" : (pct >= 80 ? "near" : "");
+      return '<div class="top-row"><span class="top-rank">' + (i + 1) + "</span>" +
+        '<div class="top-who"><button class="user-link" type="button" data-top-user="' + esc(u.id) +
+        '" title="' + esc(u.name || u.email) + '">' + esc(u.name || u.email) + "</button>" +
+        '<span class="em" title="' + esc(u.email) + '">' + esc(u.email) +
+        (u.company ? " · " + esc(u.company) : "") + "</span></div>" +
+        '<span class="pill pill-plan">' + esc(cap(u.plan)) + "</span>" +
+        '<div class="top-usage"><div class="u-meta"><span>' + esc(u.usageThisMonth) + " / " +
+        esc(u.checksLimit) + '</span><span style="color:var(--muted)">' + Math.round(pct) +
+        '%</span></div><div class="bar"><i class="' + barCls + '" style="width:' + pct +
+        '%"></i></div></div></div>';
+    }).join("");
+    Array.prototype.forEach.call(el.querySelectorAll("[data-top-user]"), function(btn){
+      btn.addEventListener("click", function(){ openCustomer(btn.getAttribute("data-top-user")); });
+    });
+  }
+  var ACTIVITY_ICONS = {
+    signup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c1.1-3.2 3.5-5 6.5-5 1.5 0 2.9.5 4 1.4"/><path d="M18.5 14v6M15.5 17h6"/></svg>',
+    waitlist: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg>',
+    demo_unlock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 7.8-1.3"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>'
+  };
+  function relativeTime(v){
+    var then = new Date(v).getTime();
+    if (!v || Number.isNaN(then)) return "";
+    var mins = Math.max(0, Math.round((Date.now() - then) / 60000));
+    if (mins < 1) return "just now";
+    if (mins < 60) return mins + "m ago";
+    var hrs = Math.round(mins / 60);
+    if (hrs < 24) return hrs + "h ago";
+    var days = Math.round(hrs / 24);
+    return days === 1 ? "1d ago" : days + "d ago";
+  }
+  function activityDetail(e){
+    if (e.type === "check") {
+      var bits = String(e.detail || "").split(" · ");
+      return (VERDICTS[bits[0]] || bits[0] || "") +
+        (bits[1] ? " · " + bits[1] : "");
+    }
+    if (e.type === "signup") return e.detail ? cap(e.detail) + " plan" : "";
+    return e.detail || "";
+  }
+  function renderActivity(activity){
+    var el = $("analytics-activity");
+    if (!activity || !activity.length) {
+      el.innerHTML = emptyState("Nothing yet — signups, unlocks, and checks will land here.");
+      return;
+    }
+    el.innerHTML = '<div class="activity-feed">' + activity.map(function(e){
+      var who = e.name || e.email || "Someone";
+      var detail = activityDetail(e);
+      return '<div class="activity-item"><span class="activity-ic" aria-hidden="true">' +
+        (ACTIVITY_ICONS[e.type] || ACTIVITY_ICONS.check) + "</span>" +
+        '<div class="activity-body"><div class="a-line"><b>' + esc(e.label) + "</b> · " +
+        esc(who) + "</div>" +
+        '<div class="a-sub">' + esc([e.name ? e.email : "", detail].filter(Boolean).join(" · ")) +
+        '</div></div><span class="activity-when" title="' + esc(date(e.timestamp)) + '">' +
+        esc(relativeTime(e.timestamp)) + "</span></div>";
+    }).join("") + "</div>";
+  }
+  function renderPlanMix(mix){
+    var el = $("analytics-planmix");
+    var rows = [
+      ["Free", (mix && mix.free) || 0, "#a89f8d"],
+      ["Starter", (mix && mix.starter) || 0, "#2e5a5e"],
+      ["Growth", (mix && mix.growth) || 0, "#08131a"]
+    ];
+    var total = rows.reduce(function(a, r){ return a + r[1]; }, 0);
+    el.innerHTML = '<div class="planmix-bar" role="img" aria-label="Plan mix across ' + total +
+      ' accounts">' + rows.map(function(r){
+        return total > 0 && r[1] > 0
+          ? '<i style="width:' + (r[1] / total * 100).toFixed(1) + "%;background:" + r[2] +
+            '" title="' + esc(r[0]) + ": " + r[1] + '"></i>' : "";
+      }).join("") + "</div>" +
+      '<div class="planmix-legend">' + rows.map(function(r){
+        return '<div class="row"><span class="sw" style="background:' + r[2] + '"></span><span>' +
+          esc(r[0]) + '</span><span class="n">' + r[1] + '</span><span class="pct">' +
+          pctOf(r[1], total) + "%</span></div>";
+      }).join("") + "</div>" +
+      (total === 0 ? '<p class="stat-note">No accounts yet.</p>' : "");
+  }
+  function renderHealth(health){
+    var el = $("health-strip");
+    if (!health) { el.innerHTML = '<span class="h-label">Health</span><span class="note">Unavailable.</span>'; return; }
+    var pill = function(label, state){
+      return '<span class="health-pill' + (state ? " " + state : "") +
+        '"><span class="dot"></span>' + esc(label) + "</span>";
+    };
+    var expiry = "";
+    if (health.dbExpiresAt) {
+      var days = Math.ceil((new Date(health.dbExpiresAt).getTime() - Date.now()) / 86400000);
+      var when = dateOnly(health.dbExpiresAt);
+      expiry = days > 14 ? pill("DB expires " + when + " · " + days + "d", "")
+        : days >= 0 ? pill("DB expires " + when + " · " + days + "d left", "warn")
+        : pill("DB expired " + when, "off");
+    }
+    el.innerHTML = '<span class="h-label">Health</span>' +
+      pill("Checker " + (health.checkerConfigured ? "on" : "off"),
+        health.checkerConfigured ? "" : "off") +
+      pill("Billing " + (health.billingConfigured ? "on" : "off"),
+        health.billingConfigured ? "" : "off") +
+      pill("Storage: " + (health.storage === "postgres" ? "Postgres" : "File"), "") +
+      expiry +
+      '<span class="h-time">Server ' + esc(date(health.serverTime)) + "</span>";
+  }
+  function renderAnalytics(a){
+    a = a || {};
+    renderHealth(a.health);
+    renderChart(a.timeseries);
+    renderDonut(a.verdictBreakdown);
+    renderFunnel(a.funnel);
+    renderTop(a.topCustomers);
+    renderActivity(a.activity);
+    renderPlanMix(a.planMix);
   }
 
   function renderUsers(users){
@@ -632,7 +1021,8 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
       return r.json();
     }).then(function(d){
       if (!d) return;
-      renderStats(d.totals);
+      renderStats(d.totals, d.analytics && d.analytics.timeseries);
+      renderAnalytics(d.analytics);
       allUsers = d.users;
       renderUsers(d.users);
       $("waitlist").innerHTML = table(
