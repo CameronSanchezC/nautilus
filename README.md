@@ -234,7 +234,7 @@ account, and variable names/labels may differ in your workspace.
 - `OPENAI_API_KEY` (required for the checker): set in Render, never
   committed. `render.yaml` declares it with `sync: false`. Currently unset on
   purpose: the checker stays unconfigured and everything stays free.
-- `OPENAI_MODEL`: defaults to `gpt-5.2`.
+- `OPENAI_MODEL`: defaults to `gpt-6.2-sol`.
 - `OPENAI_BASE_URL`: optional API base override (tests/proxies);
   defaults to `https://api.openai.com/v1`.
 - `STRIPE_SECRET_KEY`: required for billing; unset = billing 503s cleanly.

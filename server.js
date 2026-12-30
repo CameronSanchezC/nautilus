@@ -331,7 +331,7 @@ async function callChatJson({ apiKey, baseUrl, model, messages, maxCompletionTok
   // Speed knobs: low reasoning effort on gpt-5 family only (older models may
   // reject the parameter), plus an output cap so neither pass rambles.
   const optional = {};
-  if (String(model || '').startsWith('gpt-5')) optional.reasoning_effort = 'low';
+  if (/^gpt-[5-9]/.test(String(model || ''))) optional.reasoning_effort = 'low';
   if (maxCompletionTokens) optional.max_completion_tokens = maxCompletionTokens;
   const send = (extra) => fetch(baseUrl + '/chat/completions', {
     method: 'POST',
@@ -537,7 +537,7 @@ async function runAnalysis({ imageBase64, mimeType, claimContext }) {
       new Error('The checker is not configured yet (missing OPENAI_API_KEY on the server).'),
       { status: 503, code: 'checker_not_configured' });
   }
-  const model = process.env.OPENAI_MODEL || 'gpt-5.2';
+  const model = process.env.OPENAI_MODEL || 'gpt-6.2-sol';
   const baseUrl = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
 
   // Start provenance first so it runs during cropping too, then run both
