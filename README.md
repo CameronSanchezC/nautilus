@@ -27,7 +27,7 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 ## Accounts & dashboard
 
 - `GET /signup` / `POST /api/auth/signup` `{ name, company, email, password }`: creates an account on the Free plan (20 checks/month) and logs in.
-  Paid plans: Starter $49/mo (200 checks), Growth $149/mo (1,000 checks),
+  Paid plans: Starter $49/mo (1,000 checks), Growth $149/mo (5,000 checks),
   Scale custom/contact.
   Passwords are hashed with scrypt; minimum 8 characters.
 - `GET /login` / `POST /api/auth/login` `{ email, password }`: generic error
@@ -67,8 +67,8 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   console-logged. Note: a later Stripe webhook for that user can overwrite it.
 - `POST /api/admin/users` `{ name, email, company, plan, password? }`:
   admin manually creates a customer account ("Add customer" button in the
-  Customers section). Plan sets the monthly limit (free 20 / starter 200 /
-  growth 1,000); duplicate email is a 409. If `password` is omitted a
+  Customers section). Plan sets the monthly limit (free 20 / starter 1,000 /
+  growth 5,000); duplicate email is a 409. If `password` is omitted a
   strong temporary password is generated and returned once in the response
   (`tempPassword`) for the admin to share manually, only its hash is
   stored. The existing `.../password-reset` link can be sent instead.
