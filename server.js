@@ -1,6 +1,7 @@
 // Nautilus, standalone server. One dependency (pg) when DATABASE_URL is set;
 // otherwise a JSON file store with the same interface (see lib/store.js).
 const http = require('http');
+process.on('unhandledRejection', (err) => console.error('[nautilus] unhandled rejection:', err && err.message));
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -597,7 +598,8 @@ async function runAnalysis({ imageBase64, mimeType, claimContext }) {
   // text audit. Pass 3: OpenAI content provenance.
   const provenancePass = runProvenanceCheck({
     apiKey, baseUrl, imageBuffer: prepared.buffer, mimeType: prepared.mimeType,
-  });
+  }).catch((err) => { throw err; });
+  provenancePass.catch(() => {});
   let crops = null;
   let cropError = null;
   try {
