@@ -30,10 +30,11 @@ test('admin page has a Training section with review and export controls', () => 
     'id="training-upload-claim"',
     'id="training-upload-run"',
     '/api/admin/training/upload',
-    'id="training-clear-history"',
-    'Clear training history',
-    '/api/admin/training/clear-history',
-    'Customer checks and customer feedback stay',
+    'id="training-clear-all"',
+    'Clear all review checks',
+    '/api/admin/training/clear-all-checks',
+    'deletes every check and all feedback, from every source',
+    'Customer accounts and plans stay',
     'Train with your own photo',
     'training runs do not use plan checks',
     'Photos are not stored here',
@@ -186,10 +187,10 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
     cookie: free.cookie,
     body: { imageBase64, mimeType: 'image/jpeg', groundTruth: 'real' },
   })).status, 403);
-  assert.strictEqual((await call('POST', '/api/admin/training/clear-history', {
+  assert.strictEqual((await call('POST', '/api/admin/training/clear-all-checks', {
     body: { confirm: true },
   })).status, 401);
-  assert.strictEqual((await call('POST', '/api/admin/training/clear-history', {
+  assert.strictEqual((await call('POST', '/api/admin/training/clear-all-checks', {
     cookie: free.cookie, body: { confirm: true },
   })).status, 403);
 
@@ -437,61 +438,85 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
   assert.ok(trainCsv.text.includes('ground_truth'));
   assert.ok(trainCsv.text.includes('"ai_edited"'));
 
-  // Clear history removes training checks and their feedback only.
-  // Customer checks, admin labels on them, and customer feedback stay.
+  // Clear all review checks removes every check and all feedback,
+  // every source. Accounts and plans stay untouched.
   const customerReport = await call(
     'POST',
     '/api/checks/' + encodeURIComponent(checkIds['case-uncertain-unsure']) + '/feedback',
-    { cookie: ac, body: { label: 'wrong', note: 'Customer report stays.' } });
+    { cookie: ac, body: { label: 'wrong', note: 'Customer report goes too.' } });
   assert.strictEqual(customerReport.status, 200);
   const unconfirmedClear = await call(
-    'POST', '/api/admin/training/clear-history',
+    'POST', '/api/admin/training/clear-all-checks',
     { cookie: ac, body: {} });
   assert.strictEqual(unconfirmedClear.status, 400);
   const beforeClear = await call('GET', '/api/admin/training?filter=all',
     { cookie: ac });
-  assert.strictEqual(beforeClear.data.stats.trainingChecks, 3,
+  assert.strictEqual(beforeClear.data.stats.totalChecks, 8,
     'missing confirm deletes nothing');
+  assert.strictEqual(beforeClear.data.stats.trainingChecks, 3);
+  const overviewBefore = await call('GET', '/api/admin/overview',
+    { cookie: ac });
+  assert.strictEqual(overviewBefore.data.totals.users, 2);
+  assert.strictEqual(overviewBefore.data.totals.checksAllTime, 8);
+  const plansBefore = Object.fromEntries(
+    overviewBefore.data.users.map((u) => [u.email, [u.plan, u.checksLimit]]));
+  const dashBefore = await call('GET', '/api/dashboard', { cookie: ac });
 
-  const clearedHistory = await call(
-    'POST', '/api/admin/training/clear-history',
+  const clearedAll = await call(
+    'POST', '/api/admin/training/clear-all-checks',
     { cookie: ac, body: { confirm: true } });
-  assert.strictEqual(clearedHistory.status, 200);
-  assert.strictEqual(clearedHistory.data.deletedChecks, 3);
-  assert.strictEqual(clearedHistory.data.deletedAdminFeedback, 3);
-  assert.strictEqual(clearedHistory.data.deletedUserFeedback, 0);
-  assert.strictEqual(clearedHistory.data.deletedFeedback, 3);
-  assert.strictEqual(clearedHistory.data.stats.trainingChecks, 0);
-  assert.strictEqual(clearedHistory.data.stats.totalChecks, 5);
-  assert.strictEqual(clearedHistory.data.stats.labeled, 5);
-  assert.strictEqual(clearedHistory.data.stats.correct, 2);
-  assert.strictEqual(clearedHistory.data.stats.wrong, 3);
-  assert.strictEqual(clearedHistory.data.stats.userFeedback, 1);
-  assert.strictEqual(clearedHistory.data.stats.userFeedbackWrong, 1);
+  assert.strictEqual(clearedAll.status, 200);
+  assert.strictEqual(clearedAll.data.deletedChecks, 8,
+    'dashboard, API, and training checks all deleted');
+  assert.strictEqual(clearedAll.data.deletedAdminFeedback, 7);
+  assert.strictEqual(clearedAll.data.deletedUserFeedback, 1);
+  assert.strictEqual(clearedAll.data.deletedFeedback, 8);
+  const reset = clearedAll.data.stats;
+  assert.strictEqual(reset.totalChecks, 0);
+  assert.strictEqual(reset.trainingChecks, 0);
+  assert.strictEqual(reset.labeled, 0);
+  assert.strictEqual(reset.unlabeled, 0);
+  assert.strictEqual(reset.correct, 0);
+  assert.strictEqual(reset.wrong, 0);
+  assert.strictEqual(reset.unsure, 0);
+  assert.strictEqual(reset.decisive, 0);
+  assert.strictEqual(reset.accuracy, null, 'accuracy resets');
+  assert.strictEqual(reset.falsePositives, 0);
+  assert.strictEqual(reset.falseNegatives, 0);
+  assert.strictEqual(reset.userFeedback, 0);
+  assert.deepStrictEqual(reset.sourceTotals, {});
 
-  const afterClearHistory = await call(
+  const afterClearAll = await call(
     'GET', '/api/admin/training?filter=all', { cookie: ac });
-  assert.strictEqual(afterClearHistory.data.checks.length, 5);
-  assert.ok(afterClearHistory.data.checks.every(
-    (c) => c.source !== 'training'));
-  const keptCustomer = afterClearHistory.data.checks.find(
-    (c) => c.claimContext === 'case-uncertain-unsure');
-  assert.ok(keptCustomer, 'customer check stays');
-  assert.strictEqual(keptCustomer.userFeedback.label, 'wrong');
-  assert.strictEqual(keptCustomer.userFeedback.note, 'Customer report stays.');
-  const keptLabeled = afterClearHistory.data.checks.find(
-    (c) => c.claimContext === 'case-real-correct');
-  assert.strictEqual(keptLabeled.feedback.label, 'correct',
-    'admin feedback on a customer check stays');
+  assert.strictEqual(afterClearAll.data.checks.length, 0);
   const exportAfterClear = await call(
     'GET', '/api/admin/training/export?format=json', { cookie: ac });
-  assert.strictEqual(exportAfterClear.data.count, 5);
-  assert.ok(exportAfterClear.data.checks.every(
-    (c) => c.source !== 'training'));
-  assert.ok(!JSON.stringify(exportAfterClear.data).includes('train-real-correct'));
+  assert.strictEqual(exportAfterClear.data.count, 0);
+
+  // Accounts and plans untouched; only check history and usage reset.
+  const overviewAfter = await call('GET', '/api/admin/overview',
+    { cookie: ac });
+  assert.strictEqual(overviewAfter.data.totals.users, 2);
+  assert.strictEqual(overviewAfter.data.totals.checksAllTime, 0);
+  assert.strictEqual(overviewAfter.data.totals.checksThisMonth, 0);
+  assert.deepStrictEqual(
+    Object.fromEntries(overviewAfter.data.users.map(
+      (u) => [u.email, [u.plan, u.checksLimit]])),
+    plansBefore, 'plans and limits unchanged');
+  const dashAfter = await call('GET', '/api/dashboard', { cookie: ac });
+  assert.strictEqual(dashAfter.status, 200);
+  assert.strictEqual(dashAfter.data.user.email, 'admin@example.com');
+  assert.strictEqual(dashAfter.data.user.plan, dashBefore.data.user.plan);
+  assert.strictEqual(dashAfter.data.user.checksLimit,
+    dashBefore.data.user.checksLimit);
+  assert.strictEqual(dashAfter.data.usage.used, 0);
+  assert.strictEqual(dashAfter.data.checks.length, 0);
+  const freeDash = await call('GET', '/api/dashboard',
+    { cookie: free.cookie });
+  assert.strictEqual(freeDash.status, 200, 'customer account still works');
 
   const clearedAgain = await call(
-    'POST', '/api/admin/training/clear-history',
+    'POST', '/api/admin/training/clear-all-checks',
     { cookie: ac, body: { confirm: true } });
   assert.strictEqual(clearedAgain.status, 200);
   assert.strictEqual(clearedAgain.data.deletedChecks, 0);
