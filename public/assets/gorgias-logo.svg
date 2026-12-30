@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176 48" role="img" aria-label="Gorgias">
+  <title>Gorgias</title>
+  <path fill="#ff9780" d="M10 3h24a7 7 0 0 1 7 7v18a7 7 0 0 1-7 7H19l-9.6 8A2.6 2.6 0 0 1 5 41V10a7 7 0 0 1 5-7Z"/>
+  <text x="23" y="29.5" text-anchor="middle" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="21" font-weight="800" fill="#ffffff">G</text>
+  <text x="53" y="33" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="29" font-weight="700" letter-spacing="-1.2" fill="#1b1a19">gorgias</text>
+</svg>
