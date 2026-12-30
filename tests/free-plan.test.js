@@ -1,0 +1,210 @@
+// Free plan gate tests. Run: node --test tests/free-plan.test.js
+// Free = 20 dashboard checks, no API keys / Gorgias / direct API.
+// Paid plans and admins (any plan) keep integration access.
+// Everything is mocked locally: no live OpenAI or Gorgias calls.
+const test = require('node:test');
+const assert = require('node:assert');
+const http = require('http');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawn } = require('child_process');
+
+const root = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+
+test('landing shows a Free card in a responsive 4-card grid', () => {
+  const html = read('public/index.html');
+  const grid = html.slice(html.indexOf('<div class="price-grid">'),
+    html.indexOf('<p id="pricing-note">'));
+  assert.strictEqual((grid.match(/class="price[ "]/g) || []).length, 4, 'four cards');
+  for (const line of [
+    '<div class="tier">Free</div>',
+    '$0<span> / month</span>',
+    '20 checks included',
+    'Dashboard photo checks',
+    'No integrations or API',
+    'id="free-plan-btn" href="/signup">Start free</a>',
+    '1,000 checks included',
+    '5,000 checks included',
+  ]) assert.ok(grid.includes(line), line);
+  assert.ok(grid.indexOf('>Free</div>') < grid.indexOf('>Starter</div>'),
+    'Free card first');
+  assert.ok(html.includes('.price-grid{display:grid;grid-template-columns:repeat(4,1fr)'));
+  assert.ok(html.includes('@media(max-width:1100px) and (min-width:901px){.price-grid{grid-template-columns:repeat(2,1fr)}}'));
+  assert.ok(html.includes('@media(max-width:640px){.price-grid{grid-template-columns:1fr}}'));
+  assert.ok(!html.includes('\u2014'), 'no em dash');
+});
+
+test('dashboard locks integrations for free non-admin users', () => {
+  const html = read('public/dashboard.html');
+  assert.ok(html.includes('id="integrations-locked"'));
+  assert.ok(html.includes('Integrations are on paid plans.'));
+  assert.ok(html.includes('data-nav="billing">See paid plans</button>'));
+  assert.ok(html.includes('applyIntegrationLock(u)'));
+  assert.ok(html.includes('u.integrationsAccess'));
+  assert.ok(html.includes('"upgrade_required"'), 'handles server 403');
+  assert.ok(!html.includes('\u2014'), 'no em dash');
+});
+
+function listen(server) {
+  return new Promise((resolve) => server.listen(0, '127.0.0.1',
+    () => resolve(server.address().port)));
+}
+const readJson = (req) => new Promise((resolve) => {
+  let text = '';
+  req.on('data', (c) => { text += c; });
+  req.on('end', () => { try { resolve(text ? JSON.parse(text) : {}); } catch { resolve({}); } });
+});
+
+test('server enforces the gate, admin and paid bypass, dashboard still works', async (t) => {
+  const jpeg = fs.readFileSync(path.join(root, 'hero-options', 'A-dark-courier.jpg'));
+  const imageBase64 = jpeg.toString('base64');
+
+  const mockOpenAi = http.createServer(async (req, res) => {
+    const body = await readJson(req);
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    if (req.url.includes('content_provenance_checks')) {
+      return res.end(JSON.stringify({ results: [{ outcome: 'not_detected' }] }));
+    }
+    const isAudit = JSON.stringify(body).includes('text-audit pass');
+    const verdict = {
+      verdict: 'likely_real', riskScore: 10, summary: 'Looks real.',
+      textFindings: [], claimRegion: '', evidenceSignals: [],
+      areasToZoom: [], recommendedNextStep: 'Refund as normal.',
+      customerReply: '',
+    };
+    res.end(JSON.stringify({
+      choices: [{ message: { content: JSON.stringify(
+        isAudit ? { findings: [] } : verdict) } }],
+    }));
+  });
+  const openAiPort = await listen(mockOpenAi);
+
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nautilus-free-test-'));
+  const appPort = 21000 + Math.floor(Math.random() * 2000);
+  const app = spawn(process.execPath, ['server.js'], {
+    cwd: root,
+    env: {
+      ...process.env,
+      NODE_ENV: 'test',
+      PORT: String(appPort),
+      DATA_DIR: dataDir,
+      DATABASE_URL: '',
+      OPENAI_API_KEY: 'test-key',
+      OPENAI_BASE_URL: 'http://127.0.0.1:' + openAiPort + '/v1',
+      INTEGRATION_SECRET_KEY: 'test-integration-secret',
+      ADMIN_EMAILS: 'admin@example.com',
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  t.after(() => { app.kill(); mockOpenAi.close(); });
+  const base = 'http://127.0.0.1:' + appPort;
+  for (let i = 0; i < 50; i++) {
+    try { if ((await fetch(base + '/api/health')).ok) break; } catch { /* booting */ }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+
+  const call = async (method, apiPath, { cookie, body, headers } = {}) => {
+    const res = await fetch(base + apiPath, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(cookie ? { Cookie: cookie } : {}),
+        ...(headers || {}),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return { status: res.status, data: await res.json().catch(() => ({})),
+      cookie: (res.headers.get('set-cookie') || '').split(';')[0] };
+  };
+  const signup = async (email) => {
+    const r = await call('POST', '/api/auth/signup', {
+      body: { email, password: 'password123', name: 'Test', company: 'Store' },
+    });
+    assert.strictEqual(r.status, 201, email);
+    return r;
+  };
+  const expectUpgrade = (r, label) => {
+    assert.strictEqual(r.status, 403, label);
+    assert.strictEqual(r.data.code, 'upgrade_required', label);
+    assert.match(r.data.error, /paid plans/, label);
+  };
+
+  // --- Free user: integrations locked, dashboard check allowed ---
+  const free = await signup('free@example.com');
+  assert.strictEqual(free.data.user.plan, 'free');
+  assert.strictEqual(free.data.user.integrationsAccess, false);
+  const fc = free.cookie;
+  expectUpgrade(await call('GET', '/api/keys', { cookie: fc }), 'list keys');
+  expectUpgrade(await call('POST', '/api/keys', { cookie: fc, body: { name: 'x' } }), 'create key');
+  expectUpgrade(await call('GET', '/api/integrations/gorgias', { cookie: fc }), 'get gorgias');
+  expectUpgrade(await call('POST', '/api/integrations/gorgias', {
+    cookie: fc,
+    body: { subdomain: 'yourstore', email: 'a@b.com', apiKey: 'gorgias-key-1234' },
+  }), 'save gorgias');
+  expectUpgrade(await call('POST', '/api/integrations/gorgias/test',
+    { cookie: fc, body: {} }), 'test gorgias');
+  // Cleanup stays allowed so a downgraded user can disconnect.
+  assert.strictEqual((await call('DELETE', '/api/integrations/gorgias',
+    { cookie: fc, body: {} })).status, 200);
+  const dash = await call('POST', '/api/analyze', {
+    cookie: fc, body: { imageBase64, mimeType: 'image/jpeg', claimContext: 'damaged' },
+  });
+  assert.strictEqual(dash.status, 200, 'free dashboard check works');
+  assert.strictEqual(dash.data.usage.plan, 'free');
+  assert.strictEqual(dash.data.usage.limit, 20);
+
+  // --- Admin on Free plan: full bypass (Cameron's account) ---
+  const admin = await signup('admin@example.com');
+  assert.strictEqual(admin.data.user.plan, 'free');
+  assert.strictEqual(admin.data.user.isAdmin, true);
+  assert.strictEqual(admin.data.user.integrationsAccess, true);
+  const ac = admin.cookie;
+  const adminKey = await call('POST', '/api/keys', { cookie: ac, body: { name: 'Gorgias' } });
+  assert.strictEqual(adminKey.status, 201, 'admin free can create keys');
+  const saveGorgias = await call('POST', '/api/integrations/gorgias', {
+    cookie: ac,
+    body: { subdomain: 'yourstore', email: 'a@b.com', apiKey: 'gorgias-key-1234' },
+  });
+  assert.strictEqual(saveGorgias.status, 200, 'admin free can connect Gorgias');
+  assert.strictEqual((await call('GET', '/api/integrations/gorgias',
+    { cookie: ac })).status, 200);
+
+  // --- Paid user: access, then downgrade locks the live key ---
+  const created = await call('POST', '/api/admin/users', {
+    cookie: ac,
+    body: { email: 'paid@example.com', name: 'Paid', company: 'Store',
+      plan: 'starter', password: 'password123' },
+  });
+  assert.strictEqual(created.status, 201);
+  assert.strictEqual(created.data.user.integrationsAccess, true);
+  const paidId = created.data.user.id;
+  const login = await call('POST', '/api/auth/login', {
+    body: { email: 'paid@example.com', password: 'password123' },
+  });
+  assert.strictEqual(login.status, 200);
+  const pc = login.cookie;
+  const paidKey = await call('POST', '/api/keys', { cookie: pc, body: { name: 'API' } });
+  assert.strictEqual(paidKey.status, 201, 'paid can create keys');
+  const bearer = { Authorization: 'Bearer ' + paidKey.data.key };
+  const apiCheck = await call('POST', '/api/v1/check', {
+    headers: bearer, body: { imageBase64, mimeType: 'image/jpeg', claim: 'damaged' },
+  });
+  assert.strictEqual(apiCheck.status, 200, 'paid direct API works');
+
+  const downgrade = await call('POST', '/api/admin/users/' + paidId + '/plan',
+    { cookie: ac, body: { plan: 'free' } });
+  assert.strictEqual(downgrade.status, 200);
+  assert.strictEqual(downgrade.data.user.integrationsAccess, false);
+  expectUpgrade(await call('POST', '/api/v1/check', {
+    headers: bearer, body: { imageBase64, mimeType: 'image/jpeg', claim: 'damaged' },
+  }), 'downgraded direct API');
+  expectUpgrade(await call('POST', '/api/v1/gorgias/check', {
+    headers: bearer, body: { ticket_id: '123', claim: 'damaged' },
+  }), 'downgraded gorgias API');
+  // Revoking the now-locked key stays allowed for cleanup.
+  const revoke = await call('POST',
+    '/api/keys/' + paidKey.data.apiKey.id + '/revoke', { cookie: pc, body: {} });
+  assert.strictEqual(revoke.status, 200, 'free user can revoke own key');
+});

@@ -190,6 +190,9 @@ test('gorgias POST answers 202 fast, checks in background, dedupes', async (t) =
       INTEGRATION_SECRET_KEY: 'test-integration-secret',
       GORGIAS_NOTE_DELAY_MS: '800',
       GORGIAS_API_BASE_URL: 'http://127.0.0.1:' + mockPort,
+      // Free plan has no integrations; the test owner is an admin, which
+      // bypasses the gate (same as Cameron's own Free account).
+      ADMIN_EMAILS: 'owner@example.com',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
