@@ -452,6 +452,67 @@ const PROVENANCE_EXTENSIONS = {
   'image/gif': 'gif',
 };
 
+// Provenance results are a pure function of the file bytes, so cache them
+// by SHA-256 of the original: repeat checks of the same photo (retries,
+// duplicate tickets) cost no upstream call. Bounded so the map itself
+// never becomes a memory problem on the free tier.
+const PROVENANCE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const PROVENANCE_CACHE_MAX = 500;
+const provenanceCache = new Map(); // sha256 hex -> { expiresAt, result }
+// Set when upstream returns 429; provenance is skipped until this time
+// instead of hammering a rate-limited endpoint on every check.
+let provenanceCooldownUntil = 0;
+
+function provenanceCacheGet(hash) {
+  const entry = provenanceCache.get(hash);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    provenanceCache.delete(hash);
+    return null;
+  }
+  // Refresh LRU position, and hand back a copy so callers cannot mutate
+  // the cached object.
+  provenanceCache.delete(hash);
+  provenanceCache.set(hash, entry);
+  return JSON.parse(JSON.stringify(entry.result));
+}
+
+function provenanceCacheSet(hash, result) {
+  const now = Date.now();
+  for (const [key, entry] of provenanceCache) {
+    if (entry.expiresAt <= now) provenanceCache.delete(key);
+  }
+  provenanceCache.delete(hash);
+  while (provenanceCache.size >= PROVENANCE_CACHE_MAX) {
+    const oldest = provenanceCache.keys().next().value;
+    if (oldest === undefined) break;
+    provenanceCache.delete(oldest);
+  }
+  provenanceCache.set(hash, {
+    expiresAt: now + PROVENANCE_CACHE_TTL_MS,
+    result: JSON.parse(JSON.stringify(result)),
+  });
+}
+
+// Retry-After may be a header (seconds or HTTP date) or only in the error
+// body ("...please slow down and try again after 865.173 seconds.").
+function parseRetryAfterSeconds(headerValue, bodyText) {
+  if (headerValue) {
+    const secs = Number(headerValue);
+    if (Number.isFinite(secs) && secs > 0) return secs;
+    const when = Date.parse(headerValue);
+    if (Number.isFinite(when)) return Math.max(1, (when - Date.now()) / 1000);
+  }
+  const text = String(bodyText || '');
+  const match = text.match(/try again after\s+([\d.]+)\s*seconds?/i) ||
+    text.match(/retry[-_ ]?after["']?\s*[:=]\s*"?([\d.]+)/i);
+  if (match) {
+    const secs = Number(match[1]);
+    if (Number.isFinite(secs) && secs > 0) return secs;
+  }
+  return null;
+}
+
 function provenanceField(entry, keys) {
   // Model/date may sit on the result entry or nested in its metadata.
   const seen = new Set();
@@ -490,6 +551,18 @@ function provenanceOutcome(entry) {
 async function runProvenanceCheck({ apiKey, baseUrl, imageBuffer, mimeType }) {
   const image = imageBuffer;
   if (!image || !image.length) throw new Error('empty image');
+  // Cache and cooldown are checked before building the upload body, so a
+  // hit or a skip never copies the original bytes. Everything up to the
+  // fetch await runs synchronously, which lets the caller drop its
+  // reference to the original buffer as soon as this returns a promise.
+  const hash = crypto.createHash('sha256').update(image).digest('hex');
+  const cached = provenanceCacheGet(hash);
+  if (cached) return cached;
+  if (Date.now() < provenanceCooldownUntil) {
+    console.error('[nautilus] provenance skipped, rate-limit cooldown until ' +
+      new Date(provenanceCooldownUntil).toISOString());
+    return null;
+  }
   const ext = PROVENANCE_EXTENSIONS[mimeType] || 'jpg';
   const boundary = '----nautilus' + crypto.randomBytes(16).toString('hex');
   const head = Buffer.from(
@@ -509,6 +582,21 @@ async function runProvenanceCheck({ apiKey, baseUrl, imageBuffer, mimeType }) {
   });
   if (!upstream.ok) {
     const detail = await upstream.text().catch(() => '');
+    if (upstream.status === 429) {
+      // Rate limited: back off for the upstream retry window (default
+      // 60s, capped at an hour) and skip provenance until then. This is
+      // best-effort signal loss, never a failed check.
+      const retrySecs = parseRetryAfterSeconds(
+        upstream.headers && upstream.headers.get
+          ? upstream.headers.get('retry-after') : null,
+        detail);
+      const cooldownSecs = Math.min(Math.max(retrySecs || 60, 1), 3600);
+      provenanceCooldownUntil = Date.now() + cooldownSecs * 1000;
+      console.error('[nautilus] provenance rate limited, cooling down ' +
+        Math.round(cooldownSecs) + 's until ' +
+        new Date(provenanceCooldownUntil).toISOString());
+      return null;
+    }
     throw new Error('provenance check returned ' + upstream.status + ': ' + detail.slice(0, 300));
   }
   const data = await upstream.json().catch(() => null);
@@ -533,7 +621,9 @@ async function runProvenanceCheck({ apiKey, baseUrl, imageBuffer, mimeType }) {
       generatedAt,
     });
   }
-  return { checked: true, detected: signals.length > 0, signals };
+  const result = { checked: true, detected: signals.length > 0, signals };
+  provenanceCacheSet(hash, result);
+  return result;
 }
 
 // A detected provenance signal overrides a real or uncertain verdict. In a
@@ -573,10 +663,24 @@ async function runAnalysis({ imageBase64, mimeType, claimContext }) {
   const model = process.env.OPENAI_MODEL || 'gpt-6.2-sol';
   const baseUrl = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
 
-  // Memory: downscale once (max 1600px, JPEG q85) and run every pass from
-  // that single buffer/base64 pair. The full-size original is dropped as
-  // soon as the prepared copy exists. If sharp fails, fall back to the
-  // original bytes so the check still runs.
+  // Provenance gets the ORIGINAL bytes: downscaling and re-encoding strip
+  // the C2PA metadata it looks for, so the prepared copy would blind it.
+  // Start it first so it runs while we downscale and crop. The original
+  // buffer is transient: runProvenanceCheck hashes it and builds its
+  // upload body synchronously, then we drop our reference here. Model
+  // passes below still use only the downscaled copy.
+  let originalBuffer = Buffer.from(String(imageBase64 || ''), 'base64');
+  const provenancePass = runProvenanceCheck({
+    apiKey, baseUrl, imageBuffer: originalBuffer, mimeType,
+  });
+  // Best-effort pass: swallow here so a rejection landing before
+  // Promise.allSettled below can never crash the process.
+  provenancePass.catch(() => {});
+  originalBuffer = null;
+
+  // Memory: downscale once (max 1600px, JPEG q85) and run both model
+  // passes from that single buffer/base64 pair. If sharp fails, fall back
+  // to the original bytes so the check still runs.
   let prepared;
   try {
     prepared = await prepareImage(imageBase64);
@@ -593,13 +697,8 @@ async function runAnalysis({ imageBase64, mimeType, claimContext }) {
   imageBase64 = null;
   const imageDataUrl = 'data:' + prepared.mimeType + ';base64,' + prepared.base64;
 
-  // Start provenance first so it runs during cropping too, then run both
-  // model calls concurrently. Pass 1: full image. Pass 2: zoomed quadrant
-  // text audit. Pass 3: OpenAI content provenance.
-  const provenancePass = runProvenanceCheck({
-    apiKey, baseUrl, imageBuffer: prepared.buffer, mimeType: prepared.mimeType,
-  }).catch((err) => { throw err; });
-  provenancePass.catch(() => {});
+  // Pass 1: full image. Pass 2: zoomed quadrant text audit. Pass 3
+  // (provenance) is already running above. All three settle together.
   let crops = null;
   let cropError = null;
   try {
