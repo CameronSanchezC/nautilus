@@ -129,12 +129,13 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   admin-only: `GET /api/admin/training?limit=100&filter=unlabeled|all|labeled|correct|wrong|unsure`,
   `POST /api/admin/training/:checkId/feedback` `{ label, note }`
   (label also accepts `clear`),
-  `POST /api/admin/training/clear-all-checks` `{ confirm: true }`, and
+  `POST /api/admin/training/clear-my-checks` `{ confirm: true }`, and
   `GET /api/admin/training/export?format=json|csv` for the labeled
-  dataset. Clear all review checks deletes every check and all admin
-  and user feedback, from every source (dashboard, demo, API, Gorgias,
-  and training), so accuracy and check stats reset to zero. Customer
-  accounts, plans, keys, and integrations stay untouched. The admin
+  dataset. Clear my review checks deletes only the signed-in admin's
+  own checks and the feedback on them, from every source (dashboard,
+  demo, API, Gorgias, and training). Other customers' checks and
+  feedback, plus all accounts, plans, keys, and integrations, stay
+  untouched. The admin
   button asks for confirmation before calling it. When a check has a Gorgias ticket id and the account has a saved
   Gorgias subdomain, the card links to
   `https://<subdomain>.gorgias.com/app/tickets/<id>` so the reviewer
