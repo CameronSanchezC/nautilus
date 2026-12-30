@@ -14,8 +14,11 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 - `lib/auth.js` — scrypt password hashing, opaque session tokens.
 - `lib/stripe.js` — Stripe billing without the SDK: form-encoded API calls,
   plan/price resolution, webhook signature verification.
+- `lib/image-fetch.js` — SSRF-guarded server-side image fetching for the
+  public API (https only, public IPs only, pinned connections, size/time/
+  content-type caps).
 - `public/index.html` — landing page (hero, problem, how it works,
-  email-gated demo, CRM roadmap, economics, pricing, waitlist, FAQ).
+  email-gated demo, CRM integrations, economics, pricing, waitlist, FAQ).
 - `public/login.html`, `public/signup.html`, `public/dashboard.html` —
   customer accounts and dashboard.
 - `render.yaml` — Render Blueprint: free web service, health check `/api/health`.
@@ -121,6 +124,79 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
    so payouts work. Stripe takes ~2.9% + 30¢ per successful charge;
    there is no monthly Stripe fee.
 
+## API keys, public API & Gorgias
+
+- Dashboard → **Integrations**: create/revoke API keys (max 5 active),
+  Gorgias setup steps, and a generic API example. Keys look like
+  `naut_live_…`, are shown **once** at creation, and are stored only as
+  SHA-256 hashes (plus prefix/last4/name/created/last-used for display).
+- `GET /api/keys`, `POST /api/keys` `{ name }` (201, returns the full key
+  once), `POST /api/keys/:id/revoke` or `DELETE /api/keys/:id` — session
+  auth. Revoked keys stop working immediately.
+- `POST /api/v1/check` — `Authorization: Bearer naut_live_…`, JSON body
+  `{ imageUrl }` **or** `{ imageBase64, mimeType }`, optional
+  `{ claim, ticketId, source }` (snake_case aliases accepted).
+  `imageUrl` is fetched server-side with SSRF guards: https only, the host
+  must resolve exclusively to public IPs (loopback/private/link-local/
+  metadata addresses are blocked, including after redirects), the
+  connection is pinned to a validated IP, 10s timeout, ~8MB cap, and the
+  response must be JPEG/PNG/WebP/GIF.
+- `POST /api/v1/gorgias/check` — same auth/response, plus tolerant input
+  shapes (`image_url`, `attachment_url`, `url`, nested `ticket.id`,
+  `attachments[0].url`, …) and extra flat response aliases
+  (`internalNote`, `note_text`, `tags`, `verdict_label`) for Gorgias
+  response mapping. Checks are recorded with `source` = `api`/`gorgias`
+  and the ticket ID, and count toward the owner's monthly plan limit.
+- Response: `{ ok, checkId, verdict, verdictLabel, risk, confidence,
+  summary, evidence[], recommendedAction, customerReply, noteText, tag,
+  ticketId, source, usage: { used, limit, remaining, plan } }`.
+  `noteText` is a ready-to-post internal note; `tag` looks like
+  `nautilus-likely-ai-edited`. `confidence` is qualitative
+  (high/medium/low), derived from how far the risk score sits from 50.
+- Errors are JSON `{ error, code }`: 401 missing/invalid/revoked key,
+  403 suspended account, 400 no/invalid/blocked image, 413 image too
+  large, 429 monthly limit reached (`usage_limit_reached`, includes
+  `usage`) or per-key rate limit (300/hour), 502 image fetch/analyzer
+  failure, 503 checker not configured (no `OPENAI_API_KEY`; no usage
+  counted).
+
+### Gorgias setup (guide — UI labels may vary by plan/version)
+
+1. In Nautilus: dashboard → Integrations → create an API key, copy it.
+2. In Gorgias: **Settings → Integrations → HTTP** → create a new HTTP
+   integration (on some plans this lives under Settings → App Store /
+   Integrations → "HTTP integration"; a rule/macro action can also call
+   it). Name it e.g. "Nautilus photo check".
+3. Method **POST**, URL
+   `https://nautilus-quqo.onrender.com/api/v1/gorgias/check`.
+4. Header: `Authorization: Bearer <your API key>` and
+   `Content-Type: application/json`.
+5. Request body template (map your ticket/attachment variables — exact
+   variable names depend on your Gorgias setup):
+
+   ```json
+   {
+     "image_url": "{{ ticket.attachments[0].url }}",
+     "ticket_id": "{{ ticket.id }}",
+     "claim": "{{ ticket.subject }}"
+   }
+   ```
+
+   The attachment URL must be publicly fetchable over https; if your
+   Gorgias attachments are signed/private, send `imageBase64` from a
+   middleware instead.
+6. Response mapping / follow-up actions: post the `noteText` field as an
+   **internal note** on the ticket and add the `tag` field
+   (e.g. `nautilus-likely-ai-edited`) as a ticket tag. Optionally branch
+   a rule on `verdict` / `risk` (e.g. risk ≥ 70 → assign to a lead
+   before any refund).
+7. Test on a ticket with a known photo, then check the Nautilus
+   dashboard history (source shows `gorgias · #<ticket id>`).
+
+Note: these steps are a guide written against Gorgias's documented HTTP
+integration pattern; they have not been verified against a live Gorgias
+account, and variable names/labels may differ in your workspace.
+
 ## Other APIs
 
 - `GET /api/health` — `{ ok, service, checkerConfigured, storage }`.
@@ -147,6 +223,8 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   committed. `render.yaml` declares it with `sync: false`. Currently unset on
   purpose: the checker stays unconfigured and everything stays free.
 - `OPENAI_MODEL` — defaults to `gpt-4o-mini`.
+- `OPENAI_BASE_URL` — optional API base override (tests/proxies);
+  defaults to `https://api.openai.com/v1`.
 - `STRIPE_SECRET_KEY` — required for billing; unset = billing 503s cleanly.
 - `STRIPE_WEBHOOK_SECRET` — required to accept Stripe webhooks.
 - `STRIPE_PRICE_STARTER` / `STRIPE_PRICE_GROWTH` — optional pre-made Price

@@ -3,7 +3,9 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { createStore } = require('./lib/store');
+const { fetchImageUrl } = require('./lib/image-fetch');
 const auth = require('./lib/auth');
 const stripe = require('./lib/stripe');
 
@@ -104,8 +106,14 @@ function readBody(req) {
       chunks.push(c);
     });
     req.on('end', () => {
-      try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); }
-      catch { reject(Object.assign(new Error('Invalid JSON body'), { status: 400 })); }
+      const text = Buffer.concat(chunks).toString('utf8');
+      if (!text.trim()) return resolve({});
+      try { return resolve(JSON.parse(text)); } catch { /* fall through */ }
+      // Tolerate form-encoded bodies (some HTTP-integration tools send them).
+      if (/application\/x-www-form-urlencoded/.test(req.headers['content-type'] || '')) {
+        return resolve(Object.fromEntries(new URLSearchParams(text)));
+      }
+      reject(Object.assign(new Error('Invalid JSON body'), { status: 400 }));
     });
     req.on('error', reject);
   });
@@ -279,53 +287,54 @@ async function handleDashboard(req, res) {
     user: publicUser(user),
     usage,
     checks,
-    checkerConfigured: Boolean(process.env.OPENAI_API_KEY),
+    checkerConfigured: checkerConfigured(),
     billingConfigured: stripe.billingConfigured(),
   });
 }
 
-async function handleAnalyze(req, res) {
-  const body = await readBody(req);
-  const user = await currentUser(req);
-  const email = user ? user.email : normEmail(body.email);
-  if (!user && (!EMAIL_RE.test(email) || !(await store.isUnlocked(email)))) {
-    return sendJson(res, 403, { error: 'Enter your email to unlock the demo before checking a photo.' });
-  }
-  if (user) {
-    const usage = await usageFor(user);
-    if (usage.remaining <= 0) {
-      return sendJson(res, 429, {
-        error: 'You have used all ' + usage.limit + ' checks on your ' + usage.plan +
-          ' plan this month. Your limit resets next month — contact us to move up a plan sooner.',
-        usage,
-      });
-    }
-  }
-  let imageBase64 = String(body.imageBase64 || '');
-  let mimeType = String(body.mimeType || 'image/jpeg');
+// Validate/normalize a base64 image payload. Returns {imageBase64, mimeType}
+// or throws {status, error-ish message}.
+function normalizeBase64Image(rawBase64, rawMime) {
+  let imageBase64 = String(rawBase64 || '').replace(/\s/g, '');
+  let mimeType = String(rawMime || 'image/jpeg').toLowerCase();
   const dataUrlMatch = imageBase64.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.*)$/s);
-  if (dataUrlMatch) { mimeType = dataUrlMatch[1]; imageBase64 = dataUrlMatch[2]; }
-  if (!imageBase64) return sendJson(res, 400, { error: 'No image provided.' });
+  if (dataUrlMatch) { mimeType = dataUrlMatch[1].toLowerCase(); imageBase64 = dataUrlMatch[2]; }
+  if (!imageBase64) {
+    throw Object.assign(new Error('No image provided. Send imageUrl or imageBase64.'),
+      { status: 400, code: 'no_image' });
+  }
   if (!/^image\/(jpeg|png|webp|gif)$/.test(mimeType)) {
-    return sendJson(res, 400, { error: 'Use a JPEG, PNG, WebP, or GIF image.' });
+    throw Object.assign(new Error('Use a JPEG, PNG, WebP, or GIF image.'),
+      { status: 400, code: 'invalid_image_type' });
+  }
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(imageBase64)) {
+    throw Object.assign(new Error('imageBase64 is not valid base64.'),
+      { status: 400, code: 'invalid_image' });
   }
   const approxBytes = Math.floor((imageBase64.length * 3) / 4);
   if (approxBytes > MAX_IMAGE_BYTES) {
-    return sendJson(res, 413, { error: 'Image is too large. Keep it under about 8MB.' });
+    throw Object.assign(new Error('Image is too large. Keep it under about 8MB.'),
+      { status: 413, code: 'image_too_large' });
   }
-  if (!user && rateLimited(email + '|' + clientIp(req))) {
-    return sendJson(res, 429, { error: 'Demo limit reached for now. Try again in an hour, or join the waitlist.' });
-  }
+  return { imageBase64, mimeType };
+}
+
+const checkerConfigured = () => Boolean(process.env.OPENAI_API_KEY);
+
+// Run the vision analyzer. Throws {status, code, message} on failure.
+// OPENAI_BASE_URL exists so tests (and proxies) can point at a stub.
+async function runAnalysis({ imageBase64, mimeType, claimContext }) {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
-    return sendJson(res, 503, { error: 'The demo checker is not configured yet (missing OPENAI_API_KEY on the server).' });
+    throw Object.assign(
+      new Error('The checker is not configured yet (missing OPENAI_API_KEY on the server).'),
+      { status: 503, code: 'checker_not_configured' });
   }
   const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
-  const claimContext = String(body.claimContext || '').slice(0, 500);
-
+  const baseUrl = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
   let upstream;
   try {
-    upstream = await fetch('https://api.openai.com/v1/chat/completions', {
+    upstream = await fetch(baseUrl + '/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey },
       body: JSON.stringify({
@@ -346,19 +355,64 @@ async function handleAnalyze(req, res) {
     });
   } catch (err) {
     console.error('[nautilus] OpenAI request failed:', err.message);
-    return sendJson(res, 502, { error: 'Could not reach the analysis service. Try again in a moment.' });
+    throw Object.assign(new Error('Could not reach the analysis service. Try again in a moment.'),
+      { status: 502, code: 'analyzer_unreachable' });
   }
   if (!upstream.ok) {
     const detail = await upstream.text().catch(() => '');
     console.error('[nautilus] OpenAI error', upstream.status, detail.slice(0, 500));
-    return sendJson(res, 502, { error: 'The analysis service returned an error. Try again in a moment.' });
+    throw Object.assign(new Error('The analysis service returned an error. Try again in a moment.'),
+      { status: 502, code: 'analyzer_error' });
   }
-  const data = await upstream.json();
+  const data = await upstream.json().catch(() => null);
   let result;
   try {
     result = JSON.parse(data.choices[0].message.content);
   } catch {
-    return sendJson(res, 502, { error: 'The analysis came back unreadable. Try again.' });
+    throw Object.assign(new Error('The analysis came back unreadable. Try again.'),
+      { status: 502, code: 'analyzer_error' });
+  }
+  if (!['likely_real', 'likely_ai_generated', 'likely_ai_edited', 'uncertain'].includes(result.verdict)) {
+    result.verdict = 'uncertain';
+  }
+  return result;
+}
+
+async function handleAnalyze(req, res) {
+  const body = await readBody(req);
+  const user = await currentUser(req);
+  const email = user ? user.email : normEmail(body.email);
+  if (!user && (!EMAIL_RE.test(email) || !(await store.isUnlocked(email)))) {
+    return sendJson(res, 403, { error: 'Enter your email to unlock the demo before checking a photo.' });
+  }
+  if (user) {
+    const usage = await usageFor(user);
+    if (usage.remaining <= 0) {
+      return sendJson(res, 429, {
+        error: 'You have used all ' + usage.limit + ' checks on your ' + usage.plan +
+          ' plan this month. Your limit resets next month — contact us to move up a plan sooner.',
+        usage,
+      });
+    }
+  }
+  let image;
+  try {
+    image = normalizeBase64Image(body.imageBase64, body.mimeType);
+  } catch (err) {
+    return sendJson(res, err.status || 400, { error: err.message });
+  }
+  if (!user && rateLimited(email + '|' + clientIp(req))) {
+    return sendJson(res, 429, { error: 'Demo limit reached for now. Try again in an hour, or join the waitlist.' });
+  }
+  const claimContext = String(body.claimContext || '').slice(0, 500);
+  let result;
+  try {
+    result = await runAnalysis({ ...image, claimContext });
+  } catch (err) {
+    const message = err.code === 'checker_not_configured'
+      ? 'The demo checker is not configured yet (missing OPENAI_API_KEY on the server).'
+      : err.message;
+    return sendJson(res, err.status || 502, { error: message });
   }
   console.log('[nautilus] analyze:', email, result.verdict, result.riskScore);
   const check = await store.addCheck({
@@ -368,9 +422,224 @@ async function handleAnalyze(req, res) {
     risk: Number.isFinite(result.riskScore) ? Math.round(result.riskScore) : null,
     claimContext,
     result,
+    source: user ? 'dashboard' : 'demo',
   });
   const payload = { ok: true, result, check };
   if (user) payload.usage = await usageFor(user);
+  sendJson(res, 200, payload);
+}
+
+// ---------- API keys + public API (incl. Gorgias) ----------
+const API_KEY_LIMIT = 5;
+const API_RATE_LIMIT = 300; // per key per hour, on top of the plan limit
+
+async function handleListKeys(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to manage API keys.' });
+  sendJson(res, 200, { ok: true, keys: await store.listApiKeys(user.id), limit: API_KEY_LIMIT });
+}
+
+async function handleCreateKey(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to manage API keys.' });
+  const body = await readBody(req);
+  const name = String(body.name || 'API key').trim().slice(0, 60) || 'API key';
+  if (rateLimited('keys|' + user.id, 20, LOGIN_WINDOW_MS)) {
+    return sendJson(res, 429, { error: 'Too many key creations. Try again in a few minutes.' });
+  }
+  const rawKey = 'naut_live_' + crypto.randomBytes(24).toString('base64url');
+  const record = await store.createApiKey(user.id, {
+    name,
+    keyHash: auth.hashToken(rawKey),
+    keyPrefix: rawKey.slice(0, 14),
+    last4: rawKey.slice(-4),
+  });
+  if (!record) {
+    return sendJson(res, 409, {
+      error: 'You already have ' + API_KEY_LIMIT + ' active API keys. Revoke one before creating another.',
+    });
+  }
+  console.log('[nautilus] api key created:', user.email, record.prefix + '…' + record.last4);
+  // The full key is returned exactly once; only its hash is stored.
+  sendJson(res, 201, { ok: true, key: rawKey, apiKey: record });
+}
+
+async function handleRevokeKey(req, res, keyId) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to manage API keys.' });
+  await readBody(req).catch(() => ({}));
+  const record = await store.revokeApiKey(user.id, keyId);
+  if (!record) return sendJson(res, 404, { error: 'API key not found or already revoked.' });
+  console.log('[nautilus] api key revoked:', user.email, record.prefix + '…' + record.last4);
+  sendJson(res, 200, { ok: true, apiKey: record });
+}
+
+// Bearer-key auth for /api/v1/*. Sends the error response itself on failure.
+async function apiKeyUser(req, res) {
+  const header = String(req.headers.authorization || '');
+  const match = header.match(/^Bearer\s+(\S+)$/i);
+  if (!match) {
+    sendJson(res, 401, { error: 'Send your API key as: Authorization: Bearer naut_live_…', code: 'missing_api_key' });
+    return null;
+  }
+  const found = await store.getApiKeyUser(auth.hashToken(match[1]));
+  if (!found) {
+    sendJson(res, 401, { error: 'That API key is invalid or has been revoked.', code: 'invalid_api_key' });
+    return null;
+  }
+  if (found.user.isSuspended) {
+    sendJson(res, 403, { error: 'This account is suspended. Contact support to restore access.', code: 'account_suspended' });
+    return null;
+  }
+  if (rateLimited('api|' + found.apiKey.id, API_RATE_LIMIT, ANALYZE_WINDOW_MS)) {
+    sendJson(res, 429, { error: 'API rate limit reached for this key. Try again later.', code: 'rate_limited' });
+    return null;
+  }
+  return found;
+}
+
+const VERDICT_LABELS = {
+  likely_real: 'Likely real',
+  likely_ai_generated: 'Likely AI-generated',
+  likely_ai_edited: 'Likely AI-edited',
+  uncertain: 'Uncertain',
+};
+
+// Shape an analyzer result for API/Gorgias consumers: flat fields that map
+// cleanly onto an internal note + tag in a helpdesk.
+function apiCheckResponse(result, { check, usage, ticketId, source }) {
+  const risk = Number.isFinite(result.riskScore)
+    ? Math.max(0, Math.min(100, Math.round(result.riskScore))) : null;
+  const evidence = []
+    .concat(Array.isArray(result.evidenceSignals) ? result.evidenceSignals : [])
+    .concat((Array.isArray(result.textFindings) ? result.textFindings : [])
+      .map((t) => [t.location, t.note].filter(Boolean).join(': ') ||
+        ('Text reads "' + (t.text || '') + '" (' + (t.orientation || 'normal') + ')')))
+    .map((e) => String(e).slice(0, 500))
+    .filter(Boolean)
+    .slice(0, 12);
+  // Qualitative, derived from how far the risk score sits from the middle.
+  const confidence = result.verdict === 'uncertain' || risk == null ? 'low'
+    : (risk >= 80 || risk <= 20) ? 'high'
+    : (risk >= 60 || risk <= 40) ? 'medium' : 'low';
+  const tag = 'nautilus-' + String(result.verdict || 'uncertain').replace(/_/g, '-');
+  const noteLines = [
+    'Nautilus photo check: ' + (VERDICT_LABELS[result.verdict] || 'Uncertain') +
+      (risk == null ? '' : ' (risk ' + risk + '/100)'),
+  ];
+  if (result.summary) noteLines.push(result.summary);
+  if (evidence.length) noteLines.push('Evidence:', ...evidence.map((e) => '- ' + e));
+  if (result.recommendedNextStep) noteLines.push('Next step: ' + result.recommendedNextStep);
+  noteLines.push('Decision support only — not proof the photo was faked.');
+  const noteText = noteLines.join('\n');
+  return {
+    ok: true,
+    checkId: check ? check.id : null,
+    verdict: result.verdict,
+    verdictLabel: VERDICT_LABELS[result.verdict] || 'Uncertain',
+    risk,
+    confidence,
+    summary: result.summary || '',
+    evidence,
+    recommendedAction: result.recommendedNextStep || '',
+    customerReply: result.customerReply || '',
+    noteText,
+    tag,
+    ticketId: ticketId || null,
+    source,
+    usage: { used: usage.used, limit: usage.limit, remaining: usage.remaining, plan: usage.plan },
+  };
+}
+
+// Tolerant field extraction: Gorgias HTTP integrations (and other tools)
+// send snake_case and nested shapes. Accept them all.
+function extractCheckInput(body) {
+  const b = body && typeof body === 'object' ? body : {};
+  const ticket = b.ticket && typeof b.ticket === 'object' ? b.ticket : {};
+  const firstAttachment = (arr) => (Array.isArray(arr) && arr[0] && typeof arr[0] === 'object'
+    ? (arr[0].url || arr[0].attachment_url || arr[0].href || '') : '');
+  const imageUrl = b.imageUrl || b.image_url || b.attachment_url || b.attachmentUrl ||
+    b.url || b.photo_url || b.photoUrl ||
+    (b.image && b.image.url) || (b.attachment && b.attachment.url) ||
+    firstAttachment(b.attachments) || firstAttachment(ticket.attachments) || '';
+  const imageBase64 = b.imageBase64 || b.image_base64 || b.base64 || '';
+  const mimeType = b.mimeType || b.mime_type || b.content_type || b.contentType || '';
+  const claim = b.claim || b.claimContext || b.claim_context || b.message ||
+    b.body || b.subject || ticket.subject || '';
+  const ticketId = b.ticketId || b.ticket_id || ticket.id || b.id || '';
+  return {
+    imageUrl: String(imageUrl || '').trim(),
+    imageBase64: String(imageBase64 || ''),
+    mimeType: String(mimeType || ''),
+    claim: String(claim || '').slice(0, 500),
+    ticketId: ticketId === '' || ticketId == null ? '' : String(ticketId).slice(0, 120),
+  };
+}
+
+async function handleApiCheck(req, res, source) {
+  const found = await apiKeyUser(req, res);
+  if (!found) return;
+  const { user } = found;
+  const body = await readBody(req);
+  const input = extractCheckInput(body);
+  if (!input.imageUrl && !input.imageBase64) {
+    return sendJson(res, 400, {
+      error: 'Send imageUrl (https) or imageBase64 with the photo to check.',
+      code: 'no_image',
+    });
+  }
+  const usage = await usageFor(user);
+  if (usage.remaining <= 0) {
+    return sendJson(res, 429, {
+      error: 'Monthly check limit reached (' + usage.used + '/' + usage.limit +
+        ' on the ' + usage.plan + ' plan). Upgrade or wait for next month.',
+      code: 'usage_limit_reached',
+      usage: { used: usage.used, limit: usage.limit, remaining: 0, plan: usage.plan },
+    });
+  }
+  if (!checkerConfigured()) {
+    return sendJson(res, 503, {
+      error: 'The checker is not configured yet (missing OPENAI_API_KEY on the server). No usage was counted.',
+      code: 'checker_not_configured',
+    });
+  }
+  let image;
+  try {
+    image = input.imageBase64
+      ? normalizeBase64Image(input.imageBase64, input.mimeType)
+      : await fetchImageUrl(input.imageUrl);
+  } catch (err) {
+    return sendJson(res, err.status || 400, { error: err.message, code: err.code || 'invalid_image' });
+  }
+  let result;
+  try {
+    result = await runAnalysis({ ...image, claimContext: input.claim });
+  } catch (err) {
+    return sendJson(res, err.status || 502, { error: err.message, code: err.code || 'analyzer_error' });
+  }
+  const check = await store.addCheck({
+    userId: user.id,
+    email: user.email,
+    verdict: result.verdict,
+    risk: Number.isFinite(result.riskScore) ? Math.round(result.riskScore) : null,
+    claimContext: input.claim,
+    result,
+    source,
+    ticketId: input.ticketId,
+  });
+  console.log('[nautilus] api check:', source, user.email, result.verdict, result.riskScore,
+    input.ticketId ? 'ticket ' + input.ticketId : '');
+  const payload = apiCheckResponse(result, {
+    check, usage: await usageFor(user), ticketId: input.ticketId, source,
+  });
+  if (source === 'gorgias') {
+    // Extra flat aliases so Gorgias response mapping can pick whichever
+    // field names the rule builder expects.
+    payload.internalNote = payload.noteText;
+    payload.note_text = payload.noteText;
+    payload.tags = [payload.tag];
+    payload.verdict_label = payload.verdictLabel;
+  }
   sendJson(res, 200, payload);
 }
 
@@ -540,7 +809,7 @@ async function handleAdminOverview(req, res, url) {
     ...overview,
     totals: {
       ...overview.totals,
-      checkerConfigured: Boolean(process.env.OPENAI_API_KEY),
+      checkerConfigured: checkerConfigured(),
       billingConfigured: stripe.billingConfigured(),
     },
   });
@@ -680,7 +949,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, {
         ok: true,
         service: 'nautilus',
-        checkerConfigured: Boolean(process.env.OPENAI_API_KEY),
+        checkerConfigured: checkerConfigured(),
         billingConfigured: stripe.billingConfigured(),
         storage: process.env.DATABASE_URL ? 'postgres' : 'file',
       });
@@ -688,6 +957,14 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/unlock') return await handleUnlock(req, res);
     if (req.method === 'POST' && url.pathname === '/api/waitlist') return await handleWaitlist(req, res);
     if (req.method === 'POST' && url.pathname === '/api/analyze') return await handleAnalyze(req, res);
+    if (req.method === 'GET' && url.pathname === '/api/keys') return await handleListKeys(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/keys') return await handleCreateKey(req, res);
+    const keyMatch = url.pathname.match(/^\/api\/keys\/([^/]+)(?:\/(revoke))?$/);
+    if (keyMatch && (req.method === 'DELETE' || (req.method === 'POST' && keyMatch[2] === 'revoke'))) {
+      return await handleRevokeKey(req, res, decodeURIComponent(keyMatch[1]));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/v1/check') return await handleApiCheck(req, res, 'api');
+    if (req.method === 'POST' && url.pathname === '/api/v1/gorgias/check') return await handleApiCheck(req, res, 'gorgias');
     if (req.method === 'POST' && url.pathname === '/api/auth/signup') return await handleSignup(req, res);
     if (req.method === 'POST' && url.pathname === '/api/auth/login') return await handleLogin(req, res);
     if (req.method === 'POST' && url.pathname === '/api/auth/logout') return await handleLogout(req, res);
