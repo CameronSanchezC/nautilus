@@ -250,7 +250,14 @@ Not yet verified against a live Gorgias account.
   JSON: verdict (`likely_real` / `likely_ai_generated` / `likely_ai_edited` /
   `uncertain`), risk score 0–100, text findings, claim-region assessment,
   evidence signals, areas to zoom, recommended next step, and a polite
-  non-accusatory customer reply. OpenAI provenance (C2PA/SynthID) runs in parallel; detected overrides real/uncertain, not_detected changes nothing. Images capped at ~8MB; anonymous demo
+  non-accusatory customer reply. Provenance stamps are read locally first
+  (`lib/c2pa.js` parses the original bytes for C2PA content credentials,
+  XMP digital source type, EXIF software fields, and PNG generator text;
+  no external call, no rate limit, and plain camera EXIF or a camera-signed
+  C2PA manifest never counts). Only when the local reader finds nothing
+  does the OpenAI provenance check run as backup for SynthID-style
+  watermarks. A detected stamp overrides real/uncertain at risk 90+;
+  not_detected changes nothing. Images capped at ~8MB; anonymous demo
   capped at 2 checks per email+IP per rolling 24 hours, plus a global
   cap of 50 demo checks per rolling 24 hours to protect the OpenAI
   credit (tune with `DEMO_DAILY_LIMIT` / `DEMO_GLOBAL_DAILY_LIMIT`).

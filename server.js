@@ -10,6 +10,7 @@ const { fetchImageUrl } = require('./lib/image-fetch');
 const auth = require('./lib/auth');
 const stripe = require('./lib/stripe');
 const gorgias = require('./lib/gorgias');
+const { readLocalProvenance } = require('./lib/c2pa');
 const { TEXT_AUDIT_PROMPT, prepareImage, makeQuadrantCrops, normalizeFinding, mergeTextAudit, applyTextGuardrail, badTextFindings } = require('./lib/text-audit');
 
 const PORT = process.env.PORT || 3000;
@@ -468,10 +469,15 @@ async function runTextAuditPass({ apiKey, baseUrl, model, crops }) {
   return raw.map((f) => normalizeFinding(f)).filter(Boolean);
 }
 
-// Pass 3: OpenAI content provenance (C2PA / SynthID). Best-effort and
-// parallel: a detected signal means OpenAI tools processed the file, but
-// not_detected proves nothing (signals can be stripped or never added),
-// so it never lowers a verdict. Any error is ignored by the caller.
+// Pass 3: provenance stamps. First the local reader (lib/c2pa.js) scans
+// the original bytes on this server for C2PA/XMP/EXIF AI markers: free,
+// unlimited, no rate limit. Only when it finds nothing does the OpenAI
+// content provenance check run as backup, since it can also see
+// SynthID-style watermarks that cannot be read locally, and its
+// endpoint is rate limited. Best-effort either way: a detected signal
+// means AI tools processed the file, but not_detected proves nothing
+// (stamps can be stripped or never added), so it never lowers a
+// verdict. Any error is ignored by the caller.
 const PROVENANCE_EXTENSIONS = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
@@ -653,6 +659,49 @@ async function runProvenanceCheck({ apiKey, baseUrl, imageBuffer, mimeType }) {
   return result;
 }
 
+// Merge the local stamp read with the OpenAI backup result. Local runs
+// first and wins when it detects; the backup only runs when local found
+// nothing, so at most one of them carries signals. When the backup was
+// skipped or failed, the local result still stands as checked.
+function combineProvenance(local, remote) {
+  if (local && local.detected) return local;
+  if (!remote) return local || null;
+  return {
+    ...remote,
+    method: 'openai',
+    c2paPresent: Boolean(local && local.c2paPresent),
+    localChecked: true,
+  };
+}
+
+// Plain-words evidence for a detected stamp, naming the tool when the
+// stamp does. No jargon: agents read this in a ticket note.
+function provenanceBullet(signal) {
+  const s = signal || {};
+  const provider = s.provider ? String(s.provider) : null;
+  if (s.source === 'c2pa') {
+    if (s.edited === true) {
+      return 'AI stamp found in this file: its content credentials say AI tools edited it' +
+        (provider ? ' (' + provider + ')' : '') + '.';
+    }
+    if (s.edited === false) {
+      return 'AI stamp found in this file: its content credentials say AI tools made it' +
+        (provider ? ' (' + provider + ')' : '') + '.';
+    }
+    return 'AI stamp found in this file: content credentials from ' +
+      (provider || 'an AI tool') + ' say AI tools processed it.';
+  }
+  if (s.local) {
+    return 'AI stamp found in this file: hidden file data names ' +
+      (provider || 'an AI image tool') + ', an AI image tool.';
+  }
+  let bullet = 'AI stamp found in this file: OpenAI content credentials ' +
+    'say OpenAI tools processed it.';
+  if (s.model) bullet += ' Model: ' + s.model + '.';
+  if (s.generatedAt) bullet += ' Generated: ' + s.generatedAt + '.';
+  return bullet;
+}
+
 // A detected provenance signal overrides a real or uncertain verdict. In a
 // claim-photo context that reads as AI-edited (a genuine base photo may
 // still sit underneath); an already-flagged verdict keeps its label.
@@ -660,20 +709,16 @@ function applyProvenance(result, provenance) {
   if (!provenance) return result;
   result.provenance = provenance;
   if (!provenance.detected) return result;
-  const first = (provenance.signals || [])[0] || {};
-  let bullet = 'OpenAI provenance signal detected in this file (C2PA/SynthID), ' +
-    'meaning OpenAI tools processed it.';
-  if (first.model) bullet += ' Model: ' + first.model + '.';
-  if (first.generatedAt) bullet += ' Generated: ' + first.generatedAt + '.';
+  const bullet = provenanceBullet((provenance.signals || [])[0]);
   const existing = (Array.isArray(result.evidenceSignals) ? result.evidenceSignals : [])
     .map((e) => String(e || '').trim()).filter(Boolean)
-    .filter((e) => !e.startsWith('OpenAI provenance signal detected'));
+    .filter((e) => !e.startsWith('AI stamp found in this file') &&
+      !e.startsWith('OpenAI provenance signal detected'));
   result.evidenceSignals = [bullet, ...existing].slice(0, 4);
   result.riskScore = Math.max(Number(result.riskScore) || 0, 90);
   if (result.verdict === 'likely_real' || result.verdict === 'uncertain') {
     result.verdict = 'likely_ai_edited';
-    result.summary = 'Likely AI-edited. An OpenAI provenance signal (C2PA/SynthID) ' +
-      'was detected in this file, meaning OpenAI tools processed it.';
+    result.summary = 'Likely AI-edited. ' + bullet;
     result.recommendedNextStep = 'Ask the customer for another photo of the item and packaging before deciding.';
     result.customerReply = 'Thanks for sending this over. Could you share one more clear photo of the item and its packaging so we can finish reviewing your claim?';
   }
@@ -692,14 +737,19 @@ async function runAnalysis({ imageBase64, mimeType, claimContext }) {
 
   // Provenance gets the ORIGINAL bytes: downscaling and re-encoding strip
   // the C2PA metadata it looks for, so the prepared copy would blind it.
-  // Start it first so it runs while we downscale and crop. The original
-  // buffer is transient: runProvenanceCheck hashes it and builds its
-  // upload body synchronously, then we drop our reference here. Model
-  // passes below still use only the downscaled copy.
+  // Local stamp reader first, synchronously, on this server: free and
+  // unlimited. The OpenAI backup only runs when local finds nothing, so
+  // stamped photos never touch its rate limit. When it does run, start
+  // it now so it overlaps downscaling and cropping; it hashes the
+  // buffer and builds its upload body synchronously, then we drop our
+  // reference. Model passes below use only the downscaled copy.
   let originalBuffer = Buffer.from(String(imageBase64 || ''), 'base64');
-  const provenancePass = runProvenanceCheck({
-    apiKey, baseUrl, imageBuffer: originalBuffer, mimeType,
-  });
+  const localProvenance = readLocalProvenance(originalBuffer);
+  const provenancePass = localProvenance.detected
+    ? Promise.resolve(null)
+    : runProvenanceCheck({
+      apiKey, baseUrl, imageBuffer: originalBuffer, mimeType,
+    });
   // Best-effort pass: swallow here so a rejection landing before
   // Promise.allSettled below can never crash the process.
   provenancePass.catch(() => {});
@@ -758,8 +808,11 @@ async function runAnalysis({ imageBase64, mimeType, claimContext }) {
     console.error('[nautilus] text audit pass failed, using pass 1 only:', pass2Settled.reason && pass2Settled.reason.message);
   }
   // Provenance is best-effort: an error or unsupported file type changes
-  // nothing and never fails the check.
-  const provenance = provenanceSettled.status === 'fulfilled' ? provenanceSettled.value : null;
+  // nothing and never fails the check. Local detection stands even if
+  // the backup was skipped, rate limited, or failed.
+  const provenance = combineProvenance(
+    localProvenance,
+    provenanceSettled.status === 'fulfilled' ? provenanceSettled.value : null);
   if (provenanceSettled.status === 'rejected') {
     console.error('[nautilus] provenance check failed, ignoring:', provenanceSettled.reason && provenanceSettled.reason.message);
   }
@@ -946,7 +999,7 @@ const VERDICT_LABELS = {
 const WEAK_EVIDENCE = /\b(brand name|product (name|description)|packaging|label text|text (is|appears|looks) (clear|normal|readable)|no (visible )?signs? of|consistent with (a )?real)\b/i;
 function evidenceStrength(text) {
   const s = String(text || '');
-  if (/provenance signal detected/i.test(s)) return 100;
+  if (/ai stamp found in this file|provenance signal detected/i.test(s)) return 100;
   if (/garbled|mirrored|nonsense text|reversed (text|letters)/i.test(s)) return 90;
   if (/distorted|melted|warped|unnatural|inconsistent|impossible|duplicated|merged/i.test(s)) return 70;
   if (/unreadable/i.test(s)) return 40;
