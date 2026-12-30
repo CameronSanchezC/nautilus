@@ -462,6 +462,13 @@ footer .brand-name{font-size:33px}
 @keyframes scanPulse{0%,100%{box-shadow:0 0 0 0 rgba(157,184,176,.35)}50%{box-shadow:0 0 0 7px rgba(157,184,176,0)}}
 .scan-bar{height:5px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:22px}
 .scan-bar i{display:block;height:100%;width:8%;border-radius:99px;background:linear-gradient(90deg,var(--teal-2),var(--sage));transition:width .7s var(--ease)}
+.scan-head{display:flex;align-items:baseline;justify-content:space-between;gap:14px}
+.scan-time{font-variant-numeric:tabular-nums;color:#9db8b0;font-size:13.5px;font-weight:650;white-space:nowrap}
+.scan-line{position:absolute;left:0;right:0;top:4%;height:3px;border-radius:99px;background:linear-gradient(90deg,transparent,#2e8a8f 18%,#7fd4c9 50%,#2e8a8f 82%,transparent);box-shadow:0 0 14px 3px rgba(64,180,170,.55),0 10px 24px rgba(64,180,170,.28);opacity:0;pointer-events:none;z-index:2}
+.scanning .scan-line{opacity:1;animation:scanSweep 2.2s ease-in-out infinite alternate}
+@keyframes scanSweep{from{top:4%}to{top:94%}}
+@media(prefers-reduced-motion:reduce){.scanning .scan-line{animation:none;top:50%}.scan-bar i{transition:none}}
+
 .verdict-stamp{display:inline-flex;padding:6px 13px;border:1.5px solid;border-radius:8px;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;transform:rotate(-2deg);margin-bottom:20px}
 .verdict-stamp.edited{color:#f0a183;border-color:#e07a52;background:rgba(200,80,46,.16)}
 .verdict-stamp.generated{color:#241d12;border-color:#e7dcc3;background:#e7dcc3}
@@ -994,7 +1001,8 @@ footer .brand-name{font-size:33px}
       drop.classList.add("has-photo");
       drop.setAttribute("aria-label", "Photo ready to check: " + file.name);
       drop.innerHTML =
-        '<div class="photo-preview"><img alt="Customer photo to check"></div>' +
+        '<div class="photo-preview"><img alt="Customer photo to check">' +
+        '<span class="scan-line" aria-hidden="true"></span></div>' +
         '<div class="photo-meta"><span class="file-info">' +
         '<span class="file-name"></span><span class="file-size"></span></span>' +
         '<span class="photo-actions">' +
@@ -1029,21 +1037,34 @@ footer .brand-name{font-size:33px}
     if (!unlockedEmail) { openGate(); return; }
     runAnalyze();
   });
-  var scanTimers = [];
+  var scanTimers = [], scanClock = null, scanStart = 0, scanBusy = false;
   function stopScan(){
+    scanBusy = false;
     scanTimers.forEach(clearTimeout); scanTimers = [];
+    if (scanClock) { clearInterval(scanClock); scanClock = null; }
+    drop.classList.remove("scanning");
   }
   function startScan(box){
     stopScan();
-    var steps = ["Reading the photo", "Checking the words", "Looking for edits"];
-    box.innerHTML = '<div class="verdict-label">Checking your photo</div>' +
+    scanBusy = true;
+    drop.classList.add("scanning");
+    var steps = ["Reading the photo", "Checking the words", "Looking for edits", "Verifying origin"];
+    box.innerHTML = '<div class="scan-head"><div class="verdict-label">Checking your photo</div>' +
+      '<span class="scan-time" aria-hidden="true">0.0s</span></div>' +
       '<p>Give it a few seconds. We show our work, then you decide.</p>' +
-      '<ol class="scan-steps">' + steps.map(function(step){
+      '<ol class="scan-steps" role="status" aria-label="Checking progress">' + steps.map(function(step){
         return '<li><span class="scan-dot" aria-hidden="true"></span>' + step + '</li>';
-      }).join("") + '</ol><div class="scan-bar" aria-hidden="true"><i></i></div>';
+      }).join("") + '</ol>' +
+      '<div class="scan-bar" role="progressbar" aria-label="Checking progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8"><i></i></div>';
     var items = box.querySelectorAll(".scan-steps li");
+    var barWrap = box.querySelector(".scan-bar");
     var bar = box.querySelector(".scan-bar i");
-    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var timeEl = box.querySelector(".scan-time");
+    scanStart = Date.now();
+    scanClock = setInterval(function(){
+      timeEl.textContent = ((Date.now() - scanStart) / 1000).toFixed(1) + "s";
+    }, 100);
+    var delays = [0, 1400, 3000, 4600];
     items.forEach(function(item, i){
       var activate = function(){
         items.forEach(function(other, j){
@@ -1051,14 +1072,34 @@ footer .brand-name{font-size:33px}
           other.classList.toggle("active", j === i);
           other.querySelector(".scan-dot").innerHTML = j < i ? TICK : "";
         });
-        bar.style.width = (18 + i * 34) + "%";
+        var pct = 14 + i * 24;
+        bar.style.width = pct + "%";
+        barWrap.setAttribute("aria-valuenow", pct);
       };
-      if (reduced) { if (i === 0) activate(); }
-      else scanTimers.push(setTimeout(activate, i * 1400));
+      scanTimers.push(setTimeout(activate, delays[i]));
     });
   }
+  function completeScan(box, done){
+    scanTimers.forEach(clearTimeout); scanTimers = [];
+    if (scanClock) { clearInterval(scanClock); scanClock = null; }
+    drop.classList.remove("scanning");
+    var items = box.querySelectorAll(".scan-steps li");
+    if (!items.length) { done(); return; }
+    items.forEach(function(item){
+      item.classList.remove("active"); item.classList.add("done");
+      item.querySelector(".scan-dot").innerHTML = TICK;
+    });
+    var barWrap = box.querySelector(".scan-bar");
+    var bar = box.querySelector(".scan-bar i");
+    if (bar) bar.style.width = "100%";
+    if (barWrap) barWrap.setAttribute("aria-valuenow", "100");
+    var timeEl = box.querySelector(".scan-time");
+    if (timeEl && scanStart) timeEl.textContent = ((Date.now() - scanStart) / 1000).toFixed(1) + "s";
+    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(function(){ scanBusy = false; done(); }, reduced ? 0 : 450);
+  }
   function runAnalyze(){
-    if (!imageDataUrl || !unlockedEmail) return;
+    if (!imageDataUrl || !unlockedEmail || scanBusy) return;
     var err = $("analyze-err"); err.style.display = "none";
     var box = $("verdict-box");
     analyzeBtn.disabled = true; analyzeBtn.textContent = "Checking\u2026";
@@ -1068,8 +1109,8 @@ footer .brand-name{font-size:33px}
         claimContext: $("claim-context").value.trim() }) })
       .then(function(r){ return r.json().then(function(d){ return { status:r.status, ok:r.ok, d:d }; }); })
       .then(function(res){
-        stopScan();
         if (res.status === 503) {
+          stopScan();
           box.innerHTML = '<span class="verdict-stamp uncertain">Not switched on yet</span>' +
             '<div class="verdict-label">Checker is not switched on yet</div>' +
             '<p>No verdict was produced, and your photo was not stored. ' +
@@ -1077,7 +1118,11 @@ footer .brand-name{font-size:33px}
           return;
         }
         if (!res.ok) throw new Error(res.d.error || "The check failed. Try again.");
-        renderVerdict(res.d.result || {});
+        completeScan(box, function(){
+          analyzeBtn.disabled = !imageDataUrl;
+          analyzeBtn.innerHTML = 'Check this photo <span class="btn-arrow" aria-hidden="true">&rarr;</span>';
+          renderVerdict(res.d.result || {});
+        });
       })
       .catch(function(e){
         stopScan();
@@ -1086,6 +1131,7 @@ footer .brand-name{font-size:33px}
         err.style.display = "block";
       })
       .finally(function(){
+        if (scanBusy) return;
         analyzeBtn.disabled = !imageDataUrl;
         analyzeBtn.innerHTML = 'Check this photo <span class="btn-arrow" aria-hidden="true">&rarr;</span>';
       });
