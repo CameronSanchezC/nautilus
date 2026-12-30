@@ -80,16 +80,31 @@ h2{font-family:var(--serif);font-weight:500;font-size:28px;margin-bottom:18px}
 .stat .s{font-size:13px;color:var(--muted)}
 /* tables */
 .table-wrap{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
-table{width:100%;border-collapse:collapse;font-size:14.5px;min-width:680px}
+table{width:100%;border-collapse:collapse;font-size:14.5px;min-width:760px}
+table.customers-table{min-width:920px}
+table.waitlist-table{min-width:860px}
+table.checks-table{min-width:820px}
 th{text-align:left;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
-td{padding:13px 12px;border-bottom:1px solid var(--line);color:#33454b;vertical-align:middle}
+td{padding:16px 14px;border-bottom:1px solid var(--line);color:#33454b;vertical-align:middle}
 tbody tr{transition:background .15s ease}
 tbody tr:hover{background:#f7f9f7}
 td:first-child{color:var(--ink);font-weight:600}
 td.wrap{white-space:normal;min-width:180px;overflow-wrap:break-word}
 td.name-cell{min-width:170px;white-space:normal;overflow-wrap:break-word;word-break:normal;hyphens:none}
-td.company-cell{min-width:130px;white-space:normal;overflow-wrap:break-word;word-break:normal;hyphens:none}
-td.email-cell{min-width:190px;white-space:normal;overflow-wrap:anywhere;word-break:break-all}
+td.customer-cell{min-width:230px;max-width:300px}
+.cust-name{display:block;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.cust-email{display:block;font-size:13px;color:var(--muted);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;margin-top:1px}
+td.date-cell{white-space:nowrap;color:#33454b}
+.date-sub{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.nowrap{white-space:nowrap}
+.plan-status{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.plan-status .status-text{font-size:13px;color:var(--muted);text-transform:capitalize;white-space:nowrap}
+td.override-cell{white-space:nowrap}
+.override{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.override select{padding:6px 10px;font-size:13.5px}
+.btn-sm{padding:6px 14px;font-size:13.5px;white-space:nowrap;line-height:1.45}
+td.company-cell{min-width:110px;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+td.email-cell{min-width:180px;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;word-break:break-all;overflow-wrap:anywhere;min-width:0}
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 12px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
 .pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
@@ -107,7 +122,7 @@ td.email-cell{min-width:190px;white-space:normal;overflow-wrap:anywhere;word-bre
 .risk .meter{flex:1;height:6px;border-radius:999px;background:var(--teal-soft);overflow:hidden}
 .risk .meter i{display:block;height:100%;border-radius:999px}
 .risk .num{font-weight:700;color:var(--ink);font-size:13.5px;white-space:nowrap}
-.usage-cell{min-width:110px}
+.usage-cell{min-width:120px;white-space:nowrap}
 .usage-cell .bar{height:6px;border-radius:999px;background:var(--teal-soft);overflow:hidden;margin-top:6px}
 .usage-cell .bar i{display:block;height:100%;border-radius:999px;background:var(--teal)}
 .usage-cell .bar i.near{background:#b5762e}.usage-cell .bar i.full{background:var(--red)}
@@ -124,7 +139,7 @@ select{border:1px solid #c9d2cd;border-radius:999px;padding:7px 12px;font-size:1
 .btn-danger:hover:not([disabled]){background:var(--red-soft);border-color:var(--red)}
 .search{width:100%;max-width:440px;border:1px solid #c9d2cd;border-radius:999px;padding:11px 18px;font-size:15px;font-family:var(--sans);background:#fbfcfb;color:var(--ink);margin:14px 0 18px}
 .search:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal)}
-.user-link{background:none;border:none;padding:0;font:inherit;font-weight:600;color:var(--ink);cursor:pointer;text-align:left;white-space:normal;overflow-wrap:break-word;word-break:normal;hyphens:none}
+.user-link{background:none;border:none;padding:0;font:inherit;font-weight:700;color:var(--ink);cursor:pointer;text-align:left;display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .user-link:hover{color:var(--teal);text-decoration:underline}
 /* drawer */
 .drawer-scrim{position:fixed;inset:0;background:rgba(8,19,26,.42);opacity:0;pointer-events:none;transition:opacity .25s ease;z-index:80}
@@ -283,6 +298,18 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
     return v ? new Date(v).toLocaleString("en-US",
       { month:"short", day:"numeric", year:"numeric", hour:"numeric", minute:"2-digit" }) : "—";
   };
+  var dateOnly = function(v){
+    return v ? new Date(v).toLocaleDateString("en-US",
+      { month:"short", day:"numeric", year:"numeric" }) : "—";
+  };
+  var timeOnly = function(v){
+    return v ? new Date(v).toLocaleTimeString("en-US",
+      { hour:"numeric", minute:"2-digit" }) : "";
+  };
+  var dateCell = function(v){
+    return v ? '<span title="' + esc(date(v)) + '">' + esc(dateOnly(v)) +
+      '</span><span class="date-sub">' + esc(timeOnly(v)) + "</span>" : "—";
+  };
   var cap = function(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : "—"; };
   function notice(kind, text){
     var n = $("notice"); n.className = "notice " + kind; n.textContent = text;
@@ -305,9 +332,9 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
       '<svg class="spiral" viewBox="0 0 100 100" fill="none" stroke="#2e5a5e" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M50 50 m0 -4 a4 4 0 0 1 4 4 a8 8 0 0 1 -8 8 a14 14 0 0 1 -14 -14 a22 22 0 0 1 22 -22 a32 32 0 0 1 32 32 a44 44 0 0 1 -44 44"/></svg>' +
       "<p>" + esc(text) + "</p></div>";
   }
-  function table(headers, rows, emptyText){
+  function table(headers, rows, emptyText, cls){
     if (!rows.length) return emptyState(emptyText);
-    return '<div class="table-wrap"><table><thead><tr>' + headers.map(function(h){ return "<th>" + esc(h) + "</th>"; }).join("") +
+    return '<div class="table-wrap"><table' + (cls ? ' class="' + cls + '"' : "") + '><thead><tr>' + headers.map(function(h){ return "<th>" + esc(h) + "</th>"; }).join("") +
       "</tr></thead><tbody>" + rows.join("") + "</tbody></table></div>";
   }
   function setBadge(id, n){
@@ -416,22 +443,24 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
       }).join("");
       var pct = u.checksLimit ? Math.min(100, u.usageThisMonth / u.checksLimit * 100) : 0;
       var barCls = pct >= 100 ? "full" : (pct >= 80 ? "near" : "");
-      return '<tr><td class="name-cell">' + '<button class="user-link" type="button" data-user="' + esc(u.id) + '" title="' + esc(u.name || u.email) + '">' +
+      return '<tr><td class="customer-cell">' +
+        '<button class="user-link" type="button" data-user="' + esc(u.id) + '" title="' + esc(u.name || u.email) + '">' +
         esc(u.name || u.email) + "</button>" +
-        (u.isSuspended ? ' <span class="pill pill-suspended">Suspended</span>' : "") +
-        "</td><td class=\"company-cell\">" + esc(u.company || "—") + "</td>" +
-        '<td class="email-cell">' + esc(u.email) + "</td>" +
-        '<td><span class="pill pill-plan">' + esc(cap(u.plan)) + "</span></td>" +
-        "<td>" + esc(u.status ? u.status.replace(/_/g, " ") : "—") + "</td>" +
-        '<td><div class="usage-cell">' + esc(u.usageThisMonth) + " / " + esc(u.checksLimit) +
+        '<span class="cust-email" title="' + esc(u.email) + '">' + esc(u.email) + "</span></td>" +
+        '<td class="company-cell" title="' + esc(u.company || "") + '">' + esc(u.company || "—") + "</td>" +
+        '<td><div class="plan-status"><span class="pill pill-plan">' + esc(cap(u.plan)) + "</span>" +
+        (u.isSuspended ? '<span class="pill pill-suspended">Suspended</span>'
+          : (u.status ? '<span class="status-text">' + esc(u.status.replace(/_/g, " ")) + "</span>" : "")) +
+        "</div></td>" +
+        '<td><div class="usage-cell"><span class="nowrap">' + esc(u.usageThisMonth) + " / " + esc(u.checksLimit) + "</span>" +
           '<div class="bar"><i class="' + barCls + '" style="width:' + pct + '%"></i></div></div></td>' +
-        "<td>" + esc(date(u.createdAt)) + "</td>" +
-        '<td><select id="plan-' + esc(u.id) + '" aria-label="Plan for ' + esc(u.email) + '">' + options + "</select> " +
-        '<button class="btn" type="button" data-plan-for="' + esc(u.id) + '">Set plan</button></td></tr>';
+        '<td class="date-cell">' + dateCell(u.createdAt) + "</td>" +
+        '<td class="override-cell"><div class="override"><select id="plan-' + esc(u.id) + '" aria-label="Plan for ' + esc(u.email) + '">' + options + "</select>" +
+        '<button class="btn btn-sm" type="button" data-plan-for="' + esc(u.id) + '">Set plan</button></div></td></tr>';
     });
     $("users").innerHTML = table(
-      ["Name","Company","Email","Plan","Status","Usage","Signed up","Override"],
-      rows, "No customers match.");
+      ["Customer","Company","Plan","Usage","Signed up","Override"],
+      rows, "No customers match.", "customers-table");
     Array.prototype.forEach.call(document.querySelectorAll("[data-plan-for]"), function(btn){
       btn.addEventListener("click", function(){
         var id = btn.getAttribute("data-plan-for");
@@ -486,7 +515,7 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
     var checks = c.recentChecks.length ? table(
       ["Date","Verdict","Risk","Claim"],
       c.recentChecks.map(function(ch){
-        return "<tr><td>" + esc(date(ch.createdAt)) + "</td>" +
+        return '<tr><td class="date-cell">' + dateCell(ch.createdAt) + "</td>" +
           '<td><span class="pill ' + pillClass(ch.verdict) + '">' + esc(VERDICTS[ch.verdict] || ch.verdict || "—") + "</span></td>" +
           "<td>" + riskCell(ch.risk) + "</td>" +
           '<td class="wrap">' + esc(ch.claimContext || "—") + "</td></tr>";
@@ -607,26 +636,31 @@ textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var
       allUsers = d.users;
       renderUsers(d.users);
       $("waitlist").innerHTML = table(
-        ["Name","Email","Company","Team size","CRM","Source","Date"],
+        ["Customer","Company","Team size","CRM","Source","Date"],
         d.waitlist.map(function(w){
-          return '<tr><td class="name-cell">' + esc(w.name || "—") + '</td><td class="email-cell">' + esc(w.email) + '</td><td class="company-cell">' +
-            esc(w.company || "—") + "</td><td>" + esc(w.teamSize || "—") + "</td><td>" +
-            esc(w.crm || "—") + "</td><td>" + esc(w.source) + "</td><td>" + esc(date(w.createdAt)) + "</td></tr>";
-        }), "No waitlist signups yet.");
+          return '<tr><td class="customer-cell"><span class="cust-name" title="' + esc(w.name || w.email) + '">' +
+            esc(w.name || w.email) + '</span><span class="cust-email" title="' + esc(w.email) + '">' + esc(w.email) +
+            '</span></td><td class="company-cell" title="' + esc(w.company || "") + '">' +
+            esc(w.company || "—") + '</td><td class="nowrap">' + esc(w.teamSize || "—") + '</td><td class="nowrap">' +
+            esc(w.crm || "—") + '</td><td class="nowrap">' + esc(w.source) +
+            '</td><td class="date-cell">' + dateCell(w.createdAt) + "</td></tr>";
+        }), "No waitlist signups yet.", "waitlist-table");
       $("unlocks").innerHTML = table(
         ["Email","Date","On waitlist"],
         d.demoUnlocks.map(function(u){
-          return '<tr><td class="email-cell">' + esc(u.email) + "</td><td>" + esc(date(u.createdAt)) + "</td><td>" +
+          return '<tr><td class="email-cell" title="' + esc(u.email) + '">' + esc(u.email) +
+            '</td><td class="date-cell">' + dateCell(u.createdAt) + '</td><td class="nowrap">' +
             (u.upgradedToWaitlist ? "Yes" : "No") + "</td></tr>";
         }), "No demo unlocks yet.");
       $("checks").innerHTML = table(
         ["Date","Email","Verdict","Risk","Claim"],
         d.recentChecks.map(function(c){
-          return "<tr><td>" + esc(date(c.createdAt)) + '</td><td class="email-cell">' + esc(c.email || "—") + "</td>" +
+          return '<tr><td class="date-cell">' + dateCell(c.createdAt) +
+            '</td><td class="email-cell" title="' + esc(c.email || "") + '">' + esc(c.email || "—") + "</td>" +
             '<td><span class="pill ' + pillClass(c.verdict) + '">' + esc(VERDICTS[c.verdict] || c.verdict || "—") + "</span></td>" +
             "<td>" + riskCell(c.risk) + "</td>" +
             '<td class="wrap">' + esc(c.claimContext || "—") + "</td></tr>";
-        }), "No checks yet.");
+        }), "No checks yet.", "checks-table");
     }).catch(function(){
       notice("warn", "Could not load the admin overview. Refresh to try again.");
     });
