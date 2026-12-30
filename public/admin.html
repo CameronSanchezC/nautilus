@@ -50,7 +50,29 @@ select{border:1px solid #c9d2cd;border-radius:999px;padding:7px 12px;font-size:1
 .notice{border-radius:16px;padding:16px 20px;margin-bottom:22px;font-size:15px;display:none}
 .notice.ok{display:block;background:var(--teal-soft);color:var(--teal)}
 .notice.warn{display:block;background:#f6e3df;color:var(--red)}
-@media(max-width:900px){.stats{grid-template-columns:1fr 1fr}.panel{padding:28px 22px}.brand-sub{display:none}}
+.search{width:100%;max-width:420px;border:1px solid #c9d2cd;border-radius:999px;padding:11px 18px;font-size:15px;font-family:var(--sans);background:#fbfcfb;color:var(--ink);margin-bottom:18px}
+.search:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal)}
+.user-link{background:none;border:none;padding:0;font:inherit;font-weight:600;color:var(--ink);cursor:pointer;text-align:left}
+.user-link:hover{color:var(--teal);text-decoration:underline}
+.pill-suspended{background:#f6e3df;color:var(--red)}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.detail-grid h3{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--teal);margin-bottom:12px}
+dl{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;font-size:14.5px}
+dt{color:var(--muted);font-weight:600}
+dd{color:#22333a;word-break:break-all}
+textarea{width:100%;border:1px solid #c9d2cd;border-radius:12px;padding:12px 14px;font-size:14.5px;font-family:var(--sans);background:#fbfcfb;color:var(--ink);min-height:96px;resize:vertical}
+textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn-ghost{background:#fff;color:var(--ink)}
+.btn-ghost:hover{background:var(--teal-soft);border-color:var(--ink)}
+.btn-danger{background:#fff;color:var(--red);border-color:var(--red)}
+.btn-danger:hover{background:#f6e3df;border-color:var(--red)}
+.reset-link{display:flex;gap:10px;margin-top:14px}
+.reset-link input{flex:1;border:1px solid #c9d2cd;border-radius:999px;padding:9px 16px;font-size:13.5px;font-family:var(--sans);background:#fbfcfb;color:var(--ink)}
+.detail-head{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+.detail-head .close{margin-left:auto;background:none;border:none;font:inherit;font-weight:600;color:var(--muted);cursor:pointer}
+.detail-head .close:hover{color:var(--teal)}
+@media(max-width:900px){.stats{grid-template-columns:1fr 1fr}.panel{padding:28px 22px}.brand-sub{display:none}.detail-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -73,9 +95,12 @@ select{border:1px solid #c9d2cd;border-radius:999px;padding:7px 12px;font-size:1
   <div class="stats" id="stats"></div>
 
   <div class="panel">
-    <h2>Recent users</h2>
+    <h2>Customers</h2>
+    <input class="search" id="user-search" type="search" placeholder="Search name, email, or company…" aria-label="Search customers">
     <div id="users"><p class="empty">Loading…</p></div>
   </div>
+
+  <div class="panel" id="customer-detail" style="display:none"></div>
 
   <div class="panel">
     <h2>Waitlist</h2>
@@ -139,7 +164,10 @@ select{border:1px solid #c9d2cd;border-radius:999px;padding:7px 12px;font-size:1
       var options = ["free","starter","growth"].map(function(p){
         return '<option value="' + p + '"' + (p === u.plan ? " selected" : "") + ">" + cap(p) + "</option>";
       }).join("");
-      return "<tr><td>" + esc(u.name || "—") + "</td><td>" + esc(u.company || "—") + "</td>" +
+      return "<tr><td>" + '<button class="user-link" type="button" data-user="' + esc(u.id) + '">' +
+        esc(u.name || u.email) + "</button>" +
+        (u.isSuspended ? ' <span class="pill pill-suspended">Suspended</span>' : "") +
+        "</td><td>" + esc(u.company || "—") + "</td>" +
         "<td>" + esc(u.email) + "</td>" +
         '<td><span class="pill pill-plan">' + esc(cap(u.plan)) + "</span></td>" +
         "<td>" + esc(u.status ? u.status.replace(/_/g, " ") : "—") + "</td>" +
@@ -150,7 +178,7 @@ select{border:1px solid #c9d2cd;border-radius:999px;padding:7px 12px;font-size:1
     });
     $("users").innerHTML = table(
       ["Name","Company","Email","Plan","Status","Usage","Signed up","Override"],
-      rows, "No users yet.");
+      rows, "No customers match.");
     Array.prototype.forEach.call(document.querySelectorAll("[data-plan-for]"), function(btn){
       btn.addEventListener("click", function(){
         var id = btn.getAttribute("data-plan-for");
@@ -169,16 +197,168 @@ select{border:1px solid #c9d2cd;border-radius:999px;padding:7px 12px;font-size:1
           .catch(function(){ notice("warn", "Could not reach the server."); btn.disabled = false; });
       });
     });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-user]"), function(btn){
+      btn.addEventListener("click", function(){ openCustomer(btn.getAttribute("data-user")); });
+    });
   }
 
-  function load(){
-    fetch("/api/admin/overview").then(function(r){
+  var allUsers = [];
+  var currentCustomerId = null;
+
+  function post(path, body){
+    return fetch(path, { method:"POST", headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify(body || {}) })
+      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); });
+  }
+
+  function openCustomer(id){
+    currentCustomerId = id;
+    var panel = $("customer-detail");
+    panel.style.display = "block";
+    panel.innerHTML = '<p class="empty">Loading customer…</p>';
+    panel.scrollIntoView({ behavior:"smooth", block:"start" });
+    fetch("/api/admin/users/" + encodeURIComponent(id)).then(function(r){
+      return r.json().then(function(d){ return { ok:r.ok, d:d }; });
+    }).then(function(res){
+      if (!res.ok) { panel.innerHTML = '<p class="empty">' + esc(res.d.error || "Could not load that customer.") + "</p>"; return; }
+      renderCustomer(res.d.customer);
+    }).catch(function(){
+      panel.innerHTML = '<p class="empty">Could not reach the server.</p>';
+    });
+  }
+
+  function renderCustomer(c){
+    var planOptions = ["free","starter","growth"].map(function(p){
+      return '<option value="' + p + '"' + (p === c.plan ? " selected" : "") + ">" + cap(p) + "</option>";
+    }).join("");
+    var checks = c.recentChecks.length ? table(
+      ["Date","Verdict","Risk","Claim"],
+      c.recentChecks.map(function(ch){
+        var cls = ch.verdict === "likely_real" ? "pill-real"
+          : (ch.verdict === "uncertain" ? "pill-unc" : "pill-ai");
+        return "<tr><td>" + esc(date(ch.createdAt)) + "</td>" +
+          '<td><span class="pill ' + cls + '">' + esc(VERDICTS[ch.verdict] || ch.verdict || "—") + "</span></td>" +
+          "<td>" + (ch.risk == null ? "—" : esc(ch.risk) + " / 100") + "</td>" +
+          '<td class="wrap">' + esc(ch.claimContext || "—") + "</td></tr>";
+      }), "") : '<p class="empty">No checks yet.</p>';
+    $("customer-detail").innerHTML =
+      '<div class="detail-head"><h2>' + esc(c.name || c.email) + "</h2>" +
+      (c.isSuspended ? '<span class="pill pill-suspended">Suspended</span>' : "") +
+      '<span class="pill pill-plan">' + esc(cap(c.plan)) + "</span>" +
+      '<button class="close" type="button" id="detail-close">Close ✕</button></div>' +
+      '<div class="detail-grid"><div><h3>Profile</h3><dl>' +
+      "<dt>Email</dt><dd>" + esc(c.email) + "</dd>" +
+      "<dt>Company</dt><dd>" + esc(c.company || "—") + "</dd>" +
+      "<dt>Signed up</dt><dd>" + esc(date(c.createdAt)) + "</dd>" +
+      "<dt>Plan</dt><dd>" + esc(cap(c.plan)) + " · " + esc(c.checksLimit) + " checks/mo</dd>" +
+      "<dt>Status</dt><dd>" + esc(c.subscriptionStatus ? c.subscriptionStatus.replace(/_/g, " ") : "—") + "</dd>" +
+      "<dt>Renews</dt><dd>" + esc(c.currentPeriodEnd ? date(c.currentPeriodEnd) : "—") + "</dd>" +
+      "<dt>Usage</dt><dd>" + esc(c.usageThisMonth) + " / " + esc(c.checksLimit) +
+        " this month · " + esc(c.checksAllTime) + " all time</dd>" +
+      "<dt>Stripe customer</dt><dd>" + esc(c.stripeCustomerId || "—") + "</dd>" +
+      "<dt>Stripe subscription</dt><dd>" + esc(c.stripeSubscriptionId || "—") + "</dd>" +
+      "</dl></div>" +
+      '<div><h3>Admin notes</h3>' +
+      '<textarea id="admin-notes" placeholder="Internal notes about this customer…">' + esc(c.adminNotes) + "</textarea>" +
+      '<div class="actions"><button class="btn btn-ghost" type="button" id="save-notes">Save notes</button></div>' +
+      "</div></div>" +
+      '<div class="actions">' +
+      '<select id="detail-plan" aria-label="Plan">' + planOptions + "</select>" +
+      '<button class="btn" type="button" id="detail-set-plan">Set plan</button>' +
+      '<button class="btn btn-ghost" type="button" id="detail-reset-usage">Reset usage</button>' +
+      '<button class="btn btn-ghost" type="button" id="detail-password-reset">Generate password reset link</button>' +
+      (c.isSuspended
+        ? '<button class="btn btn-ghost" type="button" id="detail-suspend">Reactivate account</button>'
+        : '<button class="btn btn-danger" type="button" id="detail-suspend">Suspend account</button>') +
+      '<button class="btn btn-danger" type="button" id="detail-delete">Delete account</button>' +
+      "</div>" +
+      '<div id="reset-link-slot"></div>' +
+      "<h3 style=\"margin:28px 0 12px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--teal)\">Recent checks</h3>" +
+      checks;
+
+    var id = c.id;
+    function refresh(msg){ notice("ok", msg); load($("user-search").value.trim()); openCustomer(id); }
+    $("detail-close").addEventListener("click", function(){
+      $("customer-detail").style.display = "none"; currentCustomerId = null;
+    });
+    $("save-notes").addEventListener("click", function(){
+      post("/api/admin/users/" + encodeURIComponent(id) + "/notes",
+        { notes: $("admin-notes").value }).then(function(res){
+          notice(res.ok ? "ok" : "warn",
+            res.ok ? "Notes saved for " + c.email + "." : (res.d.error || "Could not save notes."));
+        });
+    });
+    $("detail-set-plan").addEventListener("click", function(){
+      var plan = $("detail-plan").value;
+      post("/api/admin/users/" + encodeURIComponent(id) + "/plan", { plan: plan })
+        .then(function(res){
+          if (!res.ok) { notice("warn", res.d.error || "Could not change that plan."); return; }
+          refresh(c.email + " is now on " + cap(plan) + ".");
+        });
+    });
+    $("detail-reset-usage").addEventListener("click", function(){
+      if (!confirm("Reset " + c.email + "'s usage for this month back to zero?")) return;
+      post("/api/admin/users/" + encodeURIComponent(id) + "/reset-usage")
+        .then(function(res){
+          if (!res.ok) { notice("warn", res.d.error || "Could not reset usage."); return; }
+          refresh("Usage reset for " + c.email + ".");
+        });
+    });
+    $("detail-password-reset").addEventListener("click", function(){
+      post("/api/admin/users/" + encodeURIComponent(id) + "/password-reset")
+        .then(function(res){
+          if (!res.ok) { notice("warn", res.d.error || "Could not generate a reset link."); return; }
+          $("reset-link-slot").innerHTML =
+            '<div class="reset-link"><input id="reset-link-input" readonly value="' +
+            esc(res.d.resetUrl) + '">' +
+            '<button class="btn" type="button" id="copy-reset-link">Copy</button></div>' +
+            '<p class="stat-note">Send this to ' + esc(c.email) +
+            " yourself — it works once and expires in 1 hour.</p>";
+          $("copy-reset-link").addEventListener("click", function(){
+            var input = $("reset-link-input");
+            input.select();
+            if (navigator.clipboard) navigator.clipboard.writeText(input.value);
+            else document.execCommand("copy");
+            notice("ok", "Reset link copied.");
+          });
+        });
+    });
+    $("detail-suspend").addEventListener("click", function(){
+      var suspending = !c.isSuspended;
+      if (suspending && !confirm("Suspend " + c.email +
+          "? They will be logged out everywhere and cannot log back in.")) return;
+      post("/api/admin/users/" + encodeURIComponent(id) + "/suspend",
+        { suspended: suspending }).then(function(res){
+          if (!res.ok) { notice("warn", res.d.error || "Could not update that account."); return; }
+          refresh(c.email + (suspending ? " suspended." : " reactivated."));
+        });
+    });
+    $("detail-delete").addEventListener("click", function(){
+      var typed = prompt("Permanently delete " + c.email +
+        " and all their checks? This cannot be undone. Type their email to confirm:");
+      if (typed === null) return;
+      if (typed.trim().toLowerCase() !== c.email.toLowerCase()) {
+        notice("warn", "Email did not match — nothing deleted."); return;
+      }
+      post("/api/admin/users/" + encodeURIComponent(id) + "/delete")
+        .then(function(res){
+          if (!res.ok) { notice("warn", res.d.error || "Could not delete that account."); return; }
+          $("customer-detail").style.display = "none"; currentCustomerId = null;
+          notice("ok", "Deleted " + c.email + ".");
+          load($("user-search").value.trim());
+        });
+    });
+  }
+
+  function load(query){
+    fetch("/api/admin/overview" + (query ? "?q=" + encodeURIComponent(query) : "")).then(function(r){
       if (r.status === 401) { location.href = "/login"; return null; }
       if (r.status === 403) { location.href = "/dashboard"; return null; }
       return r.json();
     }).then(function(d){
       if (!d) return;
       renderStats(d.totals);
+      allUsers = d.users;
       renderUsers(d.users);
       $("waitlist").innerHTML = table(
         ["Name","Email","Company","Team size","CRM","Source","Date"],
@@ -207,6 +387,18 @@ select{border:1px solid #c9d2cd;border-radius:999px;padding:7px 12px;font-size:1
       notice("warn", "Could not load the admin overview. Refresh to try again.");
     });
   }
+  var searchTimer = null;
+  $("user-search").addEventListener("input", function(){
+    var q = $("user-search").value.trim().toLowerCase();
+    // Instant filter over loaded rows, then a server search for the rest.
+    renderUsers(allUsers.filter(function(u){
+      return !q || [u.name, u.email, u.company].some(function(v){
+        return String(v || "").toLowerCase().indexOf(q) !== -1;
+      });
+    }));
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function(){ load($("user-search").value.trim()); }, 300);
+  });
   load();
 
   $("logout").addEventListener("click", function(){
