@@ -1096,6 +1096,14 @@ footer .brand-name{font-size:33px}
       return '<li><span class="tick" aria-hidden="true">' + TICK + '</span><span>' + item + '</span></li>';
     }).join("") + '</ul>';
   }
+  function plainLoc(loc){
+    var out = String(loc || '')
+      .replace(/\bcrop\s*\d*\b/gi, ' ')
+      .replace(/\b(top|bottom|upper|lower)[-\s](left|right)\b/gi, ' ')
+      .replace(/^[,;:\-\s]+|[,;:\-\s]+$/g, '')
+      .replace(/\s{2,}/g, ' ').trim();
+    return /^in( the)? photo$/i.test(out) ? 'in the photo' : out;
+  }
   function renderVerdict(r){
     var label = VERDICTS[r.verdict] || "Not sure";
     var stamp = STAMPS[r.verdict] || "uncertain";
@@ -1109,23 +1117,37 @@ footer .brand-name{font-size:33px}
         '<div class="risk-scale"><span>Low risk</span><span>High risk</span></div></div>';
     }
     if (r.summary) html += '<p class="summary">' + esc(r.summary) + '</p>';
-    if (r.evidenceSignals && r.evidenceSignals.length) {
-      html += '<div class="evidence-title">What we found</div>' +
-        evidenceList(r.evidenceSignals.map(esc));
+    var findings = (r.textFindings || []).filter(function(t){ return t && t.text; });
+    var badWords = findings.filter(function(t){
+      return t.orientation === 'garbled' || t.orientation === 'mirrored' ||
+        t.orientation === 'unreadable';
+    });
+    var evidence = (r.evidenceSignals || []).filter(Boolean).slice(0, 4);
+    if (!badWords.length &&
+        !evidence.some(function(e){ return /no garbled or mirrored/i.test(e); })) {
+      evidence = evidence.slice(0, 3).concat(['No garbled or mirrored text found.']);
     }
-    if (r.textFindings && r.textFindings.length) {
+    if (evidence.length) {
+      html += '<div class="evidence-title">What we found</div>' +
+        evidenceList(evidence.map(esc));
+    }
+    if (badWords.length) {
       html += '<div class="evidence-title">Words in the photo</div>' +
-        evidenceList(r.textFindings.map(function(t){
+        evidenceList(findings.slice(0, 6).map(function(t){
+          var loc = plainLoc(t.location);
           return '&ldquo;' + esc(t.text) + '&rdquo;' +
-            (t.location ? ', ' + esc(t.location) : '') +
-            (t.orientation ? ' (' + esc(t.orientation) + ')' : '') +
+            (loc ? ', ' + esc(loc) : '') +
+            (t.orientation && t.orientation !== 'normal' ? ' (' + esc(t.orientation) + ')' : '') +
             (t.note ? ': ' + esc(t.note) : '');
         }));
     }
     var notes = [];
-    if (r.claimRegion) notes.push('<strong>Where the damage should be:</strong> ' + esc(r.claimRegion));
-    if (r.areasToZoom && r.areasToZoom.length) {
-      notes.push('<strong>Zoom in on:</strong> ' + r.areasToZoom.map(esc).join('; '));
+    if (r.claimRegion && String(r.claimRegion).trim()) {
+      notes.push('<strong>Where the damage should be:</strong> ' + esc(r.claimRegion));
+    }
+    var zoomAreas = (r.areasToZoom || []).filter(function(a){ return a && String(a).trim(); });
+    if (zoomAreas.length) {
+      notes.push('<strong>Zoom in on:</strong> ' + zoomAreas.map(esc).join('; '));
     }
     if (notes.length) {
       html += '<div class="evidence-title">Worth a closer look</div>' + evidenceList(notes);
