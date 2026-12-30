@@ -244,6 +244,8 @@ select{border:1px solid var(--border-strong);border-radius:999px;padding:7px 12p
 .training-card{border:1px solid var(--line);border-radius:22px;padding:24px;background:var(--surface-2);min-width:0}
 .training-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .training-meta{font-size:13px;color:var(--muted);font-weight:600}
+.training-ticket-link{font-size:13px;font-weight:700;color:var(--teal-deep);text-decoration:underline;text-underline-offset:3px}
+.training-ticket-link:hover{text-decoration-thickness:2px}
 .training-claim{font-size:16px;font-weight:650;color:var(--ink);overflow-wrap:break-word}
 .training-summary{color:var(--text-3);margin-top:6px;overflow-wrap:break-word}
 .training-evidence{margin:14px 0 0 18px;color:var(--text-2)}
@@ -254,8 +256,18 @@ select{border:1px solid var(--border-strong);border-radius:999px;padding:7px 12p
 .training-actions .btn-ghost[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
 html[data-theme="dark"] .training-actions .btn-ghost[aria-pressed="true"]{background:#fff;border-color:#fff;color:var(--black)}
 .training-saved{font-size:13px;color:var(--muted);font-weight:600}
+.training-user-report{border:1px solid var(--line);border-radius:16px;background:var(--sand);padding:16px 18px;margin-top:18px}
+.training-user-report .t{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:750;color:var(--amber-deep);margin-bottom:6px}
+.training-user-report p{color:var(--text-2);font-size:14.5px;line-height:1.55;overflow-wrap:break-word}
 .training-empty-note{color:var(--muted);font-size:14px;margin-top:12px}
 @media(max-width:900px){.training-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.training-upload-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.training-upload-grid .wide{grid-column:1/-1}
+.training-preview{display:none;max-width:100%;max-height:320px;border-radius:16px;border:1px solid var(--line);object-fit:contain;background:var(--surface-2)}
+.training-preview.show{display:block}
+.training-result{margin-top:18px;border:1px solid var(--line);border-radius:18px;padding:20px;background:var(--surface-2)}
+.training-result .training-evidence{margin-top:10px}
+@media(max-width:700px){.training-upload-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.training-stats{grid-template-columns:minmax(0,1fr)}.training-card{padding:20px}.training-toolbar .btn{flex:1 1 auto}}
 
 /* add customer */
@@ -653,8 +665,44 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
   </section>
 
   <section class="section" data-section="training">
-    <div class="section-head"><div class="eyebrow2">Training</div><h1>Teach it what right looks like.</h1><p>Mark recent verdicts correct, wrong, or unsure. Labels build the benchmark and export for prompt and threshold tuning. Photos are not stored, so this is verdict and evidence metadata only.</p></div>
+    <div class="section-head"><div class="eyebrow2">Training</div><h1>Teach it what right looks like.</h1><p>Mark recent verdicts correct, wrong, or unsure. Customer reports from the dashboard land here too, with no email sent. Labels build the benchmark and export for prompt and threshold tuning. Photos are not stored here. For Gorgias checks, open the ticket to see the photo where it already lives.</p></div>
     <div id="training-stats" class="training-stats"><p class="empty">Loading…</p></div>
+    <div class="panel" style="margin-bottom:22px">
+      <div class="panel-head">
+        <span class="ic ic-teal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 20h16"/></svg></span>
+        <h2>Train with your own photo</h2>
+      </div>
+      <p class="training-empty-note">Label a photo you already know, run the checker, and the result is scored against your label automatically. The photo is not stored, and training runs do not use plan checks.</p>
+      <div class="training-upload-grid">
+        <div class="field">
+          <label for="training-upload-file">Photo</label>
+          <input type="file" id="training-upload-file" accept="image/jpeg,image/png,image/webp,image/gif">
+          <div class="hint" id="training-upload-file-hint">Original file, up to 8 MB. It is checked in memory only.</div>
+        </div>
+        <div class="field">
+          <label for="training-upload-truth">This photo is</label>
+          <select id="training-upload-truth">
+            <option value="real">Real</option>
+            <option value="ai_generated">AI-generated</option>
+            <option value="ai_edited">AI-edited</option>
+          </select>
+        </div>
+        <div class="field wide">
+          <label for="training-upload-claim">Claim (optional)</label>
+          <input type="text" id="training-upload-claim" maxlength="500" placeholder="Example: customer says the tub arrived leaking">
+        </div>
+        <div class="field wide">
+          <label for="training-upload-note">Note (optional)</label>
+          <input type="text" id="training-upload-note" maxlength="2000" placeholder="Where this photo came from, or what to watch for">
+        </div>
+        <div class="wide"><img class="training-preview" id="training-upload-preview" alt="Training photo preview"></div>
+      </div>
+      <div class="training-actions">
+        <button class="btn" type="button" id="training-upload-run">Run training check</button>
+        <span class="training-saved" id="training-upload-status" role="status"></span>
+      </div>
+      <div id="training-upload-result"></div>
+    </div>
     <div class="panel">
       <div class="panel-head">
         <span class="ic ic-teal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 4.5-9 4.5-9-4.5L12 3z"/><path d="M7 10.2V16c0 1.7 2.2 3 5 3s5-1.3 5-3v-5.8"/><path d="M21 7.5V16"/></svg></span>
@@ -1451,10 +1499,12 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       trainingStat(stats.falseNegatives, "False negatives",
         pct(stats.falseNegativeRate) + " of labeled AI photos were called real.") +
       trainingStat(stats.labeled + " / " + stats.totalChecks, "Labeled",
-        stats.unlabeled + " waiting, " + stats.unsure + " marked unsure.");
+        stats.unlabeled + " waiting, " + stats.unsure + " marked unsure. " +
+        (stats.userFeedback || 0) + " user reports, " +
+        (stats.userFeedbackWrong || 0) + " reported wrong.");
   }
   function sourceLabel(source){
-    return { demo: "Demo", dashboard: "Dashboard", api: "API", gorgias: "Gorgias" }[source] ||
+    return { demo: "Demo", dashboard: "Dashboard", api: "API", gorgias: "Gorgias", training: "Training upload" }[source] ||
       cap(source || "dashboard");
   }
   function trainingCard(c){
@@ -1477,19 +1527,31 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
         '" aria-pressed="false">Clear</button>';
     }
     var saved = feedback
-      ? "Saved as " + feedback.label + " by " + (feedback.reviewedBy || "admin") +
+      ? "Admin label: " + feedback.label + " by " + (feedback.reviewedBy || "admin") +
         (feedback.updatedAt ? " on " + date(feedback.updatedAt) : "") + "."
-      : "Not reviewed yet.";
+      : "No admin label yet.";
+    var uf = c.userFeedback || null;
+    var userReport = uf
+      ? '<div class="training-user-report"><div class="t">User feedback</div><p>' +
+        "Reported <strong>" + esc(uf.label) + "</strong>" +
+        (uf.reportedBy ? " by " + esc(uf.reportedBy) : "") +
+        (uf.updatedAt ? " on " + esc(date(uf.updatedAt)) : "") + "." +
+        (uf.note ? "<br>" + esc(uf.note) : "") + "</p></div>"
+      : "";
     return '<article class="training-card" data-training-card="' + esc(c.id) + '">' +
       '<div class="training-top"><span class="pill ' + pillClass(c.verdict) + '">' +
         esc(VERDICTS[c.verdict] || c.verdict || "-") + "</span>" +
         '<span class="training-meta">Risk ' + esc(c.risk == null ? "-" : c.risk + " / 100") + "</span>" +
         '<span class="training-meta">' + esc(sourceLabel(c.source)) + "</span>" +
+        (c.groundTruth ? '<span class="training-meta">Ground truth: ' +
+          esc({ real: "Real", ai_generated: "AI-generated", ai_edited: "AI-edited" }[c.groundTruth] || c.groundTruth) + "</span>" : "") +
         (c.ticketId ? '<span class="training-meta">Ticket ' + esc(c.ticketId) + "</span>" : "") +
+        (c.ticketUrl ? '<a class="training-ticket-link" href="' + esc(c.ticketUrl) +
+          '" target="_blank" rel="noopener noreferrer">Open Gorgias ticket to view photo</a>' : "") +
         '<span class="training-meta">' + esc(date(c.createdAt)) + "</span></div>" +
       '<p class="training-claim">' + esc(c.claimContext || "No claim text saved.") + "</p>" +
       (c.summary ? '<p class="training-summary">' + esc(c.summary) + "</p>" : "") +
-      evidence +
+      evidence + userReport +
       '<label class="training-meta" for="training-note-' + esc(c.id) +
         '" style="display:block;margin-top:18px">Reviewer note</label>' +
       '<textarea class="training-note" id="training-note-' + esc(c.id) +
@@ -1556,6 +1618,94 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       notice("warn", err.message || "Could not save that label.");
     });
   }
+
+  var trainingPreviewUrl = "";
+  function trainingTruthName(v){
+    return { real: "Real", ai_generated: "AI-generated", ai_edited: "AI-edited" }[v] || v;
+  }
+  $("training-upload-file").addEventListener("change", function(){
+    var file = this.files && this.files[0];
+    var img = $("training-upload-preview");
+    if (trainingPreviewUrl) URL.revokeObjectURL(trainingPreviewUrl);
+    trainingPreviewUrl = "";
+    if (!file) { img.classList.remove("show"); img.removeAttribute("src"); return; }
+    trainingPreviewUrl = URL.createObjectURL(file);
+    img.src = trainingPreviewUrl;
+    img.classList.add("show");
+    $("training-upload-file-hint").textContent =
+      file.name + " (" + Math.max(1, Math.round(file.size / 1024)) + " KB). Checked in memory only, not stored.";
+  });
+  function runTrainingUpload(){
+    var fileInput = $("training-upload-file");
+    var file = fileInput.files && fileInput.files[0];
+    var status = $("training-upload-status");
+    var button = $("training-upload-run");
+    if (!file) { status.textContent = "Choose a photo first."; return; }
+    if (file.size > 8 * 1024 * 1024) {
+      status.textContent = "That photo is over 8 MB. Try a smaller copy.";
+      return;
+    }
+    button.disabled = true;
+    status.textContent = "Checking photo…";
+    $("training-upload-result").innerHTML = "";
+    var reader = new FileReader();
+    reader.onerror = function(){
+      button.disabled = false;
+      status.textContent = "Could not read that photo.";
+    };
+    reader.onload = function(){
+      var dataUrl = String(reader.result || "");
+      var comma = dataUrl.indexOf(",");
+      fetch("/api/admin/training/upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          imageBase64: comma >= 0 ? dataUrl.slice(comma + 1) : "",
+          mimeType: file.type || "image/jpeg",
+          groundTruth: $("training-upload-truth").value,
+          claimContext: $("training-upload-claim").value.trim(),
+          note: $("training-upload-note").value.trim()
+        })
+      }).then(function(r){
+        return r.json().then(function(d){ return { ok: r.ok, d: d }; });
+      }).then(function(res){
+        button.disabled = false;
+        if (!res.ok || !res.d.ok) throw new Error(res.d.error || "Training check failed.");
+        var d = res.d;
+        var result = d.result || {};
+        var evidence = (result.evidenceSignals || []).length
+          ? '<ul class="training-evidence">' + result.evidenceSignals.map(function(item){
+              return "<li>" + esc(item) + "</li>";
+            }).join("") + "</ul>"
+          : "";
+        status.textContent = d.outcome === "correct"
+          ? "Correct. Saved to training."
+          : "Wrong. Saved to training so it can be tuned.";
+        $("training-upload-result").innerHTML =
+          '<div class="training-result"><div class="training-top">' +
+          '<span class="pill ' + pillClass(result.verdict) + '">' +
+          esc(VERDICTS[result.verdict] || result.verdict || "-") + "</span>" +
+          '<span class="training-meta">Risk ' +
+          esc(result.riskScore == null ? "-" : result.riskScore + " / 100") + "</span>" +
+          '<span class="training-meta">Ground truth: ' + esc(trainingTruthName(d.groundTruth)) + "</span>" +
+          '<span class="training-meta">Outcome: ' + esc(cap(d.outcome)) + "</span></div>" +
+          (result.summary ? '<p class="training-summary">' + esc(result.summary) + "</p>" : "") +
+          evidence +
+          '<p class="training-empty-note">Photo not stored. Plan usage unchanged (' +
+          esc(d.usage ? d.usage.used + " / " + d.usage.limit : "-") + ").</p></div>";
+        renderTrainingStats(d.stats);
+        notice(d.outcome === "correct" ? "ok" : "warn",
+          "Training check saved as " + d.outcome + ".");
+        loadTraining();
+      }).catch(function(err){
+        button.disabled = false;
+        status.textContent = err.message || "Training check failed.";
+        notice("warn", err.message || "Training check failed.");
+      });
+    };
+    reader.readAsDataURL(file);
+  }
+  $("training-upload-run").addEventListener("click", runTrainingUpload);
   $("training-filter").addEventListener("change", loadTraining);
   $("training-refresh").addEventListener("click", loadTraining);
 

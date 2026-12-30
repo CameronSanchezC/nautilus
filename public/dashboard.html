@@ -130,9 +130,23 @@ textarea:focus{outline:none;border-color:var(--sky);box-shadow:0 0 0 4px var(--i
 .verdict-box p{font-size:15px;color:var(--text-2);margin:10px 0}
 .reply-box{background:var(--green-soft);color:var(--text-2);border-radius:14px;padding:16px 18px;font-size:14.5px;margin-top:16px}
 .reply-box .lbl{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:750;color:var(--green);margin-bottom:6px}
+/* ---------- verdict feedback ---------- */
+.feedback-box{border-top:1px solid var(--line);margin-top:20px;padding-top:18px}
+.feedback-box .fb-q{font-weight:700;color:var(--ink);font-size:15px;margin:0 0 4px}
+.feedback-box .fb-sub{color:var(--muted);font-size:13.5px;margin:0 0 12px}
+.feedback-box textarea{min-height:64px;margin-bottom:12px}
+.feedback-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.feedback-actions .btn[aria-pressed="true"]{background:var(--teal-deep);border-color:var(--teal-deep);color:#fff}
+.feedback-actions .btn-ghost[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+html[data-theme="dark"] .feedback-actions .btn-ghost[aria-pressed="true"]{background:#fff;border-color:#fff;color:#050505}
+.feedback-status{font-size:13px;color:var(--muted);font-weight:600}
+.fb-chip{display:inline-block;border-radius:999px;padding:2px 11px;font-size:12.5px;font-weight:650;white-space:nowrap}
+.fb-chip.correct{background:var(--green-soft);color:var(--green)}
+.fb-chip.wrong{background:var(--coral-soft);color:var(--coral-deep)}
+.fb-chip.none{background:var(--track);color:var(--muted)}
 /* ---------- history ---------- */
 .table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:15px;min-width:640px}
+table{width:100%;border-collapse:collapse;font-size:15px;min-width:760px}
 th{text-align:left;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line)}
 td{padding:15px 12px;border-bottom:1px solid var(--line);color:var(--text-2);vertical-align:middle}
 tbody tr{transition:background .15s ease}
@@ -774,7 +788,7 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
 
 </section>
 <section class="section" data-section="history">
-  <div class="section-head"><div class="eyebrow2">History</div><h1>Check history.</h1><p>Every check from here, Gorgias, or your own system. Click a row to see the detail.</p></div>
+  <div class="section-head"><div class="eyebrow2">History</div><h1>Check history.</h1><p>Every check from here, Gorgias, or your own system. Click a row to see the detail and tell us if the verdict was right or wrong.</p></div>
   <div class="panel">
     <div class="panel-head">
       <span class="ic ic-teal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
@@ -838,6 +852,7 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
   };
   var imageData = null, imageMime = "image/jpeg";
   var lastChecks = [], lastKeys = [], lastDash = null;
+  var feedbackOverrides = {};
 
   // ---------- sidebar nav + hash routing ----------
   var SECTIONS = ["overview", "check", "history", "integrations", "billing", "account"];
@@ -892,6 +907,78 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
   document.addEventListener("keydown", function(e){
     if (e.key === "Escape") { closeDrawer(); closeSidebar(); }
   });
+  // ---------- verdict feedback ----------
+  // Correct / wrong (report an error) on your own checks. Saved for
+  // the Nautilus team to review in admin Training. No email is sent.
+  function feedbackHtml(c){
+    if (!c || c.id == null || c.source === "training") return "";
+    var fb = c.feedback || null;
+    var label = fb ? fb.label : "";
+    var status = fb
+      ? "Saved: you marked this verdict " + label + ". You can change it."
+      : "Not reported yet.";
+    return '<div class="feedback-box" data-feedback-box="' + esc(c.id) + '">' +
+      '<p class="fb-q">Was this verdict right?</p>' +
+      '<p class="fb-sub">Mark it correct, or report an error if we got it wrong. ' +
+      'Your report helps Nautilus get better.</p>' +
+      '<textarea class="feedback-note" maxlength="2000" ' +
+      'aria-label="Optional feedback note" ' +
+      'placeholder="Optional note: what should we know?">' +
+      esc(fb ? fb.note : "") + "</textarea>" +
+      '<div class="feedback-actions">' +
+      '<button class="btn btn-sm" type="button" data-user-feedback="correct" ' +
+      'aria-pressed="' + (label === "correct" ? "true" : "false") + '">Correct</button>' +
+      '<button class="btn btn-ghost btn-sm" type="button" data-user-feedback="wrong" ' +
+      'aria-pressed="' + (label === "wrong" ? "true" : "false") + '">Wrong, report error</button>' +
+      (fb ? '<button class="btn btn-ghost btn-sm" type="button" ' +
+        'data-user-feedback="clear" aria-pressed="false">Clear</button>' : "") +
+      '<span class="feedback-status" role="status">' + esc(status) + "</span>" +
+      "</div></div>";
+  }
+  function bindFeedback(container, c){
+    if (!container || !c || c.id == null) return;
+    var box = container.querySelector("[data-feedback-box]");
+    if (!box) return;
+    box.querySelectorAll("[data-user-feedback]").forEach(function(button){
+      button.addEventListener("click", function(){
+        var label = button.getAttribute("data-user-feedback");
+        var noteField = box.querySelector(".feedback-note");
+        var status = box.querySelector(".feedback-status");
+        var buttons = box.querySelectorAll("[data-user-feedback]");
+        buttons.forEach(function(b){ b.disabled = true; });
+        if (status) status.textContent = "Saving…";
+        fetch("/api/checks/" + encodeURIComponent(c.id) + "/feedback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            label: label,
+            note: label === "clear" || !noteField ? "" : noteField.value
+          })
+        }).then(function(r){
+          return r.json().then(function(d){ return { ok: r.ok, d: d }; });
+        }).then(function(res){
+          if (!res.ok || !res.d.ok) {
+            throw new Error(res.d.error || "Could not save that feedback.");
+          }
+          var updated = res.d.check;
+          c.feedback = updated.feedback || null;
+          feedbackOverrides[String(c.id)] = c.feedback;
+          lastChecks.forEach(function(row){
+            if (String(row.id) === String(c.id)) row.feedback = c.feedback;
+          });
+          box.outerHTML = feedbackHtml(updated);
+          bindFeedback(container, updated);
+          if (lastChecks.length) renderHistory(lastChecks);
+        }).catch(function(err){
+          buttons.forEach(function(b){ b.disabled = false; });
+          if (status) {
+            status.textContent = err.message || "Could not save that feedback.";
+          }
+        });
+      });
+    });
+  }
+
   function checkDrawer(c){
     var date = new Date(c.createdAt).toLocaleString("en-US",
       { month:"long", day:"numeric", year:"numeric", hour:"numeric", minute:"2-digit" });
@@ -904,7 +991,9 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       "<dt>Source</dt><dd>" + esc(c.source || "dashboard") + (c.ticketId ? " · ticket #" + esc(c.ticketId) : "") + "</dd></dl>" +
       '<div class="kicker">What the customer said</div><p>' + esc(c.claimContext || "They did not say.") + "</p>" +
       "<p>This helps you decide. It is not proof. Look at the evidence before you refund.</p>" +
+      feedbackHtml(c) +
       '<div class="billing-actions"><button class="btn btn-sm" type="button" id="drawer-run-check">Run another check</button></div>');
+    bindFeedback($("drawer-body"), c);
     $("drawer-run-check").addEventListener("click", function(){ closeDrawer(); showSection("check"); });
   }
 
@@ -999,6 +1088,11 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
   }
 
   function renderHistory(checks){
+    checks.forEach(function(c){
+      if (Object.prototype.hasOwnProperty.call(feedbackOverrides, String(c.id))) {
+        c.feedback = feedbackOverrides[String(c.id)];
+      }
+    });
     lastChecks = checks;
     var badge = $("nav-history-count");
     badge.textContent = checks.length;
@@ -1020,13 +1114,18 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
           '<span class="num">' + esc(c.risk) + " / 100</span></div>";
       }
       var src = esc(c.source || "dashboard") + (c.ticketId ? " · #" + esc(c.ticketId) : "");
-      return '<tr class="clickable" data-check-idx="' + idx + '" tabindex="0" title="View detail"><td>' + esc(date) + "</td>" +
+      var fb = c.feedback
+        ? '<span class="fb-chip ' + esc(c.feedback.label) + '">' +
+          (c.feedback.label === "wrong" ? "Reported wrong" : "Marked correct") + "</span>"
+        : '<span class="fb-chip none">Report</span>';
+      return '<tr class="clickable" data-check-idx="' + idx + '" tabindex="0" title="View detail and report feedback"><td>' + esc(date) + "</td>" +
         '<td><span class="pill ' + pillClass(c.verdict) + '">' + esc(VERDICTS[c.verdict] || c.verdict || "-") + "</span></td>" +
         "<td>" + riskCell + "</td>" +
         "<td>" + esc(c.claimContext || "-") + "</td>" +
-        '<td><span class="src-chip">' + src + "</span></td></tr>";
+        '<td><span class="src-chip">' + src + "</span></td>" +
+        "<td>" + fb + "</td></tr>";
     }).join("");
-    $("history").innerHTML = '<div class="table-wrap"><table><thead><tr><th>When</th><th>Verdict</th><th>Risk</th><th>Claim</th><th>Source</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
+    $("history").innerHTML = '<div class="table-wrap"><table><thead><tr><th>When</th><th>Verdict</th><th>Risk</th><th>Claim</th><th>Source</th><th>Feedback</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
     document.querySelectorAll("[data-check-idx]").forEach(function(row){
       var open = function(){ checkDrawer(lastChecks[Number(row.getAttribute("data-check-idx"))]); };
       row.addEventListener("click", open);
@@ -1212,7 +1311,7 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
     reader.readAsDataURL(file);
   }
 
-  function renderVerdict(r){
+  function renderVerdict(r, check){
     var html = '<div class="verdict-label">' + esc(VERDICTS[r.verdict] || "Uncertain") + "</div>";
     if (r.riskScore != null) html += "<p><strong>How risky it looks:</strong> " + esc(r.riskScore) + " / 100</p>";
     if (r.summary) html += "<p>" + esc(r.summary) + "</p>";
@@ -1225,7 +1324,9 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
     if (r.customerReply) {
       html += '<div class="reply-box"><div class="lbl">Reply you can send</div>' + esc(r.customerReply) + "</div>";
     }
+    html += feedbackHtml(check);
     $("verdict-box").innerHTML = html;
+    bindFeedback($("verdict-box"), check);
   }
 
   var SCAN_TICK = '<svg viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M2 6.5 4.8 9 10 3"/></svg>';
@@ -1318,7 +1419,7 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
         }
         completeScan(box, function(){
           btn.disabled = false; btn.textContent = "Check this photo";
-          renderVerdict(res.d.result);
+          renderVerdict(res.d.result, res.d.check);
           if (res.d.usage) renderUsage(res.d.usage);
           load();
         });
