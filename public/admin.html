@@ -486,6 +486,27 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
 .drawer-head{background:var(--header-bg);padding:24px 26px 18px}
 .drawer-head h2{font-size:30px}
 .drawer-close:hover{background:var(--hover-2);color:var(--ink)}
+/* manage account groups */
+.manage-groups{display:flex;flex-direction:column;gap:12px}
+.manage-group{border:1px solid var(--line);border-radius:18px;padding:16px;background:var(--surface-2);min-width:0}
+.manage-group h4{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:750;margin-bottom:12px}
+.manage-group .btn{min-height:38px;padding:8px 16px;font-size:13.5px;white-space:nowrap}
+.manage-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.manage-row + .manage-row{margin-top:8px}
+.manage-plan-row{grid-template-columns:minmax(0,1fr) auto}
+.manage-plan-row select{min-height:38px;padding:7px 12px;font-size:13.5px;min-width:0}
+.manage-row-single{grid-template-columns:minmax(0,1fr)}
+.manage-row-single .btn{justify-self:start}
+.manage-group-danger{border-color:var(--red);background:var(--red-soft)}
+.manage-group-danger h4{color:var(--red)}
+.manage-group .reset-link{margin-top:12px}
+.manage-group .reset-link:empty{margin-top:0}
+@media(max-width:420px){
+  .manage-group{padding:14px}
+  .manage-row{grid-template-columns:minmax(0,1fr)}
+  .manage-plan-row{grid-template-columns:minmax(0,1fr) auto}
+  .manage-row-single .btn{justify-self:stretch}
+}
 /* analytics */
 .funnel-bar{height:14px}
 .planmix-bar{height:22px}
@@ -1401,7 +1422,7 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       tempBox = '<div class="temp-pw"><div class="tp-label">Temporary password: share it now, it will not be shown again</div>' +
         '<div class="reset-link"><input id="temp-pw-input" readonly value="' +
         esc(pendingTempPassword.password) + '">' +
-        '<button class="btn" type="button" id="copy-temp-pw">Copy</button></div>' +
+        '<button class="btn btn-sm" type="button" id="copy-temp-pw">Copy</button></div>' +
         '<p class="stat-note">Or generate a password reset link below and send that instead.</p></div>';
       pendingTempPassword = null;
     }
@@ -1409,9 +1430,16 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       '<div class="detail-pills">' +
       (c.isSuspended ? '<span class="pill pill-suspended">Suspended</span>' : "") +
       '<span class="pill pill-plan">' + esc(cap(c.plan)) + "</span></div>" +
-      "<h3>Profile</h3><dl>" +
+      "<h3>Profile</h3>" +
+      '<div class="field"><label for="detail-name">Name</label>' +
+      '<input id="detail-name" type="text" autocomplete="off" maxlength="120" value="' +
+      esc(c.name || "") + '"></div>' +
+      '<div class="field"><label for="detail-company">Company</label>' +
+      '<input id="detail-company" type="text" autocomplete="off" maxlength="120" value="' +
+      esc(c.company || "") + '"></div>' +
+      '<div class="actions"><button class="btn btn-ghost btn-sm" type="button" id="detail-save-profile">Save profile</button></div>' +
+      "<dl>" +
       "<dt>Email</dt><dd class=\"break-any\">" + esc(c.email) + "</dd>" +
-      "<dt>Company</dt><dd>" + esc(c.company || "-") + "</dd>" +
       "<dt>Signed up</dt><dd>" + esc(date(c.createdAt)) + "</dd>" +
       "<dt>Plan</dt><dd>" + esc(cap(c.plan)) + " · " + esc(c.checksLimit) + " checks/mo</dd>" +
       "<dt>Status</dt><dd>" + esc(c.subscriptionStatus ? c.subscriptionStatus.replace(/_/g, " ") : "-") + "</dd>" +
@@ -1423,19 +1451,34 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       "</dl>" +
       "<h3>Admin notes</h3>" +
       '<textarea id="admin-notes" placeholder="Internal notes about this customer…">' + esc(c.adminNotes) + "</textarea>" +
-      '<div class="actions"><button class="btn btn-ghost" type="button" id="save-notes">Save notes</button></div>' +
+      '<div class="actions"><button class="btn btn-ghost btn-sm" type="button" id="save-notes">Save notes</button></div>' +
       "<h3>Manage account</h3>" +
-      '<div class="actions" style="margin-top:0">' +
+      '<div class="manage-groups">' +
+      '<section class="manage-group" aria-labelledby="manage-plan-heading">' +
+      '<h4 id="manage-plan-heading">Plan and usage</h4>' +
+      '<div class="manage-row manage-plan-row">' +
       '<select id="detail-plan" aria-label="Plan">' + planOptions + "</select>" +
-      '<button class="btn" type="button" id="detail-set-plan">Set plan</button>' +
-      '<button class="btn btn-ghost" type="button" id="detail-reset-usage">Reset usage</button>' +
-      '<button class="btn btn-ghost" type="button" id="detail-password-reset">Generate password reset link</button>' +
-      (c.isSuspended
-        ? '<button class="btn btn-ghost" type="button" id="detail-suspend">Reactivate account</button>'
-        : '<button class="btn btn-danger" type="button" id="detail-suspend">Suspend account</button>') +
-      '<button class="btn btn-danger" type="button" id="detail-delete">Delete account</button>' +
+      '<button class="btn btn-sm" type="button" id="detail-set-plan">Set plan</button>' +
+      "</div>" +
+      '<div class="manage-row manage-row-single">' +
+      '<button class="btn btn-ghost btn-sm" type="button" id="detail-reset-usage">Reset usage</button>' +
+      "</div></section>" +
+      '<section class="manage-group" aria-labelledby="manage-security-heading">' +
+      '<h4 id="manage-security-heading">Security</h4>' +
+      '<div class="manage-row manage-row-single">' +
+      '<button class="btn btn-ghost btn-sm" type="button" id="detail-password-reset">Password reset link</button>' +
       "</div>" +
       '<div id="reset-link-slot"></div>' +
+      "</section>" +
+      '<section class="manage-group manage-group-danger" aria-labelledby="manage-danger-heading">' +
+      '<h4 id="manage-danger-heading">Danger zone</h4>' +
+      '<div class="manage-row">' +
+      (c.isSuspended
+        ? '<button class="btn btn-ghost btn-sm" type="button" id="detail-suspend">Reactivate account</button>'
+        : '<button class="btn btn-danger btn-sm" type="button" id="detail-suspend">Suspend account</button>') +
+      '<button class="btn btn-danger btn-sm" type="button" id="detail-delete">Delete account</button>' +
+      "</div></section>" +
+      "</div>" +
       "<h3>Recent checks</h3>" +
       checks;
 
@@ -1454,6 +1497,25 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
         { notes: $("admin-notes").value }).then(function(res){
           notice(res.ok ? "ok" : "warn",
             res.ok ? "Notes saved for " + c.email + "." : (res.d.error || "Could not save notes."));
+        });
+    });
+    $("detail-save-profile").addEventListener("click", function(){
+      var btn = $("detail-save-profile");
+      var name = $("detail-name").value.trim();
+      var company = $("detail-company").value.trim();
+      if (!name) { notice("warn", "Enter a name."); $("detail-name").focus(); return; }
+      btn.disabled = true; btn.textContent = "Saving…";
+      post("/api/admin/users/" + encodeURIComponent(id) + "/profile",
+        { name: name, company: company }).then(function(res){
+          if (!res.ok) {
+            notice("warn", res.d.error || "Could not save that profile.");
+            btn.disabled = false; btn.textContent = "Save profile";
+            return;
+          }
+          refresh("Profile saved for " + c.email + ".");
+        }).catch(function(){
+          notice("warn", "Could not reach the server.");
+          btn.disabled = false; btn.textContent = "Save profile";
         });
     });
     $("detail-set-plan").addEventListener("click", function(){
@@ -1479,7 +1541,7 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
           $("reset-link-slot").innerHTML =
             '<div class="reset-link"><input id="reset-link-input" readonly value="' +
             esc(res.d.resetUrl) + '">' +
-            '<button class="btn" type="button" id="copy-reset-link">Copy</button></div>' +
+            '<button class="btn btn-sm" type="button" id="copy-reset-link">Copy</button></div>' +
             '<p class="stat-note">Send this to ' + esc(c.email) +
             " yourself. It works once and expires in 1 hour.</p>";
           $("copy-reset-link").addEventListener("click", function(){

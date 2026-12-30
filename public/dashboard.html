@@ -94,6 +94,7 @@ h2{font-family:var(--serif);font-weight:500;font-size:28px;margin-bottom:18px}
 .legend .cnt{margin-left:auto;font-weight:700;color:var(--ink);padding-left:14px}
 /* ---------- account ---------- */
 .account dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 22px;font-size:15px}
+.account .field input{width:100%;box-sizing:border-box}
 .account dt{color:var(--muted)}
 .account dd{font-weight:600;word-break:normal;overflow-wrap:break-word;hyphens:none;min-width:0}
 .account dd.break-any{overflow-wrap:anywhere;word-break:break-all}
@@ -802,13 +803,24 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
   <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
     <div class="card account">
       <div class="kicker">Account</div>
-      <dl>
-        <dt>Name</dt><dd id="acc-name">-</dd>
-        <dt>Company</dt><dd id="acc-company">-</dd>
+      <div class="field" style="margin-top:14px">
+        <label for="acc-name-input">Name</label>
+        <input id="acc-name-input" type="text" autocomplete="name" maxlength="120">
+      </div>
+      <div class="field">
+        <label for="acc-company-input">Company</label>
+        <input id="acc-company-input" type="text" autocomplete="organization" maxlength="120">
+      </div>
+      <div class="billing-actions" style="margin-top:0">
+        <button class="btn btn-sm" type="button" id="acc-save-profile">Save profile</button>
+      </div>
+      <p class="note" id="acc-profile-status" role="status" aria-live="polite" style="margin-top:10px"></p>
+      <dl style="margin-top:18px">
         <dt>Email</dt><dd class="break-any" id="acc-email">-</dd>
         <dt>Plan</dt><dd id="acc-plan">-</dd>
         <dt>Status</dt><dd id="acc-status">-</dd>
       </dl>
+      <p class="note" style="margin-top:10px">Email is your login and cannot be changed here.</p>
     </div>
     <div class="card">
       <div class="kicker">Your checks</div>
@@ -1205,6 +1217,61 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
     }
   })();
 
+  // Profile form (name and company only; email is the login and is
+  // read-only here). Unsaved edits survive a dashboard reload, e.g.
+  // after running a check, until they are saved.
+  var profileDirty = false;
+  function applyProfile(u){
+    $("greeting").textContent = u.name
+      ? "Welcome, " + u.name.split(" ")[0] + "." : "Your checks.";
+    var hc = $("hero-company");
+    if (u.company) {
+      $("hero-sub").textContent = "Photo checks for " + u.company + ": the call, the evidence, and this month's checks at a glance.";
+      hc.textContent = u.company;
+      hc.style.display = "";
+    } else {
+      $("hero-sub").textContent = "Check a customer photo, see why it looks real or fake, and keep an eye on this month's checks.";
+      hc.textContent = "";
+      hc.style.display = "none";
+    }
+    if (!profileDirty) {
+      $("acc-name-input").value = u.name || "";
+      $("acc-company-input").value = u.company || "";
+    }
+  }
+  ["acc-name-input", "acc-company-input"].forEach(function(id){
+    $(id).addEventListener("input", function(){
+      profileDirty = true;
+      $("acc-profile-status").textContent = "";
+    });
+  });
+  $("acc-save-profile").addEventListener("click", function(){
+    var btn = $("acc-save-profile");
+    var status = $("acc-profile-status");
+    var name = $("acc-name-input").value.trim();
+    var company = $("acc-company-input").value.trim();
+    if (!name) {
+      status.textContent = "Enter your name.";
+      $("acc-name-input").focus();
+      return;
+    }
+    btn.disabled = true; btn.textContent = "Saving…";
+    status.textContent = "";
+    fetch("/api/account/profile", { method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ name: name, company: company }) })
+      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
+      .then(function(res){
+        if (!res.ok) throw new Error(res.d.error || "Could not save your profile.");
+        profileDirty = false;
+        applyProfile(res.d.user);
+        if (lastDash) lastDash.user = res.d.user;
+        status.textContent = "Profile saved.";
+      })
+      .catch(function(e){ status.textContent = e.message; })
+      .finally(function(){ btn.disabled = false; btn.textContent = "Save profile"; });
+  });
+
   function load(){
     fetch("/api/dashboard").then(function(r){
       if (r.status === 401) { location.href = "/login"; return null; }
@@ -1216,16 +1283,8 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       lastDash = d;
       if (u.isAdmin) { $("admin-link").style.display = ""; $("admin-nav").style.display = ""; }
       applyIntegrationLock(u);
-      if (u.name) $("greeting").textContent = "Welcome, " + u.name.split(" ")[0] + ".";
-      if (u.company) {
-        $("hero-sub").textContent = "Photo checks for " + u.company + ": the call, the evidence, and this month's checks at a glance.";
-        var hc = $("hero-company");
-        hc.textContent = u.company;
-        hc.style.display = "";
-      }
+      applyProfile(u);
       $("hero-plan").textContent = cap(u.plan) + " plan · " + u.checksLimit + " checks/mo";
-      $("acc-name").textContent = u.name || "-";
-      $("acc-company").textContent = u.company || "-";
       $("acc-email").textContent = u.email;
       $("acc-plan").textContent = cap(u.plan) + ": " + u.checksLimit + " checks/mo";
       $("stat-plan").textContent = cap(u.plan);
