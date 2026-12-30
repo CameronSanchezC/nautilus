@@ -120,16 +120,22 @@ async function handleWaitlist(req, res) {
   const email = normEmail(body.email);
   if (!EMAIL_RE.test(email)) return sendJson(res, 400, { error: 'Enter a valid work email.' });
   const crm = String(body.crm || '').slice(0, 60);
+  const name = String(body.name || '').trim().slice(0, 120);
+  const company = String(body.company || '').trim().slice(0, 120);
+  const teamSize = String(body.teamSize || '').trim().slice(0, 40);
   const existing = store.waitlist.find((w) => w.email === email);
   if (existing) {
     if (crm) existing.crm = crm;
+    if (name) existing.name = name;
+    if (company) existing.company = company;
+    if (teamSize) existing.teamSize = teamSize;
     saveStore(store);
     console.log('[nautilus] waitlist update:', email, crm);
     return sendJson(res, 200, { ok: true, alreadyKnown: true });
   }
   // Upgrade a demo unlock to a full waitlist entry.
   store.unlocks = store.unlocks.filter((u) => u.email !== email);
-  store.waitlist.push({ email, crm, source: 'waitlist', at: new Date().toISOString() });
+  store.waitlist.push({ email, name, company, teamSize, crm, source: 'waitlist', at: new Date().toISOString() });
   saveStore(store);
   console.log('[nautilus] waitlist signup:', email, crm);
   sendJson(res, 200, { ok: true, alreadyKnown: false });
