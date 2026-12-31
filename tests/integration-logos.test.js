@@ -16,7 +16,7 @@ test('landing and dashboard show only Gorgias plus API', () => {
   assert.ok(crm.includes('/assets/gorgias-logo.svg'));
   assert.ok(crm.includes('<h3>API</h3>'));
   assert.strictEqual((crm.match(/>Available</g) || []).length, 2);
-  assert.ok(index.includes('Gorgias and API are available on paid plans.'));
+  assert.ok(index.includes('Helpdesk integration and API are available on paid plans.'));
   assert.ok(dashboard.includes('id="int-head-gorgias"'));
   assert.ok(dashboard.includes('id="int-head-generic-api"'));
 });

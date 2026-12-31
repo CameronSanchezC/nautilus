@@ -37,13 +37,31 @@ test('landing shows a Free card in a responsive 4-card grid', () => {
   assert.ok(!html.includes('\u2014'), 'no em dash');
 });
 
-test('dashboard locks integrations for free users', () => {
+test('dashboard hides integrations for free users', () => {
   const html = read('public/dashboard.html');
-  assert.ok(html.includes('id="integrations-locked"'));
-  assert.ok(html.includes('Integrations are on paid plans.'));
-  assert.ok(html.includes('data-nav="billing">See paid plans</button>'));
+  // Hidden until the plan loads, and stays hidden on Free: sidebar
+  // label + nav, the section itself, and the Account shortcut.
+  for (const id of ['integrations-nav-label', 'integrations-nav',
+    'account-integrations-btn', 'integrations-section']) {
+    assert.ok(html.includes('id="' + id + '" style="display:none"'), id);
+  }
+  assert.ok(html.includes('var integrationsHidden = true;'));
+  assert.ok(html.includes('if (name === "integrations" && integrationsHidden)'),
+    'direct #integrations link lands on overview');
+  assert.ok(html.includes('u.plan === "free"'));
   assert.ok(html.includes('applyIntegrationLock(u)'));
   assert.ok(html.includes('u.integrationsAccess'));
+  // Paid access loads keys/Gorgias only after access is confirmed,
+  // so Free never calls those endpoints from the dashboard.
+  assert.ok(html.includes('integrationsLoaded'));
+  assert.ok(!html.includes('\n  loadKeys();'), 'no top-level key load');
+  assert.ok(!html.includes('\n  loadGorgias();'), 'no top-level Gorgias load');
+  // Member seats on paid plans still get the locked explanation.
+  assert.ok(html.includes('id="integrations-locked"'));
+  assert.ok(html.includes('Integrations are managed by owners and admins.'));
+  assert.ok(html.includes('id="acc-support"'), 'account shows support');
+  assert.ok(html.includes('Email: <a href="mailto:support@nautiluscx.com">'),
+    'Free gets email support in the dashboard');
   assert.ok(html.includes('"upgrade_required"'), 'handles server 403');
   assert.ok(!html.includes('\u2014'), 'no em dash');
 });

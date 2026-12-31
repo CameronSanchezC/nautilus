@@ -39,7 +39,8 @@ test('comparison page is short and shows every plan', () => {
     'Checks / month',
     'Team seats',
     'AI photo check',
-    'Gorgias',
+    'Helpdesk integration',
+    'Gorgias private note and tag on damage claims',
     '>API</th>',
     'Support',
   ]) assert.ok(html.includes(line), line);
@@ -66,7 +67,20 @@ test('comparison page is short and shows every plan', () => {
   assert.ok(!ai.includes('Not included'));
   assert.ok(ai.includes('reply draft'),
     'reply draft is on every plan, not a Growth extra');
-  const gorgias = rowCells(html, '>Gorgias<');
+  // Email support is on Free too, not a paid extra.
+  const support = rowCells(html, '>Support</th>');
+  assert.ok(support.includes('<td>Email</td><td>Email</td>'),
+    'Free and Starter both show Email support');
+  assert.ok(!support.includes('Not included'));
+  assert.ok(html.indexOf('>Support</th>') < html.indexOf('>Paid plans</th>'),
+    'support sits in the Every plan group');
+  const freeCard = html.slice(html.indexOf('data-plan-card="free"'),
+    html.indexOf('data-plan-card="starter"'));
+  assert.ok(freeCard.includes('<li><span>Support</span><strong>Email</strong></li>'),
+    'mobile Free card shows Email support');
+  assert.ok(!html.includes('Gorgias, API, and email support'),
+    'Starter does not sell email support as an upgrade');
+  const gorgias = rowCells(html, '>Helpdesk integration<');
   assert.strictEqual((gorgias.match(/aria-label="Included"/g) || []).length, 3);
   assert.strictEqual((gorgias.match(/aria-label="Not included"/g) || []).length, 1);
   // Valid review points: what counts as a check, failed checks,
@@ -78,10 +92,10 @@ test('comparison page is short and shows every plan', () => {
     'Team seats share one monthly check pool.',
     'At your limit, checks pause until the 1st unless you move to a bigger plan.',
     'Scale price is based on monthly check volume, agreed before you start.',
-    'Gorgias note and tag',
+    'Helpdesk integration',
   ]) assert.ok(html.includes(line), line);
-  assert.strictEqual((html.match(/Gorgias note and tag/g) || []).length, 4,
-    'every mobile card says what agents get in Gorgias');
+  assert.strictEqual((html.match(/<span>Helpdesk integration<\/span>/g) || []).length, 4,
+    'every mobile card uses the exact Helpdesk integration label');
   for (const gone of ['Most popular', 'Recommended', 'Enterprise']) {
     assert.ok(!html.includes(gone), gone);
   }
