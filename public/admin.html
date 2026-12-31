@@ -558,12 +558,18 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
 .pricing-stripe{color:var(--muted);font-size:13px;margin-top:14px;overflow-wrap:anywhere}
 @media(max-width:1100px){.pricing-grid{grid-template-columns:minmax(0,1fr)}}
 .email-config{display:grid;grid-template-columns:132px minmax(0,1fr);gap:6px 18px;font-size:13.5px;margin-top:12px}
-.email-config-panel{padding-top:18px;padding-bottom:18px}
-.email-config-summary{color:var(--muted);font-size:13.5px;font-weight:600;white-space:nowrap}
-details.email-config-details{margin-top:4px}
-details.email-config-details>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;font-weight:650}
+.email-config-panel{padding:16px 18px;margin-bottom:16px}
+.email-config-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.email-config-title{display:flex;align-items:center;gap:9px;flex:1;min-width:0;flex-wrap:wrap}
+.email-config-title .ic{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex:none}
+.email-config-title .ic svg{width:16px;height:16px}
+.email-config-title h2{margin:0;font-family:var(--sans);font-size:16px;font-weight:700;letter-spacing:0;line-height:1.2;white-space:nowrap}
+.email-config-provider{color:var(--muted);font-size:13px;font-weight:600;white-space:nowrap}
+.email-config-head .btn{margin-left:auto;flex:none}
+details.email-config-details{margin-top:8px}
+details.email-config-details>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;font-weight:650}
 details.email-config-details>summary::-webkit-details-marker{display:none}
-details.email-config-details>summary .email-config-chevron{margin-left:auto;font-size:12.5px}
+details.email-config-details>summary .email-config-chevron{font-size:12.5px}
 details.email-config-details[open]>summary .email-config-chevron::after{content:"Hide details"}
 details.email-config-details:not([open])>summary .email-config-chevron::after{content:"Show details"}
 .email-config dt{color:var(--muted)}
@@ -611,7 +617,7 @@ details.email-log-details:not([open])>summary .email-log-chevron::after{content:
 .pill-skipped{background:var(--amber-soft);color:var(--amber-deep)}
 .pill-failed{background:var(--red-soft);color:var(--red)}
 @media(max-width:900px){.email-grid{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:520px){.email-config{grid-template-columns:112px minmax(0,1fr);gap:10px 14px}.email-test-row{grid-template-columns:minmax(0,1fr)}.email-preview-frame{height:520px}}
+@media(max-width:520px){.email-config-panel{padding:14px}.email-config-head{align-items:flex-start}.email-config{grid-template-columns:104px minmax(0,1fr);gap:8px 12px}.email-test-row{grid-template-columns:minmax(0,1fr)}.email-preview-frame{height:520px}}
 /* analytics */
 .funnel-bar{height:14px}
 .planmix-bar{height:22px}
@@ -1007,15 +1013,18 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     <div id="email-stats" class="training-stats"><p class="empty">Loading…</p></div>
     <div class="email-grid">
       <div>
-        <div class="panel email-config-panel" style="margin-bottom:22px">
-          <div class="panel-head">
-            <span class="ic ic-sky" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg></span>
-            <h2>Config status</h2>
-            <span class="email-config-summary" id="email-config-summary">Loading…</span>
-            <button class="btn btn-ghost btn-sm" type="button" id="email-refresh">Refresh</button>
+        <div class="panel email-config-panel">
+          <div class="email-config-head">
+            <div class="email-config-title">
+              <span class="ic ic-sky" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg></span>
+              <h2>Email config</h2>
+              <span class="pill pill-plan" id="email-config-summary">Loading</span>
+              <span class="email-config-provider" id="email-config-provider"></span>
+            </div>
+            <button class="btn btn-ghost btn-xs" type="button" id="email-refresh">Refresh</button>
           </div>
           <details class="email-config-details" id="email-config-details">
-            <summary>Provider details<span class="email-config-chevron"></span></summary>
+            <summary><span class="email-config-chevron"></span></summary>
             <div id="email-config"><p class="empty">Loading…</p></div>
           </details>
         </div>
@@ -2618,9 +2627,12 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       ["SMTP password set", yesNo(smtp.passwordConfigured)],
       ["Resend key set", yesNo(resend.apiKeyConfigured)]
     ];
-    $("email-config-summary").textContent = config.configured
-      ? "Configured · " + (config.provider || "email")
-      : "Not configured";
+    var summary = $("email-config-summary");
+    summary.textContent = config.configured
+      ? "Configured" : "Not configured";
+    summary.className = "pill " +
+      (config.configured ? "pill-on" : "pill-off");
+    $("email-config-provider").textContent = config.provider || "";
     $("email-config").innerHTML =
       '<dl class="email-config">' + rows.map(function(r){
         return "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd>";

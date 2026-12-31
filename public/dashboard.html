@@ -196,20 +196,39 @@ td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
 .risk .meter i{display:block;height:100%;border-radius:999px}
 .risk .num{font-weight:700;color:var(--ink);font-size:13.5px;white-space:nowrap}
 .src-chip{display:inline-block;border:1px solid transparent;border-radius:999px;padding:2px 11px;font-size:12.5px;font-weight:650;color:var(--sky);background:var(--sky-soft);white-space:nowrap}
-/* history search + filters */
-.history-controls{display:grid;grid-template-columns:2fr 1fr 1fr 1.4fr;gap:10px;margin-top:16px}
-.history-controls .field{margin:0}
-.history-controls input,.history-controls select{width:100%;min-height:44px}
-.history-dates{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-.history-dates .field{margin:0}
-.history-dates input{width:100%;min-height:44px}
-.history-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
-.history-count{color:var(--muted);font-size:14px;font-weight:600;margin-right:auto}
-.history-more{display:flex;justify-content:center;margin-top:16px}
+/* history toolbar: one compact row, wraps clean */
+.history-panel{padding:20px}
+.history-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.history-toolbar input,.history-toolbar select{height:40px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--ink);font:500 14.5px var(--sans);box-sizing:border-box}
+.history-toolbar input:focus,.history-toolbar select:focus{outline:none;border-color:var(--teal-2,#2e5a5e);box-shadow:0 0 0 3px rgba(46,90,94,.14)}
+.history-toolbar .history-search{flex:2 1 220px;min-width:0}
+.history-toolbar select{flex:0 1 152px;min-width:0;appearance:none;-webkit-appearance:none;padding-right:32px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b7a72' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+.history-toolbar .history-teammate{flex:1 1 168px;min-width:0}
+.history-dates{display:flex;align-items:center;gap:6px;flex:none}
+.history-dates label{display:flex;align-items:center;gap:6px;margin:0;font-size:12.5px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted)}
+.history-dates input{width:140px}
+.history-actions{display:flex;gap:8px;margin-left:auto;flex:none}
+.history-actions .btn{min-height:40px;padding:0 14px;font-size:13.5px}
+.history-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.history-count{color:var(--muted);font-size:13.5px;font-weight:600;margin-right:auto}
+.history-more{display:flex;justify-content:center;margin-top:14px}
+@media(max-width:900px){
+ .history-toolbar .history-search{flex:1 1 100%}
+ .history-toolbar select,.history-toolbar .history-teammate{flex:1 1 160px}
+ .history-dates{flex:1 1 300px}
+ .history-dates label{flex:1}
+ .history-dates input{flex:1;width:auto;min-width:0}
+ .history-actions{margin-left:0}
+}
+@media(max-width:560px){
+ .history-panel{padding:16px}
+ .history-toolbar select,.history-toolbar .history-teammate{flex:1 1 100%}
+ .history-dates{flex:1 1 100%}
+ .history-actions{flex:1 1 100%}
+ .history-actions .btn{flex:1}
+}
 .drawer-copy{white-space:pre-wrap;overflow-wrap:break-word}
 .drawer-evidence{margin:8px 0 14px;padding-left:20px;color:var(--text-2);font-size:15px;line-height:1.55}
-@media(max-width:760px){.history-controls{grid-template-columns:1fr 1fr}.history-controls .field:first-child{grid-column:1/-1}}
-@media(max-width:480px){.history-controls,.history-dates{grid-template-columns:1fr}}
 .empty{color:var(--muted);padding:8px 0}
 .empty-state{text-align:center;padding:34px 20px;color:var(--muted)}
 /* ---------- integrations ---------- */
@@ -662,14 +681,22 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 .side-search input::placeholder{color:var(--muted)}
 .side-search kbd{flex:none;font:600 11px var(--sans);color:var(--muted)}
 .side-company{gap:9px;font-weight:600}
+.side-company .side-text{flex:1}
+.side-company-gear{display:flex;flex:none;margin-left:auto;color:var(--muted)}
+.side-company-gear svg{width:16px;height:16px}
+.side-company.active .side-company-gear{color:inherit;opacity:.75}
 .company-tile{width:28px;height:28px;border-radius:8px;font-size:10px}
 @media(max-width:900px){.side-search{min-height:44px}.side-search kbd{display:none}}
 @media(min-width:901px){
  html.sidebar-collapsed .side-search{justify-content:center;padding:0}
  html.sidebar-collapsed .side-search input,html.sidebar-collapsed .side-search kbd{display:none}
  html.sidebar-collapsed .side-company{justify-content:center}
+ html.sidebar-collapsed .side-company-gear{display:none}
 }
 
+.section-head{margin-bottom:16px}
+.section-head h1{font-size:26px;font-weight:650;letter-spacing:-.02em;line-height:1.15}
+.section-head p{font-size:14.5px;margin-top:4px}
 .settings-row-end{display:flex;align-items:center;gap:8px;flex:none;color:var(--text-2)}
 .settings-row-end svg{width:18px;height:18px}
 .settings-row .theme-state{margin-left:0}
@@ -697,8 +724,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   <div class="side-label" id="side-connect-label" style="display:none">Connect</div>
   <button aria-label="Integrations" title="Integrations" class="side-item" id="side-integrations" type="button" data-nav="integrations" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v5"/></svg><span class="side-text">Integrations</span></button>
   <div class="side-spacer" aria-hidden="true"></div>
-  <button aria-label="Settings" title="Settings" class="side-item" type="button" data-nav="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55h.01a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg><span class="side-text">Settings</span></button>
-  <button aria-label="Company profile" title="Company profile" class="side-item side-company" id="side-company" type="button" data-nav="account" data-scroll="profile-card" style="display:none"><span class="company-tile" id="company-tile" aria-hidden="true"></span><span class="side-text" id="side-company-name"></span></button>
+  <button aria-label="Settings" title="Settings" class="side-item side-company" id="side-company" type="button" data-nav="settings" style="display:none"><span class="company-tile" id="company-tile" aria-hidden="true"></span><span class="side-text" id="side-company-name"></span><span class="side-company-gear" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55h.01a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></span></button>
 </nav>
 <main>
 <section class="section" data-section="overview">
@@ -758,12 +784,8 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 
 </section>
 <section class="section" data-section="check">
-  <div class="section-head"><div class="eyebrow2">Run a check</div><h1>Check a customer photo.</h1></div>
+  <div class="section-head"><h1>Run a check</h1></div>
   <div class="panel">
-    <div class="panel-head">
-      <span class="ic ic-coral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>
-      <h2>New check</h2>
-    </div>
     <div class="demo-grid">
       <div>
         <div class="drop" id="drop" role="button" tabindex="0">
@@ -786,7 +808,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 
 </section>
 <section class="section" data-section="settings">
-  <div class="section-head"><div class="eyebrow2">Settings</div><h1>Settings.</h1></div>
+  <div class="section-head"><h1>Settings</h1></div>
   <div class="settings-list">
     <button class="settings-row" type="button" data-nav="account" data-scroll="profile-card"><span><strong>Profile</strong><span>Name, company, email, and plan.</span></span><span class="chev" aria-hidden="true">&rsaquo;</span></button>
     <button class="settings-row" type="button" data-nav="account" data-scroll="two-factor-card"><span><strong>Security</strong><span>Two-factor authentication and recovery codes.</span></span><span class="chev" aria-hidden="true">&rsaquo;</span></button>
@@ -801,13 +823,8 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 </section>
 <section class="section" data-section="billing">
   <button class="btn btn-ghost btn-sm settings-back" type="button" data-nav="settings">&lsaquo; Settings</button>
-  <div class="section-head"><div class="eyebrow2">Billing</div><h1>Plan &amp; payment.</h1></div>
+  <div class="section-head"><h1>Billing</h1></div>
   <div class="panel" id="billing">
-    <div class="kicker">Billing</div>
-    <div class="panel-head">
-      <span class="ic ic-sand" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19"/></svg></span>
-      <h2>Plan &amp; payment</h2>
-    </div>
     <p class="note" id="billing-summary" style="margin-top:10px">Loading your plan…</p>
     <div class="billing-actions" id="billing-actions"></div>
     <p class="note" id="billing-note" style="margin-top:12px"></p>
@@ -817,13 +834,8 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 </section>
 <section class="section" id="integrations-section" style="display:none" data-section="integrations">
   <button class="btn btn-ghost btn-sm settings-back" type="button" data-nav="settings">&lsaquo; Settings</button>
-  <div class="section-head"><div class="eyebrow2">Integrations</div><h1>Connect your helpdesk.</h1></div>
+  <div class="section-head"><h1>Integrations</h1></div>
   <div class="panel" id="integrations">
-    <div class="kicker">Integrations</div>
-    <div class="panel-head">
-      <span class="ic ic-sky" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0V7z"/><path d="M12 16v5"/></svg></span>
-      <h2>API keys &amp; Gorgias</h2>
-    </div>
     <p class="note" style="margin:10px 0 24px">Checks from a connection count toward your monthly limit.</p>
     <div class="locked-banner" id="integrations-locked" style="display:none">
       <p><strong>Integrations are on paid plans.</strong> Your Free plan includes 20 dashboard checks a month. Upgrade to Starter or Growth to connect Gorgias or use the API.</p>
@@ -919,46 +931,38 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 
 </section>
 <section class="section" data-section="history">
-  <div class="section-head"><div class="eyebrow2">History</div><h1>Check history.</h1><p>Click a row for detail, or to mark the verdict right or wrong.</p></div>
-  <div class="panel">
-    <div class="panel-head">
-      <span class="ic ic-teal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
-      <h2>All checks</h2>
-    </div>
-    <div class="history-controls">
-      <div class="field"><label for="history-q">Search</label>
-        <input id="history-q" type="search" placeholder="Claim or ticket ID" autocomplete="off"></div>
-      <div class="field"><label for="history-verdict">Verdict</label>
-        <select id="history-verdict">
-          <option value="">All verdicts</option>
-          <option value="likely_real">Likely real</option>
-          <option value="likely_ai_edited">Likely AI-edited</option>
-          <option value="likely_ai_generated">Likely AI-generated</option>
-          <option value="uncertain">Uncertain</option>
-        </select></div>
-      <div class="field"><label for="history-source">Source</label>
-        <select id="history-source">
-          <option value="">All sources</option>
-          <option value="dashboard">Dashboard</option>
-          <option value="gorgias">Gorgias</option>
-          <option value="api">API</option>
-          <option value="training">Training</option>
-        </select></div>
-      <div class="field"><label for="history-checked-by">Teammate</label>
-        <input id="history-checked-by" type="email" placeholder="Teammate email" autocomplete="off"></div>
-    </div>
-    <div class="history-dates">
-      <div class="field"><label for="history-from">From</label>
-        <input id="history-from" type="date"></div>
-      <div class="field"><label for="history-to">To</label>
-        <input id="history-to" type="date"></div>
+  <div class="section-head"><h1>History</h1><p>Click a row for detail, or to mark the verdict right or wrong.</p></div>
+  <div class="panel history-panel">
+    <div class="history-toolbar">
+      <input class="history-search" id="history-q" type="search" placeholder="Search claim or ticket ID" aria-label="Search claim or ticket ID" autocomplete="off">
+      <select id="history-verdict" aria-label="Verdict">
+        <option value="">All verdicts</option>
+        <option value="likely_real">Likely real</option>
+        <option value="likely_ai_edited">Likely AI-edited</option>
+        <option value="likely_ai_generated">Likely AI-generated</option>
+        <option value="uncertain">Uncertain</option>
+      </select>
+      <select id="history-source" aria-label="Source">
+        <option value="">All sources</option>
+        <option value="dashboard">Dashboard</option>
+        <option value="gorgias">Gorgias</option>
+        <option value="api">API</option>
+        <option value="training">Training</option>
+      </select>
+      <input class="history-teammate" id="history-checked-by" type="email" placeholder="Teammate email" aria-label="Teammate email" autocomplete="off">
+      <div class="history-dates">
+        <label for="history-from">From <input id="history-from" type="date"></label>
+        <label for="history-to">To <input id="history-to" type="date"></label>
+      </div>
+      <div class="history-actions">
+        <button class="btn btn-ghost btn-sm" type="button" id="history-clear">Clear filters</button>
+        <button class="btn btn-ghost btn-sm" type="button" id="history-export">Export CSV</button>
+      </div>
     </div>
     <div class="history-bar">
       <span class="history-count" id="history-count" role="status"></span>
-      <button class="btn btn-ghost btn-sm" type="button" id="history-clear">Clear filters</button>
-      <button class="btn btn-ghost btn-sm" type="button" id="history-export">Export CSV</button>
     </div>
-    <div id="history" style="margin-top:16px"><p class="empty">Loading…</p></div>
+    <div id="history" style="margin-top:8px"><p class="empty">Loading…</p></div>
     <div class="history-more">
       <button class="btn btn-ghost btn-sm" type="button" id="history-more" style="display:none">Load more</button>
     </div>
@@ -966,7 +970,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 </section>
 <section class="section" data-section="account">
   <button class="btn btn-ghost btn-sm settings-back" type="button" data-nav="settings">&lsaquo; Settings</button>
-  <div class="section-head"><div class="eyebrow2">Settings</div><h1>Your account.</h1></div>
+  <div class="section-head"><h1>Account</h1></div>
   <div class="grid account-grid">
     <div class="card account" id="profile-card">
       <div class="profile-head">
@@ -1161,13 +1165,8 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 </section>
 <section class="section" data-section="team">
   <button class="btn btn-ghost btn-sm settings-back" type="button" data-nav="settings">&lsaquo; Settings</button>
-  <div class="section-head"><div class="eyebrow2">Team</div><h1>Team seats.</h1><p>Everyone shares the same plan, monthly checks, and history.</p></div>
+  <div class="section-head"><h1>Team</h1><p>Everyone shares the same plan, monthly checks, and history.</p></div>
   <div class="panel" id="team-panel">
-    <div class="kicker">Team</div>
-    <div class="panel-head">
-      <span class="ic ic-sky" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 15.2c2.4.3 4.3 1.9 5 4.3"/></svg></span>
-      <h2>People</h2>
-    </div>
     <p class="note" id="team-summary" style="margin:10px 0 18px">Loading your team…</p>
     <div id="team-members"><p class="empty">Loading…</p></div>
     <div id="team-invites-wrap" style="display:none">
@@ -1231,7 +1230,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 
   // ---------- sidebar nav + hash routing ----------
   var SECTIONS = ["overview", "check", "history", "settings", "integrations", "billing", "team", "account"];
-  // Everything under Settings lights the one Settings nav item.
+  // Everything under Settings lights the company row, which opens Settings.
   // Old hashes (#account, #billing, #team, #integrations) keep working.
   var SETTINGS_SECTIONS = ["settings", "account", "billing", "team"];
   // Hidden until the plan loads, and stays hidden on Free.
@@ -1928,8 +1927,8 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     $("acc-cancel-profile").style.display = editing ? "" : "none";
     $("acc-save-profile").style.display = editing ? "" : "none";
   }
-  // Sidebar bottom company row, like a store switcher: tile with
-  // initials plus the company name. Falls back to account name,
+  // Sidebar bottom company row opens Settings: tile with initials,
+  // company name, and a small gear. Falls back to account name,
   // then login email, and stays hidden until one is known.
   function companyInitials(label){
     var words = label.trim().split(/\s+/).filter(Boolean);
@@ -1953,8 +1952,8 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     }
     tile.style.background = colors[hash % colors.length];
     $("side-company-name").textContent = label;
-    row.title = label;
-    row.setAttribute("aria-label", label + ", company profile");
+    row.title = label + " Settings";
+    row.setAttribute("aria-label", label + ", Settings");
     row.style.display = "";
   }
   function applyProfile(u){
