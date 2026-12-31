@@ -103,3 +103,94 @@ test('sliding renewal: active session renews to 30 days, fresh one untouched, ww
   assert.strictEqual(www.statusCode, 301);
   assert.strictEqual(www.headers.location, 'https://nautiluscx.com/dashboard?x=1');
 });
+
+test('deploy survival: session survives a SIGTERM restart, dashboard retries blips', async (t) => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nautilus-deploy-'));
+  const appPort = 31000 + Math.floor(Math.random() * 2000);
+  const env = {
+    ...process.env, NODE_ENV: 'test', PORT: String(appPort),
+    DATA_DIR: dataDir, DATABASE_URL: '', OPENAI_API_KEY: '', RENDER: '',
+  };
+  const base = 'http://127.0.0.1:' + appPort;
+  const boot = async () => {
+    const app = spawn(process.execPath, ['server.js'], {
+      cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    t.after(() => { app.kill(); });
+    for (let i = 0; i < 50; i++) {
+      try { if ((await fetch(base + '/api/health')).ok) return app; }
+      catch { /* booting */ }
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    throw new Error('server did not boot');
+  };
+
+  const app = await boot();
+  const signup = await fetch(base + '/api/auth/signup', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email: 'deploy@example.com', password: 'password123',
+      name: 'Deploy', company: 'Co',
+    }),
+  });
+  assert.strictEqual(signup.status, 201);
+  const cookie = signup.headers.get('set-cookie').split(';')[0];
+
+  // Render deploys SIGTERM the old instance. It must drain and exit
+  // cleanly, and the same cookie must still work on the new instance.
+  const exited = new Promise((r) => app.once('exit', (code) => r(code)));
+  app.kill('SIGTERM');
+  assert.strictEqual(await exited, 0);
+
+  await boot();
+  const me = await fetch(base + '/api/auth/me', { headers: { Cookie: cookie } });
+  assert.strictEqual(me.status, 200);
+  assert.strictEqual((await me.json()).user.email, 'deploy@example.com');
+
+  // Client side: a deploy 502 is retried, only 401 goes to login.
+  const dash = fs.readFileSync(path.join(root, 'public/dashboard.html'), 'utf8');
+  assert.match(dash, /function load\(attempt\)/);
+  assert.match(dash, /if \(!r\.ok\) throw new Error\("dashboard "/);
+  const login = fs.readFileSync(path.join(root, 'public/login.html'), 'utf8');
+  assert.match(login, /checkSignedIn\(attempt \+ 1\)/);
+});
+
+test('deploy survival: no silent ephemeral store on Render, pool errors contained', async () => {
+  const { createStore, PgStore } = require('../lib/store');
+  const saved = { ...process.env };
+  try {
+    process.env.RENDER = 'true';
+    delete process.env.DATABASE_URL;
+    delete process.env.ALLOW_EPHEMERAL_STORE;
+    assert.throws(() => createStore(), /DATABASE_URL is not set on Render/);
+    process.env.ALLOW_EPHEMERAL_STORE = '1';
+    const store = createStore();
+    await store.close();
+  } finally {
+    process.env = saved;
+  }
+
+  // Idle-client pool errors are logged, not fatal, and a transient
+  // drop on a session query retries once; real errors still throw.
+  const pg = new PgStore('postgres://u:p@127.0.0.1:1/db');
+  pg.pool.emit('error', new Error('idle socket dropped'));
+  let calls = 0;
+  pg.pool.query = async () => {
+    calls++;
+    if (calls === 1) {
+      throw Object.assign(new Error('Connection terminated'), { code: '57P01' });
+    }
+    return { rows: [], rowCount: 0 };
+  };
+  assert.strictEqual(await pg.getSessionUser('hash'), null);
+  assert.strictEqual(calls, 2);
+  pg.pool.query = async () => {
+    throw Object.assign(new Error('syntax error'), { code: '42601' });
+  };
+  await assert.rejects(() => pg.getSessionUser('hash'), /syntax error/);
+  await pg.close();
+
+  const yaml = fs.readFileSync(path.join(root, 'render.yaml'), 'utf8');
+  assert.match(yaml, /- key: DATABASE_URL\n\s+sync: false/);
+  assert.match(yaml, /- key: APP_SUBDOMAIN_LIVE\n\s+value: "1"/);
+});
