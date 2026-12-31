@@ -1,4 +1,4 @@
-// Walkthrough, review priority, ROI, privacy. Run: node --test tests/landing-improvements.test.js
+// Walkthrough, risk score, ROI, privacy. Run: node --test tests/landing-improvements.test.js
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -10,18 +10,20 @@ test('walkthrough shows claim, signals, evidence, reply', () => {
   for (const text of [
     'Example Nautilus result', 'Hoodie arrived with a torn seam',
     'AI-made signs', 'Edited signs', 'Duplicate or web',
-    'Review priority', '85 / 100', 'Reply draft',
-    'not an 85% chance the customer committed fraud',
+    'Risk score', '85 / 100', 'Reply draft',
+    '85 is a risk score, not proof of fraud.',
   ]) assert.ok(html.includes(text), text);
 });
 
-test('score is review priority on customer surfaces', () => {
+test('score is plainly called risk score on customer surfaces', () => {
   for (const rel of ['public/index.html', 'public/dashboard.html',
-    'public/plans.html', 'lib/email.js']) {
-    assert.ok(!read(rel).includes('Risk score'), rel);
-    assert.ok(/review priority/i.test(read(rel)), rel);
+    'public/plans.html', 'public/privacy.html', 'public/terms.html',
+    'lib/email.js']) {
+    assert.ok(/risk score/i.test(read(rel)), rel);
+    assert.ok(!/review priority/i.test(read(rel)), rel);
   }
-  assert.ok(html.includes('Priority for review, not a chance of fraud.'));
+  assert.ok(html.includes('Risk score, not proof of fraud.'));
+  assert.ok(html.includes('<span>Low risk</span><span>High risk</span>'));
 });
 
 test('ROI uses flagged, confirmed, plan cost, net', () => {

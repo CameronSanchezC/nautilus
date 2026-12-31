@@ -132,7 +132,7 @@ test('email templates: all flows, escaped, no em dashes', () => {
   assert.match(made[6].text, /\$49\.00/);
   const demo = made.at(-1);
   assert.match(demo.subject, /Likely AI-edited/);
-  assert.match(demo.text, /Review priority: 90 \/ 100/);
+  assert.match(demo.text, /Risk score: 90 \/ 100/);
   assert.match(demo.text, /Start free with 20 checks a month/);
   assert.match(demo.text, /decision support, not proof/i);
   assert.ok(demo.html.includes('&lt;script&gt;'), 'evidence is escaped');
@@ -705,7 +705,7 @@ test('demo verdict email is queued once per recipient cap', async (t) => {
   assert.ok(await waitFor(() => demoMails().length === 1),
     'demo verdict email captured');
   assert.match(decodedMail(demoMails()[0]),
-    /Review priority<\/span><strong[^>]*>90 \/ 100/);
+    /Risk score<\/span><strong[^>]*>90 \/ 100/);
   assert.match(decodedMail(demoMails()[0]),
     /Start free with 20 checks a month/);
 
