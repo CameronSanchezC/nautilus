@@ -15,7 +15,9 @@ test('plan limits and prices', () => {
   assert.deepEqual(PLANS.free, { name: 'Free', checksLimit: 20, amountCents: 0 });
   assert.deepEqual(PLANS.starter, { name: 'Starter', checksLimit: 1000, amountCents: 4900 });
   assert.deepEqual(PLANS.growth, { name: 'Growth', checksLimit: 5000, amountCents: 14900 });
-  assert.equal(PLANS.scale, undefined, 'Scale stays custom, no self-serve checkout');
+  assert.deepEqual(PLANS.scale,
+    { name: 'Scale', checksLimit: null, amountCents: null, custom: true },
+    'Scale is custom per customer, no global price, no self-serve checkout');
 });
 
 test('landing pricing cards: new limits, honest feature lists', () => {

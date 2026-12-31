@@ -31,6 +31,22 @@ test('italic serif wordmark kept on every page', () => {
   }
 });
 
+test('logo goes to dashboard home for customers and admin home for admin', () => {
+  const dashboard = read('public/dashboard.html');
+  assert.ok(dashboard.includes(
+    '<a class="brand" href="/dashboard" aria-label="Nautilus dashboard home">'),
+    'dashboard: logo links to /dashboard');
+  assert.ok(!dashboard.includes('<a class="brand" href="/"'),
+    'dashboard: logo does not link to the marketing site');
+
+  const admin = read('public/admin.html');
+  assert.ok(admin.includes(
+    '<a class="brand" href="/admin" aria-label="Nautilus admin home">'),
+    'admin: logo links to /admin');
+  assert.ok(!admin.includes('<a class="brand" href="/"'),
+    'admin: logo does not link to the marketing site');
+});
+
 test('favicon is a plain N, no spiral', () => {
   const svg = read('public/assets/favicon.svg');
   assert.ok(svg.includes('>N</text>'));
