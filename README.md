@@ -451,7 +451,10 @@ Not yet verified against a live Gorgias account.
   `demoCapHits` in the file store) as hashed buckets with no raw
   email or IP, pruned after the window, so deploys and restarts do
   not reset either cap. If the cap store errors, the demo fails
-  closed with a 503 instead of running uncapped.
+  closed with a 503 instead of running uncapped. Demo responses
+  include `demo.remaining` (the tighter of the personal and global
+  caps), and the landing page swaps Check this photo for Start free
+  as soon as a finished check reports zero remaining.
   A finished anonymous demo also queues the demo result email above.
   Logged-in dashboard checks are not demo-capped and get no demo
   email. Without `OPENAI_API_KEY` it returns a clear 503 and no usage

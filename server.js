@@ -70,7 +70,8 @@ function rateLimited(key, limit, windowMs = ANALYZE_WINDOW_MS) {
 // block does not burn the visitor's own 2, and vice versa. Hits are
 // persisted in the store (demo_cap_hits / demoCapHits, hashed
 // buckets), so a deploy or restart does not reset the caps.
-// Returns 'personal', 'global', or null when the check may run.
+// Returns the block reason (or null when the check may run) plus
+// remaining counts, so the client can swap to Start free at zero.
 function demoCapBlock(email, ip) {
   return store.consumeDemoCap({
     namespace: 'demo',
@@ -1362,10 +1363,10 @@ async function handleAnalyze(req, res) {
     return sendJson(res, err.status || 400, { error: err.message });
   }
   body.imageBase64 = null; // free the duplicate multi-MB string
+  let demoCap = null;
   if (!user) {
-    let block;
     try {
-      block = await demoCapBlock(email, clientIp(req));
+      demoCap = await demoCapBlock(email, clientIp(req));
     } catch (err) {
       // Fail closed: without the persisted cap the demo could spend
       // OpenAI credit uncapped, so no check runs on a store error.
@@ -1376,18 +1377,20 @@ async function handleAnalyze(req, res) {
         code: 'demo_unavailable',
       });
     }
-    if (block === 'personal') {
+    if (demoCap.block === 'personal') {
       return sendJson(res, 429, {
         error: 'You have used your ' + DEMO_DAILY_LIMIT + ' free demo checks for today. ' +
           'Sign up free for 20 checks a month, or try again tomorrow.',
         code: 'demo_limit_reached',
+        demo: demoCap,
       });
     }
-    if (block === 'global') {
+    if (demoCap.block === 'global') {
       return sendJson(res, 429, {
         error: 'The free demo has hit its limit for today. ' +
           'Sign up free for 20 checks a month, or try again tomorrow.',
         code: 'demo_global_limit_reached',
+        demo: demoCap,
       });
     }
   }
@@ -1399,7 +1402,8 @@ async function handleAnalyze(req, res) {
     const message = err.code === 'checker_not_configured'
       ? 'The demo checker is not configured yet (missing OPENAI_API_KEY on the server).'
       : err.message;
-    return sendJson(res, err.status || 502, { error: message });
+    return sendJson(res, err.status || 502,
+      demoCap ? { error: message, demo: demoCap } : { error: message });
   }
   console.log('[nautilus] analyze:', email, result.verdict, result.riskScore);
   const check = await store.addCheck({
@@ -1412,6 +1416,7 @@ async function handleAnalyze(req, res) {
     source: user ? 'dashboard' : 'demo',
   });
   const payload = { ok: true, result, check };
+  if (demoCap) payload.demo = demoCap;
   if (user) {
     payload.usage = await usageFor(user);
   } else {
@@ -1420,7 +1425,7 @@ async function handleAnalyze(req, res) {
     // The recipient cap is separate from the demo check cap.
     let block;
     try {
-      block = await demoEmailCapBlock(email);
+      block = (await demoEmailCapBlock(email)).block;
     } catch (err) {
       // Skip the email rather than send it uncapped; the verdict
       // above already reached the visitor on screen.
