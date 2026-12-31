@@ -159,13 +159,6 @@ textarea:focus{outline:none;border-color:var(--sky);box-shadow:0 0 0 4px var(--i
 .verdict-box p{font-size:15px;color:var(--text-2);margin:10px 0}
 .reply-box{background:var(--green-soft);color:var(--text-2);border-radius:14px;padding:16px 18px;font-size:14.5px;margin-top:16px}
 .reply-box .lbl{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:750;color:var(--green);margin-bottom:6px}
-.source-box{border:1px solid var(--line);background:var(--surface);color:var(--text-2);border-radius:14px;padding:16px 18px;font-size:14.5px;margin-top:16px}
-.source-box .lbl{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:750;color:var(--sky);margin-bottom:6px}
-.source-box.warn{border-color:rgba(200,80,46,.35);background:var(--coral-soft)}
-.source-box.warn .lbl{color:var(--coral-deep)}
-.source-box ul{margin:8px 0 0 18px}
-.source-box a{color:inherit;font-weight:650;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
-.source-chip{display:inline-block;border-radius:999px;padding:2px 11px;font-size:12.5px;font-weight:650;white-space:nowrap;background:var(--coral-soft);color:var(--coral-deep);margin-left:6px}
 /* ---------- verdict feedback ---------- */
 .feedback-box{border-top:1px solid var(--line);margin-top:20px;padding-top:18px}
 .feedback-box .fb-q{font-weight:700;color:var(--ink);font-size:15px;margin:0 0 4px}
@@ -433,6 +426,9 @@ input[type=text],textarea,.search,.field input,.field select,.reset-link input{b
 .search,.reset-link input{border-radius:999px}
 input[type=text]:focus,textarea:focus,.search:focus,.field input:focus,.field select:focus{border-color:var(--teal-2,#2e5a5e);box-shadow:0 0 0 4px rgba(46,90,94,.14)}
 select{border-radius:999px}
+#team-invite-role,[data-team-role]{min-height:52px;min-width:158px;padding:14px 46px 14px 22px;font-size:16px;font-weight:650;font-family:var(--sans);color:var(--ink);background:var(--surface-2);border:1px solid var(--border-strong);border-radius:999px;cursor:pointer;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235a6a6e' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 18px center}
+#team-invite-role:focus,[data-team-role]:focus{outline:none;border-color:var(--sky);box-shadow:0 0 0 4px var(--input-focus-ring)}
+[data-team-role]{min-height:48px;min-width:146px;padding:11px 42px 11px 18px}
 .field label,.drawer-body h3{color:var(--sage-dark);letter-spacing:.18em}
 html[data-theme="dark"] .field label,html[data-theme="dark"] .drawer-body h3{color:var(--sage)}
 /* checker / verdict */
@@ -1016,7 +1012,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     </div>
     <div id="team-invite-form" style="display:none">
       <h3 style="font-family:var(--sans);font-weight:500;letter-spacing:-.02em;font-size:22px;margin:30px 0 6px">Invite a teammate</h3>
-      <p class="note">They get an email link and set their own password. Admins can invite people and manage integrations. Members can run checks and see history. Only the owner can change billing or roles.</p>
+      <p class="note">They get an email link and set their own password. Admins can invite people and manage integrations. Members can run checks and see history. Only the owner can change billing or roles. Work emails only. Small business on a personal email? Contact support@nautiluscx.com and we will set them up.</p>
       <div class="billing-actions" style="align-items:center">
         <input type="email" id="team-invite-email" placeholder="teammate@yourstore.com" maxlength="254" aria-label="Teammate email" style="flex:1;min-width:220px">
         <select id="team-invite-role" aria-label="Teammate role">
@@ -1063,7 +1059,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     likely_ai_generated: "#c9bfa5",
     uncertain: "#9a6a14"
   };
-  var imageData = null, imageMime = "image/jpeg", imageFileName = "";
+  var imageData = null, imageMime = "image/jpeg";
   var lastChecks = [], lastKeys = [], lastDash = null;
   var feedbackOverrides = {};
 
@@ -1203,17 +1199,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       "<dl><dt>Risk score</dt><dd>" + (c.risk == null ? "-" : esc(c.risk) + " / 100") + "</dd>" +
       "<dt>When</dt><dd>" + esc(date) + "</dd>" +
       "<dt>Source</dt><dd>" + esc(c.source || "dashboard") + (c.ticketId ? " · ticket #" + esc(c.ticketId) : "") + "</dd>" +
-      (c.photoSource ? "<dt>Photo source</dt><dd>" +
-        esc(c.photoSource.label || c.photoSource.status || "-") +
-        (c.photoSource.summary ? ". " + esc(c.photoSource.summary) : "") +
-        ((c.photoSource.webMatches || []).length
-          ? "<br>" + c.photoSource.webMatches.map(function(m){
-              return '<a href="' + esc(m.url) + '" target="_blank" ' +
-                'rel="noopener noreferrer">' +
-                esc(m.domain || "Web match") + "</a>";
-            }).join(" · ")
-          : "") +
-        "</dd>" : "") + "</dl>" +
+      "</dl>" +
       '<div class="kicker">What the customer said</div><p>' + esc(c.claimContext || "They did not say.") + "</p>" +
       "<p>This helps you decide. It is not proof. Look at the evidence before you refund.</p>" +
       feedbackHtml(c) +
@@ -1345,12 +1331,6 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       }
       var src = esc(c.source || "dashboard") + (c.ticketId ? " · #" + esc(c.ticketId) : "") +
         (c.checkedByEmail ? " · " + esc(c.checkedByEmail) : "");
-      var sourceFlag = c.photoSource &&
-          ["seen_before", "possible_reuse", "screenshot_likely",
-            "web_match", "web_partial_match", "possible_web_match"]
-            .indexOf(c.photoSource.status) >= 0
-        ? '<span class="source-chip">' + esc(c.photoSource.label) + "</span>"
-        : "";
       var fb = c.feedback
         ? '<span class="fb-chip ' + esc(c.feedback.label) + '">' +
           (c.feedback.label === "wrong" ? "Reported wrong" : "Marked correct") + "</span>"
@@ -1359,7 +1339,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         '<td><span class="pill ' + pillClass(c.verdict) + '">' + esc(VERDICTS[c.verdict] || c.verdict || "-") + "</span></td>" +
         "<td>" + riskCell + "</td>" +
         "<td>" + esc(c.claimContext || "-") + "</td>" +
-        '<td><span class="src-chip">' + src + "</span>" + sourceFlag + "</td>" +
+        '<td><span class="src-chip">' + src + "</span></td>" +
         "<td>" + fb + "</td></tr>";
     }).join("");
     $("history").innerHTML = '<div class="table-wrap"><table><thead><tr><th>When</th><th>Verdict</th><th>Risk</th><th>Claim</th><th>Source</th><th>Feedback</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
@@ -1736,10 +1716,11 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   function renderTeam(team){
     lastTeam = team;
     var me = lastDash && lastDash.user;
-    $("team-summary").textContent =
-      team.seatsUsed + " of " + team.seatLimit + " seats used on the " +
-      cap(team.plan) + " plan. You are " +
-      (team.role === "owner" ? "the owner" : "a " + team.role) + ".";
+    $("team-summary").textContent = team.seatLimit <= 1
+      ? "Team seats are on paid plans. Upgrade to Starter or Growth to invite your team."
+      : team.seatsUsed + " of " + team.seatLimit + " seats used on the " +
+        cap(team.plan) + " plan. You are " +
+        (team.role === "owner" ? "the owner" : "a " + team.role) + ".";
     $("team-members").innerHTML = team.members.map(function(m){
       var isMe = me && String(m.id) === String(me.id);
       var controls = "";
@@ -1775,7 +1756,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       invitesWrap.style.display = "none";
       $("team-invites").innerHTML = "";
     }
-    $("team-invite-form").style.display = team.canManage ? "" : "none";
+    $("team-invite-form").style.display = team.canInvite ? "" : "none";
     $("team-leave-wrap").style.display = team.role === "owner" ? "none" : "";
     bindTeamControls();
   }
@@ -1908,7 +1889,6 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     photoSelection++;
     imageData = null;
     imageMime = "image/jpeg";
-    imageFileName = "";
     fileInput.value = "";
     drop.classList.remove("drag", "scanning");
     drop.innerHTML = dropPrompt;
@@ -1963,10 +1943,10 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   fileInput.addEventListener("change", function(){
     if (fileInput.files.length) readFile(fileInput.files[0]);
   });
-  // Keep the original file when it fits: camera data and the exact
-  // fingerprint describe the file as submitted, and canvas re-encoding
-  // strips both. Only oversized files shrink in the browser (max
-  // 1600px, JPEG) so they stay under the request-size limit.
+  // Keep the original file when it fits: the AI stamp check reads the
+  // file as submitted, and canvas re-encoding strips it. Only
+  // oversized files shrink in the browser (max 1600px, JPEG) so they
+  // stay under the request-size limit.
   function downscale(dataUrl, fileSize, done){
     if (fileSize <= 7 * 1024 * 1024) return done(null);
     var img = new Image();
@@ -1988,7 +1968,6 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     removeResultPhoto();
     var selection = ++photoSelection;
     imageMime = file.type || "image/jpeg";
-    imageFileName = file.name || "";
     var reader = new FileReader();
     reader.onload = function(){
       if (selection !== photoSelection) return;
@@ -2012,44 +1991,6 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     reader.readAsDataURL(file);
   }
 
-  function photoSourceHtml(source){
-    if (!source || !source.checked) return "";
-    var warn = ["seen_before", "possible_reuse", "screenshot_likely",
-      "web_match", "web_partial_match", "possible_web_match"]
-      .indexOf(source.status) >= 0;
-    var details = (source.signals || []).filter(function(s){
-      return s && s.detail && s.severity !== "info";
-    }).map(function(s){ return "<li>" + esc(s.detail) + "</li>"; }).join("");
-    var meta = source.metadata || {};
-    var facts = [];
-    if (meta.cameraMake || meta.cameraModel) {
-      facts.push("Camera: " + [meta.cameraMake, meta.cameraModel]
-        .filter(Boolean).join(" "));
-    }
-    if (meta.capturedAt) {
-      facts.push("Taken: " + new Date(meta.capturedAt).toLocaleDateString(
-        "en-US", { month:"short", day:"numeric", year:"numeric",
-          timeZone:"UTC" }));
-    }
-    if (meta.width && meta.height) facts.push(meta.width + "x" + meta.height);
-    var webMatches = source.web && source.web.matches
-      ? source.web.matches : [];
-    var webLinks = webMatches.length
-      ? "<ul>" + webMatches.map(function(m){
-          return '<li><a href="' + esc(m.url) + '" target="_blank" ' +
-            'rel="noopener noreferrer">' +
-            esc(m.title || m.domain || "Web match") + "</a>" +
-            (m.domain ? " · " + esc(m.domain) : "") + "</li>";
-        }).join("") + "</ul>"
-      : "";
-    return '<div class="source-box' + (warn ? " warn" : "") + '">' +
-      '<div class="lbl">Photo source</div>' +
-      "<strong>" + esc(source.label || "Source unclear") + "</strong>" +
-      (source.summary ? "<p>" + esc(source.summary) + "</p>" : "") +
-      (facts.length ? "<p>" + esc(facts.join(" · ")) + "</p>" : "") +
-      (details ? "<ul>" + details + "</ul>" : "") + webLinks + "</div>";
-  }
-
   function renderVerdict(r, check){
     var html = '<div class="verdict-label">' + esc(VERDICTS[r.verdict] || "Uncertain") + "</div>";
     if (r.riskScore != null) html += "<p><strong>Risk score:</strong> " + esc(r.riskScore) + " / 100</p>";
@@ -2058,7 +1999,6 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       html += "<p><strong>Evidence</strong></p><ul>" +
         r.evidenceSignals.map(function(s){ return "<li>" + esc(s) + "</li>"; }).join("") + "</ul>";
     }
-    html += photoSourceHtml(r.photoSource);
     if (r.claimRegion) html += "<p><strong>Where the damage should be:</strong> " + esc(r.claimRegion) + "</p>";
     if (r.recommendedNextStep) html += "<p><strong>Next step:</strong> " + esc(r.recommendedNextStep) + "</p>";
     if (r.customerReply) {
@@ -2139,7 +2079,6 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     startScan(box);
     fetch("/api/analyze", { method:"POST", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({ imageBase64: imageData, mimeType: imageMime,
-        fileName: imageFileName,
         claimContext: $("claim").value.trim() }) })
       .then(function(r){ return r.text().then(function(t){
         var d = null;

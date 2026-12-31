@@ -579,13 +579,6 @@ footer li a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px
 .next-step{margin-top:24px;padding:19px 21px;border-radius:18px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13)}
 .next-step .lbl{font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:800;color:#9db8b0;margin-bottom:7px}
 .next-step p{margin:0;color:#fff}
-.source-box{margin-top:24px;padding:19px 21px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.13);color:#dce8e2;font-size:14.5px;line-height:1.55}
-.source-box .lbl{font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:800;color:#9db8b0;margin-bottom:7px}
-.source-box.warn{border-color:rgba(224,122,82,.55);background:rgba(200,80,46,.13)}
-.source-box.warn .lbl{color:#f0a183}
-.source-box p{margin:6px 0 0}
-.source-box ul{margin:8px 0 0 18px}
-.source-box a{color:inherit;font-weight:650;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
 #checker .reply-box{background:linear-gradient(180deg,rgba(31,122,77,.24),rgba(31,122,77,.13));border:1px solid rgba(92,184,135,.35);color:#e6f4ec;border-radius:18px;padding:20px 21px}
 #checker .reply-box .lbl{color:#9fe0bb;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}
 .copy-reply{font-family:var(--sans);font-size:12.5px;font-weight:700;letter-spacing:0;text-transform:none;padding:8px 14px;border-radius:999px;border:1px solid rgba(159,224,187,.5);background:rgba(5,9,11,.35);color:#dff3e7;cursor:pointer;transition:background .18s,border-color .18s}
@@ -757,7 +750,6 @@ body:has(header.menu-open){overflow:hidden}
         <h3>Likely AI-edited</h3>
         <div class="signal"><span>AI-made signs</span><span class="bar"><i style="width:18%"></i></span><b>Low</b></div>
         <div class="signal hot"><span>Edited signs</span><span class="bar"><i style="width:85%"></i></span><b>High</b></div>
-        <div class="signal"><span>Duplicate or web</span><span class="bar"><i style="width:4%"></i></span><b>No match</b></div>
         <div class="signal hot"><span>Risk score</span><span class="bar"><i style="width:85%"></i></span><b>85 / 100</b></div>
         <p class="walk-note">85 is a risk score, not proof of fraud.</p>
         <ul class="walk-evidence">
@@ -893,7 +885,7 @@ body:has(header.menu-open){overflow:hidden}
         <p>For trying real claim photos.</p>
         <ul>
           <li>Dashboard photo checks</li>
-          <li>3 team seats</li>
+          <li class="excluded">No team seats</li>
           <li>Check history</li>
           <li class="excluded">No integrations or API</li>
         </ul>
@@ -921,7 +913,6 @@ body:has(header.menu-open){overflow:hidden}
         <ul>
           <li>Everything in Starter</li>
           <li>Reply drafts you can send as is</li>
-          <li>Duplicate and web photo detection</li>
           <li>25 team seats</li>
         </ul>
         <button class="btn plan-btn" type="button" data-plan="growth">Start with Growth</button>
@@ -956,8 +947,8 @@ body:has(header.menu-open){overflow:hidden}
     <div class="privacy-grid">
       <div class="privacy-card reveal"><h3>No photos stored</h3><p>Nautilus keeps the verdict and evidence, not the photo. Photos are never used to train anything.</p></div>
       <div class="privacy-card reveal"><h3>Only damage claims</h3><p>In Gorgias, other customer photos are skipped. They are not checked and use no checks.</p></div>
-      <div class="privacy-card reveal"><h3>Fingerprints, not images</h3><p>Account checks keep a small fingerprint so a reused photo can be recognized. It cannot be turned back into the photo.</p></div>
-      <div class="privacy-card reveal"><h3>Named processors</h3><p>Our AI provider checks the photo. Google Cloud Vision gets a metadata-stripped copy for web matching.</p></div>
+      <div class="privacy-card reveal"><h3>Evidence, not proof</h3><p>You see why a photo was flagged and make the call. Nothing is auto-denied.</p></div>
+      <div class="privacy-card reveal"><h3>Named processors</h3><p>Our AI provider checks the photo. That is the only place it goes.</p></div>
     </div>
     <p class="privacy-link"><a href="/privacy">Read the Privacy Policy</a></p>
   </div>
@@ -977,13 +968,13 @@ body:has(header.menu-open){overflow:hidden}
       <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">What if a real customer&rsquo;s photo gets flagged?<span class="chev">+</span></button>
         <div class="faq-a">It can. Blurry real photos can look off, so we show evidence and allow &ldquo;not sure.&rdquo; Flag for review, not accusation.</div></div>
       <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">Do you keep the photos we check?<span class="chev">+</span></button>
-        <div class="faq-a">No. Photos are checked and not stored by Nautilus, and never used to train anything. A metadata-stripped copy is sent to Google Cloud Vision to check for web matches. For account checks we keep a small photo fingerprint (hashes, not the photo) so a reused claim photo can be recognized later.</div></div>
+        <div class="faq-a">No. Photos are checked and not stored by Nautilus, and never used to train anything.</div></div>
       <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">Do you check every customer photo?<span class="chev">+</span></button>
         <div class="faq-a">No. Only damage claims checked. No wasted checks, no customer photos touched otherwise. In Gorgias, non-damage photos are skipped and use no check.</div></div>
       <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">Which help desks do you work with?<span class="chev">+</span></button>
         <div class="faq-a">Gorgias and API are available. Zendesk and Kustomer are coming soon.</div></div>
       <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">What does it cost?<span class="chev">+</span></button>
-        <div class="faq-a">Free: 20 dashboard checks a month, no card. Starter: <span data-price="starter">$49</span> a month for <span data-checks="starter">1,000</span> checks with Gorgias and API. Growth: <span data-price="growth">$149</span> for <span data-checks="growth">5,000</span> with photo source checks.</div></div>
+        <div class="faq-a">Free: 20 dashboard checks a month, no card. Starter: <span data-price="starter">$49</span> a month for <span data-checks="starter">1,000</span> checks with Gorgias and API. Growth: <span data-price="growth">$149</span> for <span data-checks="growth">5,000</span> checks.</div></div>
     </div>
   </div>
 </section>
@@ -1041,8 +1032,8 @@ body:has(header.menu-open){overflow:hidden}
   <div class="gate-backdrop" id="gate-backdrop"></div>
   <div class="gate-card">
     <button type="button" class="gate-close" id="gate-close" aria-label="Close">&times;</button>
-    <h3 id="gate-title">Enter your email to see the verdict</h3>
-    <p id="gate-desc">We will email your result. No spam.</p>
+    <h3 id="gate-title">Enter your work email to see the verdict</h3>
+    <p id="gate-desc">We will email your result. No spam. Small business on a personal email? <a href="mailto:support@nautiluscx.com?subject=Nautilus%20small%20business%20demo">Contact us</a> and we will set you up.</p>
     <form id="gate-form" class="row">
       <label for="gate-email" style="position:absolute;left:-9999px">Work email</label>
       <input type="email" id="gate-email" placeholder="you@company.com" autocomplete="email" required>
@@ -1132,7 +1123,7 @@ body:has(header.menu-open){overflow:hidden}
 
   /* ---------- photo picker ---------- */
   var drop = $("drop"), fileInput = $("photo-input"), analyzeBtn = $("analyze-btn");
-  var imageDataUrl = "", imageFileName = "";
+  var imageDataUrl = "";
   // When the demo cap is hit, the Check button swaps for a Start free
   // signup link in the same spot. The server reports how many demo
   // checks remain, so the swap happens as soon as the last check
@@ -1168,7 +1159,6 @@ body:has(header.menu-open){overflow:hidden}
   $("verdict-box").innerHTML = placeholderHtml();
   function resetPhoto(){
     imageDataUrl = "";
-    imageFileName = "";
     fileInput.value = "";
     drop.classList.remove("has-photo", "drag");
     drop.innerHTML = emptyDropHtml;
@@ -1212,8 +1202,8 @@ body:has(header.menu-open){overflow:hidden}
     var reader = new FileReader();
     reader.onload = function(){
       imageDataUrl = reader.result;
-      imageFileName = file.name || "";
-      // Keep the original when it fits so camera data survives. Only
+      // Keep the original when it fits so the AI stamp check can
+      // read it. Only
       // oversized files shrink before upload (max 1600px, JPEG).
       if (file.size > 7 * 1024 * 1024) (function(){
         var img = new Image();
@@ -1338,7 +1328,6 @@ body:has(header.menu-open){overflow:hidden}
     startScan(box);
     fetch("/api/analyze", { method:"POST", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({ email: unlockedEmail, imageBase64: imageDataUrl,
-        fileName: imageFileName,
         claimContext: $("claim-context").value.trim() }) })
       .then(function(r){ return r.text().then(function(t){
         var d = null;
@@ -1444,31 +1433,6 @@ body:has(header.menu-open){overflow:hidden}
             (t.orientation && t.orientation !== 'normal' ? ' (' + esc(t.orientation) + ')' : '') +
             (t.note ? ': ' + esc(t.note) : '');
         }));
-    }
-    if (r.photoSource && r.photoSource.checked) {
-      var source = r.photoSource;
-      var sourceWarn = ["seen_before", "possible_reuse", "screenshot_likely",
-        "web_match", "web_partial_match", "possible_web_match"]
-        .indexOf(source.status) >= 0;
-      var sourceDetails = (source.signals || []).filter(function(s){
-        return s && s.detail && s.severity !== "info";
-      }).map(function(s){ return "<li>" + esc(s.detail) + "</li>"; }).join("");
-      var webMatches = source.web && source.web.matches
-        ? source.web.matches : [];
-      var webLinks = webMatches.length
-        ? "<ul>" + webMatches.map(function(m){
-            return '<li><a href="' + esc(m.url) + '" target="_blank" ' +
-              'rel="noopener noreferrer">' +
-              esc(m.title || m.domain || "Web match") + "</a>" +
-              (m.domain ? " · " + esc(m.domain) : "") + "</li>";
-          }).join("") + "</ul>"
-        : "";
-      html += '<div class="source-box' + (sourceWarn ? " warn" : "") + '">' +
-        '<div class="lbl">Photo source</div>' +
-        "<strong>" + esc(source.label || "Source unclear") + "</strong>" +
-        (source.summary ? "<p>" + esc(source.summary) + "</p>" : "") +
-        (sourceDetails ? "<ul>" + sourceDetails + "</ul>" : "") +
-        webLinks + "</div>";
     }
     var notes = [];
     if (r.claimRegion && String(r.claimRegion).trim()) {
