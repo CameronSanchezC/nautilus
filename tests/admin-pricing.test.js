@@ -476,7 +476,17 @@ test('admin, landing, dashboard pricing surfaces are wired and dynamic', () => {
 
   const dashboard = read('public/dashboard.html');
   assert.ok(dashboard.includes('planPriceLabel(d.pricing, "starter")'));
-  assert.ok(dashboard.includes('planPriceLabel(lastDash.pricing, "growth")'));
+  // Plan details drawer shows only the current plan (Cameron Dec 31 2026):
+  // no other-plan comparison sentence, comma numbers via fmt.
+  const drawer = dashboard.split('$("billing-detail-btn")')[1]
+    .split('$("gorgias-detail-btn")')[0];
+  assert.ok(drawer.includes('planPriceLabel(lastDash.pricing, u.plan)'));
+  assert.ok(!drawer.includes('"Starter is "'));
+  assert.ok(!drawer.includes('planPriceLabel(lastDash.pricing, "starter")'));
+  assert.ok(!drawer.includes('planPriceLabel(lastDash.pricing, "growth")'));
+  assert.ok(drawer.includes('esc(fmt(usage.limit))'));
+  assert.ok(drawer.includes('esc(fmt(usage.remaining))'));
+  assert.ok(drawer.includes('"Your Free plan includes "'));
   assert.ok(!dashboard.includes('\u2014'), 'dashboard has no em dash');
 });
 

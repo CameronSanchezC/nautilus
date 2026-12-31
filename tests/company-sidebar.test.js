@@ -20,7 +20,9 @@ test('bottom order: Settings, company, Night mode, Log out last', () => {
       order[i - 1] + ' before ' + order[i]);
   }
   // Spacer pushes the bottom group to the very bottom of the drawer.
-  assert.ok(dash.includes('.side-spacer{flex:1;min-height:24px}'));
+  assert.ok(dash.includes('.side-spacer{flex:1 1 auto;min-height:24px'));
+  assert.ok(dash.includes('.sidebar>.side-item,.sidebar>.side-label{flex:none}'),
+    'items never shrink; spacer absorbs tall-screen space');
   // Nothing after Log out in the sidebar.
   assert.ok(!sidebar.slice(sidebar.indexOf('id="logout"'))
     .includes('side-item"'), 'log out is the last item');

@@ -46,9 +46,13 @@ test('every sidebar item keeps a label, tooltip, and accessible name', () => {
       assert.ok(item.includes('title="'), page + ': ' + item);
       assert.ok(item.includes('aria-label="'), page + ': ' + item);
     }
-    // One wrapped text label per item, so icon-only mode hides them all.
+    // One wrapped text label per item, except the icon-only collapse
+    // button (Cameron: no "Collapse" word, tooltip carries it).
     const labels = sidebar.match(/class="side-text"/g) || [];
-    assert.strictEqual(labels.length, items.length, page);
+    assert.strictEqual(labels.length, items.length - 1, page);
+    assert.ok(!sidebar.includes('<span class="side-text">Collapse</span>'), page);
+    assert.ok(!sidebar.includes('<span class="side-text">Expand</span>'), page);
+    assert.ok(sidebar.includes('title="Collapse sidebar"'), page);
   }
   assert.ok(sidebarOf(pages['dashboard.html']).includes(
     '<span class="side-text">Run a check</span>'));
@@ -103,7 +107,9 @@ test('collapse choice persists, shared by dashboard and admin, no flash', () => 
       'btn.setAttribute("aria-expanded",collapsed?"false":"true")'), page);
     assert.ok(src.includes(
       'collapsed?"Expand sidebar":"Collapse sidebar"'), page);
-    assert.ok(src.includes('label.textContent=collapsed?"Expand":"Collapse"'), page);
+    assert.ok(src.includes(
+      'btn.title=collapsed?"Expand sidebar":"Collapse sidebar"'), page);
+    assert.ok(!src.includes('label.textContent=collapsed'), page);
   }
 });
 

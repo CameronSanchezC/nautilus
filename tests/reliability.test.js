@@ -198,6 +198,34 @@ test('health is ready only with migrations done and database answering', async (
   assert.match(await asset.text(), /Reconnecting/);
 });
 
+test('both store backends expose ping via the real factory', async () => {
+  // Regression: Render deployed new server.js before new
+  // lib/store.js (per-folder upload commits) and health wedged
+  // on "store.ping is not a function". Both backends must expose
+  // ping, and databaseReady must tolerate a store without one.
+  const { createStore, PgStore, FileStore } = require('../lib/store');
+  assert.strictEqual(typeof PgStore.prototype.ping, 'function');
+  assert.strictEqual(typeof FileStore.prototype.ping, 'function');
+  const saved = process.env.DATABASE_URL;
+  try {
+    delete process.env.DATABASE_URL;
+    const fileStore = createStore();
+    assert.ok(fileStore instanceof FileStore);
+    assert.strictEqual(await fileStore.ping(), true);
+    process.env.DATABASE_URL = 'postgres://nobody@127.0.0.1:1/nope';
+    const pgStore = createStore();
+    assert.ok(pgStore instanceof PgStore);
+    assert.strictEqual(typeof pgStore.ping, 'function');
+    await pgStore.close();
+  } finally {
+    if (saved === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = saved;
+  }
+  const server = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
+  assert.ok(server.includes("typeof store.ping === 'function'"),
+    'health tolerates a store without ping (partial deploy)');
+});
+
 test('health reports 503, no secrets, when the database is down', async (t) => {
   const { base } = await boot(t, {
     DATABASE_URL: 'postgres://nobody:secretpw@127.0.0.1:1/nope',
