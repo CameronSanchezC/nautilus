@@ -12,6 +12,7 @@ const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 const gorgias = require('../lib/gorgias');
+const { enableAuthenticator, fetchCall } = require('./helpers/two-factor');
 
 test('secret encryption round-trips and ciphertext hides the key', () => {
   const stored = gorgias.encryptSecret('gorgias-key-abcdef1234');
@@ -286,6 +287,7 @@ test('gorgias POST answers 202 fast, checks in background, dedupes', async (t) =
   assert.strictEqual(signup.status, 201);
   const signupData = await signup.json();
   const cookie = signup.headers.get('set-cookie').split(';')[0];
+  await enableAuthenticator(fetchCall(base), cookie, 'owner@example.com');
   const authed = (method, apiPath, body) => fetch(base + apiPath, {
     method, headers: { 'Content-Type': 'application/json', Cookie: cookie },
     body: body === undefined ? undefined : JSON.stringify(body),

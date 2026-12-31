@@ -270,32 +270,21 @@ test('email 2fa end to end: setup, login, recovery, disable, admin reset',
     assert.strictEqual(recoveryLogin.status, 200);
     assert.strictEqual(recoveryLogin.data.user.recoveryCodesRemaining, 9);
 
-    // Disable needs the password or a current code.
-    assert.strictEqual((await call('POST', '/api/account/2fa/email/disable', {
-      cookie: recoveryLogin.cookie, body: { password: 'wrong-password' },
-    })).status, 401);
-    assert.strictEqual((await call('POST', '/api/account/2fa/email/disable', {
-      cookie: recoveryLogin.cookie, body: {},
-    })).status, 401);
+    // Email codes are the only method, so turning them off is
+    // blocked: two-factor authentication is required for everyone.
     const disable = await call('POST', '/api/account/2fa/email/disable', {
       cookie: recoveryLogin.cookie, body: { password: 'password123' },
     });
-    assert.strictEqual(disable.status, 200);
-    assert.strictEqual(disable.data.user.twoFactorEnabled, false);
-    assert.strictEqual(disable.data.user.recoveryCodesRemaining, 0,
-      'recovery codes go when the last method goes');
-    assert.ok(emails.some((e) => e.to[0] === 'user@example.com' &&
-      /Email codes was turned off/.test(e.text)),
-    'disabling sends an account notice');
-    await call('POST', '/api/auth/logout', { cookie: recoveryLogin.cookie });
-    const plain = await call('POST', '/api/auth/login', {
-      body: { email: 'user@example.com', password: 'password123' },
-    });
-    assert.ok(plain.cookie.includes('nautilus_session='),
-      'password alone works again after disable');
+    assert.strictEqual(disable.status, 409);
+    assert.strictEqual(disable.data.code, 'two_factor_required');
+    const stillOn = await call('GET', '/api/auth/me',
+      { cookie: recoveryLogin.cookie });
+    assert.strictEqual(stillOn.data.user.emailTwoFactorEnabled, true);
+    assert.strictEqual(stillOn.data.user.recoveryCodesRemaining, 9,
+      'blocked disable keeps the recovery codes');
 
-    // Turn it back on, then admin reset clears email codes too.
-    await enableEmailCodes(plain.cookie, 'user@example.com');
+    // The admin needs a method on too before admin APIs open.
+    await enableEmailCodes(admin.cookie, 'admin@example.com');
     const detail = await call('GET', '/api/admin/users/' + userId,
       { cookie: admin.cookie });
     assert.strictEqual(detail.data.customer.emailTwoFactorEnabled, true);
@@ -308,12 +297,19 @@ test('email 2fa end to end: setup, login, recovery, disable, admin reset',
     assert.ok(emails.some((e) => e.to[0] === 'user@example.com' &&
       /reset by Nautilus support/.test(e.text)),
     'admin reset sends an account notice');
-    await call('POST', '/api/auth/logout', { cookie: plain.cookie });
+    await call('POST', '/api/auth/logout',
+      { cookie: recoveryLogin.cookie });
     const rescued = await call('POST', '/api/auth/login', {
       body: { email: 'user@example.com', password: 'password123' },
     });
     assert.ok(rescued.cookie.includes('nautilus_session='),
-      'password alone works after admin reset');
+      'admin reset lets them log in again');
+    assert.strictEqual(rescued.data.twoFactorSetupRequired, true,
+      'but the session is setup-only until a method is back on');
+    const blocked = await call('GET', '/api/dashboard',
+      { cookie: rescued.cookie });
+    assert.strictEqual(blocked.status, 403);
+    assert.strictEqual(blocked.data.code, 'two_factor_setup_required');
   });
 
 test('email 2fa: attempt limit, expiry, resend after cooldown',
@@ -477,14 +473,18 @@ test('email 2fa: both methods, email instead, per-method disable',
     assert.strictEqual(disableEmail.data.user.twoFactorEnabled, true);
     assert.strictEqual(disableEmail.data.user.recoveryCodesRemaining, 10);
 
-    // Turning the authenticator off last clears everything.
+    // The authenticator is now the last method, so turning it off
+    // is blocked and the recovery code is not consumed.
     const disableTotp = await call('POST', '/api/account/2fa/disable', {
       cookie: totpLogin.cookie,
       body: { password: 'password123', code: recoveryCodes[0] },
     });
-    assert.strictEqual(disableTotp.status, 200);
-    assert.strictEqual(disableTotp.data.user.twoFactorEnabled, false);
-    assert.strictEqual(disableTotp.data.user.recoveryCodesRemaining, 0);
+    assert.strictEqual(disableTotp.status, 409);
+    assert.strictEqual(disableTotp.data.code, 'two_factor_required');
+    const meAfter = await call('GET', '/api/auth/me',
+      { cookie: totpLogin.cookie });
+    assert.strictEqual(meAfter.data.user.twoFactorEnabled, true);
+    assert.strictEqual(meAfter.data.user.recoveryCodesRemaining, 10);
 
     // Email first, then authenticator: recovery set is still shared.
     const second = await signup('second@example.com');

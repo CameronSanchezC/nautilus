@@ -10,6 +10,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
+const { enableAuthenticator, completeLogin } = require('./helpers/two-factor');
 
 const root = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
@@ -142,6 +143,7 @@ test('server enforces the gate for free and admin accounts, paid access works', 
       body: { email, password: 'password123', name: 'Test', company: 'Store' },
     });
     assert.strictEqual(r.status, 201, email);
+    await enableAuthenticator(call, r.cookie, email);
     return r;
   };
   const expectUpgrade = (r, label) => {
@@ -215,6 +217,9 @@ test('server enforces the gate for free and admin accounts, paid access works', 
     body: { email: 'paid@example.com', password: 'password123' },
   });
   assert.strictEqual(login.status, 200);
+  assert.strictEqual(login.data.twoFactorSetupRequired, true,
+    'admin-created customer lands on two-factor setup first');
+  await enableAuthenticator(call, login.cookie, 'paid@example.com');
   const pc = login.cookie;
   const paidKey = await call('POST', '/api/keys', { cookie: pc, body: { name: 'API' } });
   assert.strictEqual(paidKey.status, 201, 'paid can create keys');

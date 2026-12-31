@@ -63,7 +63,7 @@ test('no em dashes in changed files', () => {
 
 const ALL_PAGES = ['index', 'plans', 'dashboard', 'admin', 'login', 'signup',
   'forgot-password', 'reset-password', 'verify-email', 'accept-invite',
-  'terms', 'privacy', 'refunds'];
+  'two-factor-setup', 'terms', 'privacy', 'refunds'];
 const WORDMARK = '<span class="brand-name">Nautilus</span>';
 
 test('wordmark stays clean on every page, never registered', () => {

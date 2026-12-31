@@ -10,6 +10,7 @@ const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 const auth = require('../lib/auth');
+const { enableAuthenticator, completeLogin } = require('./helpers/two-factor');
 
 const root = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
@@ -126,6 +127,12 @@ test('paid settings save and shape replies, free is locked out', async (t) => {
     const res = await call('POST', '/api/auth/login',
       { body: { email, password: 'password123' } });
     assert.strictEqual(res.status, 200, email + ' login');
+    if (res.data.twoFactorRequired) {
+      return (await completeLogin(call, res, email)).cookie;
+    }
+    if (res.data.twoFactorSetupRequired) {
+      await enableAuthenticator(call, res.cookie, email);
+    }
     return res.cookie;
   };
   const freeCookie = await login('free@acme.com');

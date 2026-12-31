@@ -7,6 +7,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
+const { enableAuthenticator, completeLogin } = require('./helpers/two-factor');
 
 const root = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
@@ -116,6 +117,7 @@ test('profile edits: owner limits, admin email, sessions, uniqueness', async (t)
       PORT: String(appPort),
       DATA_DIR: dataDir,
       DATABASE_URL: '',
+      INTEGRATION_SECRET_KEY: 'test-integration-secret',
       OPENAI_API_KEY: '',
       ADMIN_EMAILS: 'admin@example.com',
     },
@@ -148,6 +150,7 @@ test('profile edits: owner limits, admin email, sessions, uniqueness', async (t)
       body: { email, password: 'password123', name, company },
     });
     assert.strictEqual(r.status, 201, email);
+    await enableAuthenticator(call, r.cookie, email);
     return r;
   };
 
@@ -290,10 +293,13 @@ test('profile edits: owner limits, admin email, sessions, uniqueness', async (t)
     body: { email: 'user@example.com', password: 'password123' },
   });
   assert.strictEqual(oldLogin.status, 401);
-  const login = await call('POST', '/api/auth/login', {
+  const loginChallenge = await call('POST', '/api/auth/login', {
     body: { email: 'new.user@example.com', password: 'password123' },
   });
-  assert.strictEqual(login.status, 200);
+  assert.strictEqual(loginChallenge.status, 200);
+  assert.strictEqual(loginChallenge.data.twoFactorRequired, true);
+  const login = await completeLogin(call, loginChallenge,
+    'user@example.com');
   assert.strictEqual(login.data.user.email, 'new.user@example.com');
 
   // Changing an admin account away from ADMIN_EMAILS is blocked so

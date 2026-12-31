@@ -9,6 +9,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
+const { enableAuthenticator, fetchCall } = require('./helpers/two-factor');
 
 const listen = (server) => new Promise((resolve) =>
   server.listen(0, '127.0.0.1', () => resolve(server.address().port)));
@@ -54,6 +55,7 @@ async function startApp(t, { dataDir, openAiPort, env = {} }) {
       PORT: String(appPort),
       DATA_DIR: dataDir,
       DATABASE_URL: '',
+      INTEGRATION_SECRET_KEY: 'test-integration-secret',
       OPENAI_API_KEY: 'test-key',
       OPENAI_BASE_URL: 'http://127.0.0.1:' + openAiPort + '/v1',
       DEMO_GLOBAL_DAILY_LIMIT: '3',
@@ -90,7 +92,7 @@ async function startApp(t, { dataDir, openAiPort, env = {} }) {
 test('demo capped at 2 per email+IP per day, global cap, logged-in unaffected', async (t) => {
   const { state, openAiPort } = await startMockOpenAi(t);
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nautilus-demo-cap-'));
-  const { post, demoCheck, imageBase64 } =
+  const { base, post, demoCheck, imageBase64 } =
     await startApp(t, { dataDir, openAiPort });
 
   for (const email of ['a@example.com', 'b@example.com']) {
@@ -141,6 +143,8 @@ test('demo capped at 2 per email+IP per day, global cap, logged-in unaffected', 
   });
   assert.strictEqual(signup.status, 201);
   const cookie = signup.headers.get('set-cookie').split(';')[0];
+  await enableAuthenticator(fetchCall(base), cookie,
+    'owner@example.com');
   const dash = await post('/api/analyze',
     { imageBase64, mimeType: 'image/jpeg' }, { Cookie: cookie });
   assert.strictEqual(dash.status, 200);

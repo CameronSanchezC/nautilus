@@ -1,4 +1,4 @@
-// Optional TOTP two-factor tests: RFC vectors, QR structure, and the
+// Required TOTP two-factor tests: RFC vectors, QR structure, and the
 // full flow end to end (setup, enable, login challenge, recovery code,
 // replay rejection, disable, admin reset).
 // Run: node --test tests/totp.test.js
@@ -232,41 +232,32 @@ test('2fa end to end: setup, challenge, recovery, disable, admin reset', async (
   assert.strictEqual(regen.data.user.recoveryCodesRemaining, 10);
   const newCodes = regen.data.recoveryCodes;
 
-  // Disable needs password and a valid code; old codes are dead.
-  assert.strictEqual((await call('POST', '/api/account/2fa/disable', {
-    cookie: session2,
-    body: { password: 'wrong-password', code: newCodes[0] },
-  })).status, 401);
-  assert.strictEqual((await call('POST', '/api/account/2fa/disable', {
-    cookie: session2,
-    body: { password: 'password123', code: recoveryCodes[2] },
-  })).status, 401, 'replaced recovery code no longer works');
+  // The authenticator is the only method, so turning it off is
+  // blocked: two-factor authentication is required for everyone.
+  // The recovery code is not consumed by the blocked attempt.
   const disable = await call('POST', '/api/account/2fa/disable', {
     cookie: session2,
     body: { password: 'password123', code: newCodes[0] },
   });
-  assert.strictEqual(disable.status, 200);
-  assert.strictEqual(disable.data.user.twoFactorEnabled, false);
-  await call('POST', '/api/auth/logout', { cookie: session2 });
-  const plainLogin = await call('POST', '/api/auth/login', {
-    body: { email: 'user@example.com', password: 'password123' },
-  });
-  assert.strictEqual(plainLogin.status, 200);
-  assert.ok(plainLogin.cookie.includes('nautilus_session='),
-    'password alone works again after disable');
+  assert.strictEqual(disable.status, 409);
+  assert.strictEqual(disable.data.code, 'two_factor_required');
+  const meAfter = await call('GET', '/api/auth/me', { cookie: session2 });
+  assert.strictEqual(meAfter.data.user.twoFactorEnabled, true);
+  assert.strictEqual(meAfter.data.user.recoveryCodesRemaining, 10);
 
-  // Turn it back on, then admin reset rescues a locked-out user.
-  const setup2 = await call('POST', '/api/account/2fa/setup', {
-    cookie: plainLogin.cookie, body: { password: 'password123' },
+  // The admin needs a method on too before admin APIs open.
+  const adminSetup = await call('POST', '/api/account/2fa/setup', {
+    cookie: admin.cookie, body: { password: 'password123' },
   });
-  const enable2 = await call('POST', '/api/account/2fa/enable', {
-    cookie: plainLogin.cookie,
-    body: { code: totp.totp(setup2.data.secret) },
+  assert.strictEqual(adminSetup.status, 200);
+  const adminEnable = await call('POST', '/api/account/2fa/enable', {
+    cookie: admin.cookie,
+    body: { code: totp.totp(adminSetup.data.secret) },
   });
-  assert.strictEqual(enable2.status, 200);
+  assert.strictEqual(adminEnable.status, 200);
   assert.strictEqual((await call('POST',
     '/api/admin/users/' + userId + '/reset-2fa',
-    { cookie: plainLogin.cookie })).status, 403, 'non-admin cannot reset');
+    { cookie: session2 })).status, 403, 'non-admin cannot reset');
   assert.strictEqual((await call('POST',
     '/api/admin/users/' + userId + '/reset-2fa')).status, 401);
   const detail = await call('GET', '/api/admin/users/' + userId,
@@ -277,13 +268,19 @@ test('2fa end to end: setup, challenge, recovery, disable, admin reset', async (
     '/api/admin/users/' + userId + '/reset-2fa', { cookie: admin.cookie });
   assert.strictEqual(reset.status, 200);
   assert.strictEqual(reset.data.twoFactorEnabled, false);
-  await call('POST', '/api/auth/logout', { cookie: plainLogin.cookie });
+  await call('POST', '/api/auth/logout', { cookie: session2 });
   const rescued = await call('POST', '/api/auth/login', {
     body: { email: 'user@example.com', password: 'password123' },
   });
   assert.strictEqual(rescued.status, 200);
   assert.ok(rescued.cookie.includes('nautilus_session='),
-    'password alone works after admin reset');
+    'admin reset lets them log in again');
+  assert.strictEqual(rescued.data.twoFactorSetupRequired, true,
+    'but the session is setup-only until a method is back on');
+  const blocked = await call('GET', '/api/dashboard',
+    { cookie: rescued.cookie });
+  assert.strictEqual(blocked.status, 403);
+  assert.strictEqual(blocked.data.code, 'two_factor_setup_required');
 });
 
 test('2fa UI: login challenge step, dashboard card, admin reset', () => {

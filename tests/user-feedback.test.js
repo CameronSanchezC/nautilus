@@ -8,6 +8,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
+const { enableAuthenticator, completeLogin } = require('./helpers/two-factor');
 
 const root = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
@@ -108,6 +109,7 @@ test('user feedback is own-check only and visible in Customer feedback, not Trai
       PORT: String(appPort),
       DATA_DIR: dataDir,
       DATABASE_URL: '',
+      INTEGRATION_SECRET_KEY: 'test-integration-secret',
       OPENAI_API_KEY: 'test-key',
       OPENAI_BASE_URL: 'http://127.0.0.1:' + openAiPort + '/v1',
       ADMIN_EMAILS: 'admin@example.com',
@@ -145,6 +147,7 @@ test('user feedback is own-check only and visible in Customer feedback, not Trai
       body: { email, password: 'password123', name: 'Test', company: 'Store' },
     });
     assert.strictEqual(r.status, 201, email);
+    await enableAuthenticator(call, r.cookie, email);
     return r.cookie;
   };
   const check = async (cookie, claimContext) => {

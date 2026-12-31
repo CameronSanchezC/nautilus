@@ -9,6 +9,7 @@ const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 const auth = require('../lib/auth');
+const { enableAuthenticator, completeLogin } = require('./helpers/two-factor');
 const emailLib = require('../lib/email');
 
 const root = path.join(__dirname, '..');
@@ -117,6 +118,7 @@ test('toggles, usage dedupe, failure throttle, opt-outs', async (t) => {
       PORT: String(appPort),
       DATA_DIR: dataDir,
       DATABASE_URL: '',
+      INTEGRATION_SECRET_KEY: 'test-integration-secret',
       OPENAI_API_KEY: '',
       ADMIN_EMAILS: 'admin@example.com',
       EMAIL_PROVIDER: 'none',
@@ -149,6 +151,10 @@ test('toggles, usage dedupe, failure throttle, opt-outs', async (t) => {
       body: { email, password: 'password123' },
     });
     assert.strictEqual(r.status, 200, email);
+    if (r.data.twoFactorRequired) return completeLogin(call, r, email);
+    if (r.data.twoFactorSetupRequired) {
+      await enableAuthenticator(call, r.cookie, email);
+    }
     return r;
   };
   const admin = await login('admin@example.com');

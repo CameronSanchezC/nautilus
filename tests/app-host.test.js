@@ -8,6 +8,7 @@ const http = require('http');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
+const { enableAuthenticator } = require('./helpers/two-factor');
 
 const root = path.join(__dirname, '..');
 
@@ -46,7 +47,8 @@ async function boot(t, env = {}) {
     cwd: root,
     env: {
       ...process.env, NODE_ENV: 'test', PORT: String(port),
-      DATA_DIR: dataDir, DATABASE_URL: '', OPENAI_API_KEY: '',
+      DATA_DIR: dataDir, DATABASE_URL: '',
+      INTEGRATION_SECRET_KEY: 'test-integration-secret', OPENAI_API_KEY: '',
       ADMIN_EMAILS: 'admin@example.com', APP_URL: 'https://nautiluscx.com',
       ...env,
     },
@@ -70,7 +72,17 @@ async function signup(port, host, email) {
   const setCookie = [].concat(res.headers['set-cookie'] || []).join('\n');
   // Host-only cookie: no Domain, so it never leaks to marketing.
   assert.doesNotMatch(setCookie, /Domain=/i);
-  return setCookie.split(';')[0];
+  const cookie = setCookie.split(';')[0];
+  const api = async (method, p, { cookie: c, body } = {}) => {
+    const r = await call(port, method, p, { host, cookie: c, body });
+    return {
+      status: r.status,
+      data: JSON.parse(r.text || '{}'),
+      cookie: [].concat(r.headers['set-cookie'] || []).join(';').split(';')[0],
+    };
+  };
+  await enableAuthenticator(api, cookie, email);
+  return cookie;
 }
 
 test('live: marketing stays marketing, account pages move to app host', async (t) => {
@@ -95,6 +107,7 @@ test('live: marketing stays marketing, account pages move to app host', async (t
   // Account pages on marketing redirect to the app host, query kept
   // (password reset / verify tokens survive the hop).
   for (const p of ['/login', '/signup', '/dashboard', '/admin',
+    '/two-factor-setup',
     '/forgot-password', '/reset-password?token=abc', '/verify-email?token=xyz']) {
     const res = await call(port, 'GET', p, { host: M });
     assert.strictEqual(res.status, 302, p);

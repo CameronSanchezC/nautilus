@@ -11,6 +11,7 @@ const net = require('net');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
+const { enableAuthenticator, completeLogin } = require('./helpers/two-factor');
 
 const root = path.join(__dirname, '..');
 const emailLib = require('../lib/email');
@@ -338,6 +339,7 @@ async function spawnApp(t, extraEnv) {
       PORT: String(appPort),
       DATA_DIR: dataDir,
       DATABASE_URL: '',
+      INTEGRATION_SECRET_KEY: 'test-integration-secret',
       OPENAI_API_KEY: '',
       ADMIN_EMAILS: 'admin@example.com',
       APP_URL: 'http://127.0.0.1:' + appPort,
@@ -401,6 +403,7 @@ test('email flows end to end over mock SMTP', async (t) => {
       body: { email, password: 'password123', name, company: 'Co' },
     });
     assert.strictEqual(r.status, 201, email);
+    await enableAuthenticator(call, r.cookie, email);
     return r;
   };
   const admin = await signup('admin@example.com', 'Admin');
@@ -409,8 +412,9 @@ test('email flows end to end over mock SMTP', async (t) => {
   assert.strictEqual(user.data.user.emailVerified, false);
   assert.strictEqual(user.data.emailVerification.sent, true);
 
-  // Welcome email carries the verification link.
-  const welcome = mailsTo('user@example.com').at(-1);
+  // Welcome email carries the verification link. (The two-factor
+  // security notice from setup lands after it.)
+  const welcome = mailsTo('user@example.com')[0];
   assert.ok(welcome, 'welcome mail captured');
   assert.match(welcome.data, /Subject: Welcome to Nautilus/);
   assert.match(decodedMail(welcome), /Verify your email/);
@@ -565,10 +569,13 @@ test('email flows end to end over mock SMTP', async (t) => {
   // Admin Email: config status, catalog, logs, preview, test send.
   // The password reset above killed the original user session, so
   // log back in with the new email and password for non-admin checks.
-  const userLogin = await call('POST', '/api/auth/login', {
+  const userLoginChallenge = await call('POST', '/api/auth/login', {
     body: { email: 'new.user@example.com', password: 'newpassword456' },
   });
-  assert.strictEqual(userLogin.status, 200);
+  assert.strictEqual(userLoginChallenge.status, 200);
+  assert.strictEqual(userLoginChallenge.data.twoFactorRequired, true);
+  const userLogin = await completeLogin(call, userLoginChallenge,
+    'user@example.com');
   assert.strictEqual((await call('GET', '/api/admin/email')).status, 401);
   assert.strictEqual((await call('GET', '/api/admin/email', {
     cookie: userLogin.cookie,
@@ -729,6 +736,7 @@ test('demo verdict email is queued once per recipient cap', async (t) => {
     },
   });
   assert.strictEqual(owner.status, 201);
+  await enableAuthenticator(call, owner.cookie, 'owner@example.com');
   const dash = await call('POST', '/api/analyze', {
     cookie: owner.cookie,
     body: { imageBase64, mimeType: 'image/jpeg' },
@@ -747,6 +755,7 @@ test('demo verdict email is queued once per recipient cap', async (t) => {
       name: 'Admin', company: 'Nautilus',
     },
   });
+  await enableAuthenticator(call, admin.cookie, 'admin@example.com');
   const logs = await call('GET', '/api/admin/email?limit=20', {
     cookie: admin.cookie,
   });
@@ -852,6 +861,7 @@ test('unconfigured email never breaks account flows', async (t) => {
     },
   });
   assert.strictEqual(admin.status, 201);
+  await enableAuthenticator(call, admin.cookie, 'admin@example.com');
   assert.strictEqual(admin.data.emailVerification.sent, false);
   assert.strictEqual(admin.data.emailVerification.configured, false);
 

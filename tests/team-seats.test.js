@@ -7,6 +7,7 @@ const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 const auth = require('../lib/auth');
+const { enableAuthenticator, completeLogin } = require('./helpers/two-factor');
 const emailLib = require('../lib/email');
 
 const root = path.join(__dirname, '..');
@@ -98,6 +99,7 @@ test('invites, roles, shared usage, limits, removal', async (t) => {
       PORT: String(appPort),
       DATA_DIR: dataDir,
       DATABASE_URL: '',
+      INTEGRATION_SECRET_KEY: 'test-integration-secret',
       OPENAI_API_KEY: '',
       ADMIN_EMAILS: 'admin@example.com',
       EMAIL_PROVIDER: 'none',
@@ -131,6 +133,10 @@ test('invites, roles, shared usage, limits, removal', async (t) => {
       body: { email, password: 'password123' },
     });
     assert.strictEqual(r.status, 200, email + ': ' + JSON.stringify(r.data));
+    if (r.data.twoFactorRequired) return completeLogin(call, r, email);
+    if (r.data.twoFactorSetupRequired) {
+      await enableAuthenticator(call, r.cookie, email);
+    }
     return r;
   };
   const tokenOf = (url) => new URL(url).searchParams.get('token');
@@ -212,6 +218,9 @@ test('invites, roles, shared usage, limits, removal', async (t) => {
   assert.strictEqual(member.data.user.plan, 'starter');
   assert.strictEqual(member.data.user.company, 'Example Co');
   assert.strictEqual(member.data.user.emailVerified, true);
+  assert.strictEqual(member.data.twoFactorSetupRequired, true,
+    'new seat lands on two-factor setup first');
+  await enableAuthenticator(call, member.cookie, 'member@example.com');
 
   // Invite is single-use.
   const reuse = await call('POST', '/api/team/accept', {
@@ -290,6 +299,8 @@ test('invites, roles, shared usage, limits, removal', async (t) => {
   });
   assert.strictEqual(teamAdmin.status, 201, JSON.stringify(teamAdmin.data));
   assert.strictEqual(teamAdmin.data.user.team.role, 'admin');
+  await enableAuthenticator(call, teamAdmin.cookie,
+    'teammate-admin@example.com');
 
   // Admin cannot change roles; owner can.
   const memberId = member.data.user.id;

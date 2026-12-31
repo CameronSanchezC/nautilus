@@ -188,7 +188,8 @@ test('customer pages carry no founder or internal copy', () => {
   const pages = [
     'index.html', 'plans.html', 'dashboard.html', 'login.html',
     'signup.html', 'accept-invite.html', 'forgot-password.html',
-    'reset-password.html', 'verify-email.html', 'terms.html',
+    'reset-password.html', 'verify-email.html', 'two-factor-setup.html',
+    'terms.html',
     'privacy.html', 'refunds.html',
   ];
   const banned = [

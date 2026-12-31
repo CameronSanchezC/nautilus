@@ -8,6 +8,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
+const { enableAuthenticator, fetchCall } = require('./helpers/two-factor');
 
 const root = path.join(__dirname, '..');
 
@@ -17,7 +18,9 @@ async function signup(base, email) {
     body: JSON.stringify({ email, password: 'password123', name: 'Test', company: 'Co' }),
   });
   assert.strictEqual(res.status, 201, email);
-  return res.headers.get('set-cookie').split(';')[0];
+  const cookie = res.headers.get('set-cookie').split(';')[0];
+  await enableAuthenticator(fetchCall(base), cookie, email);
+  return cookie;
 }
 
 test('homepage redirects signed-in users, serves marketing to anonymous', async (t) => {
@@ -27,7 +30,8 @@ test('homepage redirects signed-in users, serves marketing to anonymous', async 
     cwd: root,
     env: {
       ...process.env, NODE_ENV: 'test', PORT: String(appPort),
-      DATA_DIR: dataDir, DATABASE_URL: '', OPENAI_API_KEY: '',
+      DATA_DIR: dataDir, DATABASE_URL: '',
+      INTEGRATION_SECRET_KEY: 'test-integration-secret', OPENAI_API_KEY: '',
       ADMIN_EMAILS: 'admin@example.com',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
