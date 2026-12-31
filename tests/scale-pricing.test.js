@@ -204,7 +204,14 @@ test('admin Scale UI: read-only terms, Edit button, no other name', () => {
   const admin = read('public/admin.html');
   for (const line of [
     '<h2>Scale</h2>',
-    'Custom per customer',
+    '<div class="profile-value">Custom</div>',
+    'No Scale customers yet.',
+    'id="pricing-scale-count"',
+    'id="pricing-scale-mrr"',
+    'id="pricing-scale-avg-price"',
+    'id="pricing-scale-avg-checks"',
+    'id="pricing-scale-assign"',
+    'showSection("customers")',
     'id="pricing-scale-customers"',
     'id="detail-edit-scale"',
     'id="detail-scale-price-value"',
@@ -216,6 +223,7 @@ test('admin Scale UI: read-only terms, Edit button, no other name', () => {
     '"/scale"',
     '["Scale", (mix && mix.scale) || 0',
   ]) assert.ok(admin.includes(line), line);
+  assert.ok(!admin.includes('Assign Scale from Customers'), 'Scale card has no explanatory paragraph');
   assert.ok(!/enterprise/i.test(admin), 'called Scale, not the other name');
   assert.ok(!admin.includes('\u2014'), 'admin has no em dash');
 
