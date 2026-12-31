@@ -38,7 +38,7 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 
 - `GET /signup` / `POST /api/auth/signup` `{ name, company, email, password }`: creates an account on the Free plan (20 checks/month) and logs in.
   Paid plans: Starter $49/mo (1,000 checks), Growth $149/mo (5,000 checks),
-  Scale custom/contact. Free is dashboard checks only: API keys, the
+  Scale is custom per customer, assigned by the admin (see Billing). Free is dashboard checks only: API keys, the
   Gorgias connection, and `/api/v1/*` return 403 `upgrade_required` on
   Free. Admins (ADMIN_EMAILS) bypass the gate on any plan. Revoking a
   key and disconnecting Gorgias stay allowed on Free for cleanup.
@@ -302,6 +302,26 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   `stripe_price_history_<plan>` so their webhooks still map to the plan. If billing is not configured, the save
   still stores the pricing and clears the cached Price ID so the first
   checkout creates a price at the new amount.
+- Scale is the highest tier: custom price and checks per customer, no
+  global price and no self-serve checkout. Assign it in **Admin >
+  Customers > customer > Scale** (read-only terms with an Edit button,
+  like the profile), or see every Scale customer's terms in **Admin >
+  Pricing**. `POST /api/admin/users/:id/scale`
+  `{ amountCents, checksLimit, mode }`: with `mode: "stripe"`, a live
+  Stripe subscription moves to a new per-customer Scale Price (new price
+  from the next renewal, no proration, new checks right away), or, with
+  no live subscription, a Stripe Checkout payment link is created to
+  send the customer and Scale starts when they pay (webhook applies the
+  exact terms in the price metadata; an agreed checks cut applies,
+  unlike the standard-plan never-worsen rule). With `mode: "manual"`,
+  Scale starts now and they pay outside Stripe; refused while a live
+  Stripe subscription would keep charging them. Terms live on the user
+  row (`scale_amount_cents`, `scale_checks_limit`, `scale_status`
+  pending/active/manual, Scale price/product IDs, payment link and its
+  expiry); active and manual Scale count in paid users and estimated
+  MRR at their custom price. Moving a customer off Scale, or a canceled
+  Scale subscription, clears the custom terms. A failed Stripe step
+  archives any price just created and saves nothing.
 - `STRIPE_PRICE_STARTER` / `STRIPE_PRICE_GROWTH` env Price IDs override
   admin pricing for checkout, so an admin save for that plan is refused
   (409) while the env var is set. Leave them unset to manage pricing in

@@ -138,6 +138,10 @@ function publicUser(user) {
     emailVerifiedAt: user.emailVerifiedAt || null,
     subscriptionStatus: user.subscriptionStatus || null,
     currentPeriodEnd: user.currentPeriodEnd || null,
+    // Their own Scale terms, when they have any. Never another customer's.
+    scaleAmountCents: user.scaleAmountCents == null ? null : user.scaleAmountCents,
+    scaleChecksLimit: user.scaleChecksLimit == null ? null : user.scaleChecksLimit,
+    scaleStatus: user.scaleStatus || null,
     hasBillingAccount: Boolean(user.stripeCustomerId),
     createdAt: user.createdAt,
   };
@@ -2195,11 +2199,15 @@ async function applySubscription(sub) {
     return null;
   }
   const previous = { plan: user.plan, status: user.subscriptionStatus || null };
+  const itemPrice = sub.items && sub.items.data && sub.items.data[0] &&
+    sub.items.data[0].price;
   let plan = meta.plan;
-  if (plan !== 'starter' && plan !== 'growth') {
-    const priceId = sub.items && sub.items.data && sub.items.data[0] &&
-      sub.items.data[0].price && sub.items.data[0].price.id;
-    plan = await stripe.planForPriceId(store, priceId);
+  if (plan !== 'starter' && plan !== 'growth' && plan !== 'scale') {
+    // Scale prices are per customer, so they are not in the settings
+    // history planForPriceId reads; their price metadata names the plan.
+    plan = (itemPrice && itemPrice.metadata && itemPrice.metadata.plan === 'scale')
+      ? 'scale'
+      : await stripe.planForPriceId(store, itemPrice && itemPrice.id);
   }
   const status = sub.status || null;
   const periodEndSec = sub.current_period_end ||
@@ -2220,21 +2228,58 @@ async function applySubscription(sub) {
     // never cuts them, and a checks rise already applied in the admin
     // save is never reverted by a renewal webhook. Only a genuinely
     // new plan assignment takes the subscribed/live limit as is.
-    const priceMeta = sub.items && sub.items.data && sub.items.data[0] &&
-      sub.items.data[0].price && sub.items.data[0].price.metadata;
+    const priceMeta = itemPrice && itemPrice.metadata;
     const metaLimit = priceMeta ? Number(priceMeta.checks_limit) : NaN;
-    const subscribedLimit = (Number.isInteger(metaLimit) && metaLimit > 0)
-      ? metaLimit
-      : (user.plan === plan && user.checksLimit
-        ? user.checksLimit
-        : (await stripe.getPricing(store))[plan].checksLimit);
-    fields.checksLimit = (user.plan === plan && user.checksLimit)
-      ? Math.max(user.checksLimit, subscribedLimit)
-      : subscribedLimit;
+    if (plan === 'scale') {
+      // Scale terms are negotiated per customer, so the subscribed price
+      // is the deal, exactly: no never-worsen max, or an agreed checks
+      // cut could never take effect. Sync the stored terms from the
+      // price actually subscribed, so whichever Scale payment link the
+      // customer paid is the deal on record.
+      const scaleLimit = (Number.isInteger(metaLimit) && metaLimit > 0)
+        ? metaLimit
+        : (user.scaleChecksLimit || user.checksLimit);
+      fields.checksLimit = scaleLimit;
+      fields.scaleChecksLimit = scaleLimit;
+      if (itemPrice && Number.isInteger(itemPrice.unit_amount)) {
+        fields.scaleAmountCents = itemPrice.unit_amount;
+      }
+      if (itemPrice && itemPrice.id) fields.scaleStripePriceId = itemPrice.id;
+      fields.scaleStatus = 'active';
+      fields.scaleCheckoutUrl = null;
+      fields.scaleCheckoutExpiresAt = null;
+    } else {
+      const subscribedLimit = (Number.isInteger(metaLimit) && metaLimit > 0)
+        ? metaLimit
+        : (user.plan === plan && user.checksLimit
+          ? user.checksLimit
+          : (await stripe.getPricing(store))[plan].checksLimit);
+      fields.checksLimit = (user.plan === plan && user.checksLimit)
+        ? Math.max(user.checksLimit, subscribedLimit)
+        : subscribedLimit;
+      if (user.plan === 'scale' || user.scaleAmountCents != null) {
+        // They moved onto a standard plan; stale Scale terms must not
+        // resurface in the admin or in estimated MRR.
+        fields.scaleAmountCents = null;
+        fields.scaleChecksLimit = null;
+        fields.scaleStatus = null;
+        fields.scaleStripePriceId = null;
+        fields.scaleCheckoutUrl = null;
+        fields.scaleCheckoutExpiresAt = null;
+      }
+    }
   } else if (['canceled', 'unpaid', 'incomplete_expired'].includes(status)) {
     fields.plan = 'free';
     fields.checksLimit = stripe.PLANS.free.checksLimit;
     if (status === 'canceled') fields.stripeSubscriptionId = null;
+    if (plan === 'scale' || user.plan === 'scale') {
+      fields.scaleAmountCents = null;
+      fields.scaleChecksLimit = null;
+      fields.scaleStatus = null;
+      fields.scaleStripePriceId = null;
+      fields.scaleCheckoutUrl = null;
+      fields.scaleCheckoutExpiresAt = null;
+    }
   }
   const updated = await store.updateUserBilling(user.id, fields);
   console.log('[nautilus] billing:', user.email, 'plan', fields.plan || user.plan, 'status', status);
@@ -2305,14 +2350,35 @@ async function handleStripeWebhook(req, res) {
         } else if (userId && obj.metadata && stripe.PLANS[obj.metadata.plan]) {
           const plan = obj.metadata.plan;
           const existing = await store.getUserById(userId);
-          const liveLimit = (await stripe.getPricing(store))[plan].checksLimit;
-          const updated = await store.updateUserBilling(userId, {
+          // Scale has no live global limit; its terms ride in the
+          // checkout metadata and apply exactly. Standard plans keep
+          // the never-worsen max against the live limit.
+          const metaLimit = Number(obj.metadata.checks_limit);
+          const liveLimit = plan === 'scale'
+            ? (Number.isInteger(metaLimit) && metaLimit > 0
+              ? metaLimit
+              : (existing && (existing.scaleChecksLimit || existing.checksLimit)))
+            : (await stripe.getPricing(store))[plan].checksLimit;
+          const fields = {
             plan,
-            checksLimit: (existing && existing.plan === plan && existing.checksLimit)
-              ? Math.max(existing.checksLimit, liveLimit)
-              : liveLimit,
+            checksLimit: plan === 'scale'
+              ? liveLimit
+              : ((existing && existing.plan === plan && existing.checksLimit)
+                ? Math.max(existing.checksLimit, liveLimit)
+                : liveLimit),
             subscriptionStatus: 'active',
-          });
+          };
+          if (plan === 'scale') {
+            fields.scaleChecksLimit = liveLimit;
+            const metaAmount = Number(obj.metadata.amount_cents);
+            if (Number.isInteger(metaAmount) && metaAmount > 0) {
+              fields.scaleAmountCents = metaAmount;
+            }
+            fields.scaleStatus = 'active';
+            fields.scaleCheckoutUrl = null;
+            fields.scaleCheckoutExpiresAt = null;
+          }
+          const updated = await store.updateUserBilling(userId, fields);
           if (updated) applied = { user: updated, plan, status: 'active' };
         }
         if (applied && ['active', 'trialing'].includes(applied.status || 'active')) {
@@ -2504,11 +2570,27 @@ async function pricingPayload() {
     stripePriceIds[plan] = await store.getSetting('stripe_price_' + plan) || null;
     envOverrides[plan] = Boolean(process.env['STRIPE_PRICE_' + plan.toUpperCase()]);
   }
+  // Scale has no global price; the Pricing section lists each Scale
+  // customer's own terms instead. Admin only, like the rest of this.
+  const scaleCustomers = typeof store.listScaleCustomers === 'function'
+    ? (await store.listScaleCustomers()).map((u) => ({
+      id: u.id, name: u.name, company: u.company, email: u.email,
+      plan: u.plan, subscriptionStatus: u.subscriptionStatus,
+      checksLimit: u.checksLimit,
+      scaleAmountCents: u.scaleAmountCents,
+      scaleChecksLimit: u.scaleChecksLimit,
+      scaleStatus: u.scaleStatus,
+      scaleStripePriceId: u.scaleStripePriceId,
+      scaleCheckoutUrl: u.scaleCheckoutUrl,
+      scaleCheckoutExpiresAt: u.scaleCheckoutExpiresAt,
+    }))
+    : [];
   return {
     pricing,
     billingConfigured: stripe.billingConfigured(),
     stripePriceIds,
     envOverrides,
+    scaleCustomers,
   };
 }
 
@@ -2581,8 +2663,8 @@ async function handleAdminCreateUser(req, res) {
   const plan = String(body.plan || 'free').toLowerCase();
   const providedPassword = body.password == null ? '' : String(body.password);
   if (!EMAIL_RE.test(email)) return sendJson(res, 400, { error: 'Enter a valid email for the customer.' });
-  if (!stripe.PLANS[plan]) {
-    return sendJson(res, 400, { error: 'Plan must be free, starter, or growth.' });
+  if (!stripe.PLANS[plan] || plan === 'scale') {
+    return sendJson(res, 400, { error: 'Plan must be free, starter, or growth. Create the customer first, then assign Scale with its price and checks from their customer page.' });
   }
   if (providedPassword && providedPassword.length < 8) {
     return sendJson(res, 400, { error: 'Use a password of at least 8 characters, or leave it blank to generate one.' });
@@ -2622,15 +2704,275 @@ async function handleAdminSetPlan(req, res, userId) {
   if (!admin) return;
   const body = await readBody(req);
   const plan = String(body.plan || '').toLowerCase();
-  if (!stripe.PLANS[plan]) {
-    return sendJson(res, 400, { error: 'Plan must be free, starter, or growth.' });
+  if (!stripe.PLANS[plan] || plan === 'scale') {
+    return sendJson(res, 400, { error: 'Plan must be free, starter, or growth. Assign Scale with its price and checks in the Scale section below.' });
   }
   const checksLimit = (await stripe.getPricing(store))[plan].checksLimit;
+  const before = await store.getUserById(userId);
   const user = await store.setUserPlan(userId, plan, checksLimit);
   if (!user) return sendJson(res, 404, { error: 'User not found.' });
+  if (before && before.scaleStatus === 'pending' &&
+      before.scaleStripePriceId && stripe.billingConfigured()) {
+    // Their unpaid Scale payment link should not start a deal the admin
+    // just replaced. Best effort; the plan change already saved.
+    await stripe.stripeRequest(
+      'POST', '/v1/prices/' + before.scaleStripePriceId, { active: false })
+      .catch(() => {});
+  }
   console.log('[nautilus] admin plan override:', admin.email, 'set', user.email,
     'to', plan, '(' + checksLimit + ' checks/mo)');
   sendJson(res, 200, { ok: true, user: publicUser(user) });
+}
+
+// Assign Scale (highest tier, custom price and checks) to one customer.
+// Two ways to pay, chosen by the admin:
+//   stripe: if they already have a live Stripe subscription, it moves to
+//     a new Scale price (new price from the next renewal, no proration,
+//     new checks right away). If they do not, a Stripe Checkout payment
+//     link is created for the admin to send; Scale starts when they pay
+//     and the webhook lands. Their current plan is untouched until then.
+//   manual: Scale starts now and they pay outside Stripe. Refused while
+//     a live Stripe subscription would keep charging them.
+// A failed Stripe step archives any price just created and saves
+// nothing, so the admin can simply retry.
+async function handleAdminScale(req, res, userId) {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  if (rateLimited('admin-scale|' + admin.id + '|' + clientIp(req), 20, ANALYZE_WINDOW_MS)) {
+    return sendJson(res, 429, { error: 'Scale assignment limit reached for this hour. Try again later.' });
+  }
+  const body = await readBody(req);
+  let terms;
+  try {
+    terms = stripe.validateScaleInput(body);
+  } catch (err) {
+    return sendJson(res, err.status || 400, { error: err.message });
+  }
+  const mode = String(body.mode || 'stripe').toLowerCase();
+  if (mode !== 'stripe' && mode !== 'manual') {
+    return sendJson(res, 400, { error: 'Choose how they pay: Stripe subscription, or assign now and pay outside Stripe.' });
+  }
+  const user = await store.getUserById(userId);
+  if (!user) return sendJson(res, 404, { error: 'User not found.' });
+  if (user.isSuspended) {
+    return sendJson(res, 400, { error: 'That account is suspended. Reactivate it before assigning Scale.' });
+  }
+  const sameTerms = user.scaleAmountCents === terms.amountCents &&
+    user.scaleChecksLimit === terms.checksLimit;
+  const archivePrice = async (priceId) => {
+    if (priceId && stripe.billingConfigured()) {
+      await stripe.stripeRequest('POST', '/v1/prices/' + priceId, { active: false })
+        .catch(() => {});
+    }
+  };
+  // Their live Stripe subscription, verified with Stripe, never trusted
+  // from the database alone. Null when there is none.
+  let liveSub = null;
+  if (user.stripeSubscriptionId) {
+    if (!stripe.billingConfigured()) {
+      return sendJson(res, 409, { error: 'This customer has a Stripe subscription on record, but Stripe is not configured here, so it cannot be checked. Configure Stripe first.' });
+    }
+    try {
+      const sub = await stripe.stripeRequest(
+        'GET', '/v1/subscriptions/' + user.stripeSubscriptionId);
+      if (['active', 'trialing', 'past_due'].includes(sub.status)) liveSub = sub;
+    } catch (err) {
+      if (!/No such subscription/.test(err.message)) {
+        return sendJson(res, err.status || 502, { error: err.message });
+      }
+    }
+  }
+
+  if (mode === 'manual') {
+    if (liveSub) {
+      return sendJson(res, 409, { error: 'This customer has a live Stripe subscription. Use the Stripe option so it moves to Scale, or cancel that subscription in Stripe first.' });
+    }
+    if (sameTerms && user.plan === 'scale' && user.scaleStatus === 'manual') {
+      return sendJson(res, 200, {
+        ok: true, noChange: true, user: publicUser(user),
+        scale: { status: 'manual', mode },
+      });
+    }
+    const updated = await store.updateUserBilling(user.id, {
+      plan: 'scale',
+      checksLimit: terms.checksLimit,
+      subscriptionStatus: 'manual',
+      scaleAmountCents: terms.amountCents,
+      scaleChecksLimit: terms.checksLimit,
+      scaleStatus: 'manual',
+      scaleStripePriceId: null,
+      scaleCheckoutUrl: null,
+      scaleCheckoutExpiresAt: null,
+    });
+    // A payment link sent earlier must not quietly start a second deal.
+    await archivePrice(user.scaleStripePriceId);
+    console.log('[nautilus] admin scale:', admin.email, 'assigned', user.email,
+      'Scale $' + (terms.amountCents / 100) + '/mo,', terms.checksLimit,
+      'checks/mo (manual, paid outside Stripe)');
+    return sendJson(res, 200, {
+      ok: true, user: publicUser(updated),
+      scale: { status: 'manual', mode },
+    });
+  }
+
+  // mode === 'stripe'
+  if (!stripe.billingConfigured()) {
+    return sendJson(res, 503, { error: 'Stripe is not configured yet. Configure Stripe, or assign Scale now and have them pay outside Stripe.' });
+  }
+  if (sameTerms && user.plan === 'scale' && user.scaleStatus === 'active' && liveSub) {
+    return sendJson(res, 200, {
+      ok: true, noChange: true, user: publicUser(user),
+      scale: { status: 'active', mode, stripePriceId: user.scaleStripePriceId },
+    });
+  }
+  const checkoutStillValid = user.scaleCheckoutUrl &&
+    user.scaleCheckoutExpiresAt &&
+    new Date(user.scaleCheckoutExpiresAt).getTime() > Date.now();
+  if (sameTerms && user.scaleStatus === 'pending' && checkoutStillValid && !liveSub) {
+    return sendJson(res, 200, {
+      ok: true, noChange: true, user: publicUser(user),
+      scale: {
+        status: 'pending', mode,
+        checkoutUrl: user.scaleCheckoutUrl,
+        checkoutExpiresAt: user.scaleCheckoutExpiresAt,
+        stripePriceId: user.scaleStripePriceId,
+      },
+    });
+  }
+
+  // Reuse the pending price when only the payment link expired; any
+  // other save mints a fresh price for the agreed terms.
+  let made = null;
+  let priceId = null;
+  let productId = user.scaleStripeProductId || null;
+  if (sameTerms && user.scaleStatus === 'pending' && user.scaleStripePriceId && !liveSub) {
+    priceId = user.scaleStripePriceId;
+  } else {
+    try {
+      made = await stripe.createScalePrice(user, terms);
+    } catch (err) {
+      return sendJson(res, err.status || 502, { error: err.message });
+    }
+    priceId = made.priceId;
+    productId = made.productId;
+  }
+  const rollback = async () => { if (made) await archivePrice(made.priceId); };
+
+  if (liveSub) {
+    const items = (liveSub.items && Array.isArray(liveSub.items.data))
+      ? liveSub.items.data : [];
+    if (items.length !== 1) {
+      await rollback();
+      return sendJson(res, 409, { error: 'That Stripe subscription has ' + items.length + ' items, so it cannot be moved to Scale safely here. Sort it out in Stripe first.' });
+    }
+    let updatedSub;
+    try {
+      updatedSub = await stripe.stripeRequest(
+        'POST', '/v1/subscriptions/' + liveSub.id, {
+          items: [{ id: items[0].id, price: priceId }],
+          proration_behavior: 'none',
+          metadata: { user_id: String(user.id), plan: 'scale' },
+        });
+    } catch (err) {
+      await rollback();
+      return sendJson(res, err.status || 502, { error: err.message });
+    }
+    const periodEndSec = updatedSub.current_period_end ||
+      (updatedSub.items && updatedSub.items.data && updatedSub.items.data[0] &&
+        updatedSub.items.data[0].current_period_end);
+    const updated = await store.updateUserBilling(user.id, {
+      plan: 'scale',
+      checksLimit: terms.checksLimit,
+      stripeSubscriptionId: liveSub.id,
+      subscriptionStatus: updatedSub.status || liveSub.status,
+      currentPeriodEnd: periodEndSec ? new Date(periodEndSec * 1000) : user.currentPeriodEnd,
+      scaleAmountCents: terms.amountCents,
+      scaleChecksLimit: terms.checksLimit,
+      scaleStatus: 'active',
+      scaleStripePriceId: priceId,
+      scaleStripeProductId: productId,
+      scaleCheckoutUrl: null,
+      scaleCheckoutExpiresAt: null,
+    });
+    if (user.scaleStripePriceId && user.scaleStripePriceId !== priceId) {
+      await archivePrice(user.scaleStripePriceId);
+    }
+    console.log('[nautilus] admin scale:', admin.email, 'moved', user.email,
+      'to Scale $' + (terms.amountCents / 100) + '/mo,', terms.checksLimit,
+      'checks/mo (existing Stripe subscription, new price from next renewal)');
+    return sendJson(res, 200, {
+      ok: true, user: publicUser(updated),
+      scale: { status: 'active', mode, stripePriceId: priceId },
+    });
+  }
+
+  // No live subscription: payment link. Scale starts on payment.
+  let customerId = user.stripeCustomerId;
+  if (!customerId) {
+    try {
+      const customer = await stripe.stripeRequest('POST', '/v1/customers', {
+        email: user.email,
+        name: user.name || undefined,
+        metadata: { user_id: String(user.id) },
+      });
+      customerId = customer.id;
+      await store.updateUserBilling(user.id, { stripeCustomerId: customerId });
+    } catch (err) {
+      await rollback();
+      return sendJson(res, err.status || 502, { error: err.message });
+    }
+  }
+  const origin = appOrigin(req);
+  const expiresAtSec = Math.floor(Date.now() / 1000) + 23 * 60 * 60;
+  const scaleMeta = {
+    user_id: String(user.id), plan: 'scale',
+    checks_limit: String(terms.checksLimit),
+    amount_cents: String(terms.amountCents),
+  };
+  let session;
+  try {
+    session = await stripe.stripeRequest('POST', '/v1/checkout/sessions', {
+      mode: 'subscription',
+      customer: customerId,
+      client_reference_id: String(user.id),
+      line_items: [{ price: priceId, quantity: 1 }],
+      success_url: origin + '/dashboard?billing=success',
+      cancel_url: origin + '/dashboard?billing=cancelled',
+      expires_at: expiresAtSec,
+      metadata: scaleMeta,
+      subscription_data: { metadata: scaleMeta },
+    });
+  } catch (err) {
+    await rollback();
+    return sendJson(res, err.status || 502, { error: err.message });
+  }
+  const checkoutExpiresAt = session.expires_at
+    ? new Date(session.expires_at * 1000)
+    : new Date(expiresAtSec * 1000);
+  const updated = await store.updateUserBilling(user.id, {
+    scaleAmountCents: terms.amountCents,
+    scaleChecksLimit: terms.checksLimit,
+    scaleStatus: 'pending',
+    scaleStripePriceId: priceId,
+    scaleStripeProductId: productId,
+    scaleCheckoutUrl: session.url,
+    scaleCheckoutExpiresAt: checkoutExpiresAt,
+  });
+  if (user.scaleStripePriceId && user.scaleStripePriceId !== priceId) {
+    await archivePrice(user.scaleStripePriceId);
+  }
+  console.log('[nautilus] admin scale:', admin.email, 'sent', user.email,
+    'a Scale payment link $' + (terms.amountCents / 100) + '/mo,',
+    terms.checksLimit, 'checks/mo (starts when they pay)');
+  return sendJson(res, 200, {
+    ok: true, user: publicUser(updated),
+    scale: {
+      status: 'pending', mode,
+      checkoutUrl: session.url,
+      checkoutExpiresAt: checkoutExpiresAt.toISOString(),
+      stripePriceId: priceId,
+    },
+  });
 }
 
 // Full customer record for the admin detail panel. Admin notes and Stripe
@@ -2644,6 +2986,13 @@ function adminUserDetail(detail) {
     currentPeriodEnd: u.currentPeriodEnd,
     stripeCustomerId: u.stripeCustomerId,
     stripeSubscriptionId: u.stripeSubscriptionId,
+    scaleAmountCents: u.scaleAmountCents == null ? null : u.scaleAmountCents,
+    scaleChecksLimit: u.scaleChecksLimit == null ? null : u.scaleChecksLimit,
+    scaleStatus: u.scaleStatus || null,
+    scaleStripePriceId: u.scaleStripePriceId || null,
+    scaleCheckoutUrl: u.scaleCheckoutUrl || null,
+    scaleCheckoutExpiresAt: u.scaleCheckoutExpiresAt || null,
+    billingConfigured: stripe.billingConfigured(),
     isSuspended: u.isSuspended,
     emailVerified: Boolean(u.emailVerified),
     twoFactorEnabled: Boolean(u.twoFactorEnabled),
@@ -3199,12 +3548,13 @@ const server = http.createServer(async (req, res) => {
         req, res, decodeURIComponent(adminCustomerMatch[1]));
     }
     if (req.method === 'POST' && url.pathname === '/api/admin/users') return await handleAdminCreateUser(req, res);
-    const adminUserMatch = url.pathname.match(/^\/api\/admin\/users\/([^/]+)(?:\/(plan|suspend|reset-usage|notes|profile|password-reset|reset-2fa|delete))?$/);
+    const adminUserMatch = url.pathname.match(/^\/api\/admin\/users\/([^/]+)(?:\/(plan|scale|suspend|reset-usage|notes|profile|password-reset|reset-2fa|delete))?$/);
     if (adminUserMatch) {
       const targetId = decodeURIComponent(adminUserMatch[1]);
       const action = adminUserMatch[2] || null;
       if (req.method === 'GET' && !action) return await handleAdminUserDetail(req, res, targetId);
       if (req.method === 'POST' && action === 'plan') return await handleAdminSetPlan(req, res, targetId);
+      if (req.method === 'POST' && action === 'scale') return await handleAdminScale(req, res, targetId);
       if (req.method === 'POST' && action === 'suspend') return await handleAdminSuspend(req, res, targetId);
       if (req.method === 'POST' && action === 'reset-usage') return await handleAdminResetUsage(req, res, targetId);
       if (req.method === 'POST' && action === 'notes') return await handleAdminNotes(req, res, targetId);
