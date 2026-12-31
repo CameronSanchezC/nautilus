@@ -134,7 +134,7 @@ function rateLimited(key, limit, windowMs = ANALYZE_WINDOW_MS) {
 // block does not burn the visitor's own 2, and vice versa. Hits are
 // persisted in the store (demo_cap_hits / demoCapHits, hashed
 // buckets), so a deploy or restart does not reset the caps.
-// Returns the block reason (or null when the check may run) plus
+// Returns the block reason (or null when the scan may run) plus
 // remaining counts, so the client can swap to Start free at zero.
 function demoCapBlock(email, ip) {
   return store.consumeDemoCap({
@@ -145,7 +145,7 @@ function demoCapBlock(email, ip) {
     windowMs: DEMO_WINDOW_MS,
   });
 }
-// Same persisted check-before-consume shape for demo verdict emails.
+// Same persisted scan-before-consume shape for demo verdict emails.
 // The personal bucket is the recipient alone, with no IP in the key.
 function demoEmailCapBlock(email) {
   return store.consumeDemoCap({
@@ -176,7 +176,7 @@ const isAdmin = (user) => Boolean(user) && adminEmails().includes(normEmail(user
 //   owner  - billing, plan, team, integrations, checks
 //   admin  - team invites/removals (members only), integrations, checks
 //   member - checks and shared history only
-// The owner's plan, checks limit, API keys, and Gorgias connection are
+// The owner's plan, scans limit, API keys, and Gorgias connection are
 // shared by the whole team. `user.account` is that owner (or the user
 // themself); plan and billing always read from the account, never
 // from a seat's own row.
@@ -216,7 +216,7 @@ const hasIntegrationAccess = (user) => Boolean(user) &&
   String(accountOf(user).plan || 'free').toLowerCase() !== 'free';
 const INTEGRATION_UPGRADE_ERROR =
   'Integrations are on paid plans. Upgrade to Starter or Growth to ' +
-  'connect Gorgias or use the API. Your free dashboard checks still work.';
+  'connect Gorgias or use the API. Your free dashboard scans still work.';
 // Sends the 403 itself; returns true when access is allowed.
 function requireIntegrationAccess(res, user) {
   if (hasIntegrationAccess(user)) return true;
@@ -226,7 +226,7 @@ function requireIntegrationAccess(res, user) {
 
 // Custom reply drafts are a paid-plan feature: the account's voice,
 // policy, and sign-off shape every customerReply. Free and demo
-// checks keep the standard draft. Settings live on the owner row and
+// scans keep the standard draft. Settings live on the owner row and
 // are shared by the team; owner and team admins can edit them.
 const isPaidAccount = (user) =>
   String(accountOf(user).plan || 'free').toLowerCase() !== 'free';
@@ -447,7 +447,7 @@ function readBody(req) {
       size += c.length;
       // Do NOT req.destroy() here: killing the socket mid-upload makes the
       // browser fetch reject with a bare network error, so the user sees a
-      // generic "check your connection" instead of the real 413. Discard
+      // generic "scan your connection" instead of the real 413. Discard
       // the bytes, drain the request, then reject so the handler can send
       // a proper JSON error.
       if (size > MAX_BODY_BYTES) { tooLarge = true; chunks.length = 0; return; }
@@ -456,7 +456,7 @@ function readBody(req) {
     req.on('end', () => {
       if (tooLarge) {
         return reject(Object.assign(
-          new Error('That photo is too large to check. Try a smaller copy or a screenshot of it.'),
+          new Error('That photo is too large to scan. Try a smaller copy or a screenshot of it.'),
           { status: 413, code: 'image_too_large' }));
       }
       const text = Buffer.concat(chunks).toString('utf8');
@@ -656,7 +656,7 @@ async function sendWelcomeEmail(req, user, options = {}) {
 // counting period. Failure alerts throttle to once an hour per source
 // so an outage cannot flood an inbox. Claims are persisted in the
 // store, so deploys and restarts cannot re-send an alert. Sending is
-// fire-and-forget: an alert must never slow or fail a check.
+// fire-and-forget: an alert must never slow or fail a scan.
 const USAGE_ALERT_THRESHOLDS = [80, 100];
 
 function usagePeriodKey(user) {
@@ -762,7 +762,7 @@ async function notifyFailure({ user, source, code, appUrl }) {
     if (admin.adminNotifications &&
         admin.adminNotifications.failureEmail === false) continue;
     // Admin key has no customer id: one alert per source per hour,
-    // even if an outage fails checks for many customers at once.
+    // even if an outage fails scans for many customers at once.
     if (!await store.claimNotification(
       admin.id, 'failure_admin', cleanSource + '|' + hour)) continue;
     await sendTemplateEmail('failureAlert', admin.email, {
@@ -783,14 +783,14 @@ const isAlertableFailure = (err) =>
     /^(analyzer_|checker_not_configured)/.test(String(err.code || '')));
 
 // ---------- detector prompt (evidence-first) ----------
-const SYSTEM_PROMPT = `You are Nautilus, a forensic photo checker for customer-experience teams. Customers submit photos to support claims (damage, defects, wrong item, spills). Some photos are genuine, some are fully AI-generated, and some are genuine photos AI-edited to fake damage or defects. Your job is evidence-first analysis, not a gut call.
+const SYSTEM_PROMPT = `You are Nautilus, a forensic photo scanner for customer-experience teams. Customers submit photos to support claims (damage, defects, wrong item, spills). Some photos are genuine, some are fully AI-generated, and some are genuine photos AI-edited to fake damage or defects. Your job is evidence-first analysis, not a gut call.
 
 Work through the image in this order and record evidence before reaching a verdict:
-1. TEXT TRANSCRIPTION: Transcribe every visible piece of text glyph-by-glyph, noting its location and orientation (normal, rotated, mirrored/reversed). Check EVERY text-bearing object, including small ones: clothing tags, labels, lids, seals, QR codes, cards, toy packaging, pet food bags, packaging scraps inside boxes. Before deciding, list each text object you can see and transcribe it, even if blurry. If letters run backwards or form nonsense, mark orientation garbled or mirrored, never normal. Upside-down text is normal if letters are correct; mirrored letters are not. Garbled, melted, nonsense, or mirror-reversed printed text is a STRONG sign of AI generation or editing; real printed packaging, labels, tags, seals, and documents do not contain reversed or gibberish lettering. A phone camera does not mirror printed text in a normal photo.
+1. TEXT TRANSCRIPTION: Transcribe every visible piece of text glyph-by-glyph, noting its location and orientation (normal, rotated, mirrored/reversed). Scan EVERY text-bearing object, including small ones: clothing tags, labels, lids, seals, QR codes, cards, toy packaging, pet food bags, packaging scraps inside boxes. Before deciding, list each text object you can see and transcribe it, even if blurry. If letters run backwards or form nonsense, mark orientation garbled or mirrored, never normal. Upside-down text is normal if letters are correct; mirrored letters are not. Garbled, melted, nonsense, or mirror-reversed printed text is a STRONG sign of AI generation or editing; real printed packaging, labels, tags, seals, and documents do not contain reversed or gibberish lettering. A phone camera does not mirror printed text in a normal photo.
 2. TEXT MIX: If some text is perfectly legible while other text in the same image is garbled or reversed, that mix implies AI EDITING of a genuine photo (the real parts stayed real; the edited region introduced fake text), rather than full generation.
 3. CLAIM REGION: Identify the region the claim is about (the damage, spill, defect, or item named in the claim context, or the most claim-relevant area if none is given). Assess it closely: does the damage interact physically with its surroundings (shadows, reflections, perspective, texture continuity, edges)? Inpainted damage often sits on top of the scene rather than in it.
 4. PHYSICAL PLAUSIBILITY: Materials must behave like themselves. Fabric tears fray, stretch, and follow the weave and stitching. Plastic and toy parts crack with sharp edges and keep their molded shape. Liquids pool, drip, and reflect; powder piles and clumps unevenly instead of coating like snow or foam; kibble and other dry pieces scatter as separate pieces. Bottles, jars, bags, boxes, lids, and seams keep their geometry and do not melt, warp, or merge into contents or surroundings. Melted geometry, impossible material behavior, or objects merging into each other is strong evidence of AI editing even when all text is clean.
-SCENE CONSISTENCY: Check small objects, hands/fingers if present, repeated patterns, straight edges, lighting direction, reflections, and background detail for warping, duplication, or melting.
+SCENE CONSISTENCY: Scan small objects, hands/fingers if present, repeated patterns, straight edges, lighting direction, reflections, and background detail for warping, duplication, or melting.
 5. VERDICT: Choose exactly one:
    - "likely_real": no meaningful AI signs found.
    - "likely_ai_generated": the whole image appears synthesized.
@@ -1453,7 +1453,7 @@ async function handleEmailTwoFactorSetup(req, res) {
     return sendJson(res, issued.rateLimited ? 429 : 502, {
       error: issued.rateLimited
         ? 'Too many codes requested. Try again in a few minutes.'
-        : 'We could not send the code. Check the account email and try again.',
+        : 'We could not send the code. Scan the account email and try again.',
     });
   }
   sendJson(res, 200, {
@@ -1700,7 +1700,7 @@ async function handleMe(req, res) {
 // allowed; a present name must be non-empty, company may be cleared.
 // Name/company values are trimmed, inner whitespace collapsed, and
 // capped at 120 characters (rejected, not silently cut). Admin email
-// values are trimmed, lowercased, format-checked, and capped at 254.
+// values are trimmed, lowercased, format-scanned, and capped at 254.
 const PROFILE_MAX = 120;
 const EMAIL_MAX = 254;
 function parseProfile(body, options) {
@@ -1864,7 +1864,7 @@ async function handleRequestEmailChange(req, res) {
     await store.deleteEmailChange(user.id);
     return sendJson(res, 502, {
       error: 'We could not send the confirmation email. ' +
-        'Check the new email and try again.',
+        'Scan the new email and try again.',
       configured: emailService.configured,
     });
   }
@@ -2245,15 +2245,72 @@ async function handleListChecks(req, res, url) {
 
 async function handleCheckDetail(req, res, checkId) {
   const user = await currentUser(req);
-  if (!user) return sendJson(res, 401, { error: 'Log in to see this check.' });
+  if (!user) return sendJson(res, 401, { error: 'Log in to see this scan.' });
   const check = await store.getCheckDetail(user.id, checkId);
-  if (!check) return sendJson(res, 404, { error: 'Check not found.' });
+  if (!check) return sendJson(res, 404, { error: 'Scan not found.' });
   annotateEstimatedSaved(user, [check]);
   sendJson(res, 200, { ok: true, check });
 }
 
 // CSV cell: quote when needed, and neutralize spreadsheet formula
 // injection from claim text or ticket ids a customer controls.
+// Admin check: Cameron runs the full checker from admin, outside
+// Training. No label, no ground truth, photo in memory only and
+// never stored. Source "admin" is excluded from plan usage, customer
+// history, Customer feedback, and money-saved counts in lib/store.js;
+// it shows in the admin Checks list.
+async function handleAdminCheck(req, res) {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  const body = await readBody(req);
+  if (rateLimited('admin-scan|' + admin.id, 60, ANALYZE_WINDOW_MS)) {
+    return sendJson(res, 429, {
+      error: 'Admin scan limit reached for this hour. Try again later.',
+    });
+  }
+  let image;
+  try {
+    image = normalizeBase64Image(body.imageBase64, body.mimeType);
+  } catch (err) {
+    return sendJson(res, err.status || 400, { error: err.message });
+  }
+  body.imageBase64 = null; // free the duplicate multi-MB string
+  const claimContext = String(body.claimContext || body.claim || '').slice(0, 500);
+  let result;
+  try {
+    result = await runAnalysis({
+      ...image, claimContext,
+      replySettings: replySettingsFor(admin),
+      company: accountOf(admin).company,
+    });
+  } catch (err) {
+    const message = err.code === 'checker_not_configured'
+      ? 'The scanner is not configured yet (missing OPENAI_API_KEY on the server).'
+      : err.message;
+    return sendJson(res, err.status || 502, { error: message });
+  }
+  const check = await store.addCheck({
+    userId: admin.id,
+    email: admin.email,
+    verdict: result.verdict,
+    risk: Number.isFinite(result.riskScore) ? Math.round(result.riskScore) : null,
+    claimContext,
+    result,
+    source: 'admin',
+  });
+  annotateEstimatedSaved(admin, [check]);
+  console.log('[nautilus] admin scan:', admin.email,
+    result.verdict, result.riskScore);
+  sendJson(res, 201, {
+    ok: true,
+    result,
+    check,
+    ...(check.estimatedSaved != null
+      ? { estimatedSaved: check.estimatedSaved } : {}),
+    usage: await usageFor(admin),
+  });
+}
+
 function csvCell(value) {
   let text = String(value == null ? '' : value);
   if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
@@ -2299,7 +2356,7 @@ async function handleChecksExport(req, res, url) {
   res.end(lines.join('\r\n') + '\r\n');
 }
 
-// Dashboard verdict feedback: the account owner marks their own check
+// Dashboard verdict feedback: the account owner marks their own scan
 // correct or wrong (report an error), with an optional note. Stored
 // for admin Customer feedback only. No email is sent to anyone.
 const USER_FEEDBACK_LABELS = ['correct', 'wrong', 'clear'];
@@ -2312,7 +2369,7 @@ async function handleCheckFeedback(req, res, checkId) {
   if (!USER_FEEDBACK_LABELS.includes(label)) {
     return sendJson(res, 400, { error: 'Label must be correct or wrong.' });
   }
-  if (rateLimited('check-feedback|' + user.id, 60, ANALYZE_WINDOW_MS)) {
+  if (rateLimited('scan-feedback|' + user.id, 60, ANALYZE_WINDOW_MS)) {
     return sendJson(res, 429, {
       error: 'Feedback limit reached for this hour. Try again later.',
     });
@@ -2321,7 +2378,7 @@ async function handleCheckFeedback(req, res, checkId) {
   const check = await store.setUserCheckFeedback(user.id, checkId, {
     label, note,
   });
-  if (!check) return sendJson(res, 404, { error: 'Check not found.' });
+  if (!check) return sendJson(res, 404, { error: 'Scan not found.' });
   console.log('[nautilus] user verdict feedback:', user.email,
     'check', check.id, label);
   sendJson(res, 200, { ok: true, check });
@@ -2402,7 +2459,7 @@ async function callChatJson({ apiKey, baseUrl, model, messages, maxCompletionTok
     if (!upstream.ok && upstream.status === 400 &&
         (Object.keys(optional).length || !reasoningModel)) {
       // If the model rejects a speed knob or temperature, retry once
-      // without them rather than failing the check.
+      // without them rather than failing the scan.
       const detail = await upstream.text().catch(() => '');
       if (/reasoning_effort|max_completion_tokens|temperature/.test(detail)) {
         console.error('[nautilus] model rejected speed params, retrying without:', detail.slice(0, 300));
@@ -2418,7 +2475,7 @@ async function callChatJson({ apiKey, baseUrl, model, messages, maxCompletionTok
     console.error('[nautilus] OpenAI request failed:', err.message);
     const timedOut = err && (err.name === 'TimeoutError' || err.name === 'AbortError');
     throw Object.assign(new Error(timedOut
-      ? 'The check took too long and timed out. Tap Check this photo again.'
+      ? 'The scan took too long and timed out. Tap Scan this photo again.'
       : 'Could not reach the analysis service. Try again in a moment.'),
       { status: 502, code: timedOut ? 'analyzer_timeout' : 'analyzer_unreachable' });
   }
@@ -2467,7 +2524,7 @@ async function runTextAuditPass({ apiKey, baseUrl, model, crops }) {
 // Pass 3: provenance stamps. First the local reader (lib/c2pa.js) scans
 // the original bytes on this server for C2PA/XMP/EXIF AI markers: free,
 // unlimited, no rate limit. Only when it finds nothing does the OpenAI
-// content provenance check run as backup, since it can also see
+// content provenance scan run as backup, since it can also see
 // SynthID-style watermarks that cannot be read locally, and its
 // endpoint is rate limited. Best-effort either way: a detected signal
 // means AI tools processed the file, but not_detected proves nothing
@@ -2481,14 +2538,14 @@ const PROVENANCE_EXTENSIONS = {
 };
 
 // Provenance results are a pure function of the file bytes, so cache them
-// by SHA-256 of the original: repeat checks of the same photo (retries,
+// by SHA-256 of the original: repeat scans of the same photo (retries,
 // duplicate tickets) cost no upstream call. Bounded so the map itself
 // never becomes a memory problem on the free tier.
 const PROVENANCE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const PROVENANCE_CACHE_MAX = 500;
 const provenanceCache = new Map(); // sha256 hex -> { expiresAt, result }
 // Set when upstream returns 429; provenance is skipped until this time
-// instead of hammering a rate-limited endpoint on every check.
+// instead of hammering a rate-limited endpoint on every scan.
 let provenanceCooldownUntil = 0;
 
 function provenanceCacheGet(hash) {
@@ -2579,7 +2636,7 @@ function provenanceOutcome(entry) {
 async function runProvenanceCheck({ apiKey, baseUrl, imageBuffer, mimeType }) {
   const image = imageBuffer;
   if (!image || !image.length) throw new Error('empty image');
-  // Cache and cooldown are checked before building the upload body, so a
+  // Cache and cooldown are scanned before building the upload body, so a
   // hit or a skip never copies the original bytes. Everything up to the
   // fetch await runs synchronously, which lets the caller drop its
   // reference to the original buffer as soon as this returns a promise.
@@ -2613,7 +2670,7 @@ async function runProvenanceCheck({ apiKey, baseUrl, imageBuffer, mimeType }) {
     if (upstream.status === 429) {
       // Rate limited: back off for the upstream retry window (default
       // 60s, capped at an hour) and skip provenance until then. This is
-      // best-effort signal loss, never a failed check.
+      // best-effort signal loss, never a failed scan.
       const retrySecs = parseRetryAfterSeconds(
         upstream.headers && upstream.headers.get
           ? upstream.headers.get('retry-after') : null,
@@ -2649,7 +2706,7 @@ async function runProvenanceCheck({ apiKey, baseUrl, imageBuffer, mimeType }) {
       generatedAt,
     });
   }
-  const result = { checked: true, detected: signals.length > 0, signals };
+  const result = { scanned: true, detected: signals.length > 0, signals };
   provenanceCacheSet(hash, result);
   return result;
 }
@@ -2657,7 +2714,7 @@ async function runProvenanceCheck({ apiKey, baseUrl, imageBuffer, mimeType }) {
 // Merge the local stamp read with the OpenAI backup result. Local runs
 // first and wins when it detects; the backup only runs when local found
 // nothing, so at most one of them carries signals. When the backup was
-// skipped or failed, the local result still stands as checked.
+// skipped or failed, the local result still stands as scanned.
 function combineProvenance(local, remote) {
   if (local && local.detected) return local;
   if (!remote) return local || null;
@@ -2749,7 +2806,7 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
 
   // Memory: downscale once (max 1600px, JPEG q85) and run both model
   // passes from that single buffer/base64 pair. If sharp fails, fall back
-  // to the original bytes so the check still runs.
+  // to the original bytes so the scan still runs.
   let prepared;
   try {
     prepared = await prepareImage(imageBase64);
@@ -2800,7 +2857,7 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
     console.error('[nautilus] text audit pass failed, using pass 1 only:', pass2Settled.reason && pass2Settled.reason.message);
   }
   // Provenance is best-effort: an error or unsupported file type changes
-  // nothing and never fails the check. Local detection stands even if
+  // nothing and never fails the scan. Local detection stands even if
   // the backup was skipped, rate limited, or failed.
   const provenance = combineProvenance(
     localProvenance,
@@ -2857,7 +2914,7 @@ async function handleAnalyze(req, res) {
     if (usage.remaining <= 0) {
       queueUsageNotification(accountOf(user), usage, accountOrigin(req));
       return sendJson(res, 429, {
-        error: 'You have used all ' + usage.limit + ' checks on your ' + usage.plan +
+        error: 'You have used all ' + usage.limit + ' scans on your ' + usage.plan +
           ' plan this month. Your limit resets next month; contact us to move up a plan sooner.',
         usage,
       });
@@ -2876,18 +2933,18 @@ async function handleAnalyze(req, res) {
       demoCap = await demoCapBlock(email, clientIp(req));
     } catch (err) {
       // Fail closed: without the persisted cap the demo could spend
-      // OpenAI credit uncapped, so no check runs on a store error.
+      // OpenAI credit uncapped, so no scan runs on a store error.
       console.error('[nautilus] demo cap check failed:', err.message);
       return sendJson(res, 503, {
         error: 'The demo is unavailable right now. ' +
-          'Sign up free for 20 checks a month, or try again in a few minutes.',
+          'Sign up free for 20 scans a month, or try again in a few minutes.',
         code: 'demo_unavailable',
       });
     }
     if (demoCap.block === 'personal') {
       return sendJson(res, 429, {
-        error: 'You have used your ' + DEMO_DAILY_LIMIT + ' free demo checks for today. ' +
-          'Sign up free for 20 checks a month, or try again tomorrow.',
+        error: 'You have used your ' + DEMO_DAILY_LIMIT + ' free demo scans for today. ' +
+          'Sign up free for 20 scans a month, or try again tomorrow.',
         code: 'demo_limit_reached',
         demo: demoCap,
       });
@@ -2895,7 +2952,7 @@ async function handleAnalyze(req, res) {
     if (demoCap.block === 'global') {
       return sendJson(res, 429, {
         error: 'The free demo has hit its limit for today. ' +
-          'Sign up free for 20 checks a month, or try again tomorrow.',
+          'Sign up free for 20 scans a month, or try again tomorrow.',
         code: 'demo_global_limit_reached',
         demo: demoCap,
       });
@@ -2946,7 +3003,7 @@ async function handleAnalyze(req, res) {
   } else {
     // Anonymous demo only: email the verdict and a free signup nudge.
     // Queue it so SMTP latency never delays the on-screen verdict.
-    // The recipient cap is separate from the demo check cap.
+    // The recipient cap is separate from the demo scan cap.
     let block;
     try {
       block = (await demoEmailCapBlock(email)).block;
@@ -3708,14 +3765,14 @@ async function gorgiasCredsFor(userId) {
 
 // ---------- Gorgias async jobs ----------
 // Gorgias HTTP integrations give up after about 5 seconds, and a photo
-// check takes longer than that. So /api/v1/gorgias/check validates auth
+// scan takes longer than that. So /api/v1/gorgias/scan validates auth
 // and the saved connection, answers 202 with an empty JSON body {}
-// right away, and runs the pull, check, internal note, and tag in the
+// right away, and runs the pull, scan, internal note, and tag in the
 // background. The empty body is deliberate: Gorgias stores HTTP
 // integration responses as back-office data, and a populated response
 // appears to break the Gorgias AI Agent on the same ticket (Cameron,
 // Dec 30 2026: AI Agent failed only with this integration live).
-// background. The direct API (/api/v1/check) stays synchronous.
+// background. The direct API (/api/v1/scan) stays synchronous.
 //
 // Dedupe: a claim map keyed by user + ticket + attachment identity stops
 // retries and the verdict note's own retrigger from double-checking or
@@ -3819,14 +3876,14 @@ async function runGorgiasJob(job) {
     const outcome = await executeApiCheck(job);
     finishGorgiasClaim(job.claimKey, true);
     if (outcome && outcome.skipped) {
-      console.log('[nautilus] gorgias check skipped:', outcome.reason,
+      console.log('[nautilus] gorgias scan skipped:', outcome.reason,
         job.user.email, 'ticket', job.input.ticketId || '-');
     }
   } catch (err) {
     finishGorgiasClaim(job.claimKey, false);
     // No note is posted on failure: a failure note would retrigger the
     // integration and loop. The tombstone claim holds retries off.
-    console.error('[nautilus] gorgias check failed:', job.user.email,
+    console.error('[nautilus] gorgias scan failed:', job.user.email,
       'ticket', job.input.ticketId || '-', err.code || '', err.message);
     if (isAlertableFailure(err)) {
       queueFailureNotification({
@@ -3915,7 +3972,7 @@ async function executeApiCheck(job) {
     source,
     ticketId: input.ticketId,
   });
-  console.log('[nautilus] api check:', source, user.email, result.verdict, result.riskScore,
+  console.log('[nautilus] api scan:', source, user.email, result.verdict, result.riskScore,
     input.ticketId ? 'ticket ' + input.ticketId : '');
   const payload = apiCheckResponse(result, {
     check, usage: await usageFor(user), ticketId: input.ticketId, source,
@@ -3981,7 +4038,7 @@ async function handleApiCheck(req, res, source) {
     return sendJson(res, 400, {
       error: source === 'gorgias'
         ? 'Send ticket_id so Nautilus can pull the photo from Gorgias, or send image_url.'
-        : 'Send imageUrl (https) or imageBase64 with the photo to check.',
+        : 'Send imageUrl (https) or imageBase64 with the photo to scan.',
       code: 'no_image',
     });
   }
@@ -3991,7 +4048,7 @@ async function handleApiCheck(req, res, source) {
     if (usage.remaining <= 0) {
       queueUsageNotification(user, usage, accountOrigin(req));
       return sendJson(res, 429, {
-        error: 'Monthly check limit reached (' + usage.used + '/' + usage.limit +
+        error: 'Monthly scan limit reached (' + usage.used + '/' + usage.limit +
           ' on the ' + usage.plan + ' plan). Upgrade or wait for next month.',
         code: 'usage_limit_reached',
         usage: { used: usage.used, limit: usage.limit, remaining: 0, plan: usage.plan },
@@ -4003,7 +4060,7 @@ async function handleApiCheck(req, res, source) {
         appUrl: accountOrigin(req),
       });
       return sendJson(res, 503, {
-        error: 'The checker is not configured yet (missing OPENAI_API_KEY on the server). No usage was counted.',
+        error: 'The scanner is not configured yet (missing OPENAI_API_KEY on the server). No usage was counted.',
         code: 'checker_not_configured',
       });
     }
@@ -4052,7 +4109,7 @@ async function handleApiCheck(req, res, source) {
       appUrl: accountOrigin(req),
     });
     return sendJson(res, 503, {
-      error: 'The checker is not configured yet (missing OPENAI_API_KEY on the server). No usage was counted.',
+      error: 'The scanner is not configured yet (missing OPENAI_API_KEY on the server). No usage was counted.',
       code: 'checker_not_configured',
     });
   }
@@ -4084,7 +4141,7 @@ async function handleApiCheck(req, res, source) {
   if (usage.remaining <= pendingForUser) {
     queueUsageNotification(user, usage, accountOrigin(req));
     return sendJson(res, 429, {
-      error: 'Monthly check limit reached (' + usage.used + '/' + usage.limit +
+      error: 'Monthly scan limit reached (' + usage.used + '/' + usage.limit +
         ' on the ' + usage.plan + ' plan). Upgrade or wait for next month.',
       code: 'usage_limit_reached',
       usage: { used: usage.used, limit: usage.limit, remaining: 0, plan: usage.plan },
@@ -4307,15 +4364,15 @@ async function applySubscription(sub) {
     // customer subscribed on (metadata.checks_limit, set when the price
     // was created), and an existing subscriber on the same plan keeps
     // whichever is higher, their current limit or the subscribed
-    // price's limit. So moving to a cheaper price with fewer checks
-    // never cuts them, and a checks rise already applied in the admin
+    // price's limit. So moving to a cheaper price with fewer scans
+    // never cuts them, and a scans rise already applied in the admin
     // save is never reverted by a renewal webhook. Only a genuinely
     // new plan assignment takes the subscribed/live limit as is.
     const priceMeta = itemPrice && itemPrice.metadata;
     const metaLimit = priceMeta ? Number(priceMeta.checks_limit) : NaN;
     if (plan === 'scale') {
       // Scale terms are negotiated per customer, so the subscribed price
-      // is the deal, exactly: no never-worsen max, or an agreed checks
+      // is the deal, exactly: no never-worsen max, or an agreed scans
       // cut could never take effect. Sync the stored terms from the
       // price actually subscribed, so whichever Scale payment link the
       // customer paid is the deal on record.
@@ -4675,12 +4732,12 @@ async function handleAdminEmailTemplateSave(req, res, templateId) {
     });
   }
   const body = await readBody(req);
-  const checked = emailLib.validateEmailTemplateOverride(
+  const scanned = emailLib.validateEmailTemplateOverride(
     templateId, body.subject, body.body);
-  if (!checked.ok) return sendJson(res, 400, { error: checked.error });
+  if (!scanned.ok) return sendJson(res, 400, { error: scanned.error });
   const override = await store.setEmailTemplateOverride(templateId, {
-    subject: checked.subject,
-    body: checked.body,
+    subject: scanned.subject,
+    body: scanned.body,
     updatedBy: admin.email,
   });
   console.log('[nautilus] admin email template edited:', admin.email,
@@ -4787,11 +4844,11 @@ async function handleAdminEmailTest(req, res) {
 }
 
 
-// Admin Pricing section: live Starter/Growth price and checks. Saving
+// Admin Pricing section: live Starter/Growth price and scans. Saving
 // creates a new Stripe monthly Price per changed plan, and for any
 // unchanged plan missing a usable price (see stripe.updatePricing);
 // existing subscribers only ever move to a cheaper price and a higher
-// checks limit, never a worse deal.
+// scans limit, never a worse deal.
 async function pricingPayload() {
   const pricing = await stripe.getPricing(store);
   const stripePriceIds = {};
@@ -4846,9 +4903,9 @@ async function handleAdminPricingSave(req, res) {
   for (const plan of result.changed) {
     console.log('[nautilus] admin pricing:', admin.email, 'set', plan,
       'to $' + (result.pricing[plan].amountCents / 100) + '/mo,',
-      result.pricing[plan].checksLimit, 'checks/mo',
+      result.pricing[plan].checksLimit, 'scans/mo',
       result.stripePriceIds[plan] ? '(new Stripe price ' + result.stripePriceIds[plan] + ')' : '(no Stripe price created)',
-      'existing subscribers moved only to a cheaper price / higher checks');
+      'existing subscribers moved only to a cheaper price / higher scans');
   }
   for (const plan of result.createdMissingStripePrices) {
     console.log('[nautilus] admin pricing:', admin.email,
@@ -4894,7 +4951,7 @@ async function handleAdminCreateUser(req, res) {
   const providedPassword = body.password == null ? '' : String(body.password);
   if (!EMAIL_RE.test(email)) return sendJson(res, 400, { error: 'Enter a valid email for the customer.' });
   if (!stripe.PLANS[plan] || plan === 'scale') {
-    return sendJson(res, 400, { error: 'Plan must be free, starter, or growth. Create the customer first, then assign Scale with its price and checks from their customer page.' });
+    return sendJson(res, 400, { error: 'Plan must be free, starter, or growth. Create the customer first, then assign Scale with its price and scans from their customer page.' });
   }
   if (providedPassword && providedPassword.length < 8) {
     return sendJson(res, 400, { error: 'Use a password of at least 8 characters, or leave it blank to generate one.' });
@@ -4910,7 +4967,7 @@ async function handleAdminCreateUser(req, res) {
     return sendJson(res, 409, { error: 'An account with that email already exists.' });
   }
   console.log('[nautilus] admin create customer:', admin.email, '->', user.email,
-    '(' + plan + ', ' + checksLimit + ' checks/mo' +
+    '(' + plan + ', ' + checksLimit + ' scans/mo' +
     (tempPassword ? ', temporary password generated' : '') + ')');
   const welcome = await sendWelcomeEmail(req, user, {
     adminCreated: true,
@@ -4935,7 +4992,7 @@ async function handleAdminSetPlan(req, res, userId) {
   const body = await readBody(req);
   const plan = String(body.plan || '').toLowerCase();
   if (!stripe.PLANS[plan] || plan === 'scale') {
-    return sendJson(res, 400, { error: 'Plan must be free, starter, or growth. Assign Scale with its price and checks in the Scale section below.' });
+    return sendJson(res, 400, { error: 'Plan must be free, starter, or growth. Assign Scale with its price and scans in the Scale section below.' });
   }
   const checksLimit = (await stripe.getPricing(store))[plan].checksLimit;
   const before = await store.getUserById(userId);
@@ -4955,7 +5012,7 @@ async function handleAdminSetPlan(req, res, userId) {
       .catch(() => {});
   }
   console.log('[nautilus] admin plan override:', admin.email, 'set', user.email,
-    'to', plan, '(' + checksLimit + ' checks/mo)');
+    'to', plan, '(' + checksLimit + ' scans/mo)');
   sendJson(res, 200, { ok: true, user: publicUser(user) });
 }
 
@@ -5137,7 +5194,7 @@ async function handleAdminScaleSendLink(req, res, userId) {
   console.log('[nautilus] admin scale payment link emailed:',
     admin.email, '->', user.email,
     '$' + (terms.amountCents / 100) + '/mo,', terms.checksLimit,
-    'checks/mo', reusedLink ? '(existing link)' : '(fresh link)');
+    'scans/mo', reusedLink ? '(existing link)' : '(fresh link)');
   return sendJson(res, 200, { ok: true, ...payload });
 }
 
@@ -5189,7 +5246,7 @@ async function handleAdminScale(req, res, userId) {
   let liveSub = null;
   if (user.stripeSubscriptionId) {
     if (!stripe.billingConfigured()) {
-      return sendJson(res, 409, { error: 'This customer has a Stripe subscription on record, but Stripe is not configured here, so it cannot be checked. Configure Stripe first.' });
+      return sendJson(res, 409, { error: 'This customer has a Stripe subscription on record, but Stripe is not configured here, so it cannot be scanned. Configure Stripe first.' });
     }
     try {
       const sub = await stripe.stripeRequest(
@@ -5285,7 +5342,7 @@ async function handleAdminScale(req, res, userId) {
     }
     console.log('[nautilus] admin scale:', admin.email, 'moved', user.email,
       'to Scale $' + (terms.amountCents / 100) + '/mo,', terms.checksLimit,
-      'checks/mo (existing Stripe subscription, new price from next renewal)');
+      'scans/mo (existing Stripe subscription, new price from next renewal)');
     return sendJson(res, 200, {
       ok: true, user: publicUser(updated),
       scale: { status: 'active', mode, stripePriceId: priceId },
@@ -5306,7 +5363,7 @@ async function handleAdminScale(req, res, userId) {
   }
   console.log('[nautilus] admin scale:', admin.email, 'assigned', user.email,
     'a Scale payment link $' + (terms.amountCents / 100) + '/mo,',
-    terms.checksLimit, 'checks/mo (starts when they pay)');
+    terms.checksLimit, 'scans/mo (starts when they pay)');
   return sendJson(res, 200, {
     ok: true, user: publicUser(updated),
     scale: {
@@ -5580,7 +5637,7 @@ async function handleAdminReviewFeedback(req, res, checkId, scope) {
   const check = await store.setCheckFeedback(checkId, {
     label, note, reviewedBy: admin.email, scope, admin,
   });
-  if (!check) return sendJson(res, 404, { error: 'Check not found.' });
+  if (!check) return sendJson(res, 404, { error: 'Scan not found.' });
   console.log('[nautilus] admin ' + scope + ' label:', admin.email,
     'check', check.id, label);
   sendJson(res, 200, {
@@ -5607,11 +5664,11 @@ async function handleAdminClearMyTrainingChecks(req, res) {
   const body = await readBody(req).catch(() => ({}));
   if (body.confirm !== true) {
     return sendJson(res, 400, {
-      error: 'Confirm clearing your training checks first.',
+      error: 'Confirm clearing your training scans first.',
     });
   }
   const deleted = await store.clearMyTrainingChecks(admin);
-  console.log('[nautilus] admin clear my training checks:', admin.email,
+  console.log('[nautilus] admin clear my training scans:', admin.email,
     'checks', deleted.deletedChecks, 'feedback', deleted.deletedFeedback);
   sendJson(res, 200, {
     ok: true,
@@ -5624,7 +5681,7 @@ async function handleAdminClearMyTrainingChecks(req, res) {
 // runs, so the verdict can be scored against known ground truth. The
 // photo is checked in memory only and never stored. Source "training"
 // is excluded from plan usage counting in lib/store.js, so these runs
-// never consume the admin account's monthly checks.
+// never consume the admin account's monthly scans.
 const TRAINING_GROUND_TRUTHS = {
   real: 'likely_real',
   likely_real: 'likely_real',
@@ -5790,7 +5847,7 @@ async function handleAdminReviewExport(req, res, url, scope) {
     exportedAt: new Date().toISOString(),
     scope,
     count: rows.length,
-    note: 'Labeled check metadata only. Nautilus does not store photos.',
+    note: 'Labeled scan metadata only. Nautilus does not store photos.',
     checks: rows,
   }, null, 2);
   res.writeHead(200, {
@@ -5838,9 +5895,9 @@ const PAGES = {
 // Endpoints a setup-only session may still reach: its own minimal
 // status, two-factor setup, and logout, plus public, onboarding,
 // and machine endpoints that grant no dashboard access (demo
-// unlock, pricing, Stripe webhook, API-key and Gorgias checks).
-// The demo check endpoint is not listed: with a session cookie it
-// is the dashboard check API, so setup-only sessions are blocked;
+// unlock, pricing, Stripe webhook, API-key and Gorgias scans).
+// The demo scan endpoint is not listed: with a session cookie it
+// is the dashboard scan API, so setup-only sessions are blocked;
 // anonymous demo visitors carry no session cookie and are unaffected.
 const SETUP_ONLY_ALLOWED = new Set([
   'GET /api/health',
@@ -5955,7 +6012,7 @@ const server = http.createServer(async (req, res) => {
     // method on can only read its minimal status, run setup, log
     // out, and use the public/onboarding/machine endpoints below.
     // Every other API (dashboard, admin, billing, integrations,
-    // team, checks) returns 403 two_factor_setup_required until a
+    // team, scans) returns 403 two_factor_setup_required until a
     // method is on. Existing sessions are kept, not logged out.
     if (url.pathname.startsWith('/api/') &&
         !SETUP_ONLY_ALLOWED.has(req.method + ' ' + url.pathname) &&
@@ -6085,6 +6142,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/admin/training') return await handleAdminTraining(req, res, url);
     if (req.method === 'GET' && url.pathname === '/api/admin/training/export') return await handleAdminTrainingExport(req, res, url);
     if (req.method === 'POST' && url.pathname === '/api/admin/training/clear-my-training-checks') return await handleAdminClearMyTrainingChecks(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/admin/check') return await handleAdminCheck(req, res);
     if (req.method === 'POST' && url.pathname === '/api/admin/training/upload') return await handleAdminTrainingUpload(req, res);
     const adminTrainingMatch = url.pathname.match(/^\/api\/admin\/training\/([^/]+)\/feedback$/);
     if (adminTrainingMatch && req.method === 'POST') {
