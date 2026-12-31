@@ -183,6 +183,7 @@ test('email templates: all flows, escaped, no em dashes', () => {
   assert.deepStrictEqual(catalog.map((t) => t.id), [
     'welcome', 'verify', 'passwordReset', 'emailChanged', 'demoResult',
     'usageAlert', 'usageAlertAdmin', 'failureAlert', 'failureAlertAdmin', 'teamInvite',
+    'twoFactorCode', 'securityNotice',
     'billingActive', 'billingUpdated', 'billingCanceled',
     'billingPaymentFailed', 'billingPaymentSucceeded',
   ]);
