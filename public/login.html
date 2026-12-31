@@ -3,10 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f4f5f3">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f5f3">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#050505">
 <title>Log in | Nautilus</title>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <script src="/assets/reliability.js"></script>
+<script>
+/* Nautilus theme: stored choice wins, else system preference. Runs before paint. */
+(function(){try{var t=localStorage.getItem("nautilus-theme");if(t!=="dark"&&t!=="light"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";}document.documentElement.setAttribute("data-theme",t);var m=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<m.length;i++)m[i].setAttribute("content",t==="dark"?"#050505":"#f4f5f3");}catch(e){document.documentElement.setAttribute("data-theme","light");}})();
+</script>
+
 <style>
 :root{--bg:#f4f5f3;--ink:#08131a;--teal:#2e5a5e;--teal-soft:#e3ecea;--muted:#5a6a6e;--line:#dde2de;--card:#fff;--red:#a33b2e;--shadow:0 18px 44px rgba(8,19,26,.09),0 2px 8px rgba(8,19,26,.05);--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -52,6 +58,28 @@ html{background:var(--bg);overscroll-behavior-y:none}
 body{min-height:100dvh;background:var(--bg);overscroll-behavior-y:none}
 header{background:var(--bg)}
 main{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+
+/* Cohesive auth scale (Dec 31 2026): matches dashboard cards/inputs/buttons */
+:root{--text-2:#33454b;--text-3:#3c4c51;--surface-2:#fbfcfb;--border-strong:#c9d2cd;--btn-bg:#08131a;--btn-text:#fff;--btn-border:#08131a;--shadow-sm:0 8px 24px rgba(8,19,26,.07);color-scheme:light}
+html[data-theme="dark"]{--bg:#050505;--ink:#f2f2f2;--teal:#7fb5b0;--teal-soft:#14201f;--muted:#9a9a9a;--line:rgba(255,255,255,.09);--card:#111111;--red:#e08a7a;--text-2:#cfcfcf;--text-3:#b5b5b5;--surface-2:#0a0a0a;--border-strong:rgba(255,255,255,.24);--btn-bg:#f2f2f2;--btn-text:#050505;--btn-border:#f2f2f2;--shadow:0 18px 44px rgba(0,0,0,.45),0 2px 8px rgba(0,0,0,.35);--shadow-sm:0 8px 24px rgba(0,0,0,.35);color-scheme:dark}
+main{max-width:440px;padding:48px 20px calc(72px + env(safe-area-inset-bottom))}
+.eyebrow{display:none}
+h1{font-family:var(--sans);font-size:26px;font-weight:650;letter-spacing:-.01em;line-height:1.2;margin-bottom:8px}
+.sub{color:var(--text-3);font-size:14.5px;margin-bottom:20px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-sm);padding:22px}
+label{font-size:13.5px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--text-2);margin-bottom:6px}
+input,select,textarea{border:1px solid var(--border-strong);border-radius:12px;padding:11px 13px;font-size:15px;background:var(--surface-2);color:var(--ink)}
+.field{margin-bottom:16px}
+.btn{min-height:48px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:12px 28px;font-size:15px;font-weight:600;border-color:var(--btn-border);background:var(--btn-bg);color:var(--btn-text)}
+.btn:hover{background:var(--teal);border-color:var(--teal);color:#fff}
+html[data-theme="dark"] .btn:hover{background:#fff;border-color:#fff;color:#050505}
+.btn-ghost{background:transparent;color:var(--ink);border-color:var(--border-strong)}
+.btn-ghost:hover{background:var(--teal-soft);border-color:var(--teal);color:var(--ink)}
+.switch{margin-top:20px;font-size:14.5px;color:var(--text-3)}
+.note,.status,.magic-status,.logout-row{color:var(--text-3)}
+.auth-toggle{display:block;margin:16px auto 0;background:none;border:none;padding:6px;color:var(--teal);font-weight:700;font-size:14.5px;cursor:pointer;font-family:var(--sans)}
+.auth-toggle:hover{text-decoration:underline}
+@media(max-width:640px){main{padding:32px 16px calc(56px + env(safe-area-inset-bottom))}h1{font-size:24px}.panel{padding:18px 16px}input,select,textarea{font-size:16px;min-height:44px}.btn{min-height:48px}}
 </style>
 </head>
 <body>
@@ -61,15 +89,16 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
   </a>
 </div></header>
 <main>
-  <div class="eyebrow">Account login</div>
-  <h1>Welcome back.</h1>
-  <p class="sub">Log in to run checks and see your history.</p>
+  <h1>Log in</h1>
+  <p class="sub">We will email you a sign-in link. No password needed.</p>
   <div class="panel">
     <form id="login-form">
       <div class="field"><label for="email">Work email</label>
         <input id="email" type="email" autocomplete="email" required></div>
+      <div id="password-section" style="display:none">
       <div class="field"><label for="password">Password</label>
-        <input id="password" type="password" autocomplete="current-password" required></div>
+        <input id="password" type="password" autocomplete="current-password"></div>
+      </div>
       <div class="field" id="two-factor-field" style="display:none">
         <label for="two-factor-code" id="two-factor-label">Two-factor code</label>
         <input id="two-factor-code" type="text" autocomplete="one-time-code"
@@ -82,11 +111,11 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
         <p id="two-factor-email-status" role="status" aria-live="polite"
           style="color:var(--muted);font-size:14px;margin-top:8px"></p>
       </div>
-      <button class="btn" id="btn" type="submit">Log in</button>
-      <div class="divider" aria-hidden="true">or</div>
-      <button class="btn btn-ghost" id="magic-btn" type="button">Email me a sign-in link</button>
+      <button class="btn" id="magic-btn" type="submit">Email me a sign-in link</button>
+      <button class="btn" id="btn" type="submit" style="display:none">Log in</button>
       <p class="magic-status" id="magic-status" role="status" aria-live="polite"></p>
-      <p style="text-align:center;margin-top:16px"><a href="/forgot-password" style="color:var(--teal);font-weight:700">Forgot your password?</a></p>
+      <button class="auth-toggle" id="password-toggle" type="button" aria-expanded="false">Use password instead</button>
+      <p id="forgot-row" style="display:none;text-align:center;margin-top:10px"><a href="/forgot-password" style="color:var(--teal);font-weight:700;font-size:14.5px">Forgot your password?</a></p>
       <div class="err" id="err"></div>
     </form>
   </div>
@@ -116,6 +145,23 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
     });
   })(0);
   var twoFactorStep = false;
+  var passwordMode = false;
+  function setPasswordMode(on){
+    passwordMode = on;
+    $("password-section").style.display = on ? "" : "none";
+    $("password").required = on;
+    $("magic-btn").style.display = on ? "none" : "";
+    $("btn").style.display = on ? "" : "none";
+    $("forgot-row").style.display = on ? "" : "none";
+    var t = $("password-toggle");
+    t.textContent = on ? "Use a sign-in link instead" : "Use password instead";
+    t.setAttribute("aria-expanded", on ? "true" : "false");
+    $("err").style.display = "none";
+    if (on) $("password").focus(); else $("email").focus();
+  }
+  $("password-toggle").addEventListener("click", function(){
+    setPasswordMode(!passwordMode);
+  });
   var emailCooldownTimer = null;
   function startEmailCooldown(seconds){
     var btn = $("two-factor-email-btn");
@@ -150,6 +196,8 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
             twoFactorStep = false;
             $("two-factor-field").style.display = "none";
             $("two-factor-code").value = "";
+            $("password-toggle").style.display = "";
+            setPasswordMode(true);
             $("btn").textContent = "Log in";
           }
           throw new Error(res.d.error || "Could not send the code.");
@@ -166,7 +214,7 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
       });
   });
   var magicCooldownTimer = null;
-  $("magic-btn").addEventListener("click", function(){
+  function sendMagicLink(){
     var btn = $("magic-btn");
     var status = $("magic-status");
     var err = $("err");
@@ -211,9 +259,10 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
         btn.disabled = false;
         btn.textContent = "Email me a sign-in link";
       });
-  });
+  }
   $("login-form").addEventListener("submit", function(ev){
     ev.preventDefault();
+    if (!passwordMode && !twoFactorStep) { sendMagicLink(); return; }
     var err = $("err"); err.style.display = "none";
     var btn = $("btn"); btn.disabled = true;
     btn.textContent = twoFactorStep ? "Verifying…" : "Logging in…";
@@ -233,11 +282,17 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
             twoFactorStep = false;
             $("two-factor-field").style.display = "none";
             $("two-factor-code").value = "";
+            $("password-toggle").style.display = "";
+            setPasswordMode(true);
           }
           throw new Error(res.d.error || "Could not log in.");
         }
         if (res.d.twoFactorRequired) {
           twoFactorStep = true;
+          $("magic-btn").style.display = "none";
+          $("password-toggle").style.display = "none";
+          $("forgot-row").style.display = "none";
+          $("btn").style.display = "";
           var methods = res.d.twoFactorMethods || {};
           $("two-factor-field").style.display = "";
           $("two-factor-email-row").style.display =
