@@ -996,12 +996,20 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         <div class="panel-head"><h2>Scale</h2></div>
         <div class="profile-rows pricing-rows">
           <div class="profile-row field"><label>Price</label>
-            <div class="profile-cell"><div class="profile-value">Custom per customer</div></div></div>
+            <div class="profile-cell"><div class="profile-value">Custom</div></div></div>
           <div class="profile-row field"><label>Checks</label>
-            <div class="profile-cell"><div class="profile-value">Custom per customer</div></div></div>
+            <div class="profile-cell"><div class="profile-value">Custom</div></div></div>
+          <div class="profile-row field"><label>Customers</label>
+            <div class="profile-cell"><div class="profile-value" id="pricing-scale-count">-</div></div></div>
+          <div class="profile-row field"><label>MRR</label>
+            <div class="profile-cell"><div class="profile-value" id="pricing-scale-mrr">-</div></div></div>
+          <div class="profile-row field"><label>Avg price</label>
+            <div class="profile-cell"><div class="profile-value" id="pricing-scale-avg-price">-</div></div></div>
+          <div class="profile-row field"><label>Avg checks</label>
+            <div class="profile-cell"><div class="profile-value" id="pricing-scale-avg-checks">-</div></div></div>
         </div>
-        <p class="pricing-stripe">Assign Scale from Customers, open the customer, then use the Scale section. They pay by Stripe subscription or payment link, or you assign it now and they pay outside Stripe.</p>
         <div class="scale-customers" id="pricing-scale-customers"><p class="empty">Loading…</p></div>
+        <button class="btn btn-ghost btn-sm" type="button" id="pricing-scale-assign" style="margin-top:16px">Assign Scale</button>
       </div>
     </div>
     <div class="panel" style="margin-top:22px">
@@ -2518,6 +2526,17 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   function renderScaleCustomers(list){
     var el = $("pricing-scale-customers");
     if (!el) return;
+    var active = (list || []).filter(function(u){ return u.plan === "scale"; });
+    var mrrCents = active.reduce(function(sum, u){ return sum + (u.scaleAmountCents || 0); }, 0);
+    var checksTotal = active.reduce(function(sum, u){
+      return sum + (u.scaleChecksLimit || u.checksLimit || 0);
+    }, 0);
+    $("pricing-scale-count").textContent = active.length.toLocaleString("en-US");
+    $("pricing-scale-mrr").textContent = active.length ? money(mrrCents) + " a month" : "-";
+    $("pricing-scale-avg-price").textContent = active.length
+      ? money(Math.round(mrrCents / active.length)) + " a month" : "-";
+    $("pricing-scale-avg-checks").textContent = active.length
+      ? Math.round(checksTotal / active.length).toLocaleString("en-US") + " a month" : "-";
     if (!list || !list.length) {
       el.innerHTML = '<p class="empty">No Scale customers yet.</p>';
       return;
@@ -2607,6 +2626,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     });
   }
   $("pricing-refresh").addEventListener("click", function(){ if (!pricingEditing) loadPricing(); });
+  $("pricing-scale-assign").addEventListener("click", function(){ showSection("customers"); });
   $("pricing-save").addEventListener("click", function(){
     var btn = $("pricing-save");
     var status = $("pricing-status");
