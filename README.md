@@ -477,7 +477,10 @@ Not yet verified against a live Gorgias account.
   `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_SECURE=false`
   (STARTTLS). Port 465 uses implicit TLS. `SMTP_STARTTLS` can be
   `auto`, `true`, or `false`; `SMTP_AUTH=false` is only for a trusted
-  local relay. Never commit the app password.
+  local relay. Never commit the app password. Google shows the app
+  password in spaced groups of four; pasting it with or without
+  spaces both work. SMTP connects over IPv4 only (Render has no IPv6
+  egress), and connect failures log the host, port, and cause.
 - Resend (optional): set `RESEND_API_KEY` and verify the
   `nautiluscx.com` domain in Resend (SPF/DKIM DNS records) before
   sending from it. `RESEND_API_BASE` overrides the API base for tests.
