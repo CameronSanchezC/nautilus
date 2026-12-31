@@ -2359,10 +2359,16 @@ const checkerConfigured = () => Boolean(process.env.OPENAI_API_KEY);
 // Run the vision analyzer. Throws {status, code, message} on failure.
 // OPENAI_BASE_URL exists so tests (and proxies) can point at a stub.
 async function callChatJson({ apiKey, baseUrl, model, messages, maxCompletionTokens }) {
-  // Speed knobs: low reasoning effort on gpt-5 family only (older models may
-  // reject the parameter), plus an output cap so neither pass rambles.
+  // Speed knobs: low reasoning effort on gpt-5+ reasoning models only
+  // (older models may reject the parameter), plus an output cap so
+  // neither pass rambles. Reasoning models reject a custom temperature
+  // unless reasoning effort is none, so temperature is only sent to
+  // non-reasoning models. gpt-6-luna supports low effort, image input
+  // at detail high, and response_format json_object on Chat
+  // Completions, so no other parameter changes are needed for it.
+  const reasoningModel = /^gpt-[5-9]/.test(String(model || ''));
   const optional = {};
-  if (/^gpt-[5-9]/.test(String(model || ''))) optional.reasoning_effort = 'low';
+  if (reasoningModel) optional.reasoning_effort = 'low';
   if (maxCompletionTokens) optional.max_completion_tokens = maxCompletionTokens;
   // Stringify each variant once and reuse the string on retry; the body
   // carries base64 images, so re-stringifying duplicates megabytes.
@@ -2372,7 +2378,8 @@ async function callChatJson({ apiKey, baseUrl, model, messages, maxCompletionTok
     if (!bodies.has(key)) {
       bodies.set(key, JSON.stringify({
         model,
-        temperature: 0.1,
+        ...(reasoningModel || key === 'without'
+          ? {} : { temperature: 0.1 }),
         response_format: { type: 'json_object' },
         ...extra,
         messages,
@@ -2392,11 +2399,12 @@ async function callChatJson({ apiKey, baseUrl, model, messages, maxCompletionTok
   let upstream;
   try {
     upstream = await send(optional);
-    if (!upstream.ok && upstream.status === 400 && Object.keys(optional).length) {
-      // If the model rejects a speed knob, retry once without them rather
-      // than failing the check.
+    if (!upstream.ok && upstream.status === 400 &&
+        (Object.keys(optional).length || !reasoningModel)) {
+      // If the model rejects a speed knob or temperature, retry once
+      // without them rather than failing the check.
       const detail = await upstream.text().catch(() => '');
-      if (/reasoning_effort|max_completion_tokens/.test(detail)) {
+      if (/reasoning_effort|max_completion_tokens|temperature/.test(detail)) {
         console.error('[nautilus] model rejected speed params, retrying without:', detail.slice(0, 300));
         upstream = await send({});
       } else {
@@ -2445,7 +2453,7 @@ async function runTextAuditPass({ apiKey, baseUrl, model, crops }) {
     });
   }
   const audit = await callChatJson({
-    apiKey, baseUrl, model, maxCompletionTokens: 900,
+    apiKey, baseUrl, model, maxCompletionTokens: 1600,
     messages: [
       { role: 'system', content: TEXT_AUDIT_PROMPT },
       { role: 'user', content },
@@ -2719,7 +2727,7 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
       new Error('The checker is not configured yet (missing OPENAI_API_KEY on the server).'),
       { status: 503, code: 'checker_not_configured' });
   }
-  const model = process.env.OPENAI_MODEL || 'gpt-6.2-sol';
+  const model = process.env.OPENAI_MODEL || 'gpt-6-luna';
   const baseUrl = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
 
   // Provenance gets the ORIGINAL bytes: downscaling and re-encoding strip
@@ -2769,7 +2777,7 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
   }
 
   const pass1 = callChatJson({
-    apiKey, baseUrl, model, maxCompletionTokens: 1200,
+    apiKey, baseUrl, model, maxCompletionTokens: 2400,
     messages: [
       { role: 'system', content: SYSTEM_PROMPT },
       {

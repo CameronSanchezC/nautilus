@@ -777,7 +777,9 @@ Not yet verified against a live Gorgias account.
 - `OPENAI_API_KEY` (required for the checker): set in Render, never
   committed. `render.yaml` declares it with `sync: false`. Currently unset on
   purpose: the checker stays unconfigured and everything stays free.
-- `OPENAI_MODEL`: defaults to `gpt-6.2-sol`.
+- `OPENAI_MODEL`: defaults to `gpt-6-luna`. The live Render
+  environment variable must also be set to `gpt-6-luna`; it overrides
+  the code default.
 - `OPENAI_BASE_URL`: optional API base override (tests/proxies);
   defaults to `https://api.openai.com/v1`.
 - `STRIPE_SECRET_KEY`: required for billing; unset = billing 503s cleanly.

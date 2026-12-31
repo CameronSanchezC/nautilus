@@ -32,7 +32,7 @@ services:
       - key: INTEGRATION_SECRET_KEY
         generateValue: true
       - key: OPENAI_MODEL
-        value: gpt-6.2-sol
+        value: gpt-6-luna
       - key: APP_URL
         value: https://nautiluscx.com
       # app.nautiluscx.com is live (custom domain + DNS CNAME done
