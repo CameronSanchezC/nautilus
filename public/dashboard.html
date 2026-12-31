@@ -1836,9 +1836,14 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     teamPost("/api/team/leave", {}, function(){ location.reload(); });
   });
 
-  function load(){
+  function load(attempt){
+    attempt = attempt || 0;
     fetch("/api/dashboard").then(function(r){
       if (r.status === 401) { location.href = "/login"; return null; }
+      // A deploy switchover can 502 for a few seconds. That is not a
+      // logout: retry before showing an error. Only 401 sends the
+      // customer to login.
+      if (!r.ok) throw new Error("dashboard " + r.status);
       return r.json();
     }).then(function(d){
       if (!d) return;
@@ -1872,6 +1877,10 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       renderHistory(d.checks);
       loadTeam();
     }).catch(function(){
+      if (attempt < 3) {
+        setTimeout(function(){ load(attempt + 1); }, 1000 * (attempt + 1));
+        return;
+      }
       $("history").innerHTML = '<p class="empty">Could not load your dashboard. Refresh to try again.</p>';
       $("breakdown").innerHTML = '<p class="empty">Could not load your checks. Refresh to try again.</p>';
     });

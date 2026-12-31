@@ -73,7 +73,20 @@ input:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
-  fetch("/api/auth/me").then(function(r){ if (r.ok) location.href = "/dashboard"; }).catch(function(){});
+  (function checkSignedIn(attempt){
+    fetch("/api/auth/me").then(function(r){
+      if (r.ok) { location.href = "/dashboard"; return; }
+      if (r.status !== 401 && attempt < 3) {
+        setTimeout(function(){ checkSignedIn(attempt + 1); },
+          1000 * (attempt + 1));
+      }
+    }).catch(function(){
+      if (attempt < 3) {
+        setTimeout(function(){ checkSignedIn(attempt + 1); },
+          1000 * (attempt + 1));
+      }
+    });
+  })(0);
   var twoFactorStep = false;
   $("login-form").addEventListener("submit", function(ev){
     ev.preventDefault();
