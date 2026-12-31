@@ -309,6 +309,21 @@ test('admin, landing, dashboard pricing surfaces are wired and dynamic', () => {
     'pricing-growth-price', 'pricing-growth-checks', 'pricing-save']) {
     assert.ok(admin.includes('id="' + id + '"'), id);
   }
+  // Read-only text by default, like the customer profile: values show as
+  // plain text, inputs and Save stay hidden until Edit pricing is clicked.
+  for (const id of ['pricing-edit', 'pricing-cancel',
+    'pricing-starter-price-value', 'pricing-starter-checks-value',
+    'pricing-growth-price-value', 'pricing-growth-checks-value']) {
+    assert.ok(admin.includes('id="' + id + '"'), id);
+  }
+  assert.ok(admin.includes('id="pricing-starter-price" min="1" max="10000" step="0.01" inputmode="decimal" readonly style="display:none"'),
+    'price input hidden and readonly until editing');
+  assert.ok(admin.includes('id="pricing-save" style="display:none"'),
+    'Save hidden until editing');
+  assert.ok(admin.includes('id="pricing-edit" disabled'),
+    'Edit disabled until pricing loads');
+  assert.ok(admin.includes('function setPricingEditing(editing)'));
+  assert.ok(admin.includes('$("pricing-cancel").addEventListener'));
   assert.ok(admin.includes('/api/admin/pricing'));
   assert.ok(admin.includes('Existing subscribers never get a worse deal'),
     'never-worsen rule is stated in the UI');
