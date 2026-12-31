@@ -37,18 +37,18 @@ test('email editor validation: placeholders, secrets, plain errors', () => {
   }
 
   const unknown = emailLib.validateEmailTemplateOverride(
-    'welcome', 'Hi {{nope}}', 'Body {{welcomeLine}} {{planLine}} {{noteLine}}');
+    'welcomeSignup', 'Hi {{nope}}', 'Body {{planName}}');
   assert.strictEqual(unknown.ok, false);
   assert.match(unknown.error, /Unknown placeholder \{\{nope\}\}/);
 
   const missing = emailLib.validateEmailTemplateOverride(
-    'twoFactorCode', 'Your code', 'Hi {{name}}, no code here.');
+    'twoFactorCodeLogin', 'Your code', 'Hi {{name}}, no code here.');
   assert.strictEqual(missing.ok, false);
   assert.match(missing.error, /\{\{code\}\}/);
 
   const codeInSubject = emailLib.validateEmailTemplateOverride(
-    'twoFactorCode', 'Code {{code}}',
-    'Use {{code}} to {{purposeLine}}.');
+    'twoFactorCodeLogin', 'Code {{code}}',
+    'Use this code to finish signing in: {{code}}');
   assert.strictEqual(codeInSubject.ok, false);
   assert.match(codeInSubject.error, /cannot go in the subject/);
 
@@ -105,10 +105,90 @@ test('email editor rendering: override escaped, shell and button kept', () => {
   assert.strictEqual(emailLib.catalogIdForTemplate('billing',
     { kind: 'payment_failed' }), 'billingPaymentFailed');
   assert.strictEqual(emailLib.catalogIdForTemplate('usageAlert',
-    { audience: 'admin' }), 'usageAlertAdmin');
+    { audience: 'admin', threshold: 100 }), 'usageAlertAdmin100');
+  assert.strictEqual(emailLib.catalogIdForTemplate('usageAlert',
+    { audience: 'customer', threshold: 80 }), 'usageAlert80');
   assert.strictEqual(emailLib.catalogIdForTemplate('failureAlert',
     { audience: 'customer' }), 'failureAlert');
-  assert.strictEqual(emailLib.catalogIdForTemplate('welcome', {}), 'welcome');
+  assert.strictEqual(emailLib.catalogIdForTemplate('welcome', {}),
+    'welcomeSignup');
+  assert.strictEqual(emailLib.catalogIdForTemplate('welcome',
+    { adminCreated: true }), 'welcomeAdminCreated');
+  assert.strictEqual(emailLib.catalogIdForTemplate('twoFactorCode',
+    { purpose: 'setup' }), 'twoFactorCodeSetup');
+  assert.strictEqual(emailLib.catalogIdForTemplate('securityNotice',
+    { method: 'email', action: 'disabled' }),
+    'securityNoticeEmailDisabled');
+});
+
+test('email editor: real sentences, no sentence placeholders, legacy migration', () => {
+  // Every default body is plain editable copy. Placeholders are only
+  // true dynamic values, never a code-written sentence.
+  for (const template of emailLib.listEmailTemplates()) {
+    assert.ok(!/\{\{\w*Line\}\}/.test(
+      template.defaultSubject + template.defaultBody),
+      template.id + ': no sentence placeholder in defaults');
+    for (const placeholder of template.placeholders) {
+      assert.ok(!/Line$/.test(placeholder.key),
+        template.id + ': ' + placeholder.key + ' is not a sentence');
+    }
+  }
+  const welcome = emailLib.listEmailTemplates()
+    .find((t) => t.id === 'welcomeSignup');
+  assert.ok(welcome.defaultBody.includes(
+    'Thanks for creating your Nautilus account.'),
+    'welcome sentence is real editable text');
+  assert.ok(welcome.defaultBody.includes(
+    'Your {{planName}} plan is active. Please verify this email address'),
+    'plan sentence is real text with the plan name inline');
+  const adminWelcome = emailLib.listEmailTemplates()
+    .find((t) => t.id === 'welcomeAdminCreated');
+  assert.ok(adminWelcome.defaultBody.includes(
+    'Your Nautilus account is ready.'));
+
+  // Editing the former welcomeLine sentence changes the real send.
+  const edited = emailLib.renderEmailTemplate('welcomeSignup', {
+    name: 'Cam', planName: 'Free',
+    verifyUrl: 'https://app.nautiluscx.com/verify-email?token=preview',
+  }, {
+    subject: 'Welcome to Nautilus',
+    body: 'Hi {{name}},\n\nGlad you are here, friend.\n\nYour {{planName}} plan is active. Please verify this email address so account and billing notices reach the right inbox.\n\nThis verification link expires in 24 hours.',
+  });
+  assert.ok(edited.text.includes('Glad you are here, friend.'));
+  assert.ok(!edited.text.includes('Thanks for creating'));
+
+  // An override saved before the variant split, with the old
+  // sentence placeholders, migrates to real text and still renders.
+  const legacy = {
+    subject: 'Welcome aboard, {{name}}',
+    body: 'Hi {{name}},\n\nCustom intro.\n\n{{welcomeLine}}\n\n{{planLine}}\n\n{{noteLine}}',
+  };
+  const migrated = emailLib.migrateEmailTemplateOverride(
+    'welcomeSignup', legacy);
+  assert.ok(!/\{\{\w*Line\}\}/.test(migrated.body), 'legacy expanded');
+  assert.ok(migrated.body.includes('Custom intro.'));
+  assert.ok(migrated.body.includes('Thanks for creating your Nautilus account.'));
+  const legacyRender = emailLib.renderEmailTemplate('welcomeSignup', {
+    name: 'Cam', planName: 'Free',
+    verifyUrl: 'https://app.nautiluscx.com/verify-email?token=preview',
+  }, legacy);
+  assert.strictEqual(legacyRender.subject, 'Welcome aboard, Cam');
+  assert.ok(legacyRender.text.includes('Custom intro.'));
+  assert.ok(legacyRender.text.includes('Your Free plan is active.'));
+  assert.ok(!legacyRender.text.includes('{{'));
+  // The editor shows the migrated text, not the old placeholders.
+  const legacyPreview = emailLib.previewEmailTemplate(
+    'welcomeAdminCreated', 'https://app.nautiluscx.com', legacy);
+  assert.ok(legacyPreview.editableBody.includes(
+    'Your Nautilus account is ready.'));
+  assert.ok(!legacyPreview.editableBody.includes('{{welcomeLine}}'));
+  assert.strictEqual(
+    emailLib.legacyEmailTemplateId('welcomeSignup'), 'welcome');
+  // New saves reject the old sentence placeholders.
+  const rejected = emailLib.validateEmailTemplateOverride(
+    'welcomeSignup', 'Welcome', 'Hi {{name}}, {{welcomeLine}} {{planName}}');
+  assert.strictEqual(rejected.ok, false);
+  assert.match(rejected.error, /Unknown placeholder \{\{welcomeLine\}\}/);
 });
 
 test('file store: overrides persist, logs filter, secrets redacted', async () => {
@@ -258,38 +338,40 @@ test('email editor and recipient log end to end', async (t) => {
   // Admin-only: anonymous and regular users are refused.
   assert.strictEqual((await call('GET', '/api/admin/email')).status, 401);
   assert.strictEqual((await call('POST',
-    '/api/admin/email/templates/welcome',
+    '/api/admin/email/templates/welcomeSignup',
     { body: { subject: 'x', body: 'y' } })).status, 401);
 
   const before = await call('GET', '/api/admin/email', { cookie: admin.cookie });
   assert.strictEqual(before.status, 200);
-  const welcomeRow = before.data.templates.find((x) => x.id === 'welcome');
+  const welcomeRow = before.data.templates.find((x) => x.id === 'welcomeSignup');
   assert.strictEqual(welcomeRow.customized, false);
-  assert.ok(welcomeRow.defaultBody.includes('{{welcomeLine}}'));
+  assert.ok(welcomeRow.defaultBody.includes(
+    'Thanks for creating your Nautilus account.'));
+  assert.ok(!welcomeRow.defaultBody.includes('{{welcomeLine}}'));
   assert.ok(welcomeRow.placeholders.some((p) => p.key === 'name'));
   assert.ok(before.data.logs.every((log) =>
     log.recipient && log.templateLabel && log.subject && log.status));
 
   // Invalid edits name the problem and save nothing.
-  const invalid = await call('POST', '/api/admin/email/templates/welcome', {
+  const invalid = await call('POST', '/api/admin/email/templates/welcomeSignup', {
     cookie: admin.cookie,
     body: { subject: 'Hi {{nope}}', body: 'Body' },
   });
   assert.strictEqual(invalid.status, 400);
   assert.match(invalid.data.error, /Unknown placeholder/);
-  const missing = await call('POST', '/api/admin/email/templates/welcome', {
+  const missing = await call('POST', '/api/admin/email/templates/welcomeSignup', {
     cookie: admin.cookie,
     body: { subject: 'Welcome', body: 'Hi {{name}}.' },
   });
   assert.strictEqual(missing.status, 400);
-  assert.match(missing.data.error, /must|Keep \{\{welcomeLine\}\}/);
+  assert.match(missing.data.error, /Keep \{\{planName\}\}/);
 
   // Save a custom welcome with HTML that must be escaped.
-  const saved = await call('POST', '/api/admin/email/templates/welcome', {
+  const saved = await call('POST', '/api/admin/email/templates/welcomeSignup', {
     cookie: admin.cookie,
     body: {
       subject: 'Welcome aboard, {{name}}',
-      body: 'Hi {{name}},\n\n<b>Custom</b> welcome copy.\n\n{{welcomeLine}}\n\n{{planLine}}\n\n{{noteLine}}',
+      body: 'Hi {{name}},\n\n<b>Custom</b> welcome copy.\n\nYour {{planName}} plan is active. Please verify this email address so account and billing notices reach the right inbox.\n\nThis verification link expires in 24 hours.',
     },
   });
   assert.strictEqual(saved.status, 200, JSON.stringify(saved.data));
@@ -299,7 +381,7 @@ test('email editor and recipient log end to end', async (t) => {
   assert.ok(!saved.data.preview.html.includes('<b>Custom</b>'));
 
   const preview = await call('GET',
-    '/api/admin/email/templates/welcome/preview', { cookie: admin.cookie });
+    '/api/admin/email/templates/welcomeSignup/preview', { cookie: admin.cookie });
   assert.strictEqual(preview.data.preview.customized, true);
   assert.match(preview.data.preview.editableBody, /Custom/);
 
@@ -324,41 +406,41 @@ test('email editor and recipient log end to end', async (t) => {
   assert.strictEqual((await call('GET', '/api/admin/email',
     { cookie: user.cookie })).status, 403);
   assert.strictEqual((await call('POST',
-    '/api/admin/email/templates/welcome',
+    '/api/admin/email/templates/welcomeSignup',
     { cookie: user.cookie, body: { subject: 'x', body: 'y' } })).status, 403);
   assert.strictEqual((await call('POST',
-    '/api/admin/email/templates/welcome/reset',
+    '/api/admin/email/templates/welcomeSignup/reset',
     { cookie: user.cookie, body: {} })).status, 403);
 
   // Test send uses the override too.
   const testSend = await call('POST', '/api/admin/email/test', {
     cookie: admin.cookie,
-    body: { template: 'welcome', to: 'admin@example.com' },
+    body: { template: 'welcomeSignup', to: 'admin@example.com' },
   });
   assert.strictEqual(testSend.status, 200);
   assert.strictEqual(mailsTo('admin@example.com').at(-1).subject,
     '[Test] Welcome aboard, Cameron');
-  assert.strictEqual(testSend.data.log.templateId, 'welcome');
-  assert.strictEqual(testSend.data.log.templateLabel, 'Welcome and verify');
+  assert.strictEqual(testSend.data.log.templateId, 'welcomeSignup');
+  assert.strictEqual(testSend.data.log.templateLabel, 'Welcome and verify (signup)');
   assert.strictEqual(testSend.data.log.recipient, 'admin@example.com');
 
   // Recipient visibility: filters, summary, detail, no secrets.
   const filtered = await call('GET',
-    '/api/admin/email?q=user@example.com&template=welcome&status=sent',
+    '/api/admin/email?q=user@example.com&template=welcomeSignup&status=sent',
     { cookie: admin.cookie });
   assert.strictEqual(filtered.status, 200);
   assert.strictEqual(filtered.data.logs.length, 1);
   const log = filtered.data.logs[0];
   assert.strictEqual(log.recipient, 'user@example.com');
-  assert.strictEqual(log.templateId, 'welcome');
-  assert.strictEqual(log.templateLabel, 'Welcome and verify');
+  assert.strictEqual(log.templateId, 'welcomeSignup');
+  assert.strictEqual(log.templateLabel, 'Welcome and verify (signup)');
   assert.strictEqual(log.subject, 'Welcome aboard, Cam');
   assert.strictEqual(log.status, 'sent');
   assert.ok(log.createdAt);
   assert.ok(!JSON.stringify(filtered.data.logs).includes(verifyToken),
     'logs never carry the verification token');
 
-  const summaryRow = filtered.data.templates.find((x) => x.id === 'welcome');
+  const summaryRow = filtered.data.templates.find((x) => x.id === 'welcomeSignup');
   assert.strictEqual(summaryRow.customized, true);
   assert.ok(summaryRow.sentCount >= 3);
   assert.strictEqual(summaryRow.lastRecipient, 'admin@example.com');
@@ -381,7 +463,7 @@ test('email editor and recipient log end to end', async (t) => {
 
   // Reset returns to defaults for preview and test sends.
   const reset = await call('POST',
-    '/api/admin/email/templates/welcome/reset',
+    '/api/admin/email/templates/welcomeSignup/reset',
     { cookie: admin.cookie, body: {} });
   assert.strictEqual(reset.status, 200);
   assert.strictEqual(reset.data.removed, true);
@@ -389,7 +471,7 @@ test('email editor and recipient log end to end', async (t) => {
   assert.strictEqual(reset.data.preview.subject, 'Welcome to Nautilus');
   const afterReset = await call('POST', '/api/admin/email/test', {
     cookie: admin.cookie,
-    body: { template: 'welcome', to: 'admin@example.com' },
+    body: { template: 'welcomeSignup', to: 'admin@example.com' },
   });
   assert.strictEqual(afterReset.status, 200);
   assert.strictEqual(mailsTo('admin@example.com').at(-1).subject,

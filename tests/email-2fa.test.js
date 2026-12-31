@@ -56,8 +56,8 @@ test('email code: format, purpose-bound hash, template hygiene', () => {
   assert.match(notice.text, /Email codes was turned on/);
   assert.ok(!notice.subject.includes('™'), 'subject stays clean');
   const ids = emailLib.listEmailTemplates().map((t) => t.id);
-  assert.ok(ids.includes('twoFactorCode'));
-  assert.ok(ids.includes('securityNotice'));
+  assert.ok(ids.includes('twoFactorCodeLogin'));
+  assert.ok(ids.includes('securityNoticeEmailEnabled'));
 });
 
 async function spawnApp(t) {

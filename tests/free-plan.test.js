@@ -40,9 +40,9 @@ test('landing shows a Free card in a responsive 4-card grid', () => {
 
 test('dashboard hides integrations for free users', () => {
   const html = read('public/dashboard.html');
-  // Hidden until the plan loads, and stays hidden on Free: sidebar
-  // label + nav, the section itself, and the Account shortcut.
-  for (const id of ['integrations-nav-label', 'integrations-nav',
+  // Hidden until the plan loads, and stays hidden on Free: the
+  // Settings row, the section itself, and the Account shortcut.
+  for (const id of ['settings-integrations-row',
     'account-integrations-btn', 'integrations-section']) {
     assert.ok(html.includes('id="' + id + '" style="display:none"'), id);
   }

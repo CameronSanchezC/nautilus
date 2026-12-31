@@ -19,7 +19,8 @@ const PNG_1PX =
 
 test('notification templates and UI wiring, no em dashes', () => {
   const ids = emailLib.listEmailTemplates().map((t) => t.id);
-  for (const id of ['usageAlert', 'usageAlertAdmin',
+  for (const id of ['usageAlert80', 'usageAlert100', 'usageAlertAdmin80',
+    'usageAlertAdmin100',
     'failureAlert', 'failureAlertAdmin']) {
     assert.ok(ids.includes(id), 'catalog: ' + id);
     const preview = emailLib.previewEmailTemplate(id, 'https://app.nautiluscx.com');

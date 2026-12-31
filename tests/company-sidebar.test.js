@@ -1,0 +1,86 @@
+// Company row at the dashboard sidebar bottom, Shopify style:
+// initials tile plus company name below Settings, Log out still last.
+// Run: node --test tests/company-sidebar.test.js
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+
+const dash = fs.readFileSync(
+  path.join(__dirname, '..', 'public/dashboard.html'), 'utf8');
+const sidebar = dash.slice(dash.indexOf('<nav class="sidebar"'),
+  dash.indexOf('</nav>'));
+
+test('bottom order: Settings, company, Night mode, Log out last', () => {
+  const order = ['data-nav="history"', 'class="side-spacer"',
+    'aria-label="Settings"', 'id="side-company"',
+    'id="theme-toggle"', 'id="logout"'];
+  for (let i = 1; i < order.length; i++) {
+    assert.ok(sidebar.indexOf(order[i - 1]) < sidebar.indexOf(order[i]),
+      order[i - 1] + ' before ' + order[i]);
+  }
+  // Spacer pushes the bottom group to the very bottom of the drawer.
+  assert.ok(dash.includes('.side-spacer{flex:1;min-height:24px}'));
+  // Nothing after Log out in the sidebar.
+  assert.ok(!sidebar.slice(sidebar.indexOf('id="logout"'))
+    .includes('side-item"'), 'log out is the last item');
+});
+
+test('company row is a tile plus name, hidden until known', () => {
+  assert.ok(sidebar.includes('class="side-item side-company"'));
+  assert.ok(sidebar.includes('id="side-company"'));
+  assert.ok(sidebar.includes('style="display:none"'),
+    'no placeholder row before the profile loads');
+  assert.ok(sidebar.includes(
+    '<span class="company-tile" id="company-tile" aria-hidden="true">'));
+  assert.ok(sidebar.includes(
+    '<span class="side-text" id="side-company-name">'));
+  // Click goes to Settings > Profile, where company is edited.
+  assert.ok(sidebar.includes('data-nav="account" data-scroll="profile-card"'));
+  assert.ok(dash.includes('id="profile-card"'));
+  // Tile styling: clean rounded square, name truncates, never wraps.
+  assert.ok(dash.includes('.company-tile{width:34px;height:34px'));
+  assert.ok(dash.includes('border-radius:9px'));
+  assert.ok(dash.includes(
+    '.side-company .side-text{min-width:0;overflow:hidden;' +
+    'text-overflow:ellipsis;white-space:nowrap}'));
+});
+
+test('label is company, then name, then email, never a placeholder', () => {
+  assert.ok(dash.includes(
+    'var label = (u.company || "").trim() || (u.name || "").trim() ||'));
+  assert.ok(dash.includes('(u.email || "").trim();'));
+  assert.ok(dash.includes(
+    'if (!label) { row.style.display = "none"; return; }'));
+  assert.ok(dash.includes('applySideCompany(u);'),
+    'profile load and save both refresh the row');
+  // Tooltip and accessible name carry the real label, which is also
+  // what the collapsed icon rail shows on hover.
+  assert.ok(dash.includes('row.title = label;'));
+  assert.ok(dash.includes(
+    'row.setAttribute("aria-label", label + ", company profile");'));
+});
+
+test('initials: one word takes three letters, many take word initials', () => {
+  // Extract and run the real helper from the page.
+  const src = dash.slice(dash.indexOf('function companyInitials'),
+    dash.indexOf('function applySideCompany'));
+  const companyInitials = new Function(src + '; return companyInitials;')();
+  assert.strictEqual(companyInitials('GHOST'), 'GHO');
+  assert.strictEqual(companyInitials('Ghost Lifestyle'), 'GL');
+  assert.strictEqual(companyInitials('Acme Corp Inc'), 'ACI');
+  assert.strictEqual(companyInitials('TT'), 'TT');
+  assert.strictEqual(companyInitials('  nautilus  '), 'NAU');
+  assert.strictEqual(companyInitials('cameron@example.com'), 'CAM');
+});
+
+test('hero company pill removed, collapsed rail keeps tile only', () => {
+  assert.ok(!dash.includes('hero-company'), 'hero pill gone');
+  // Company name uses .side-text, which the collapsed rail hides,
+  // leaving the tile centered with the title tooltip.
+  assert.ok(dash.includes(
+    'html.sidebar-collapsed .sidebar .side-text,'));
+  assert.ok(dash.includes(
+    'html.sidebar-collapsed .sidebar .side-item{justify-content:center'));
+  assert.ok(!dash.includes('—'), 'no em dash');
+});
