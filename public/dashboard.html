@@ -717,7 +717,7 @@ html[data-theme="dark"] .side-company-gear:hover{background:rgba(255,255,255,.10
 /* Company popup menu above the company row, Shopify style.
    Sidebar is already sticky on desktop and fixed drawer on mobile;
    do not redeclare position here or mobile drawer falls back in flow. */
-.company-menu{position:absolute;left:12px;right:12px;bottom:64px;z-index:120;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 44px rgba(8,19,26,.20);padding:6px;display:none}
+.company-menu{position:fixed;left:12px;right:auto;width:min(260px,calc(100vw - 24px));bottom:64px;z-index:300;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 44px rgba(8,19,26,.20);padding:6px;display:none}
 .company-menu.open{display:block}
 .company-menu-head{padding:10px 10px 8px;border-bottom:1px solid var(--line);margin-bottom:6px;min-width:0}
 .company-menu-head strong{display:block;font-size:15px;font-weight:650;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -728,7 +728,7 @@ html[data-theme="dark"] .side-company-gear:hover{background:rgba(255,255,255,.10
 .company-menu-item .menu-state{margin-left:auto;font-size:13px;color:var(--muted)}
 .company-menu-sep{border-top:1px solid var(--line);margin:6px 0}
 @media(min-width:901px){
- html.sidebar-collapsed .company-menu{left:10px;right:auto;width:232px;bottom:64px}
+ html.sidebar-collapsed .company-menu{left:12px;right:auto;width:min(260px,calc(100vw - 24px));bottom:64px}
 }
 @media(max-width:900px){
  .company-menu{bottom:76px}
