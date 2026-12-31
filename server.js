@@ -166,6 +166,24 @@ async function currentUser(req) {
   return user;
 }
 
+// Sliding 30-day session: when a signed-in user is active and under
+// half the window is left, renew both the stored session and the
+// cookie back to a full 30 days. Runs on the page/API loads the
+// dashboard and admin make, never on login/logout (those set or clear
+// the cookie themselves).
+async function renewSessionIfNeeded(req, res) {
+  const token = auth.parseCookies(req)[auth.SESSION_COOKIE];
+  if (!token) return;
+  const user = await store.getSessionUser(auth.hashToken(token));
+  if (!user || user.isSuspended || !user.sessionExpiresAt) return;
+  const msLeft = new Date(user.sessionExpiresAt).getTime() - Date.now();
+  const renewAt = auth.SESSION_RENEW_WHEN_DAYS_LEFT * 24 * 60 * 60 * 1000;
+  if (msLeft > renewAt) return;
+  if (await store.extendSession(auth.hashToken(token), auth.sessionExpiry())) {
+    res.setHeader('Set-Cookie', auth.sessionCookie(req, token));
+  }
+}
+
 async function startSession(req, res, user, status = 200, extra = {}, extraCookies = []) {
   const token = auth.newSessionToken();
   await store.createSession(auth.hashToken(token), user.id, auth.sessionExpiry());
@@ -3432,6 +3450,17 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   try {
     await storeReady;
+    // Canonical host: www and the apex would otherwise hold separate
+    // session cookies, which reads as being logged out.
+    if ((req.headers.host || '').toLowerCase() === 'www.nautiluscx.com') {
+      res.writeHead(301, { Location: 'https://nautiluscx.com' + req.url });
+      return res.end();
+    }
+    if (req.method === 'GET' &&
+        (url.pathname === '/api/auth/me' || url.pathname === '/api/dashboard' ||
+         url.pathname.startsWith('/api/admin/') || PAGES[url.pathname])) {
+      await renewSessionIfNeeded(req, res);
+    }
     if (req.method === 'GET' && url.pathname === '/api/health') {
       return sendJson(res, 200, {
         ok: true,

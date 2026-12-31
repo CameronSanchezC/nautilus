@@ -116,7 +116,7 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   values are trimmed with inner whitespace collapsed, and anything over
   120 characters is a 400. Unauthenticated is a 401.
 - Sessions are opaque tokens in an httpOnly, SameSite=Lax cookie (Secure on
-  HTTPS), stored server-side as SHA-256 hashes, 30-day expiry.
+  HTTPS), stored server-side as SHA-256 hashes, 30-day sliding expiry (activity renews it, like Shopify; only 30 days of inactivity logs you out).
 - Logged-in `POST /api/analyze` counts toward the monthly limit, is saved to
   check history, and returns `usage`. Over the limit it returns 429 with a
   clear message. The anonymous email-gated demo flow is unchanged.
