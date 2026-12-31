@@ -39,6 +39,7 @@ test('landing and plans chrome matches the dark header', () => {
     assert.ok(s.includes('name="theme-color" content="#05090b"'), f);
   }
   const login = fs.readFileSync(path.join(pub, 'login.html'), 'utf8');
-  assert.ok(login.includes('name="theme-color" content="#f4f5f3"'));
+  assert.ok(login.includes('media="(prefers-color-scheme: light)" content="#f4f5f3"'));
+  assert.ok(login.includes('media="(prefers-color-scheme: dark)" content="#050505"'));
   assert.ok(login.includes('header{background:var(--bg)}'));
 });

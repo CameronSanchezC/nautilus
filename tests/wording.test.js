@@ -214,7 +214,7 @@ test('customer pages carry no founder or internal copy', () => {
   }
   assert.ok(html.includes('Gorgias and API are available.'));
   assert.ok(html.includes('<a class="btn btn-outline" href="/signup">Start free</a>'));
-  assert.ok(read('login.html').includes('Account login'));
+  assert.ok(read('login.html').includes('<h1>Log in</h1>'));
   for (const page of ['terms.html', 'privacy.html', 'refunds.html']) {
     assert.ok(read(page).includes('support@nautiluscx.com'), page);
     assert.ok(!read(page).includes('[contact email]'), page);
