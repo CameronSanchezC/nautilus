@@ -138,3 +138,18 @@ test('sidebar hugs left edge of window, no centered gutter', () => {
       page + ' mobile drawer left aligned');
   }
 });
+
+test('active nav is subtle highlight, hero has no eyebrow pill', () => {
+  for (const [page, src] of [['dashboard', dash], ['admin', admin]]) {
+    const i = src.indexOf('Active nav: subtle highlight');
+    assert.ok(i > 0, page + ' subtle active rule');
+    const block = src.slice(i, i + 600);
+    assert.ok(block.includes('background:#e6eae7'), page + ' light grey');
+    assert.ok(block.includes('font-weight:650'), page + ' bold text');
+    assert.ok(block.includes('rgba(255,255,255,.13)'), page + ' dark subtle');
+    assert.ok(!block.includes('var(--black)'), page + ' no black pill');
+  }
+  assert.ok(!dash.includes('class="eyebrow">Home'), 'no hero eyebrow');
+  assert.ok(!dash.includes('class="eyebrow">Dashboard'), 'no dashboard pill');
+  assert.ok(dash.includes('id="hero-plan-pill"'), 'plan pill kept');
+});
