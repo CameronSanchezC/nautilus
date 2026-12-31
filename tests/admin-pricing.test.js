@@ -478,7 +478,7 @@ test('admin, landing, dashboard pricing surfaces are wired and dynamic', () => {
   assert.ok(dashboard.includes('planPriceLabel(d.pricing, "starter")'));
   // Plan details drawer shows only the current plan (Cameron Dec 31 2026):
   // no other-plan comparison sentence, comma numbers via fmt.
-  const drawer = dashboard.split('$("billing-detail-btn")')[1]
+  const drawer = dashboard.split('function openPlanDetails()')[1]
     .split('$("gorgias-detail-btn")')[0];
   assert.ok(drawer.includes('planPriceLabel(lastDash.pricing, u.plan)'));
   assert.ok(!drawer.includes('"Starter is "'));
@@ -487,6 +487,22 @@ test('admin, landing, dashboard pricing surfaces are wired and dynamic', () => {
   assert.ok(drawer.includes('esc(fmt(usage.limit))'));
   assert.ok(drawer.includes('esc(fmt(usage.remaining))'));
   assert.ok(drawer.includes('"Your Free plan includes "'));
+  // Hero pill shows the plan name only (Cameron Dec 31 2026: keep plan,
+  // remove checks), for every plan via cap(u.plan), and clicking it
+  // opens the same Plan details drawer as the billing button.
+  assert.ok(dashboard.includes(
+    '$("hero-plan").textContent = cap(u.plan) + " plan";'),
+    'hero pill is plan name only');
+  assert.ok(!dashboard.includes(
+    '$("hero-plan").textContent = cap(u.plan) + " plan · "'),
+    'hero pill has no checks count');
+  assert.ok(dashboard.includes(
+    '<button class="plan-pill" id="hero-plan-pill" type="button" aria-label="View plan details"'),
+    'hero pill is a real button');
+  assert.ok(dashboard.includes(
+    '$("hero-plan-pill").addEventListener("click", openPlanDetails);'));
+  assert.ok(dashboard.includes(
+    '$("billing-detail-btn").addEventListener("click", openPlanDetails);'));
   assert.ok(!dashboard.includes('\u2014'), 'dashboard has no em dash');
 });
 
