@@ -517,6 +517,9 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
 .profile-cell{min-width:0}
 .profile-cell .profile-value{font-weight:600;color:var(--text-2);overflow-wrap:anywhere;padding:0}
 .profile-cell input{width:100%;min-width:0}
+.profile-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:26px 0 12px}
+.drawer-body .profile-head h3{margin:0}
+.btn-xs{min-height:32px;padding:5px 14px;font-size:13px;line-height:1.3;white-space:nowrap}
 .profile-actions{margin-left:172px}
 @media(max-width:420px){
   .drawer-body dl,.profile-row{grid-template-columns:112px minmax(0,1fr);gap:14px}
@@ -1522,7 +1525,8 @@ html[data-theme="dark"] .email-template-btn.active{background:#fff;border-color:
       '<div class="detail-pills">' +
       (c.isSuspended ? '<span class="pill pill-suspended">Suspended</span>' : "") +
       '<span class="pill pill-plan">' + esc(cap(c.plan)) + "</span></div>" +
-      "<h3>Profile</h3>" +
+      '<div class="profile-head"><h3>Profile</h3>' +
+      '<button class="btn btn-ghost btn-xs" type="button" id="detail-edit-profile">Edit profile</button></div>' +
       '<div class="profile-rows">' +
       '<div class="profile-row field"><label for="detail-name">Name</label>' +
       '<div class="profile-cell"><div class="profile-value" id="detail-name-value">' + esc(c.name || "Not set") + '</div>' +
@@ -1539,9 +1543,9 @@ html[data-theme="dark"] .email-template-btn.active{background:#fff;border-color:
       esc(c.email || "") + '">' +
       '<p class="stat-note" id="detail-email-note" style="display:none">Changing this changes the login email. Existing sessions stay signed in.</p></div></div>' +
       "</div>" +
-      '<div class="actions profile-actions"><button class="btn btn-ghost btn-sm" type="button" id="detail-edit-profile">Edit profile</button>' +
-      '<button class="btn btn-ghost btn-sm" type="button" id="detail-cancel-profile" style="display:none">Cancel</button>' +
-      '<button class="btn btn-sm" type="button" id="detail-save-profile" style="display:none">Save profile</button></div>' +
+      '<div class="actions profile-actions" id="detail-profile-actions" style="display:none">' +
+      '<button class="btn btn-ghost btn-xs" type="button" id="detail-cancel-profile" style="display:none">Cancel</button>' +
+      '<button class="btn btn-xs" type="button" id="detail-save-profile" style="display:none">Save profile</button></div>' +
       "<dl>" +
       "<dt>Signed up</dt><dd>" + esc(date(c.createdAt)) + "</dd>" +
       "<dt>Plan</dt><dd>" + esc(cap(c.plan)) + " · " + esc(c.checksLimit) + " checks/mo</dd>" +
@@ -1610,6 +1614,7 @@ html[data-theme="dark"] .email-template-btn.active{background:#fff;border-color:
       });
       $("detail-email-note").style.display = editing ? "" : "none";
       $("detail-edit-profile").style.display = editing ? "none" : "";
+      $("detail-profile-actions").style.display = editing ? "" : "none";
       $("detail-cancel-profile").style.display = editing ? "" : "none";
       $("detail-save-profile").style.display = editing ? "" : "none";
     }
