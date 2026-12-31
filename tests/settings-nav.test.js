@@ -31,7 +31,7 @@ test('company row opens popup, replacing Billing, Account, Team rows', () => {
   assert.ok(sidebar.includes('id="side-integrations"'));
   assert.ok(sidebar.includes('id="theme-toggle"'), 'night mode in popup');
   assert.ok(sidebar.includes('id="logout"'), 'log out in popup');
-  const hub = dash.slice(dash.indexOf('<section class="section" data-section="settings">'),
+  const hub = dash.slice(dash.indexOf('<aside class="settings-nav"'),
     dash.indexOf('<section class="section" data-section="billing">'));
   assert.ok(!hub.includes('id="theme-toggle"'), 'no night mode hub row');
   assert.ok(!hub.includes('<strong>Night mode</strong>'));
@@ -41,8 +41,13 @@ test('company row opens popup, replacing Billing, Account, Team rows', () => {
     'collapsible sidebar stays');
 });
 
-test('settings hub rows reach every existing feature', () => {
-  assert.ok(dash.includes('data-section="settings"'));
+test('settings left nav reaches every existing feature', () => {
+  assert.ok(dash.includes('class="settings-nav" id="settings-nav"'));
+  assert.ok(!dash.includes('data-section="settings"'), 'no hub page, nav plus content');
+  assert.ok(dash.includes('body.settings-open main{display:grid;grid-template-columns:224px minmax(0,880px)'));
+  assert.ok(dash.includes('.settings-nav-item.active{background:#e6eae7'));
+  assert.ok(dash.includes('if (name === "settings") { name = "account"; settingsPage = "profile"; }'), 'Settings defaults to Profile');
+  assert.ok(dash.includes('@media(max-width:900px){\n body.settings-open main{display:block}'), 'mobile pills on top');
   for (const [nav, scroll] of [
     ['account', 'profile-card'],
     ['account', 'two-factor-card'],
@@ -52,19 +57,19 @@ test('settings hub rows reach every existing feature', () => {
     ['team', null],
     ['integrations', null],
   ]) {
-    const needle = 'data-nav="' + nav + '"' +
-      (scroll ? ' data-scroll="' + scroll + '"' : '');
-    assert.ok(dash.includes(needle), needle);
+    assert.ok(dash.includes('data-nav="' + nav + '"'), nav);
+    if (scroll) assert.ok(dash.includes('data-scroll="' + scroll + '"'), scroll);
     if (scroll) assert.ok(dash.includes('id="' + scroll + '"'), scroll);
   }
   for (const label of ['Profile', 'Security', 'Notifications',
     'Reply drafts', 'Billing', 'Team', 'Integrations']) {
     assert.ok(dash.includes('<strong>' + label + '</strong>'), label);
   }
-  // Sub-sections link back to the hub.
-  assert.strictEqual(
-    (dash.match(/settings-back" type="button" data-nav="settings"/g) || [])
-      .length, 4);
+  // No back buttons; the left nav stays visible.
+  assert.ok(!dash.includes('settings-back" type="button"'));
+  for (const page of ['profile','security','notifications','reply','billing','team','integrations']) {
+    assert.ok(dash.includes('data-settings-page="' + page + '"'), page);
+  }
 });
 
 test('old hashes work and company row lights for Settings', () => {
@@ -97,7 +102,7 @@ test('plan and permission visibility unchanged', () => {
 });
 
 
-test('settings hub summary, status rows, and Home rename', () => {
+test('settings nav summary, status text, and Home rename', () => {
   assert.ok(dash.includes('aria-label="Home" title="Home"'));
   assert.ok(dash.includes('<span class="side-text">Home</span>'));
   assert.ok(!dash.includes('<span class="side-text">Overview</span>'));

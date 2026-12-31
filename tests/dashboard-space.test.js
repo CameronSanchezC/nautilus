@@ -1,6 +1,6 @@
 // Dashboard space optimization (Dec 31 2026): main uses the window,
-// sections fill their row, settings two-column desktop, sidebar
-// middle carries a usage card. Customer dashboard only.
+// sections fill their row, settings one compact column, sidebar
+// sidebar stays clean nav only. Customer dashboard only.
 // Run: node --test tests/dashboard-space.test.js
 const test = require('node:test');
 const assert = require('node:assert');
@@ -39,30 +39,27 @@ test('history toolbar and table full width', () => {
   assert.ok(dash.includes('table{width:100%}'));
 });
 
-test('settings two-column desktop, one column smaller', () => {
-  assert.ok(dash.includes('.settings-wrap,.account-wrap{max-width:none;width:100%}'));
-  assert.ok(dash.includes('.settings-list{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)'));
-  assert.ok(dash.includes('.account-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px'));
-  assert.ok(dash.includes('[data-section="billing"] .panel,[data-section="team"] .panel,[data-section="integrations"] .panel{max-width:none;width:100%}'));
-  assert.ok(dash.includes('[data-section="integrations"] .int-list{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)'));
-  assert.ok(dash.includes('.settings-list{grid-template-columns:minmax(0,1fr)}'));
-  assert.ok(dash.includes('.account-grid{grid-template-columns:minmax(0,1fr)}'));
+test('settings left nav plus content capped 880, no split cards', () => {
+  assert.ok(dash.includes('.settings-wrap,.account-wrap{max-width:880px;width:100%}'));
+  assert.ok(dash.includes('body.settings-open main{display:grid;grid-template-columns:224px minmax(0,880px)'));
+  assert.ok(!dash.includes('class="settings-list"'));
+  assert.ok(dash.includes('.account-grid{grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}'));
+  assert.ok(dash.includes('[data-section="billing"] .panel,[data-section="team"] .panel,[data-section="integrations"] .panel{max-width:880px;width:100%}'));
+  assert.ok(dash.includes('[data-section="integrations"] .int-list{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}'));
+  assert.ok(dash.includes('.settings-nav-list{display:flex;gap:8px;overflow-x:auto'));
 });
 
-test('sidebar usage card above company row, hidden collapsed', () => {
-  const order = ['class="side-spacer"', 'id="side-usage"', 'id="side-company"'];
+test('no sidebar usage card, popup clean above company row', () => {
+  assert.ok(!dash.includes('side-usage'));
+  assert.ok(!sidebar.includes('Resets on the 1st'));
+  const order = ['class="side-spacer"', 'id="side-company"', 'id="company-menu"'];
   for (let i = 1; i < order.length; i++) {
     assert.ok(sidebar.indexOf(order[i - 1]) < sidebar.indexOf(order[i]), order[i]);
   }
-  assert.ok(sidebar.includes('id="side-usage" type="button" data-nav="billing"'));
-  assert.ok(sidebar.includes('id="side-usage-num"'));
-  assert.ok(sidebar.includes('id="side-usage-bar"'));
-  assert.ok(sidebar.includes('Resets on the 1st'));
-  assert.ok(dash.includes('html.sidebar-collapsed .side-usage{display:none}'));
-  // Wired from the same usage render as hero and ring.
-  assert.ok(dash.includes('$("side-usage-num").textContent = fmt(u.remaining)'));
-  assert.ok(dash.includes('$("side-usage-plan").textContent = cap(u.plan) + " plan"'));
-  assert.ok(dash.includes('sideBar.style.width = pct + "%"'));
+  assert.ok(dash.includes('.company-menu{position:absolute;left:12px;right:12px;bottom:64px;z-index:120;'));
+  // Usage still renders in hero and ring.
+  assert.ok(dash.includes('$("hero-remaining").textContent = fmt(u.remaining)'));
+  assert.ok(dash.includes('$("usage-note").textContent'));
   // Subtle active highlight stays, no black pill returns.
   assert.ok(dash.includes('.side-item.active{background:#e6eae7'));
 });

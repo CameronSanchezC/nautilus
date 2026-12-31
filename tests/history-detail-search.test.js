@@ -107,11 +107,14 @@ test('history toolbar is one compact row, headings not repeated', () => {
     '<div class="kicker">Team</div>']) {
     assert.ok(!dash.includes(gone), gone);
   }
-  for (const head of ['Run a check', 'Settings', 'Billing',
-    'Integrations', 'History', 'Account', 'Team']) {
+  for (const head of ['Run a check', 'Billing',
+    'Integrations', 'History', 'Team']) {
     assert.ok(dash.includes(
       '<div class="section-head"><h1>' + head + '</h1>'), head);
   }
+  // Settings is the left nav title; account heading follows the page.
+  assert.ok(dash.includes('<div class="settings-nav-title">Settings</div>'));
+  assert.ok(dash.includes('<h1 id="account-title">Profile</h1>'));
   assert.ok(dash.includes(
     '.section-head h1{font-size:26px;font-weight:650'));
 });
