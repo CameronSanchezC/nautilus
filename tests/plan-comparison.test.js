@@ -23,7 +23,11 @@ test('comparison page is short and shows every plan', () => {
   for (const line of [
     'Compare plans | Nautilus',
     '<h1>Compare plans</h1>',
-    'Same checker on every plan. No photos stored.',
+    'Same checker on every plan. Paid plans unlock your team, Gorgias, and API. No photos stored.',
+    'Limits', 'Every plan', 'Paid plans', 'Reply draft',
+    'Dashboard and check history', 'Billing, in plain words',
+    'Everything in Free, plus:', 'Everything in Starter, plus:',
+    'Everything in Growth, plus:',
     '>Free</div>',
     '>Starter</div>',
     '>Growth</div>',
@@ -40,9 +44,11 @@ test('comparison page is short and shows every plan', () => {
     'Support',
   ]) assert.ok(html.includes(line), line);
 
-  // Quick to scan: one header row plus six feature rows, no hero,
-  // notes cards, or final call to action.
-  assert.strictEqual((html.match(/<tr>/g) || []).length, 7);
+  // Grouped like a real comparison: header, four group rows, and
+  // eight feature rows. No hero, notes cards, or final call to action.
+  assert.strictEqual((html.match(/<tr[ >]/g) || []).length, 13);
+  assert.strictEqual((html.match(/class="group-row"/g) || []).length, 4);
+  assert.strictEqual((html.match(/class="mobile-group"/g) || []).length, 16);
   for (const gone of [
     'class="hero"', 'class="notes"', 'class="final"',
     'Compare every plan.', 'Why Growth?',
@@ -53,6 +59,12 @@ test('comparison page is short and shows every plan', () => {
   const ai = rowCells(html, 'AI photo check');
   assert.strictEqual((ai.match(/aria-label="Included"/g) || []).length, 4);
   assert.ok(!ai.includes('Not included'));
+  const reply = rowCells(html, 'Reply draft');
+  assert.strictEqual((reply.match(/aria-label="Included"/g) || []).length, 4,
+    'reply draft is on every plan, not a Growth extra');
+  const gorgias = rowCells(html, '>Gorgias<');
+  assert.strictEqual((gorgias.match(/aria-label="Included"/g) || []).length, 3);
+  assert.strictEqual((gorgias.match(/aria-label="Not included"/g) || []).length, 1);
   assert.ok(!html.includes('—'), 'comparison page has no em dash');
 });
 

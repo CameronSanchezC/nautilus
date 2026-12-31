@@ -1,6 +1,6 @@
 // Pricing tier tests. Run: node --test tests/pricing.test.js
 // Starter $49 / 1,000 checks, Growth $149 / 5,000 checks, Scale custom.
-// Unbuilt features must be labelled coming soon, never sold as included.
+// Unbuilt features are not sold as included.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -31,7 +31,6 @@ test('landing pricing cards: new limits, honest feature lists', () => {
     'Verdict notes inside your Gorgias tickets',
     'Dashboard with your check history',
     'Email support',
-    'Reply drafts you can send as is',
     'API access',
     'Priority support',
   ]) assert.ok(html.includes(line), line);
@@ -42,6 +41,8 @@ test('landing pricing cards: new limits, honest feature lists', () => {
   }
   // Unavailable features are not sold on the pricing cards.
   assert.ok(!html.includes('Custom rules for your team'));
+  assert.ok(!html.includes('Reply drafts you can send as is'),
+    'reply drafts are on every plan, not sold as a Growth extra');
 });
 
 test('no stale limits in dashboard, admin, terms, README', () => {
