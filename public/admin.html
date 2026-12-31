@@ -956,7 +956,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     </div>
   </section>
   <section class="section" data-section="pricing">
-    <div class="section-head"><div class="eyebrow2">Pricing</div><h1>What each plan costs.</h1><p>Edit the Starter and Growth price and monthly checks. Saving creates a new Stripe monthly price for each changed plan and updates the landing page and dashboard. Customers already subscribed keep the price they signed up on until they change plan. Customers on the old standard checks limit move to the new one; custom limits stay put.</p></div>
+    <div class="section-head"><div class="eyebrow2">Pricing</div><h1>What each plan costs.</h1><p>Edit the Starter and Growth price and monthly checks. Saving creates a new Stripe monthly price for each changed plan and updates the landing page and dashboard. Existing subscribers never get a worse deal: if the price goes down, theirs goes down too, and if checks go up, theirs go up too. A price rise or a checks cut only applies to new subscribers.</p></div>
     <div class="pricing-grid">
       <div class="panel">
         <div class="panel-head"><h2>Starter</h2></div>
@@ -2437,7 +2437,10 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
           text += ", new Stripe price created";
         }
         if (res.d.updatedUsers && res.d.updatedUsers[plan]) {
-          text += ", " + res.d.updatedUsers[plan] + " existing customers moved to the new limit";
+          text += ", " + res.d.updatedUsers[plan] + " existing customers raised to the new checks limit";
+        }
+        if (res.d.migratedSubscriptions && res.d.migratedSubscriptions[plan]) {
+          text += ", " + res.d.migratedSubscriptions[plan] + " existing subscriptions moved down to the new price";
         }
         return text + ".";
       });
