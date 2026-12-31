@@ -9,6 +9,12 @@
 /* Nautilus theme: stored choice wins, else system preference. Runs before paint. */
 (function(){try{var t=localStorage.getItem("nautilus-theme");if(t!=="dark"&&t!=="light"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";}document.documentElement.setAttribute("data-theme",t);}catch(e){document.documentElement.setAttribute("data-theme","light");}})();
 </script>
+<script>
+/* Sidebar collapse: stored choice wins, applied before paint so the
+   icon rail never flashes full width. CSS applies it on desktop only;
+   the mobile drawer always shows full labels. */
+(function(){try{if(localStorage.getItem("nautilus-sidebar-collapsed")==="1")document.documentElement.classList.add("sidebar-collapsed");}catch(e){}})();
+</script>
 <style>
 :root{--bg:#f4f5f3;--ink:#08131a;--ink-2:#0e1e28;--teal:#2e5a5e;--teal-soft:#e3ecea;--teal-deep:#1d4044;--coral:#c8502e;--coral-soft:#fbe9e2;--coral-deep:#9c3d20;--amber:#9a6a14;--amber-soft:#f7ecd2;--amber-deep:#7c5510;--green:#1f7a4d;--green-soft:#e2f2e7;--sky:#256d8a;--sky-soft:#e2eff4;--sand:#efe6d4;--muted:#5a6a6e;--line:#dde2de;--card:#fff;--red:#a33b2e;--red-soft:#f6e3df;--unc:#8f8a76;--unc-soft:#eceae2;--shadow:0 18px 44px rgba(8,19,26,.09),0 2px 8px rgba(8,19,26,.05);--shadow-sm:0 8px 24px rgba(8,19,26,.07);--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;--text-2:#33454b;--text-3:#3c4c51;--surface-2:#fbfcfb;--track:#edf0ec;--hover:#faf7ef;--hover-2:#e9edea;--border-strong:#c9d2cd;--selection:#bcd6d0;--header-bg:rgba(244,245,243,.9);--ghost-bg:rgba(255,255,255,.65);--ghost-hover:#fff;--ink-solid:#08131a;--btn-bg:#08131a;--btn-text:#fff;--btn-border:#08131a;--side-active-bg:#08131a;--side-active-text:#fff;--code-bg:#08131a;--hero-bg:#08131a;--focus-ring:rgba(37,109,138,.55);--input-focus-ring:rgba(37,109,138,.14);color-scheme:light}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -577,6 +583,22 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   .legend{width:100%}
   .feedback-actions .btn{flex:1 1 100%}
 }
+
+/* collapsible sidebar: desktop icon rail, labels hidden, icons only.
+   Mobile (max-width:900px) keeps the full-label off-canvas drawer and
+   hides the collapse button; the hamburger already opens/closes it. */
+.sidebar-collapse svg{transition:transform .25s ease}
+.sidebar-collapse + .side-label{padding-top:6px}
+@media(min-width:901px){
+  .sidebar{transition:width .25s ease,padding .25s ease,background-color .25s ease}
+  html.sidebar-collapsed .sidebar{width:78px;padding-left:14px;padding-right:14px;overflow-x:hidden}
+  html.sidebar-collapsed .sidebar .side-item{justify-content:center;padding-left:0;padding-right:0;position:relative}
+  html.sidebar-collapsed .sidebar .side-text,html.sidebar-collapsed .sidebar .side-label,html.sidebar-collapsed .sidebar .side-foot,html.sidebar-collapsed .sidebar .theme-state,html.sidebar-collapsed .sidebar .party-state{display:none}
+  html.sidebar-collapsed .sidebar .badge{position:absolute;top:4px;right:4px;margin:0;padding:0 5px;font-size:10px;line-height:16px}
+  html.sidebar-collapsed .sidebar-collapse svg{transform:rotate(180deg)}
+}
+@media(max-width:900px){.sidebar-collapse{display:none}}
+@media(prefers-reduced-motion:reduce){.sidebar,.sidebar-collapse svg{transition:none}}
 </style>
 </head>
 <body>
@@ -592,19 +614,20 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 </div></header>
 <div class="layout">
 <nav class="sidebar" id="sidebar" aria-label="Dashboard">
+  <button class="side-item sidebar-collapse" id="sidebar-collapse" type="button" aria-label="Collapse sidebar" aria-expanded="true" aria-controls="sidebar" title="Collapse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6l-6 6 6 6M18 6l-6 6 6 6"/></svg><span class="side-text">Collapse</span></button>
   <div class="side-label">Your account</div>
-  <button class="side-item" type="button" data-nav="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Overview</button>
-  <button class="side-item" type="button" data-nav="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Run a check</button>
-  <button class="side-item" type="button" data-nav="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>History<span class="badge" id="nav-history-count" style="display:none"></span></button>
+  <button aria-label="Overview" title="Overview" class="side-item" type="button" data-nav="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg><span class="side-text">Overview</span></button>
+  <button aria-label="Run a check" title="Run a check" class="side-item" type="button" data-nav="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span class="side-text">Run a check</span></button>
+  <button aria-label="History" title="History" class="side-item" type="button" data-nav="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="side-text">History</span><span class="badge" id="nav-history-count" style="display:none"></span></button>
   <div class="side-label">Connect</div>
-  <button class="side-item" type="button" data-nav="integrations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0V7z"/><path d="M12 16v5"/></svg>Integrations</button>
+  <button aria-label="Integrations" title="Integrations" class="side-item" type="button" data-nav="integrations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0V7z"/><path d="M12 16v5"/></svg><span class="side-text">Integrations</span></button>
   <div class="side-label">Settings</div>
-  <button class="side-item" type="button" data-nav="billing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19"/></svg>Billing</button>
-  <button class="side-item" type="button" data-nav="account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-3.6 4.5-5.5 8-5.5s6.5 1.9 8 5.5"/></svg>Account</button>
-  <button class="side-item" type="button" data-nav="team"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 15.2c2.4.3 4.3 1.9 5 4.3"/></svg>Team</button>
-  <a class="side-item" href="/admin" id="admin-nav" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/></svg>Admin</a>
-  <button class="side-item theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false"><svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4L19 19M19 5l-1.6 1.6M6.6 17.4L5 19"/></svg>Night mode<span class="theme-state" id="theme-state">Off</span></button>
-  <button class="side-item" id="logout" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>Log out</button>
+  <button aria-label="Billing" title="Billing" class="side-item" type="button" data-nav="billing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19"/></svg><span class="side-text">Billing</span></button>
+  <button aria-label="Account" title="Account" class="side-item" type="button" data-nav="account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-3.6 4.5-5.5 8-5.5s6.5 1.9 8 5.5"/></svg><span class="side-text">Account</span></button>
+  <button aria-label="Team" title="Team" class="side-item" type="button" data-nav="team"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 15.2c2.4.3 4.3 1.9 5 4.3"/></svg><span class="side-text">Team</span></button>
+  <a aria-label="Admin" title="Admin" class="side-item" href="/admin" id="admin-nav" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/></svg><span class="side-text">Admin</span></a>
+  <button title="Night mode" class="side-item theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false"><svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4L19 19M19 5l-1.6 1.6M6.6 17.4L5 19"/></svg><span class="side-text">Night mode</span><span class="theme-state" id="theme-state">Off</span></button>
+  <button aria-label="Log out" title="Log out" class="side-item" id="logout" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="M16 17l5-5-5-5M21 12H9"/></svg><span class="side-text">Log out</span></button>
   <div class="side-foot">Nautilus for customer teams.<br>We show the evidence. You make the call.</div>
 </nav>
 <main>
@@ -2271,6 +2294,30 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     var next=document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark";
     document.documentElement.setAttribute("data-theme",next);
     try{localStorage.setItem("nautilus-theme",next);}catch(e){}
+    sync();
+  });
+  sync();
+})();
+</script>
+<script>
+/* Collapsible sidebar: Collapse shrinks it to an icon rail on desktop,
+   Expand brings labels back. Preference persists in localStorage and is
+   shared by dashboard + admin (same origin). No data-nav, so it never
+   triggers section navigation. */
+(function(){
+  var btn=document.getElementById("sidebar-collapse");
+  if(!btn)return;
+  function sync(){
+    var collapsed=document.documentElement.classList.contains("sidebar-collapsed");
+    btn.setAttribute("aria-expanded",collapsed?"false":"true");
+    btn.setAttribute("aria-label",collapsed?"Expand sidebar":"Collapse sidebar");
+    btn.title=collapsed?"Expand":"Collapse";
+    var label=btn.querySelector(".side-text");
+    if(label)label.textContent=collapsed?"Expand":"Collapse";
+  }
+  btn.addEventListener("click",function(){
+    var collapsed=document.documentElement.classList.toggle("sidebar-collapsed");
+    try{localStorage.setItem("nautilus-sidebar-collapsed",collapsed?"1":"0");}catch(e){}
     sync();
   });
   sync();
