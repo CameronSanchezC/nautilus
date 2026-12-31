@@ -821,6 +821,65 @@ html[data-theme="dark"] .side-item.active .badge{background:rgba(255,255,255,.16
 [data-section="team"] [data-team-role]{min-height:40px;min-width:124px;padding:8px 38px 8px 14px;font-size:14.5px}
 [data-section="team"] #team-invite-role{min-height:44px;min-width:132px;padding:9px 40px 9px 16px;font-size:15px}
 .account-grid .billing-actions{margin-top:14px}
+
+/* ---------- space optimization (Dec 31 2026) ----------
+   Use the window: main grows to 1440, sections fill their row,
+   settings go two-column on desktop, sidebar middle carries usage. */
+main{max-width:1440px;width:100%;padding:28px 32px 72px}
+.hero{width:100%}
+.hero-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.grid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:stretch}
+.grid>.card{height:100%}
+.usage-flex,.donut-flex{height:calc(100% - 28px)}
+.legend{flex:1;min-width:180px}
+[data-section="check"] .panel{width:100%}
+.demo-grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px}
+[data-section="history"] .panel,.history-panel{width:100%;max-width:none}
+.history-toolbar{width:100%}
+.table-wrap{width:100%}
+table{width:100%}
+.settings-wrap,.account-wrap{max-width:none;width:100%}
+.settings-summary{width:100%}
+.settings-list{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 28px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 18px}
+.settings-row{border-top:1px solid var(--line);padding:14px 2px}
+.settings-row:nth-child(-n+2){border-top:0}
+.account-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+[data-section="billing"] .panel,[data-section="team"] .panel,[data-section="integrations"] .panel{max-width:none;width:100%}
+.billing-rows{grid-template-columns:220px minmax(0,1fr)}
+[data-section="integrations"] .int-list{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.side-usage{flex:none;margin:0 0 8px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card);text-align:left;width:100%;cursor:pointer;font-family:var(--sans);color:var(--ink)}
+.side-usage:hover{border-color:var(--border-strong)}
+.side-usage>span{display:block}.side-usage-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.side-usage-num{font-size:20px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.side-usage-plan{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap}
+.side-usage-label{font-size:12.5px;color:var(--muted);margin-top:1px}
+.side-usage-bar{height:6px;border-radius:999px;background:var(--track);overflow:hidden;margin:10px 0 8px}
+.side-usage-bar i{display:block;height:100%;width:0;background:var(--teal);border-radius:999px;transition:width .5s ease}
+.side-usage-bar i.near{background:var(--amber)}
+.side-usage-bar i.full{background:var(--coral)}
+.side-usage-reset{font-size:12px;color:var(--muted)}
+@media(min-width:901px){html.sidebar-collapsed .side-usage{display:none}}
+@media(max-width:1180px){
+ .stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-width:none;margin:0 0 16px}
+ .settings-list{grid-template-columns:minmax(0,1fr)}
+ .settings-row:nth-child(2){border-top:1px solid var(--line)}
+ [data-section="integrations"] .int-list{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:900px){
+ main{padding:22px 18px 64px}
+ .demo-grid{grid-template-columns:minmax(0,1fr)}
+ .account-grid{grid-template-columns:minmax(0,1fr)}
+ .grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:640px){
+ main{padding:20px 14px 56px}
+ .hero-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+ .stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .billing-rows{grid-template-columns:118px minmax(0,1fr)}
+ .settings-list{padding:2px 14px}
+}
+@media(prefers-reduced-motion:reduce){.side-usage-bar i{transition:none}}
 </style>
 </head>
 <body>
@@ -844,6 +903,12 @@ html[data-theme="dark"] .side-item.active .badge{background:rgba(255,255,255,.16
   <div class="side-label" id="side-connect-label" style="display:none">Connect</div>
   <button aria-label="Integrations" title="Integrations" class="side-item" id="side-integrations" type="button" data-nav="integrations" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v5"/></svg><span class="side-text">Integrations</span></button>
   <div class="side-spacer" aria-hidden="true"></div>
+  <button class="side-usage" id="side-usage" type="button" data-nav="billing" aria-label="Checks left, view billing" style="display:none">
+    <span class="side-usage-top"><span class="side-usage-num" id="side-usage-num">-</span><span class="side-usage-plan" id="side-usage-plan"></span></span>
+    <span class="side-usage-label" id="side-usage-label">checks left</span>
+    <span class="side-usage-bar" aria-hidden="true"><i id="side-usage-bar"></i></span>
+    <span class="side-usage-reset" id="side-usage-reset">Resets on the 1st</span>
+  </button>
   <button aria-label="Settings" title="Settings" class="side-item side-company" id="side-company" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="company-menu" style="display:none"><span class="company-tile" id="company-tile" aria-hidden="true"></span><span class="side-text" id="side-company-name"></span><span class="side-company-gear" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55h.01a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></span></button>
   <div class="company-menu" id="company-menu" role="menu" aria-label="Company menu">
     <div class="company-menu-head"><strong id="company-menu-name"></strong><span id="company-menu-email"></span></div>
@@ -1799,6 +1864,20 @@ html[data-theme="dark"] .side-item.active .badge{background:rgba(255,255,255,.16
     $("usage-note").textContent = u.remaining > 0
       ? fmt(u.remaining) + " checks left on your " + cap(u.plan) + " plan this month."
       : "You have used this month's checks. Your limit resets next month.";
+    var sideUsage = $("side-usage");
+    if (sideUsage) {
+      sideUsage.style.display = "";
+      $("side-usage-num").textContent = fmt(u.remaining);
+      $("side-usage-plan").textContent = cap(u.plan) + " plan";
+      $("side-usage-label").textContent = "of " + fmt(u.limit) + " checks left";
+      var sideBar = $("side-usage-bar");
+      sideBar.style.width = pct + "%";
+      sideBar.className = pct >= 100 ? "full" : (pct >= 80 ? "near" : "");
+      var reset = new Date();
+      reset.setMonth(reset.getMonth() + 1, 1);
+      $("side-usage-reset").textContent = "Resets " +
+        reset.toLocaleDateString("en-US", { month:"short", day:"numeric" });
+    }
     $("hero-checks").textContent = fmt(u.used);
     $("hero-remaining").textContent = fmt(u.remaining);
     $("stat-checks").textContent = fmt(u.used);
