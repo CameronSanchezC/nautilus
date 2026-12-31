@@ -1203,6 +1203,20 @@ html{background:var(--bg)}
  body.settings-open .settings-nav{margin:0;border:0;border-radius:0;box-shadow:none;background:var(--bg)}
  body.settings-open.settings-detail main>.section.active{padding:14px 14px 56px;background:var(--bg)}
 }
+
+/* Closed drawers paint nothing (Dec 31 2026): off-canvas sidebar and
+   detail drawer keep a 24px-offset 60px-blur shadow that leaked past
+   the screen edge as a grey frame. Shadow and visibility only while
+   open; scrim fully hidden and inert while closed. */
+.drawer{box-shadow:none;visibility:hidden;transition:transform .3s cubic-bezier(.32,.72,.24,1),visibility 0s linear .3s}
+.drawer.open{box-shadow:-24px 0 60px rgba(8,19,26,.22);visibility:visible;transition:transform .3s cubic-bezier(.32,.72,.24,1),visibility 0s}
+.drawer-scrim{visibility:hidden}
+.drawer-scrim.open{visibility:visible}
+@media(max-width:900px){
+ .sidebar{box-shadow:none;visibility:hidden;transition:transform .3s cubic-bezier(.32,.72,.24,1),visibility 0s linear .3s}
+ .sidebar.open{box-shadow:24px 0 60px rgba(8,19,26,.22);visibility:visible;transition:transform .3s cubic-bezier(.32,.72,.24,1),visibility 0s}
+}
+@media(prefers-reduced-motion:reduce){.drawer,.sidebar,.drawer-scrim{transition:none}}
 </style>
 </head>
 <body>
@@ -1492,7 +1506,7 @@ html{background:var(--bg)}
         <button class="btn btn-ghost btn-xs" type="button" id="acc-edit-profile">Edit profile</button>
       </div>
       <div class="field">
-        <label id="logo-label">Company logo</label>
+        <label id="logo-label">Company</label>
         <div class="logo-row">
           <span class="logo-preview" id="logo-preview" aria-hidden="true"></span>
           <span>
@@ -2681,11 +2695,11 @@ html{background:var(--bg)}
       logoCanEdit && profileEditing ? "" : "none";
     $("logo-note").style.display = profileEditing ? "" : "none";
   }
-  // Label names the customer's own company: "Nautilus logo".
-  // Blank company falls back to plain "Company logo".
+  // Label is just the customer's company name: "Nautilus".
+  // Blank company falls back to plain "Company".
   function syncLogoLabel(company){
     var name = (company || "").trim();
-    $("logo-label").textContent = name ? name + " logo" : "Company logo";
+    $("logo-label").textContent = name || "Company";
   }
   var savedProfile = { name: "", company: "" };
   function setProfileEditing(editing){
