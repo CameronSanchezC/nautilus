@@ -2929,9 +2929,10 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 })();
 </script>
 <script>
-/* Party mode: admin only. Lasers everywhere plus a rave screen flash,
-   purely decorative. The canvas never blocks clicks, Esc turns it off,
-   and prefers-reduced-motion gets one static frame with no flashing. */
+/* Party mode: admin only. Lasers everywhere, a rave screen flash, and
+   Vegas club smoke rolling through the beams. Purely decorative. The
+   canvas never blocks clicks, Esc turns it off, and
+   prefers-reduced-motion gets one static frame with no flashing. */
 (function(){
   var btn=document.getElementById("party-toggle");
   if(!btn)return;
@@ -2956,6 +2957,49 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();
     ctx.beginPath();ctx.arc(x2,y2,3,0,Math.PI*2);ctx.fill();
   }
+  /* Vegas club smoke: soft fog puffs drifting and rolling low across
+     the screen, mostly pale with neon tints from the club lights. The
+     back layer sits behind the beams so lasers cut through it, the
+     front wisps drift over the beams for depth. Alpha stays low so
+     the admin underneath stays readable. */
+  var smokeTints=["rgba(255,46,136,","rgba(0,229,255,","rgba(213,0,249,","rgba(255,109,0,","rgba(41,121,255,"];
+  function smokePuff(x,y,r,tint,alpha){
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.scale(1,0.42);
+    var g=ctx.createRadialGradient(0,0,0,0,0,r);
+    g.addColorStop(0,tint+alpha+")");
+    g.addColorStop(0.55,tint+(alpha*0.45)+")");
+    g.addColorStop(1,tint+"0)");
+    ctx.fillStyle=g;
+    ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  }
+  function smoke(time,w,h,front){
+    ctx.globalCompositeOperation="source-over";
+    var count=front?14:26;
+    var cap=front?0.07:0.16;
+    for(var k=0;k<count;k++){
+      var seed=front?k+40:k;
+      var r=(front?110:150)+(seed%5)*46;
+      var speed=(10+(seed%4)*6)*(seed%2?-1:1);
+      var span=w+r*2;
+      var x=((seed*271.3+time*speed)%span+span)%span-r;
+      var y=h*(0.42+((seed*37)%52)/100)+Math.sin(time*0.35+seed*1.9)*22;
+      var breathe=0.65+0.35*Math.sin(time*0.5+seed*2.7);
+      var tint=seed%3===0?smokeTints[seed%smokeTints.length]:"rgba(232,238,244,";
+      smokePuff(x,y,r,tint,cap*breathe);
+    }
+    if(!front){
+      /* Ground fog: wide banks hugging the bottom, rolling slowly. */
+      for(var b=0;b<6;b++){
+        var br=w*0.34;
+        var bspan=w+br*2;
+        var bx=((b*(w/4.5)+time*(14+b*3))%bspan+bspan)%bspan-br;
+        smokePuff(bx,h-14-(b%3)*16,br,"rgba(226,233,240,",0.13);
+      }
+    }
+  }
   function draw(t){
     if(!on)return;
     var w=window.innerWidth,h=window.innerHeight;
@@ -2977,6 +3021,9 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         ctx.fillRect(0,0,w,h);
       }
     }
+    /* Smoke behind the beams, so the lasers cut through the fog. */
+    ctx.globalAlpha=1;
+    smoke(time,w,h,false);
     ctx.globalCompositeOperation="lighter";
     ctx.globalAlpha=0.85;
     var emitters=[
@@ -2999,6 +3046,9 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       ctx.globalAlpha=0.35+0.45*Math.abs(Math.sin(time*2.2+k));
       ctx.beginPath();ctx.arc(sx,sy,1.8,0,Math.PI*2);ctx.fill();
     }
+    /* Front wisps drift over the beams for depth. */
+    ctx.globalAlpha=1;
+    smoke(time,w,h,true);
     ctx.globalAlpha=1;
     ctx.globalCompositeOperation="source-over";
     if(!reduced)raf=requestAnimationFrame(draw);
