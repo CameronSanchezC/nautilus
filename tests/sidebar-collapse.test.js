@@ -132,12 +132,12 @@ test('drawer controls keep their order and behavior', () => {
   const admin = sidebarOf(pages['admin.html']);
   assert.ok(admin.indexOf('id="theme-toggle"') < admin.indexOf('id="party-toggle"'));
   assert.ok(admin.indexOf('id="party-toggle"') < admin.indexOf('id="logout"'));
-  // Dashboard: Night mode and Log out moved into Settings, company
+  // Dashboard: Night mode and Log out live in the company popup, company
   // row last in the sidebar. Admin has no Settings hub, so its
   // Night mode / Party mode / Log out stay in the sidebar bottom.
   const dashSidebar = sidebarOf(pages['dashboard.html']);
-  assert.ok(!dashSidebar.includes('id="theme-toggle"'));
-  assert.ok(!dashSidebar.includes('id="logout"'));
+  assert.ok(dashSidebar.includes('id="theme-toggle"'));
+  assert.ok(dashSidebar.includes('id="logout"'));
   for (const [page, src] of Object.entries(pages)) {
     const sidebar = sidebarOf(src);
     // No sidebar footer tagline under Log out.

@@ -43,9 +43,10 @@ test('dashboard hides integrations for free users', () => {
   // Hidden until the plan loads, and stays hidden on Free: the
   // Settings row, the section itself, and the Account shortcut.
   for (const id of ['settings-integrations-row',
-    'account-integrations-btn', 'integrations-section']) {
+    'integrations-section']) {
     assert.ok(html.includes('id="' + id + '" style="display:none"'), id);
   }
+  assert.ok(html.includes('id="side-integrations"'));
   assert.ok(html.includes('var integrationsHidden = true;'));
   assert.ok(html.includes('if (name === "integrations" && integrationsHidden)'),
     'direct #integrations link lands on overview');
@@ -60,9 +61,10 @@ test('dashboard hides integrations for free users', () => {
   // Member seats on paid plans still get the locked explanation.
   assert.ok(html.includes('id="integrations-locked"'));
   assert.ok(html.includes('Integrations are managed by owners and admins.'));
-  assert.ok(html.includes('id="acc-support"'), 'account shows support');
-  assert.ok(html.includes('Email: <a href="mailto:support@nautiluscx.com">'),
-    'Free gets email support in the dashboard');
+  assert.ok(!html.includes('id="acc-support"'),
+    'no duplicate support block on Account');
+  assert.ok(html.includes('support@nautiluscx.com'),
+    'Free gets email support in plan details');
   assert.ok(html.includes('"upgrade_required"'), 'handles server 403');
   assert.ok(!html.includes('\u2014'), 'no em dash');
 });

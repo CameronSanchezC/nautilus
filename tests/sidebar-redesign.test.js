@@ -83,30 +83,28 @@ test('nav order and paid-only Connect section', () => {
   }
 });
 
-test('bottom is company row opening popup; night/logout in Settings', () => {
+test('bottom is company row opening popup; night/logout popup only', () => {
   assert.ok(sidebar.includes('id="side-company" type="button" aria-haspopup="menu"'));
   assert.ok(!sidebar.includes('<span class="side-text">Settings</span>'));
   assert.ok(sidebar.includes('class="side-company-gear"'));
-  assert.ok(!sidebar.includes('id="theme-toggle"'));
-  assert.ok(!sidebar.includes('id="logout"'));
+  assert.ok(sidebar.includes('id="theme-toggle"'));
+  assert.ok(sidebar.includes('id="logout"'));
   assert.ok(!sidebar.slice(sidebar.indexOf('id="side-company"'))
     .includes('side-item"'), 'company row last');
-  const hub = dash.slice(dash.indexOf('data-section="settings"'),
-    dash.indexOf('data-section="billing"'));
-  assert.ok(hub.includes(
-    'class="settings-row theme-toggle" id="theme-toggle"'));
-  assert.ok(hub.includes('<strong>Night mode</strong>'));
-  assert.ok(hub.includes('id="theme-state">Off</span>'));
-  assert.ok(hub.includes('class="settings-row" id="logout"'));
-  assert.ok(hub.includes('<strong>Log out</strong>'));
-  assert.ok(hub.indexOf('id="settings-integrations-row"') <
-    hub.indexOf('id="theme-toggle"'));
-  assert.ok(hub.indexOf('id="theme-toggle"') < hub.indexOf('id="logout"'),
-    'log out last row in Settings');
-  // Same ids, so the existing theme and logout handlers still bind.
+  const hub = dash.slice(dash.indexOf('<section class="section" data-section="settings">'),
+    dash.indexOf('<section class="section" data-section="billing">'));
+  assert.ok(!hub.includes('id="theme-toggle"'), 'no night mode hub row');
+  assert.ok(!hub.includes('<strong>Night mode</strong>'));
+  assert.ok(!hub.includes('id="logout"'), 'no log out hub row');
+  assert.ok(!hub.includes('<strong>Log out</strong>'));
+  // Popup carries the ids, so theme and logout handlers still bind.
+  assert.ok(sidebar.includes('id="theme-state">Off</span>'));
   assert.ok(dash.includes('document.getElementById("theme-toggle")'));
   assert.ok(dash.includes('$("logout").addEventListener("click"'));
+  assert.strictEqual((dash.match(/id="theme-toggle"/g) || []).length, 1);
+  assert.strictEqual((dash.match(/id="logout"/g) || []).length, 1);
 });
+
 
 test('admin sidebar compact, bottom controls kept accessible', () => {
   assert.ok(adminSidebar.includes('class="side-spacer"'),

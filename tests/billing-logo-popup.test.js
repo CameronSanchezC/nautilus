@@ -98,8 +98,8 @@ test('company popup, logo UI, billing UI, no sidebar search', () => {
   assert.ok(sidebar.includes('id="company-menu-name"'));
   assert.ok(sidebar.includes('id="company-menu-email"'));
   const order = ['data-nav="settings"', 'data-nav="account"',
-    'data-nav="billing"', 'id="company-menu-theme"',
-    'id="company-menu-logout"'];
+    'data-nav="billing"', 'id="theme-toggle"',
+    'id="logout"'];
   for (let i = 1; i < order.length; i++) {
     assert.ok(sidebar.indexOf(order[i - 1]) < sidebar.indexOf(order[i]),
       order[i]);

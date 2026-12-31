@@ -109,7 +109,7 @@ test('dashboard and admin mobile audit: header fit and tap targets', () => {
   assert.ok(admin.includes('.user-link{min-height:44px'));
 });
 
-test('night mode and log out: dashboard Settings, admin sidebar', () => {
+test('night mode and log out: dashboard popup, admin sidebar', () => {
   for (const page of ['dashboard.html', 'admin.html']) {
     const src = fs.readFileSync(path.join(__dirname, '..', 'public', page), 'utf8');
     const header = src.split('<header>')[1].split('</header>')[0];
@@ -120,15 +120,14 @@ test('night mode and log out: dashboard Settings, admin sidebar', () => {
   }
   const dash = fs.readFileSync(path.join(__dirname, '..', 'public', 'dashboard.html'), 'utf8');
   const dashSidebar = dash.split('id="sidebar"')[1].split('</nav>')[0];
-  assert.ok(!dashSidebar.includes('id="theme-toggle"'));
-  assert.ok(!dashSidebar.includes('id="logout"'));
-  const hub = dash.slice(dash.indexOf('data-section="settings"'),
-    dash.indexOf('data-section="billing"'));
-  assert.ok(hub.includes('class="settings-row theme-toggle" id="theme-toggle"'));
-  assert.ok(hub.includes('<strong>Night mode</strong>'));
-  assert.ok(hub.includes('id="theme-state">Off</span>'));
-  assert.ok(hub.includes('class="settings-row" id="logout"'));
-  assert.ok(hub.indexOf('id="theme-toggle"') < hub.indexOf('id="logout"'));
+  assert.ok(dashSidebar.includes('id="theme-toggle"'));
+  assert.ok(dashSidebar.includes('id="logout"'));
+  const hub = dash.slice(dash.indexOf('<section class="section" data-section="settings">'),
+    dash.indexOf('<section class="section" data-section="billing">'));
+  assert.ok(!hub.includes('id="theme-toggle"'));
+  assert.ok(!hub.includes('<strong>Night mode</strong>'));
+  assert.ok(!hub.includes('id="logout"'));
+  assert.ok(dashSidebar.includes('id="theme-state">Off</span>'));
   const admin = fs.readFileSync(path.join(__dirname, '..', 'public', 'admin.html'), 'utf8');
   const adminSidebar = admin.split('id="sidebar"')[1].split('</nav>')[0];
   assert.ok(adminSidebar.includes('class="side-item theme-toggle" id="theme-toggle"'));

@@ -24,11 +24,11 @@ test('bottom order: company row last, no separate Settings row', () => {
   assert.ok(dash.includes('.sidebar>.side-item,.sidebar>.side-label{flex:none}'),
     'items never shrink; spacer absorbs tall-screen space');
   // Company row is the last sidebar item; Night mode and Log out
-  // moved into the Settings hub.
+  // live in the company popup.
   assert.ok(!sidebar.slice(sidebar.indexOf('id="side-company"'))
     .includes('side-item"'), 'company row is the last item');
-  assert.ok(!sidebar.includes('id="theme-toggle"'));
-  assert.ok(!sidebar.includes('id="logout"'));
+  assert.ok(sidebar.includes('id="theme-toggle"'));
+  assert.ok(sidebar.includes('id="logout"'));
 });
 
 test('company row is a tile plus name, hidden until known', () => {

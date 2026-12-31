@@ -40,7 +40,6 @@ test('dashboard numbers use commas and plan names are capitalized', () => {
     '"of " + fmt(u.limit) + " checks"',
     'fmt(u.remaining) + " checks left on your " + cap(u.plan)',
     '"of " + fmt(u.limit) + " on your " + cap(u.plan) + " plan"',
-    'fmt(u.checksLimit) + " checks/mo"',
     'fmt(u.checksLimit) + " checks/month"',
   ]) assert.ok(dash.includes(needle), needle);
   assert.ok(!dash.includes('" checks left on your " + u.plan'),

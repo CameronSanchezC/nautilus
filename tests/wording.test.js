@@ -174,7 +174,7 @@ test('customer dashboard copy is trimmed, key facts kept', () => {
     'Each damage-claim photo is checked once',
     'Checks from a connection count toward your monthly limit.',
     'Account and billing emails always send.',
-    'All checks count toward the same monthly limit. Resets on the 1st.',
+    'Usage resets on the 1st',
     'Only the owner can change billing or roles.',
     'Your result will appear here.',
   ]) assert.ok(dashboard.includes(kept), kept);
