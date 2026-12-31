@@ -462,10 +462,11 @@ footer li a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px
 #checker .diff-email,#checker .form-err{overflow-wrap:anywhere}
 .claim-label{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .claim-label .optional{font-size:10.5px;letter-spacing:.12em;color:var(--sage-dark);background:#eef1ee;border-radius:999px;padding:4px 9px}
-#analyze-btn{width:100%;min-height:58px;font-size:16px;box-shadow:0 16px 34px rgba(5,9,11,.20)}
+#analyze-btn,#analyze-signup{width:100%;min-height:58px;font-size:16px;box-shadow:0 16px 34px rgba(5,9,11,.20)}
 #analyze-btn[disabled]{cursor:not-allowed;box-shadow:none}
-#analyze-btn .btn-arrow{display:inline-block;transition:transform .2s var(--ease)}
-#analyze-btn:not([disabled]):hover .btn-arrow{transform:translateX(3px)}
+#analyze-btn[hidden],#analyze-signup[hidden]{display:none}
+#analyze-btn .btn-arrow,#analyze-signup .btn-arrow{display:inline-block;transition:transform .2s var(--ease)}
+#analyze-btn:not([disabled]):hover .btn-arrow,#analyze-signup:hover .btn-arrow{transform:translateX(3px)}
 .checker-note{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--sage-dark);margin-top:15px}
 .checker-note svg{flex-shrink:0;color:var(--teal-2)}
 .verdict-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:18px}
@@ -708,6 +709,7 @@ body:has(header.menu-open){overflow:hidden}
               <textarea id="claim-context" rows="3" placeholder="e.g. Tub arrived split, powder spilled everywhere"></textarea>
             </div>
             <button class="btn btn-dark" id="analyze-btn" disabled>Check this photo <span class="btn-arrow" aria-hidden="true">&rarr;</span></button>
+            <a class="btn btn-dark" id="analyze-signup" href="/signup" hidden>Start free <span class="btn-arrow" aria-hidden="true">&rarr;</span></a>
             <div class="form-err" id="analyze-err" role="alert"></div>
             <p class="checker-note"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>Your photo is checked, never stored.</p>
             <p class="diff-email" id="diff-email" style="display:none">Unlocked as <span id="unlocked-as"></span> · <button type="button" id="diff-email-btn">Use a different email</button></p>
@@ -1045,11 +1047,31 @@ body:has(header.menu-open){overflow:hidden}
     unlockedEmail = "";
     $("diff-email").style.display = "none";
     $("gate-email").value = "";
+    resetDemoLimitSignup();
+    $("analyze-err").style.display = "none";
   });
 
   /* ---------- photo picker ---------- */
   var drop = $("drop"), fileInput = $("photo-input"), analyzeBtn = $("analyze-btn");
   var imageDataUrl = "";
+  // When the demo cap is hit, the Check button swaps for a Start free
+  // signup link in the same spot. Switching email restores Check,
+  // since a different email may still have demo checks left.
+  var demoLimitHit = false;
+  function showDemoLimitSignup(){
+    demoLimitHit = true;
+    analyzeBtn.hidden = true;
+    var signup = $("analyze-signup");
+    signup.hidden = false;
+    signup.focus();
+  }
+  function resetDemoLimitSignup(){
+    demoLimitHit = false;
+    analyzeBtn.hidden = false;
+    analyzeBtn.disabled = !imageDataUrl;
+    analyzeBtn.innerHTML = 'Check this photo <span class="btn-arrow" aria-hidden="true">&rarr;</span>';
+    $("analyze-signup").hidden = true;
+  }
   var emptyDropHtml = drop.innerHTML;
   var TICK = '<svg viewBox="0 0 12 12" fill="none" stroke="#9fe0bb" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M2 6.5 4.8 9 10 3"/></svg>';
   function placeholderHtml(){
@@ -1251,6 +1273,16 @@ body:has(header.menu-open){overflow:hidden}
             'Join the waitlist below and we will let you know the moment it is live.</p>';
           return;
         }
+        if (res.status === 429 && (res.d.code === "demo_limit_reached" ||
+            res.d.code === "demo_global_limit_reached")) {
+          stopScan();
+          box.innerHTML = placeholderHtml();
+          err.textContent = res.d.error ||
+            "You have used your free demo checks for today. Start free for 20 checks a month.";
+          err.style.display = "block";
+          showDemoLimitSignup();
+          return;
+        }
         if (!res.ok) throw new Error(res.d.error || "The check failed. Try again.");
         completeScan(box, function(){
           analyzeBtn.disabled = !imageDataUrl;
@@ -1265,7 +1297,7 @@ body:has(header.menu-open){overflow:hidden}
         err.style.display = "block";
       })
       .finally(function(){
-        if (scanBusy) return;
+        if (scanBusy || demoLimitHit) return;
         analyzeBtn.disabled = !imageDataUrl;
         analyzeBtn.innerHTML = 'Check this photo <span class="btn-arrow" aria-hidden="true">&rarr;</span>';
       });
