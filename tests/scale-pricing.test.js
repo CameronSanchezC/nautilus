@@ -1,6 +1,6 @@
 // Scale pricing tests: highest tier, custom price and checks assigned
 // per customer by the admin. Stripe mode moves a live subscription or
-// makes a payment link; manual mode assigns now, paid outside Stripe.
+// makes a payment link. Stripe only: no pay-outside-Stripe option.
 // Run: node --test tests/scale-pricing.test.js
 const test = require('node:test');
 const assert = require('node:assert');
@@ -222,14 +222,16 @@ test('admin Scale UI: read-only terms, Edit button, no other name', () => {
     'if (openScale) openScaleAssign();',
     'id="detail-scale-price-value"',
     'id="detail-scale-checks-value"',
-    'id="detail-scale-mode"',
-    'Assign now, pay outside Stripe',
-    'Stripe subscription or payment link',
+    'id="detail-scale-mode-value"',
+    'Stripe only. A live subscription moves',
     'Copy payment link',
     '"/scale"',
     '["Scale", (mix && mix.scale) || 0',
   ]) assert.ok(admin.includes(line), line);
   assert.ok(!admin.includes('Assign Scale from Customers'), 'Scale card has no explanatory paragraph');
+  assert.ok(!/outside Stripe/i.test(admin), 'no pay-outside-Stripe option in the admin');
+  assert.ok(!admin.includes('id="detail-scale-mode"'), 'no How they pay dropdown');
+  assert.ok(!/outside Stripe/i.test(read('server.js')), 'server has no outside-Stripe route');
   assert.ok(!/enterprise/i.test(admin), 'called Scale, not the other name');
   assert.ok(!admin.includes('\u2014'), 'admin has no em dash');
 
@@ -261,10 +263,10 @@ test('assign Scale end to end over mock Stripe', async (t) => {
   const admin = await signup('admin@example.com', 'Admin');
   const member = await signup('member@example.com', 'Member');
   const prospect = await signup('prospect@example.com', 'Prospect');
-  const manual = await signup('manual@example.com', 'Manual');
+  const outsider = await signup('outsider@example.com', 'Outsider');
   const memberId = member.data.user.id;
   const prospectId = prospect.data.user.id;
-  const manualId = manual.data.user.id;
+  const outsiderId = outsider.data.user.id;
 
   // Gated, validated, and never through the generic plan endpoints.
   let r = await call('POST', '/api/admin/users/' + memberId + '/scale', {
@@ -375,13 +377,13 @@ test('assign Scale end to end over mock Stripe', async (t) => {
     (c) => c.method === 'POST' && c.path === '/v1/prices').length,
     priceCreatesBefore);
 
-  // Manual mode is refused while their Stripe subscription is live.
+  // Paying outside Stripe is not an option, even with a live sub.
   r = await call('POST', '/api/admin/users/' + memberId + '/scale', {
     cookie: admin.cookie,
     body: { amountCents: 39900, checksLimit: 15000, mode: 'manual' },
   });
-  assert.equal(r.status, 409);
-  assert.match(r.data.error, /live Stripe subscription/);
+  assert.equal(r.status, 400);
+  assert.match(r.data.error, /Stripe only/);
 
   // Renegotiated down: exact terms apply, old price archived. The
   // never-worsen max for standard plans must not block an agreed cut.
@@ -456,28 +458,29 @@ test('assign Scale end to end over mock Stripe', async (t) => {
   assert.equal(r.data.user.scaleAmountCents, 99900);
   assert.equal(r.data.user.scaleStatus, 'active');
 
-  // Manual assignment starts now, paid outside Stripe, counts in MRR.
-  r = await call('POST', '/api/admin/users/' + manualId + '/scale', {
+  // No outside-Stripe assignment: rejected, plan untouched, no MRR.
+  r = await call('POST', '/api/admin/users/' + outsiderId + '/scale', {
     cookie: admin.cookie,
     body: { amountCents: 25000, checksLimit: 10000, mode: 'manual' },
   });
-  assert.equal(r.status, 200, JSON.stringify(r.data));
-  assert.equal(r.data.scale.status, 'manual');
-  assert.equal(r.data.user.plan, 'scale');
-  assert.equal(r.data.user.checksLimit, 10000);
+  assert.equal(r.status, 400, JSON.stringify(r.data));
+  assert.match(r.data.error, /Stripe only/);
+  r = await call('GET', '/api/dashboard', { cookie: outsider.cookie });
+  assert.equal(r.data.user.plan, 'free', 'rejected assignment changes nothing');
+  assert.equal(r.data.user.scaleAmountCents, null);
   r = await call('GET', '/api/admin/overview', { cookie: admin.cookie });
-  assert.equal(r.data.totals.paidUsers, 3);
-  assert.equal(r.data.totals.estimatedMrr, 399 + 999 + 250);
-  assert.equal(r.data.analytics.planMix.scale, 3);
+  assert.equal(r.data.totals.paidUsers, 2);
+  assert.equal(r.data.totals.estimatedMrr, 399 + 999);
+  assert.equal(r.data.analytics.planMix.scale, 2);
 
   // Moving off Scale clears the custom terms.
-  r = await call('POST', '/api/admin/users/' + manualId + '/plan', {
+  r = await call('POST', '/api/admin/users/' + memberId + '/plan', {
     cookie: admin.cookie, body: { plan: 'growth' },
   });
   assert.equal(r.status, 200);
   assert.equal(r.data.user.scaleAmountCents, null);
   r = await call('GET', '/api/admin/pricing', { cookie: admin.cookie });
-  assert.ok(!r.data.scaleCustomers.some((u) => u.email === 'manual@example.com'));
+  assert.ok(!r.data.scaleCustomers.some((u) => u.email === 'member@example.com'));
 
   // Cancellation drops to Free and clears Scale terms.
   const canceled = {
