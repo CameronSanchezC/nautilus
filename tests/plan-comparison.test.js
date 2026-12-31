@@ -42,13 +42,14 @@ test('comparison page is short and shows every plan', () => {
     'Helpdesk integration',
     'Gorgias private note and tag on damage claims',
     '>API</th>',
-    'Support',
+    'Support', 'Custom reply drafts',
+    'Your voice, policy, and sign-off',
   ]) assert.ok(html.includes(line), line);
 
   // Grouped like a real comparison: header, three group rows, and
-  // six feature rows. The three all-plan features share one row, and
+  // seven feature rows. The three all-plan features share one row, and
   // Support has no group label repeating its own row.
-  assert.strictEqual((html.match(/<tr[ >]/g) || []).length, 10);
+  assert.strictEqual((html.match(/<tr[ >]/g) || []).length, 11);
   assert.strictEqual((html.match(/class="group-row"/g) || []).length, 3);
   assert.strictEqual((html.match(/class="mobile-group"/g) || []).length, 12);
   for (const gone of [
@@ -74,6 +75,12 @@ test('comparison page is short and shows every plan', () => {
   assert.ok(!support.includes('Not included'));
   assert.ok(html.indexOf('>Support</th>') < html.indexOf('>Paid plans</th>'),
     'support sits in the Every plan group');
+  // Custom reply drafts are paid only: Free excluded, paid included.
+  const custom = rowCells(html, 'Custom reply drafts');
+  assert.strictEqual((custom.match(/aria-label="Included"/g) || []).length, 3);
+  assert.strictEqual((custom.match(/aria-label="Not included"/g) || []).length, 1);
+  assert.ok(html.indexOf('Custom reply drafts') > html.indexOf('>Paid plans</th>'),
+    'custom replies sit in the Paid plans group');
   const freeCard = html.slice(html.indexOf('data-plan-card="free"'),
     html.indexOf('data-plan-card="starter"'));
   assert.ok(freeCard.includes('<li><span>Support</span><strong>Email</strong></li>'),

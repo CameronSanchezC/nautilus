@@ -378,7 +378,7 @@ test('gorgias POST answers 202 fast, checks in background, dedupes', async (t) =
     'weak/normal text findings leaked into note: ' + note.body.body_text);
   assert.strictEqual((note.body.body_text.match(/^• /gm) || []).length, 3,
     'note should carry 3 evidence bullets max: ' + note.body.body_text);
-  assert.match(note.body.body_text, /\n\nNext: Ask for another photo\.\n\nDecision support only, not proof\.$/);
+  assert.match(note.body.body_text, /\n\nNext: Ask for another photo\.\n\nReply draft:\nCould you send one more photo\?\n\nDecision support only, not proof\.$/);
   const tag = gorgiasCalls.find((c) => c.method === 'POST' && c.path.endsWith('/tags'));
   assert.deepStrictEqual(tag.body, { names: ['nautilus-likely-ai-edited'] });
   assert.match(gorgiasCalls[0].auth, /^Basic /);
