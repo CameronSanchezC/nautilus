@@ -307,18 +307,17 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   Customers > customer > Scale** (read-only terms with an Edit button,
   like the profile), or see every Scale customer's terms in **Admin >
   Pricing**. `POST /api/admin/users/:id/scale`
-  `{ amountCents, checksLimit, mode }`: with `mode: "stripe"`, a live
+  `{ amountCents, checksLimit }` (Stripe only, no other payment
+  route): a live
   Stripe subscription moves to a new per-customer Scale Price (new price
   from the next renewal, no proration, new checks right away), or, with
   no live subscription, a Stripe Checkout payment link is created to
   send the customer and Scale starts when they pay (webhook applies the
   exact terms in the price metadata; an agreed checks cut applies,
-  unlike the standard-plan never-worsen rule). With `mode: "manual"`,
-  Scale starts now and they pay outside Stripe; refused while a live
-  Stripe subscription would keep charging them. Terms live on the user
+  unlike the standard-plan never-worsen rule). Terms live on the user
   row (`scale_amount_cents`, `scale_checks_limit`, `scale_status`
-  pending/active/manual, Scale price/product IDs, payment link and its
-  expiry); active and manual Scale count in paid users and estimated
+  pending/active, Scale price/product IDs, payment link and its
+  expiry); active Scale counts in paid users and estimated
   MRR at their custom price. Moving a customer off Scale, or a canceled
   Scale subscription, clears the custom terms. A failed Stripe step
   archives any price just created and saves nothing.

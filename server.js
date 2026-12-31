@@ -2725,14 +2725,11 @@ async function handleAdminSetPlan(req, res, userId) {
 }
 
 // Assign Scale (highest tier, custom price and checks) to one customer.
-// Two ways to pay, chosen by the admin:
-//   stripe: if they already have a live Stripe subscription, it moves to
-//     a new Scale price (new price from the next renewal, no proration,
-//     new checks right away). If they do not, a Stripe Checkout payment
-//     link is created for the admin to send; Scale starts when they pay
-//     and the webhook lands. Their current plan is untouched until then.
-//   manual: Scale starts now and they pay outside Stripe. Refused while
-//     a live Stripe subscription would keep charging them.
+// Stripe only: if they already have a live Stripe subscription, it moves
+// to a new Scale price (new price from the next renewal, no proration,
+// new checks right away). If they do not, a Stripe Checkout payment
+// link is created for the admin to send; Scale starts when they pay
+// and the webhook lands. Their current plan is untouched until then.
 // A failed Stripe step archives any price just created and saves
 // nothing, so the admin can simply retry.
 async function handleAdminScale(req, res, userId) {
@@ -2749,8 +2746,8 @@ async function handleAdminScale(req, res, userId) {
     return sendJson(res, err.status || 400, { error: err.message });
   }
   const mode = String(body.mode || 'stripe').toLowerCase();
-  if (mode !== 'stripe' && mode !== 'manual') {
-    return sendJson(res, 400, { error: 'Choose how they pay: Stripe subscription, or assign now and pay outside Stripe.' });
+  if (mode !== 'stripe') {
+    return sendJson(res, 400, { error: 'Scale is Stripe only. They pay by Stripe subscription or payment link.' });
   }
   const user = await store.getUserById(userId);
   if (!user) return sendJson(res, 404, { error: 'User not found.' });
@@ -2783,41 +2780,8 @@ async function handleAdminScale(req, res, userId) {
     }
   }
 
-  if (mode === 'manual') {
-    if (liveSub) {
-      return sendJson(res, 409, { error: 'This customer has a live Stripe subscription. Use the Stripe option so it moves to Scale, or cancel that subscription in Stripe first.' });
-    }
-    if (sameTerms && user.plan === 'scale' && user.scaleStatus === 'manual') {
-      return sendJson(res, 200, {
-        ok: true, noChange: true, user: publicUser(user),
-        scale: { status: 'manual', mode },
-      });
-    }
-    const updated = await store.updateUserBilling(user.id, {
-      plan: 'scale',
-      checksLimit: terms.checksLimit,
-      subscriptionStatus: 'manual',
-      scaleAmountCents: terms.amountCents,
-      scaleChecksLimit: terms.checksLimit,
-      scaleStatus: 'manual',
-      scaleStripePriceId: null,
-      scaleCheckoutUrl: null,
-      scaleCheckoutExpiresAt: null,
-    });
-    // A payment link sent earlier must not quietly start a second deal.
-    await archivePrice(user.scaleStripePriceId);
-    console.log('[nautilus] admin scale:', admin.email, 'assigned', user.email,
-      'Scale $' + (terms.amountCents / 100) + '/mo,', terms.checksLimit,
-      'checks/mo (manual, paid outside Stripe)');
-    return sendJson(res, 200, {
-      ok: true, user: publicUser(updated),
-      scale: { status: 'manual', mode },
-    });
-  }
-
-  // mode === 'stripe'
   if (!stripe.billingConfigured()) {
-    return sendJson(res, 503, { error: 'Stripe is not configured yet. Configure Stripe, or assign Scale now and have them pay outside Stripe.' });
+    return sendJson(res, 503, { error: 'Stripe is not configured yet. Configure Stripe first. Scale is Stripe only.' });
   }
   if (sameTerms && user.plan === 'scale' && user.scaleStatus === 'active' && liveSub) {
     return sendJson(res, 200, {
