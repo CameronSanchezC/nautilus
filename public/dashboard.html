@@ -930,6 +930,87 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
  .stat{padding:12px;min-height:138px}
  .stat .v{font-size:23px}
 }
+
+/* ---------- mobile Settings fix (Dec 31 2026) ----------
+   Final word on phones: every settings pill visible (wrap, never a
+   mystery sideways scroll), 24px page heading, label-left/value-right
+   profile rows, and no settings page overflowing sideways.
+   Desktop keeps the beige left bar untouched. */
+@media(max-width:640px){
+ body.settings-open .settings-nav{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;padding:12px 14px 10px}
+ body.settings-open .settings-back{width:auto;margin:0;padding:6px 2px;font-size:13.5px;white-space:nowrap}
+ body.settings-open .settings-nav-title{margin:0;font-size:16px;text-align:right}
+ body.settings-open .settings-nav-list{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;overflow:visible;margin-top:10px;padding-bottom:0}
+ body.settings-open .settings-nav-item{flex:0 1 auto;width:auto;min-height:38px;padding:7px 11px;font-size:13.5px;line-height:1.2;white-space:nowrap}
+ body.settings-open main>.section.active{padding:18px 14px 56px}
+ body.settings-open .section-head{margin-bottom:12px}
+ body.settings-open .section-head h1{font-size:24px;line-height:1.2}
+ body.settings-open .account-grid .card,body.settings-open [data-section="billing"] .panel,body.settings-open [data-section="team"] .panel,body.settings-open [data-section="integrations"] .panel{padding:16px 14px;border-radius:16px}
+ body.settings-open .settings-page-status{font-size:14px;margin-bottom:10px;overflow-wrap:anywhere}
+ body.settings-open .settings-subhead{margin:16px 0 6px;gap:10px}
+ body.settings-open .settings-subhead h3{font-size:15px;min-width:0}
+ body.settings-open .note{font-size:13.5px;line-height:1.5;overflow-wrap:anywhere}
+ body.settings-open .field{margin:12px 0;min-width:0}
+ body.settings-open input,body.settings-open select,body.settings-open textarea{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+ body.settings-open .billing-actions{gap:8px;margin-top:12px}
+ body.settings-open .billing-actions .btn{flex:1 1 auto;max-width:100%;padding:9px 14px;font-size:14px;white-space:normal;text-align:center}
+ body.settings-open .table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ /* Profile: compact card, label left, value right, same line. */
+ body.settings-open .profile-head{margin-bottom:2px}
+ body.settings-open .profile-head .btn{flex:none;padding:6px 12px;font-size:13px}
+ body.settings-open #profile-card>.field{margin:8px 0 4px}
+ body.settings-open .logo-row{gap:10px;margin:6px 0 10px;align-items:flex-start}
+ body.settings-open .logo-preview{width:48px;height:48px;border-radius:12px;font-size:14px}
+ body.settings-open .logo-actions{gap:6px}
+ body.settings-open .logo-actions .btn{flex:none;padding:6px 12px;font-size:13px}
+ body.settings-open .logo-note{display:block;font-size:12.5px;line-height:1.45;margin-top:6px}
+ body.settings-open .profile-rows .field,body.settings-open .profile-static{grid-template-columns:92px minmax(0,1fr);align-items:center;gap:12px;padding:10px 0}
+ body.settings-open .profile-rows label,body.settings-open .profile-static dt{font-size:13px}
+ body.settings-open .account .field .profile-value{font-size:15px;padding:0;text-align:right;overflow-wrap:anywhere}
+ body.settings-open .profile-static dd{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:14px;text-align:right;word-break:normal;overflow-wrap:anywhere}
+ body.settings-open .profile-static dd #acc-email{max-width:100%;overflow-wrap:anywhere}
+ body.settings-open .verified-pill{margin-left:0;padding:1px 8px;font-size:11px}
+ /* Security, Notifications, Reply drafts. */
+ body.settings-open .notify-row{gap:12px;padding:12px 0}
+ body.settings-open .notify-copy strong{font-size:14.5px}
+ body.settings-open .notify-copy span{font-size:13px;line-height:1.45}
+ body.settings-open .account-grid textarea{padding:10px 12px}
+ /* Billing rows and invoices. */
+ body.settings-open .billing-rows{grid-template-columns:104px minmax(0,1fr);font-size:14px}
+ body.settings-open .billing-rows dt,body.settings-open .billing-rows dd{padding:9px 0}
+ body.settings-open .billing-rows dt{padding-right:12px}
+ body.settings-open .billing-rows dd{text-align:right;overflow-wrap:anywhere}
+ body.settings-open .billing-invoices{margin-top:16px;padding-top:12px}
+ body.settings-open .invoice-row{gap:6px 10px;padding:10px 0;font-size:14px}
+ body.settings-open .invoice-main{flex:1 1 140px;min-width:0;overflow-wrap:anywhere}
+ body.settings-open .invoice-links{flex-wrap:wrap;gap:10px}
+ /* Team rows and invite form. */
+ body.settings-open [data-section="team"] .team-row{gap:8px;padding:11px 0}
+ body.settings-open .team-who{flex:1 1 160px;min-width:0;overflow-wrap:anywhere}
+ body.settings-open .team-who span{font-size:13px;overflow-wrap:anywhere}
+ body.settings-open .team-controls{flex:1 1 100%;gap:8px}
+ body.settings-open .team-controls select{flex:1 1 120px;min-width:0}
+ body.settings-open .team-controls .btn{flex:1 1 auto}
+ body.settings-open #team-invite-email{flex:1 1 100%!important;min-width:0!important}
+ body.settings-open #team-invite-role{flex:1 1 120px;min-width:0}
+ /* Integrations: keys, Gorgias form, code blocks. */
+ body.settings-open [data-section="integrations"] .int-head{padding:12px;gap:10px}
+ body.settings-open [data-section="integrations"] .int-mark{width:34px;height:34px;border-radius:10px;font-size:15px}
+ body.settings-open [data-section="integrations"] .int-head-text h3{font-size:15px}
+ body.settings-open [data-section="integrations"] .int-head-text p{font-size:13px}
+ body.settings-open [data-section="integrations"] .int-body{padding:0 12px 14px}
+ body.settings-open [data-section="integrations"] .key-row{gap:6px 10px;padding:10px 0;font-size:14px}
+ body.settings-open [data-section="integrations"] .key-row strong{min-width:0;overflow-wrap:anywhere}
+ body.settings-open [data-section="integrations"] .key-row .spacer{margin-left:auto}
+ body.settings-open #key-name{flex:1 1 100%;min-width:0}
+ body.settings-open .code{padding:12px;font-size:12px}
+ body.settings-open .mono{overflow-wrap:anywhere}
+}
+@media(max-width:380px){
+ body.settings-open .settings-nav-item{padding:7px 10px;font-size:13px}
+ body.settings-open .profile-rows .field,body.settings-open .profile-static{grid-template-columns:84px minmax(0,1fr);gap:10px}
+ body.settings-open .billing-rows{grid-template-columns:96px minmax(0,1fr)}
+}
 </style>
 </head>
 <body>
