@@ -264,6 +264,14 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 - Logged-in `POST /api/analyze` counts toward the monthly limit, is saved to
   check history, and returns `usage`. Over the limit it returns 429 with a
   clear message. The anonymous email-gated demo flow is unchanged.
+- Dashboard navigation labels the landing section Home (the internal
+  overview route and hash are unchanged). Settings opens with a
+  company summary (logo or initials, company, email, plan) and compact
+  rows with live status for Profile, Security, Notifications, Reply
+  drafts, Billing, Team, and Integrations. Every customer Settings
+  page uses the same compact grouped layout; Account no longer repeats
+  plan, support, or checks blocks, and team seats get a quiet Leave
+  team danger zone at the bottom.
 - Billing: Settings > Billing shows plan, price, checks, next
   billing date and amount, payment method brand and last4, status,
   and past invoices with View/PDF links, plus upgrade buttons
