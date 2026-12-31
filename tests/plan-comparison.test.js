@@ -62,8 +62,18 @@ test('comparison page is linked and uses live pricing', () => {
   assert.ok(plans.includes('fetch("/api/billing/checkout"'));
   assert.ok(plans.includes('data-plan="starter"'));
   assert.ok(plans.includes('data-plan="growth"'));
-  assert.ok(plans.includes('overflow-x:auto'),
-    'table scrolls sideways instead of crushing on mobile');
+  assert.ok(plans.includes('class="mobile-plans"'),
+    'mobile gets stacked plan cards');
+  assert.ok(plans.includes('.table-shell{display:none}'),
+    'wide table is hidden on mobile');
+  assert.strictEqual((plans.match(/<article class="mobile-plan/g) || []).length, 4,
+    'one mobile card per plan');
+  assert.strictEqual((plans.match(/data-plan-tab=/g) || []).length, 4,
+    'mobile plan picker has one tab per plan');
+  assert.ok(plans.includes('data-plan-card="growth"'),
+    'mobile picker defaults to the Growth card');
+  assert.strictEqual((plans.match(/data-free-plan-btn/g) || []).length, 3,
+    'desktop and mobile free buttons both update when signed in');
 
   const index = read('public/index.html');
   assert.ok((index.match(/href="\/plans"/g) || []).length >= 3,
