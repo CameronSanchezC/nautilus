@@ -12,7 +12,7 @@ const { enableAuthenticator, completeLogin } = require('./helpers/two-factor');
 const root = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 
-test('admin drawer edits email; dashboard email stays read-only', () => {
+test('admin drawer edits email; dashboard self-serve change', () => {
   const admin = read('public/admin.html');
   for (const line of [
     'id="detail-name"',
@@ -81,8 +81,10 @@ test('admin drawer edits email; dashboard email stays read-only', () => {
     '$("acc-cancel-profile").addEventListener("click"',
     '$("acc-name-input").value = savedProfile.name;',
     'setProfileEditing(false);',
-    'fetch("/api/account/profile"',
-    'To change your login email, contact <a href="mailto:support@nautiluscx.com">support@nautiluscx.com</a>.',
+    'postJson("/api/account/profile"',
+    'id="acc-change-email"',
+    'Change email',
+    'id="acc-new-email-input"',
     'maxlength="120"',
     '<div class="profile-head">',
     'class="btn btn-ghost btn-xs" type="button" id="acc-edit-profile">Edit profile</button>',
@@ -94,8 +96,8 @@ test('admin drawer edits email; dashboard email stays read-only', () => {
   ]) assert.ok(dash.includes(line), 'dashboard: ' + line);
   assert.ok(dash.indexOf('id="acc-edit-profile"') < dash.indexOf('id="acc-name-input"'),
     'dashboard: edit button sits in the account heading row');
-  assert.ok(!dash.includes('id="acc-email-input"'),
-    'dashboard: email is not an editable input');
+  assert.ok(!dash.includes('To change your login email, contact'),
+    'dashboard: no support note for email change');
   assert.ok(!dash.includes('—'), 'dashboard: no em dash');
 
   const server = read('server.js');

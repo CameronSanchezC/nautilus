@@ -2,7 +2,9 @@
 // challenge and setup-only landing, single use, tamper, cooldown,
 // suspended/deleted accounts, password-reset invalidation, editor
 // override, and recipient-log redaction. The link replaces the
-// password step only; it never bypasses enforced two-factor.
+// password step and proves the inbox, so it satisfies email-code
+// two-factor; an authenticator, when set, is still required and
+// email codes cannot bypass that challenge.
 // Run: node --test tests/magic-link.test.js
 const test = require('node:test');
 const assert = require('node:assert');
@@ -213,6 +215,7 @@ test('magic link login end to end', async (t) => {
   assert.strictEqual(consumed.status, 200, JSON.stringify(consumed.data));
   assert.strictEqual(consumed.data.twoFactorRequired, true);
   assert.strictEqual(consumed.data.twoFactorMethods.authenticator, true);
+  assert.strictEqual(consumed.data.twoFactorMethods.email, false);
   assert.strictEqual((await call('GET', '/api/auth/me',
     { cookie: consumed.cookie })).status, 401,
     'challenge cookie is not a session');
@@ -326,6 +329,97 @@ test('magic link login end to end', async (t) => {
     body: { token: deletedToken },
   })).status, 400);
 
+  // Email-code-only account: password login still asks for the
+  // emailed code, but a magic link proves the inbox by itself and
+  // lands straight in a session with no second code email.
+  const codeMailsTo = (email) => mailsTo(email)
+    .filter((m) => m.subject === 'Your Nautilus sign-in code');
+  const latestCode = (email) => {
+    const list = codeMailsTo(email);
+    assert.ok(list.length, 'code mail to ' + email);
+    return list[list.length - 1].text.match(/Code: (\d{6})/)[1];
+  };
+  const enableEmailCodes = async (cookie, email) => {
+    const setup = await call('POST', '/api/account/2fa/email/setup', {
+      cookie, body: { password: 'password123' },
+    });
+    assert.strictEqual(setup.status, 200, JSON.stringify(setup.data));
+    const enable = await call('POST', '/api/account/2fa/email/enable', {
+      cookie, body: { code: latestCode(email) },
+    });
+    assert.strictEqual(enable.status, 200, JSON.stringify(enable.data));
+    return enable;
+  };
+  const emailOnly = await signup('emailonly@example.com', 'Email Only');
+  await enableEmailCodes(emailOnly.cookie, 'emailonly@example.com');
+  const pwLogin = await call('POST', '/api/auth/login', {
+    body: { email: 'emailonly@example.com', password: 'password123' },
+  });
+  assert.strictEqual(pwLogin.data.twoFactorRequired, true,
+    'password login still requires the email code');
+  assert.strictEqual(pwLogin.data.emailCodeSent, true);
+  assert.deepStrictEqual(pwLogin.data.twoFactorMethods,
+    { authenticator: false, email: true });
+  const pwDone = await call('POST', '/api/auth/login/2fa', {
+    cookie: pwLogin.cookie,
+    body: { code: latestCode('emailonly@example.com') },
+  });
+  assert.strictEqual(pwDone.status, 200, JSON.stringify(pwDone.data));
+  const codesBefore = codeMailsTo('emailonly@example.com').length;
+  await call('POST', '/api/auth/magic-link', {
+    body: { email: 'emailonly@example.com' },
+  });
+  const emailOnlyToken = linkToken(mailsTo('emailonly@example.com')
+    .find((m) => /sign-in link/i.test(m.subject)));
+  const emailOnlyConsume = await call(
+    'POST', '/api/auth/magic-link/consume',
+    { body: { token: emailOnlyToken } });
+  assert.strictEqual(emailOnlyConsume.status, 200,
+    JSON.stringify(emailOnlyConsume.data));
+  assert.ok(!emailOnlyConsume.data.twoFactorRequired,
+    'magic link satisfies email-code two-factor');
+  assert.strictEqual((await call('GET', '/api/auth/me',
+    { cookie: emailOnlyConsume.cookie })).status, 200,
+    'full session, no code step');
+  assert.strictEqual(codeMailsTo('emailonly@example.com').length,
+    codesBefore, 'no second code email after the link');
+
+  // Both methods on: the link still owes the authenticator, and
+  // an email code is neither offered nor issued for that
+  // challenge. A recovery code finishes it.
+  const both = await signup('both@example.com', 'Both Methods');
+  const bothAuth = await enableAuthenticator(
+    call, both.cookie, 'both@example.com');
+  await enableEmailCodes(both.cookie, 'both@example.com');
+  await call('POST', '/api/auth/magic-link', {
+    body: { email: 'both@example.com' },
+  });
+  const bothToken = linkToken(mailsTo('both@example.com')
+    .find((m) => /sign-in link/i.test(m.subject)));
+  const bothConsume = await call('POST', '/api/auth/magic-link/consume',
+    { body: { token: bothToken } });
+  assert.strictEqual(bothConsume.status, 200,
+    JSON.stringify(bothConsume.data));
+  assert.strictEqual(bothConsume.data.twoFactorRequired, true);
+  assert.deepStrictEqual(bothConsume.data.twoFactorMethods,
+    { authenticator: true, email: false });
+  assert.strictEqual(bothConsume.data.emailCodeSent, false);
+  const bothCodesBefore = codeMailsTo('both@example.com').length;
+  const emailInstead = await call('POST', '/api/auth/login/2fa/email', {
+    cookie: bothConsume.cookie, body: {},
+  });
+  assert.strictEqual(emailInstead.status, 400);
+  assert.strictEqual(emailInstead.data.code, 'authenticator_required');
+  assert.strictEqual(codeMailsTo('both@example.com').length,
+    bothCodesBefore, 'no email code issued for the challenge');
+  const bothDone = await call('POST', '/api/auth/login/2fa', {
+    cookie: bothConsume.cookie,
+    body: { code: bothAuth.data.recoveryCodes[0] },
+  });
+  assert.strictEqual(bothDone.status, 200, JSON.stringify(bothDone.data));
+  assert.strictEqual((await call('GET', '/api/auth/me',
+    { cookie: bothDone.cookie })).status, 200);
+
   // Rate limit: repeated requests stay generic and send no more mail.
   for (let i = 0; i < 6; i++) {
     const r = await call('POST', '/api/auth/magic-link', {
@@ -335,6 +429,7 @@ test('magic link login end to end', async (t) => {
     assert.deepStrictEqual(r.data, unknown.data);
   }
   assert.strictEqual(mailsTo('nobody@example.com').length, 0);
+
 
   // UI wiring: login button, landing page, app-host page.
   const loginHtml = fs.readFileSync(path.join(root, 'public/login.html'), 'utf8');

@@ -183,7 +183,9 @@ test('email templates: all flows, escaped, no em dashes', () => {
   const catalog = emailLib.listEmailTemplates();
   assert.deepStrictEqual(catalog.map((t) => t.id), [
     'welcomeSignup', 'welcomeAdminCreated', 'verify', 'passwordReset',
-    'signInLink', 'emailChangedNew', 'emailChangedOld', 'demoResult',
+    'signInLink', 'emailChangedNew', 'emailChangedOld',
+    'emailChangedNewVerified', 'emailChangeVerify',
+    'emailChangeRequested', 'demoResult',
     'usageAlert80', 'usageAlert100', 'usageAlertAdmin80',
     'usageAlertAdmin100', 'failureAlert', 'failureAlertAdmin', 'teamInvite',
     'twoFactorCodeLogin', 'twoFactorCodeSetup', 'twoFactorCodeChange',
