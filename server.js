@@ -9,6 +9,7 @@ const { createStore } = require('./lib/store');
 const { fetchImageUrl } = require('./lib/image-fetch');
 const auth = require('./lib/auth');
 const stripe = require('./lib/stripe');
+const emailLib = require('./lib/email');
 const gorgias = require('./lib/gorgias');
 const { readLocalProvenance } = require('./lib/c2pa');
 const { TEXT_AUDIT_PROMPT, prepareImage, makeQuadrantCrops, normalizeFinding, mergeTextAudit, applyTextGuardrail, badTextFindings } = require('./lib/text-audit');
@@ -27,11 +28,17 @@ const positiveIntEnv = (name, fallback) => {
 };
 const DEMO_DAILY_LIMIT = positiveIntEnv('DEMO_DAILY_LIMIT', 2); // per email+IP
 const DEMO_GLOBAL_DAILY_LIMIT = positiveIntEnv('DEMO_GLOBAL_DAILY_LIMIT', 50);
+// Demo verdict emails get their own recipient cap, so rotating IPs
+// cannot turn the demo into a way to spam one inbox.
+const DEMO_EMAIL_DAILY_LIMIT = positiveIntEnv('DEMO_EMAIL_DAILY_LIMIT', 2);
+const DEMO_EMAIL_GLOBAL_DAILY_LIMIT =
+  positiveIntEnv('DEMO_EMAIL_GLOBAL_DAILY_LIMIT', 50);
 const DEMO_WINDOW_MS = 24 * 60 * 60 * 1000;
 const LOGIN_LIMIT = 10; // per email+IP per 15 minutes
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 
 const store = createStore();
+const emailService = emailLib.createEmailService();
 const storeReady = store.init().catch((err) => {
   console.error('[nautilus] storage init failed:', err.message);
   throw err;
@@ -64,6 +71,18 @@ function demoCapBlock(email, ip) {
   if (personal.length >= DEMO_DAILY_LIMIT) return 'personal';
   const global = rateHits('demo|global', DEMO_WINDOW_MS);
   if (global.length >= DEMO_GLOBAL_DAILY_LIMIT) return 'global';
+  const now = Date.now();
+  personal.push(now);
+  global.push(now);
+  return null;
+}
+// Same check-before-consume shape for demo verdict emails. The
+// personal bucket is the recipient alone, with no IP in the key.
+function demoEmailCapBlock(email) {
+  const personal = rateHits('demo-email|' + email, DEMO_WINDOW_MS);
+  if (personal.length >= DEMO_EMAIL_DAILY_LIMIT) return 'personal';
+  const global = rateHits('demo-email|global', DEMO_WINDOW_MS);
+  if (global.length >= DEMO_EMAIL_GLOBAL_DAILY_LIMIT) return 'global';
   const now = Date.now();
   personal.push(now);
   global.push(now);
@@ -109,6 +128,8 @@ function publicUser(user) {
     company: user.company,
     plan: user.plan,
     checksLimit: user.checksLimit,
+    emailVerified: Boolean(user.emailVerified),
+    emailVerifiedAt: user.emailVerifiedAt || null,
     subscriptionStatus: user.subscriptionStatus || null,
     currentPeriodEnd: user.currentPeriodEnd || null,
     hasBillingAccount: Boolean(user.stripeCustomerId),
@@ -135,10 +156,10 @@ async function currentUser(req) {
   return user;
 }
 
-async function startSession(req, res, user, status = 200) {
+async function startSession(req, res, user, status = 200, extra = {}) {
   const token = auth.newSessionToken();
   await store.createSession(auth.hashToken(token), user.id, auth.sessionExpiry());
-  sendJson(res, status, { ok: true, user: publicUser(user) },
+  sendJson(res, status, { ok: true, user: publicUser(user), ...extra },
     { 'Set-Cookie': auth.sessionCookie(req, token) });
 }
 
@@ -198,6 +219,86 @@ function readRawBody(req) {
 const appOrigin = (req) =>
   (process.env.APP_URL || '').replace(/\/$/, '') ||
   ((req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim() + '://' + req.headers.host);
+
+// ---------- transactional email ----------
+// Sends never throw: lib/email logs and returns { ok:false, skipped }
+// when unconfigured or when the provider fails, so account and billing
+// flows keep working before SMTP/Resend is set up. Links and tokens in
+// email bodies are never logged.
+async function recordEmailLog(entry) {
+  try {
+    return await store.addEmailLog(entry);
+  } catch (err) {
+    // The audit log must never break signup, billing, or a demo.
+    console.error('[nautilus] email log failed:', err.message);
+    return null;
+  }
+}
+
+async function sendEmailContent({ template, to, content, subjectPrefix = '' }) {
+  const subject = subjectPrefix + content.subject;
+  const result = await emailService.send({
+    template, to, ...content, subject,
+  });
+  const log = await recordEmailLog({
+    template,
+    recipient: normEmail(to),
+    subject,
+    provider: result.provider || emailService.provider,
+    status: result.ok ? 'sent' : (result.skipped ? 'skipped' : 'failed'),
+    providerId: result.id || null,
+    error: result.error || '',
+  });
+  return { ...result, log };
+}
+
+async function sendTemplateEmail(template, to, data, options = {}) {
+  const content = emailLib.templates[template](data);
+  return sendEmailContent({
+    template: options.logTemplate || template,
+    to,
+    content,
+    subjectPrefix: options.subjectPrefix || '',
+  });
+}
+
+async function issueEmailVerification(req, user) {
+  const token = auth.newSessionToken();
+  const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  const updated = await store.createEmailVerification(
+    user.id, auth.hashToken(token), expiresAt);
+  return {
+    user: updated || user,
+    expiresAt,
+    url: appOrigin(req) + '/verify-email?token=' + encodeURIComponent(token),
+  };
+}
+
+async function issuePasswordReset(req, user) {
+  const token = auth.newSessionToken();
+  const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+  const updated = await store.createPasswordReset(
+    user.id, auth.hashToken(token), expiresAt);
+  if (!updated) return null;
+  return {
+    user: updated,
+    expiresAt,
+    url: appOrigin(req) + '/reset-password?token=' + encodeURIComponent(token),
+  };
+}
+
+async function sendWelcomeEmail(req, user, options = {}) {
+  const verification = await issueEmailVerification(req, user);
+  const result = await sendTemplateEmail('welcome', user.email, {
+    name: user.name,
+    appUrl: appOrigin(req),
+    verifyUrl: verification.url,
+    planName: options.planName ||
+      (stripe.PLANS[user.plan] ? stripe.PLANS[user.plan].name : 'Free'),
+    adminCreated: Boolean(options.adminCreated),
+  });
+  return { user: verification.user, result };
+}
 
 // ---------- detector prompt (evidence-first) ----------
 const SYSTEM_PROMPT = `You are Nautilus, a forensic photo checker for customer-experience teams. Customers submit photos to support claims (damage, defects, wrong item, spills). Some photos are genuine, some are fully AI-generated, and some are genuine photos AI-edited to fake damage or defects. Your job is evidence-first analysis, not a gut call.
@@ -280,7 +381,14 @@ async function handleSignup(req, res) {
     return sendJson(res, 409, { error: 'An account with that email already exists. Log in instead.' });
   }
   console.log('[nautilus] signup:', email);
-  return startSession(req, res, user, 201);
+  const welcome = await sendWelcomeEmail(req, user);
+  return startSession(req, res, welcome.user, 201, {
+    emailVerification: {
+      required: true,
+      sent: welcome.result.ok,
+      configured: emailService.configured,
+    },
+  });
 }
 
 async function handleLogin(req, res) {
@@ -312,8 +420,87 @@ async function handleLogout(req, res) {
   sendJson(res, 200, { ok: true }, { 'Set-Cookie': auth.clearSessionCookie(req) });
 }
 
-// Admin-generated reset links (no email service): token is single-use,
-// hashed at rest, 1h expiry. Success invalidates all existing sessions.
+// Self-serve forgot password. The response is identical whether or
+// not the account exists, so it cannot be used to probe emails. The
+// reset token is single-use, hashed at rest, and expires in 1 hour.
+async function handleForgotPassword(req, res) {
+  const body = await readBody(req);
+  const email = normEmail(body.email);
+  if (!EMAIL_RE.test(email)) {
+    return sendJson(res, 400, { error: 'Enter a valid work email.' });
+  }
+  if (rateLimited('forgot|' + email + '|' + clientIp(req), 5, LOGIN_WINDOW_MS)) {
+    return sendJson(res, 429, { error: 'Too many attempts. Try again in a few minutes.' });
+  }
+  const user = await store.getUserByEmail(email);
+  if (user && !user.isSuspended) {
+    const reset = await issuePasswordReset(req, user);
+    if (reset) {
+      await sendTemplateEmail('passwordReset', user.email, {
+        name: user.name,
+        resetUrl: reset.url,
+      });
+    }
+  }
+  console.log('[nautilus] password reset requested:', email);
+  sendJson(res, 200, {
+    ok: true,
+    message: 'If an account uses that email, a password reset link is on its way.',
+  });
+}
+
+async function handleVerifyEmail(req, res) {
+  const body = await readBody(req);
+  const token = String(body.token || '');
+  if (rateLimited('verify|' + clientIp(req), LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
+    return sendJson(res, 429, { error: 'Too many attempts. Try again in a few minutes.' });
+  }
+  if (!token) {
+    return sendJson(res, 400, { error: 'This verification link is invalid or has expired.' });
+  }
+  const user = await store.consumeEmailVerification(auth.hashToken(token));
+  if (!user) {
+    return sendJson(res, 400, {
+      error: 'This verification link is invalid, expired, or already used.',
+    });
+  }
+  console.log('[nautilus] email verified:', user.email);
+  sendJson(res, 200, { ok: true, email: user.email, emailVerified: true });
+}
+
+async function handleResendVerification(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to verify your email.' });
+  await readBody(req).catch(() => ({}));
+  if (user.emailVerified) {
+    return sendJson(res, 200, {
+      ok: true, alreadyVerified: true, sent: false,
+      configured: emailService.configured,
+    });
+  }
+  if (rateLimited('resend-verify|' + user.id, 5, ANALYZE_WINDOW_MS)) {
+    return sendJson(res, 429, {
+      error: 'Verification email limit reached for this hour. Try again later.',
+    });
+  }
+  const verification = await issueEmailVerification(req, user);
+  const result = await sendTemplateEmail('verify', user.email, {
+    name: user.name,
+    verifyUrl: verification.url,
+  });
+  sendJson(res, 200, {
+    ok: true,
+    alreadyVerified: false,
+    sent: result.ok,
+    configured: emailService.configured,
+    message: result.ok
+      ? 'Verification email sent.'
+      : 'Email is not configured yet. Contact support@nautiluscx.com.',
+  });
+}
+
+// Password reset links are single-use, hashed at rest, 1h expiry.
+// Success invalidates all existing sessions.
 async function handleResetPassword(req, res) {
   const body = await readBody(req);
   const token = String(body.token || '');
@@ -408,6 +595,7 @@ async function handleDashboard(req, res) {
     checks,
     checkerConfigured: checkerConfigured(),
     billingConfigured: stripe.billingConfigured(),
+    ...emailLib.publicEmailConfig(),
   });
 }
 
@@ -1012,7 +1200,46 @@ async function handleAnalyze(req, res) {
     source: user ? 'dashboard' : 'demo',
   });
   const payload = { ok: true, result, check };
-  if (user) payload.usage = await usageFor(user);
+  if (user) {
+    payload.usage = await usageFor(user);
+  } else {
+    // Anonymous demo only: email the verdict and a free signup nudge.
+    // Queue it so SMTP latency never delays the on-screen verdict.
+    // The recipient cap is separate from the demo check cap.
+    const block = demoEmailCapBlock(email);
+    if (block) {
+      payload.demoEmail = {
+        queued: false, sent: false, rateLimited: true,
+        configured: emailService.configured,
+      };
+      recordEmailLog({
+        template: 'demoResult',
+        recipient: email,
+        subject: 'Your Nautilus demo result',
+        provider: emailService.provider,
+        status: 'skipped',
+        error: block === 'global'
+          ? 'Demo email global daily limit reached.'
+          : 'Demo email daily limit reached for this recipient.',
+      }).catch(() => {});
+    } else {
+      payload.demoEmail = {
+        queued: true, sent: false, rateLimited: false,
+        configured: emailService.configured,
+      };
+      sendTemplateEmail('demoResult', email, {
+        verdict: result.verdict,
+        riskScore: result.riskScore,
+        summary: result.summary,
+        evidenceSignals: result.evidenceSignals,
+        claimContext,
+        recommendedNextStep: result.recommendedNextStep,
+        appUrl: appOrigin(req),
+      }).catch((err) => {
+        console.error('[nautilus] demo email failed:', err.message);
+      });
+    }
+  }
   sendJson(res, 200, payload);
 }
 
@@ -1728,13 +1955,17 @@ async function handleBillingPortal(req, res) {
 // past_due, while Stripe retries the card) keep the paid plan; canceled /
 // unpaid / incomplete_expired drop to the free tier (20 checks/mo).
 async function applySubscription(sub) {
-  if (!sub) return;
+  if (!sub) return null;
   const meta = sub.metadata || {};
   let user = null;
   if (meta.user_id) user = await store.getUserById(meta.user_id);
   if (!user) user = await store.getUserByStripeSubscriptionId(sub.id);
   if (!user && sub.customer) user = await store.getUserByStripeCustomerId(sub.customer);
-  if (!user) { console.log('[nautilus] webhook: no user for subscription', sub.id); return; }
+  if (!user) {
+    console.log('[nautilus] webhook: no user for subscription', sub.id);
+    return null;
+  }
+  const previous = { plan: user.plan, status: user.subscriptionStatus || null };
   let plan = meta.plan;
   if (plan !== 'starter' && plan !== 'growth') {
     const priceId = sub.items && sub.items.data && sub.items.data[0] &&
@@ -1758,8 +1989,42 @@ async function applySubscription(sub) {
     fields.checksLimit = stripe.PLANS.free.checksLimit;
     if (status === 'canceled') fields.stripeSubscriptionId = null;
   }
-  await store.updateUserBilling(user.id, fields);
+  const updated = await store.updateUserBilling(user.id, fields);
   console.log('[nautilus] billing:', user.email, 'plan', fields.plan || user.plan, 'status', status);
+  return {
+    user: updated || user,
+    previous,
+    plan: fields.plan || user.plan,
+    status,
+    subscriptionId: sub.id,
+  };
+}
+
+// Billing emails are deduped in memory by subscription/invoice + kind,
+// because checkout.session.completed and customer.subscription.created
+// describe the same purchase, and Stripe retries webhooks. A restart
+// can allow one duplicate; that is safer than dropping the email.
+const billingEmailKeys = new Set();
+async function sendBillingEmail(req, user, kind, extra = {}, dedupeKey) {
+  if (!user || !user.email) return { ok: false, skipped: true };
+  if (dedupeKey) {
+    if (billingEmailKeys.has(dedupeKey)) return { ok: false, skipped: true, duplicate: true };
+    billingEmailKeys.add(dedupeKey);
+    if (billingEmailKeys.size > 500) {
+      billingEmailKeys.delete(billingEmailKeys.values().next().value);
+    }
+  }
+  const plan = extra.plan || user.plan;
+  return sendTemplateEmail('billing', user.email, {
+    name: user.name,
+    kind,
+    planName: stripe.PLANS[plan] ? stripe.PLANS[plan].name : plan,
+    amountCents: extra.amountCents,
+    currency: extra.currency,
+    currentPeriodEnd: extra.currentPeriodEnd || user.currentPeriodEnd,
+    appUrl: appOrigin(req),
+    invoiceUrl: extra.invoiceUrl,
+  });
 }
 
 async function handleStripeWebhook(req, res) {
@@ -1783,30 +2048,79 @@ async function handleStripeWebhook(req, res) {
           });
         }
         // Pull the subscription for authoritative status/plan/period.
+        let applied = null;
         if (obj.subscription && stripe.billingConfigured()) {
           const sub = await stripe.stripeRequest('GET', '/v1/subscriptions/' + obj.subscription);
           if (!sub.metadata || !sub.metadata.user_id) {
             sub.metadata = { ...(sub.metadata || {}), user_id: userId, plan: obj.metadata && obj.metadata.plan };
           }
-          await applySubscription(sub);
+          applied = await applySubscription(sub);
         } else if (userId && obj.metadata && stripe.PLANS[obj.metadata.plan]) {
           const plan = obj.metadata.plan;
-          await store.updateUserBilling(userId, {
+          const updated = await store.updateUserBilling(userId, {
             plan, checksLimit: stripe.PLANS[plan].checksLimit, subscriptionStatus: 'active',
           });
+          if (updated) applied = { user: updated, plan, status: 'active' };
+        }
+        if (applied && ['active', 'trialing'].includes(applied.status || 'active')) {
+          await sendBillingEmail(req, applied.user, 'subscription_active', {
+            plan: applied.plan,
+            amountCents: obj.amount_total,
+            currency: obj.currency,
+          }, 'billing:' + (obj.subscription || obj.id) + ':active');
         }
         break;
       }
       case 'customer.subscription.created':
       case 'customer.subscription.updated':
-      case 'customer.subscription.deleted':
-        await applySubscription(obj);
+      case 'customer.subscription.deleted': {
+        const applied = await applySubscription(obj);
+        if (applied) {
+          const periodKey = applied.user.currentPeriodEnd || '';
+          if (event.type === 'customer.subscription.deleted' ||
+              applied.status === 'canceled') {
+            await sendBillingEmail(req, applied.user, 'subscription_canceled', {
+              plan: applied.previous.plan,
+            }, 'billing:' + obj.id + ':canceled');
+          } else if (['active', 'trialing'].includes(applied.status) &&
+              (event.type === 'customer.subscription.created' ||
+               applied.previous.plan !== applied.plan)) {
+            await sendBillingEmail(req, applied.user,
+              applied.previous.plan && applied.previous.plan !== 'free' &&
+                applied.previous.plan !== applied.plan
+                ? 'subscription_updated' : 'subscription_active',
+              { plan: applied.plan },
+              'billing:' + obj.id + ':' +
+                (applied.previous.plan !== applied.plan
+                  ? 'updated:' + applied.plan + ':' + periodKey : 'active'));
+          }
+        }
         break;
-      case 'invoice.payment_failed': {
+      }
+      case 'invoice.payment_failed':
+      case 'invoice.payment_action_required': {
         const user = await store.getUserByStripeCustomerId(obj.customer);
         if (user) {
-          await store.updateUserBilling(user.id, { subscriptionStatus: 'past_due' });
+          const updated = await store.updateUserBilling(
+            user.id, { subscriptionStatus: 'past_due' });
           console.log('[nautilus] billing: payment failed for', user.email);
+          await sendBillingEmail(req, updated || user, 'payment_failed', {
+            amountCents: obj.amount_due,
+            currency: obj.currency,
+            invoiceUrl: obj.hosted_invoice_url,
+          }, 'billing:' + obj.id + ':payment_failed');
+        }
+        break;
+      }
+      case 'invoice.payment_succeeded':
+      case 'invoice.paid': {
+        const user = await store.getUserByStripeCustomerId(obj.customer);
+        if (user && obj.amount_paid > 0) {
+          await sendBillingEmail(req, user, 'payment_succeeded', {
+            amountCents: obj.amount_paid,
+            currency: obj.currency,
+            invoiceUrl: obj.hosted_invoice_url,
+          }, 'billing:' + obj.id + ':payment_succeeded');
         }
         break;
       }
@@ -1843,12 +2157,14 @@ async function handleAdminOverview(req, res, url) {
       ...overview.totals,
       checkerConfigured: checkerConfigured(),
       billingConfigured: stripe.billingConfigured(),
+      ...emailLib.publicEmailConfig(),
     },
     analytics: {
       ...(overview.analytics || {}),
       health: {
         checkerConfigured: checkerConfigured(),
         billingConfigured: stripe.billingConfigured(),
+        ...emailLib.publicEmailConfig(),
         storage: process.env.DATABASE_URL ? 'postgres' : 'file',
         dbExpiresAt: dbExpiry && !Number.isNaN(dbExpiry.getTime())
           ? dbExpiry.toISOString() : null,
@@ -1857,6 +2173,68 @@ async function handleAdminOverview(req, res, url) {
       },
     },
   });
+}
+
+// Admin Email section: secret-free config status, template catalog
+// and previews, recent delivery logs, and a rate-limited test send.
+// Logs hold metadata only, never an email body or secret link.
+async function handleAdminEmail(req, res, url) {
+  if (!(await requireAdmin(req, res))) return;
+  const limit = Number(url.searchParams.get('limit')) || 100;
+  const [logs, stats] = await Promise.all([
+    store.listEmailLogs(limit),
+    store.emailLogStats(),
+  ]);
+  sendJson(res, 200, {
+    ok: true,
+    config: emailLib.adminEmailConfig(),
+    templates: emailLib.listEmailTemplates(),
+    logs,
+    stats,
+  });
+}
+
+async function handleAdminEmailPreview(req, res, templateId) {
+  if (!(await requireAdmin(req, res))) return;
+  const preview = emailLib.previewEmailTemplate(templateId, appOrigin(req));
+  if (!preview) return sendJson(res, 404, { error: 'Email template not found.' });
+  sendJson(res, 200, { ok: true, preview });
+}
+
+async function handleAdminEmailTest(req, res) {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  const body = await readBody(req);
+  const templateId = String(body.template || '').trim();
+  const to = normEmail(body.to || admin.email);
+  const preview = emailLib.previewEmailTemplate(templateId, appOrigin(req));
+  if (!preview) return sendJson(res, 400, { error: 'Choose an email template to test.' });
+  if (!EMAIL_RE.test(to)) return sendJson(res, 400, { error: 'Enter a valid test recipient email.' });
+  if (rateLimited('admin-email-test|' + admin.id + '|' + clientIp(req), 10, ANALYZE_WINDOW_MS)) {
+    return sendJson(res, 429, {
+      error: 'Test email limit reached for this hour. Try again later.',
+    });
+  }
+  const result = await sendEmailContent({
+    template: preview.id,
+    to,
+    content: preview,
+    subjectPrefix: '[Test] ',
+  });
+  console.log('[nautilus] admin email test:', admin.email, '->', to,
+    preview.id, result.ok ? '(sent)' : '(not sent)');
+  const payload = {
+    ok: result.ok || result.skipped,
+    sent: result.ok,
+    skipped: result.skipped,
+    configured: emailService.configured,
+    provider: result.provider,
+    template: preview.id,
+    to,
+    error: result.error || null,
+    log: result.log || null,
+  };
+  return sendJson(res, result.ok || result.skipped ? 200 : 502, payload);
 }
 
 // Strong, copy-friendly temporary password: 4 groups of 4 from an
@@ -1873,9 +2251,9 @@ function generateTempPassword() {
 }
 
 // Admin creates a customer account manually (e.g. onboarding a team by
-// hand). No email service, so a generated temporary password is returned
-// once for the admin to share; the existing password-reset link endpoint
-// can be used afterwards if they would rather send a reset link.
+// hand). A welcome email with a verification link is sent when email
+// is configured. A generated temporary password is still returned once
+// for the admin to share; it is never emailed.
 async function handleAdminCreateUser(req, res) {
   const admin = await requireAdmin(req, res);
   if (!admin) return;
@@ -1905,9 +2283,18 @@ async function handleAdminCreateUser(req, res) {
   console.log('[nautilus] admin create customer:', admin.email, '->', user.email,
     '(' + plan + ', ' + stripe.PLANS[plan].checksLimit + ' checks/mo' +
     (tempPassword ? ', temporary password generated' : '') + ')');
+  const welcome = await sendWelcomeEmail(req, user, {
+    adminCreated: true,
+    planName: stripe.PLANS[plan].name,
+  });
   sendJson(res, 201, {
     ok: true,
-    user: publicUser(user),
+    user: publicUser(welcome.user),
+    emailVerification: {
+      required: true,
+      sent: welcome.result.ok,
+      configured: emailService.configured,
+    },
     // Present only when generated; shown to the admin once, never stored raw.
     ...(tempPassword ? { tempPassword } : {}),
   });
@@ -1940,6 +2327,8 @@ function adminUserDetail(detail) {
     stripeCustomerId: u.stripeCustomerId,
     stripeSubscriptionId: u.stripeSubscriptionId,
     isSuspended: u.isSuspended,
+    emailVerified: Boolean(u.emailVerified),
+    emailVerifiedAt: u.emailVerifiedAt || null,
     isAdmin: isAdmin(u),
     adminNotes: u.adminNotes || '',
     usageResetAt: u.usageResetAt || null,
@@ -2002,12 +2391,12 @@ async function handleAdminUpdateProfile(req, res, userId) {
   if (!admin) return;
   const { profile, error } = parseProfile(await readBody(req), { allowEmail: true });
   if (error) return sendJson(res, 400, { error });
+  let target = null;
+  try { target = await store.getUserById(userId); } catch (err) {
+    if (err.code !== '22P02') throw err;
+  }
+  if (!target) return sendJson(res, 404, { error: 'User not found.' });
   if (profile.email) {
-    let target = null;
-    try { target = await store.getUserById(userId); } catch (err) {
-      if (err.code !== '22P02') throw err;
-    }
-    if (!target) return sendJson(res, 404, { error: 'User not found.' });
     if (isAdmin(target) && !adminEmails().includes(profile.email)) {
       return sendJson(res, 400, {
         error: 'That email would remove admin access. Update ADMIN_EMAILS first.',
@@ -2020,24 +2409,67 @@ async function handleAdminUpdateProfile(req, res, userId) {
     return sendJson(res, 409, { error: 'Another account already uses that email.' });
   }
   console.log('[nautilus] admin profile updated:', admin.email, '->', user.email);
-  sendJson(res, 200, { ok: true, user: publicUser(user) });
+  let emailChange = null;
+  if (profile.email && normEmail(target.email) !== profile.email) {
+    // Store already cleared verification + old reset tokens. Issue a
+    // fresh verification link for the new address and notify both
+    // inboxes, so a mistaken or hostile change is visible at once.
+    const verification = await issueEmailVerification(req, user);
+    const [oldResult, newResult] = await Promise.all([
+      sendTemplateEmail('emailChanged', target.email, {
+        name: user.name,
+        oldEmail: target.email,
+        newEmail: user.email,
+        appUrl: appOrigin(req),
+        recipient: 'old',
+      }),
+      sendTemplateEmail('emailChanged', user.email, {
+        name: user.name,
+        oldEmail: target.email,
+        newEmail: user.email,
+        appUrl: appOrigin(req),
+        verifyUrl: verification.url,
+        recipient: 'new',
+      }),
+    ]);
+    emailChange = {
+      sentToOldEmail: oldResult.ok,
+      sentToNewEmail: newResult.ok,
+      configured: emailService.configured,
+      verificationRequired: true,
+    };
+    return sendJson(res, 200, {
+      ok: true, user: publicUser(verification.user), emailChange,
+    });
+  }
+  sendJson(res, 200, { ok: true, user: publicUser(user), emailChange });
 }
 
 async function handleAdminPasswordReset(req, res, userId) {
   const admin = await requireAdmin(req, res);
   if (!admin) return;
   await readBody(req).catch(() => ({}));
-  const token = auth.newSessionToken();
-  const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
-  const user = await store.createPasswordReset(userId, auth.hashToken(token), expiresAt);
-  if (!user) return sendJson(res, 404, { error: 'User not found.' });
-  console.log('[nautilus] admin password-reset link generated:', admin.email, '->', user.email);
-  // The raw token is returned to the admin exactly once, to copy/send
-  // manually, there is no email service wired up yet.
+  let target = null;
+  try { target = await store.getUserById(userId); } catch (err) {
+    if (err.code !== '22P02') throw err;
+  }
+  if (!target) return sendJson(res, 404, { error: 'User not found.' });
+  const reset = await issuePasswordReset(req, target);
+  if (!reset) return sendJson(res, 404, { error: 'User not found.' });
+  const emailResult = await sendTemplateEmail('passwordReset', target.email, {
+    name: target.name,
+    resetUrl: reset.url,
+  });
+  console.log('[nautilus] admin password-reset link generated:', admin.email,
+    '->', target.email, emailResult.ok ? '(email sent)' : '(email not sent)');
+  // The raw token is still returned to the admin exactly once as a
+  // fallback for when email is unconfigured or delivery fails.
   sendJson(res, 200, {
     ok: true,
-    resetUrl: appOrigin(req) + '/reset-password?token=' + encodeURIComponent(token),
-    expiresAt: expiresAt.toISOString(),
+    emailSent: emailResult.ok,
+    emailConfigured: emailService.configured,
+    resetUrl: reset.url,
+    expiresAt: reset.expiresAt.toISOString(),
   });
 }
 
@@ -2339,6 +2771,8 @@ const PAGES = {
   '/dashboard': 'dashboard.html',
   '/admin': 'admin.html',
   '/reset-password': 'reset-password.html',
+  '/forgot-password': 'forgot-password.html',
+  '/verify-email': 'verify-email.html',
   '/terms': 'terms.html',
   '/privacy': 'privacy.html',
   '/refunds': 'refunds.html',
@@ -2354,6 +2788,7 @@ const server = http.createServer(async (req, res) => {
         service: 'nautilus',
         checkerConfigured: checkerConfigured(),
         billingConfigured: stripe.billingConfigured(),
+        ...emailLib.publicEmailConfig(),
         storage: process.env.DATABASE_URL ? 'postgres' : 'file',
       });
     }
@@ -2375,7 +2810,10 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/auth/signup') return await handleSignup(req, res);
     if (req.method === 'POST' && url.pathname === '/api/auth/login') return await handleLogin(req, res);
     if (req.method === 'POST' && url.pathname === '/api/auth/logout') return await handleLogout(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/auth/forgot-password') return await handleForgotPassword(req, res);
     if (req.method === 'POST' && url.pathname === '/api/auth/reset-password') return await handleResetPassword(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/auth/verify-email') return await handleVerifyEmail(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/auth/resend-verification') return await handleResendVerification(req, res);
     if (req.method === 'GET' && url.pathname === '/api/auth/me') return await handleMe(req, res);
     if (req.method === 'GET' && url.pathname === '/api/dashboard') return await handleDashboard(req, res);
     if (req.method === 'POST' && url.pathname === '/api/account/profile') return await handleUpdateProfile(req, res);
@@ -2388,6 +2826,13 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/billing/portal') return await handleBillingPortal(req, res);
     if (req.method === 'POST' && url.pathname === '/api/stripe/webhook') return await handleStripeWebhook(req, res);
     if (req.method === 'GET' && url.pathname === '/api/admin/overview') return await handleAdminOverview(req, res, url);
+    if (req.method === 'GET' && url.pathname === '/api/admin/email') return await handleAdminEmail(req, res, url);
+    if (req.method === 'POST' && url.pathname === '/api/admin/email/test') return await handleAdminEmailTest(req, res);
+    const adminEmailPreviewMatch = url.pathname.match(/^\/api\/admin\/email\/templates\/([^/]+)\/preview$/);
+    if (adminEmailPreviewMatch && req.method === 'GET') {
+      return await handleAdminEmailPreview(
+        req, res, decodeURIComponent(adminEmailPreviewMatch[1]));
+    }
     if (req.method === 'GET' && url.pathname === '/api/admin/training') return await handleAdminTraining(req, res, url);
     if (req.method === 'GET' && url.pathname === '/api/admin/training/export') return await handleAdminTrainingExport(req, res, url);
     if (req.method === 'POST' && url.pathname === '/api/admin/training/clear-my-training-checks') return await handleAdminClearMyTrainingChecks(req, res);

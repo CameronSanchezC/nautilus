@@ -14,13 +14,20 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 - `lib/auth.js`: scrypt password hashing, opaque session tokens.
 - `lib/stripe.js`: Stripe billing without the SDK: form-encoded API calls,
   plan/price resolution, webhook signature verification.
+- `lib/email.js`: transactional email without an SDK: Google Workspace
+  SMTP (app password, STARTTLS) or Resend, plus welcome, verification,
+  password reset, email changed, billing, and demo-result templates.
+  Unconfigured sends are logged as skipped and never break the calling
+  flow. The admin Email section previews every template from the same
+  catalog the server sends from.
 - `lib/image-fetch.js`: SSRF-guarded server-side image fetching for the
   public API (https only, public IPs only, pinned connections, size/time/
   content-type caps).
 - `public/index.html`: landing page (hero, problem, how it works,
   email-gated demo, CRM integrations, economics, pricing, waitlist, FAQ).
-- `public/login.html`, `public/signup.html`, `public/dashboard.html`:
-  customer accounts and dashboard.
+- `public/login.html`, `public/signup.html`, `public/dashboard.html`,
+  `public/forgot-password.html`, `public/verify-email.html`,
+  `public/reset-password.html`: customer accounts and dashboard.
 - `render.yaml`: Render Blueprint: free web service, health check `/api/health`.
 - `package.json`: `npm start` runs `node server.js`.
 
@@ -35,6 +42,39 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   Passwords are hashed with scrypt; minimum 8 characters.
 - `GET /login` / `POST /api/auth/login` `{ email, password }`: generic error
   on failure; rate-limited to 10 attempts per email+IP per 15 minutes.
+- Email flows: signup (and admin-created accounts) send a welcome email
+  with a 24-hour verification link. `GET /verify-email?token=...` plus
+  `POST /api/auth/verify-email` `{ token }` marks the address verified
+  (single-use, hashed at rest); `POST /api/auth/resend-verification`
+  (logged in) sends a fresh link, and the dashboard Account section
+  shows verification status with a resend button. Login is not blocked
+  while unverified. Accounts created before verification existed are
+  treated as verified.
+- `GET /forgot-password` / `POST /api/auth/forgot-password` `{ email }`:
+  always returns the same generic message, and emails a single-use
+  1-hour reset link when the account exists. The admin password-reset
+  action emails the same link and still returns it once as a fallback.
+- When an admin changes a customer's login email, both the old and new
+  inboxes get an email-changed notice, the new address must verify
+  again, and reset links sent to the old address stop working.
+- Billing emails: Stripe checkout/subscription activation, plan change,
+  cancellation, payment failure, and successful invoice payment send a
+  billing notice. Checkout and subscription-created events for the same
+  purchase are deduped in memory.
+- Demo result email: a finished anonymous demo check queues a verdict
+  email to the unlocked address with the risk score, summary, evidence,
+  suggested next step, and a free signup nudge (20 checks a month). It
+  is rate limited separately from demo checks: 2 verdict emails per
+  recipient per rolling 24 hours and 50 globally by default
+  (`DEMO_EMAIL_DAILY_LIMIT` / `DEMO_EMAIL_GLOBAL_DAILY_LIMIT`), so
+  rotating IPs cannot spam one inbox. Logged-in dashboard checks do
+  not get this email. The analyze response carries `demoEmail`
+  (`queued`, `rateLimited`, `configured`) for anonymous calls.
+- Every transactional send is recorded in an email log (`email_logs`
+  in Postgres, `emailLogs` in the file store, newest 1,000 kept) with
+  template, recipient, subject, provider, status
+  (sent/skipped/failed), provider id, and error. Bodies and links are
+  never logged, so reset and verification tokens stay out of the log.
 - `POST /api/auth/logout`: clears the session.
 - `GET /api/auth/me`: current user + usage, or 401.
 - `GET /dashboard` / `GET /api/dashboard`: account info, usage this month
@@ -60,9 +100,9 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   Pricing-section buttons go to Stripe Checkout when logged in, `/signup`
   when logged out. Without `STRIPE_SECRET_KEY`, billing endpoints return a
   clear 503 and the UI says paid plans are not open yet.
-- Magic-link login is not built yet: it needs an email provider. The auth
-  module is structured so it can be added (issue a single-use token, email
-  the link, exchange it for a session).
+- Magic-link login is not built yet. The auth module is structured so
+  it can be added (issue a single-use token, email the link, exchange
+  it for a session) now that email sending exists.
 
 ## Admin view
 
@@ -85,12 +125,15 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   growth 5,000); duplicate email is a 409. If `password` is omitted a
   strong temporary password is generated and returned once in the response
   (`tempPassword`) for the admin to share manually, only its hash is
-  stored. The existing `.../password-reset` link can be sent instead.
+  stored and it is never emailed. A welcome email with a verification
+  link is sent when email is configured.
 - Customer management: search customers by name/email/company
   (`GET /api/admin/overview?q=...`), click a customer for a detail panel
-  (name/company/email profile shown as plain text until Edit
-  profile reveals the inputs, with Cancel/Save, plan/status/renewal, usage, recent
-  checks, Stripe IDs, editable admin notes). Actions, all admin-only
+  (name/company/email profile in left-label, right-value rows aligned
+  with the signed-up/plan/status rows below, shown as plain text until
+  Edit profile reveals the inputs in the same right column, with
+  Cancel/Save, plan/status/renewal, usage, recent checks, Stripe IDs,
+  editable admin notes). Actions, all admin-only
   and console-logged:
   `GET /api/admin/users/:id`, `POST .../profile`
   `{ name?, company?, email? }` (edit the customer's name, company,
@@ -103,12 +146,26 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   users cannot log in and existing sessions stop working),
   `POST .../reset-usage` (this month's count restarts from now),
   `POST .../notes` `{ notes }`,
-  `POST .../password-reset` (returns a one-time `/reset-password?token=...`
-  link, 1h expiry, for the admin to copy/send manually, no email service;
-  `POST /api/auth/reset-password` `{ token, newPassword }` consumes it and
-  invalidates all sessions), and `POST .../delete` (hard-deletes the user,
+  `POST .../password-reset` (emails a one-time reset link, 1h expiry,
+  and returns it once as a manual fallback with `emailSent` /
+  `emailConfigured`; `POST /api/auth/reset-password`
+  `{ token, newPassword }` consumes it and invalidates all sessions),
+  and `POST .../delete` (hard-deletes the user,
   their sessions and checks; waitlist/unlock rows stay; admins and self
   cannot be deleted).
+- Email section: config status (provider, from/reply-to, SMTP host,
+  port, TLS mode, and whether the SMTP user/password and Resend key
+  are set, never their values), the full template catalog with
+  triggers, an HTML and plain-text preview with sample data, a test
+  send (subject prefixed `[Test]`, sample data only, 10 per admin per
+  hour), and recent email logs with sent/skipped/failed stats. APIs,
+  all admin-only: `GET /api/admin/email?limit=100` (config, templates,
+  logs, stats), `GET /api/admin/email/templates/:id/preview`, and
+  `POST /api/admin/email/test` `{ template, to? }` (defaults to the
+  admin's own email; invalid template or recipient is a 400, an
+  unconfigured provider returns `skipped: true`, and a provider
+  failure is a 502 with the log entry). Test sends are logged like
+  real sends.
 - Training upload: admins can upload their own photo in the Training
   section, label it `real`, `ai_generated`, or `ai_edited`, add an
   optional claim and note, and run the checker. The photo is checked
@@ -192,8 +249,9 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   `{ url }` (update card, invoices, cancel). 400 if no billing account yet.
 - `POST /api/stripe/webhook`: signature-verified
   (`STRIPE_WEBHOOK_SECRET`). Handles `checkout.session.completed`,
-  `customer.subscription.created/updated/deleted`, and
-  `invoice.payment_failed`, keeping `plan`, `checks_limit`,
+  `customer.subscription.created/updated/deleted`,
+  `invoice.payment_failed`, `invoice.payment_action_required`, and
+  `invoice.payment_succeeded` / `invoice.paid`, keeping `plan`, `checks_limit`,
   `subscription_status`, and `current_period_end` in sync. Active/trialing
   (and past_due while Stripe retries) keep the paid plan; canceled/unpaid
   drop to Free (20 checks/mo) so the product stays usable.
@@ -213,7 +271,8 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
    `https://nautilus-quqo.onrender.com/api/stripe/webhook`
    Events: `checkout.session.completed`,
    `customer.subscription.created`, `customer.subscription.updated`,
-   `customer.subscription.deleted`, `invoice.payment_failed`.
+   `customer.subscription.deleted`, `invoice.payment_failed`,
+   `invoice.payment_action_required`, `invoice.payment_succeeded`.
    Copy the endpoint's **Signing secret** (`whsec_…`) into Render as
    `STRIPE_WEBHOOK_SECRET`.
 4. Optional: enable the Billing Portal (Settings → Billing → Customer
@@ -359,8 +418,10 @@ Not yet verified against a live Gorgias account.
   capped at 2 checks per email+IP per rolling 24 hours, plus a global
   cap of 50 demo checks per rolling 24 hours to protect the OpenAI
   credit (tune with `DEMO_DAILY_LIMIT` / `DEMO_GLOBAL_DAILY_LIMIT`).
-  Logged-in dashboard checks are not demo-capped. Without `OPENAI_API_KEY` it
-  returns a clear 503 and no usage is counted.
+  A finished anonymous demo also queues the demo result email above.
+  Logged-in dashboard checks are not demo-capped and get no demo
+  email. Without `OPENAI_API_KEY` it returns a clear 503 and no usage
+  is counted.
 
 ## Environment variables
 
@@ -377,8 +438,32 @@ Not yet verified against a live Gorgias account.
 - `STRIPE_WEBHOOK_SECRET`: required to accept Stripe webhooks.
 - `STRIPE_PRICE_STARTER` / `STRIPE_PRICE_GROWTH`: optional pre-made Price
   IDs; auto-created and cached when absent.
-- `APP_URL`: optional public origin for Stripe return URLs; defaults to
-  the request host.
+- `EMAIL_PROVIDER`: `auto` (default), `smtp`, `resend`, or `none`.
+  Auto uses Resend when `RESEND_API_KEY` is set, otherwise SMTP when
+  `SMTP_USER` + `SMTP_PASS` are set, otherwise email is skipped and
+  logged. `GET /api/health` reports `emailConfigured` / `emailProvider`
+  without exposing secrets.
+- Google Workspace SMTP: set `SMTP_USER=support@nautiluscx.com` and
+  `SMTP_PASS` to a Google app password for that account (Google Account,
+  Security, App passwords; requires 2-Step Verification). Defaults are
+  `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_SECURE=false`
+  (STARTTLS). Port 465 uses implicit TLS. `SMTP_STARTTLS` can be
+  `auto`, `true`, or `false`; `SMTP_AUTH=false` is only for a trusted
+  local relay. Never commit the app password.
+- Resend (optional): set `RESEND_API_KEY` and verify the
+  `nautiluscx.com` domain in Resend (SPF/DKIM DNS records) before
+  sending from it. `RESEND_API_BASE` overrides the API base for tests.
+- `EMAIL_FROM`: sender, defaults to
+  `Nautilus <support@nautiluscx.com>`. `EMAIL_REPLY_TO` defaults to
+  `support@nautiluscx.com`. `EMAIL_TIMEOUT_MS` defaults to 8000.
+- `DEMO_DAILY_LIMIT` / `DEMO_GLOBAL_DAILY_LIMIT`: anonymous demo
+  checks per email+IP and globally per rolling 24 hours (defaults 2
+  and 50). `DEMO_EMAIL_DAILY_LIMIT` /
+  `DEMO_EMAIL_GLOBAL_DAILY_LIMIT`: demo verdict emails per recipient
+  and globally per rolling 24 hours (defaults 2 and 50).
+- `APP_URL`: public origin for email links and Stripe return URLs;
+  set it to `https://nautiluscx.com` in production. Defaults to the
+  request host.
 - `ADMIN_EMAILS`: comma-separated emails allowed into `/admin`;
   defaults to `cameronsanchezc@gmail.com` when unset.
 - `DB_EXPIRES_AT`: optional ISO date the database expires (free-tier

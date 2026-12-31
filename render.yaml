@@ -19,5 +19,28 @@ services:
         generateValue: true
       - key: OPENAI_MODEL
         value: gpt-6.2-sol
+      - key: APP_URL
+        value: https://nautiluscx.com
+      # Transactional email. Auto picks Resend when its key is set,
+      # otherwise Google Workspace SMTP with an app password. With
+      # neither set, sends are logged as skipped and nothing breaks.
+      - key: EMAIL_PROVIDER
+        value: auto
+      - key: EMAIL_FROM
+        value: Nautilus <support@nautiluscx.com>
+      - key: EMAIL_REPLY_TO
+        value: support@nautiluscx.com
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_SECURE
+        value: "false"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
       - key: NODE_VERSION
         value: "20"
