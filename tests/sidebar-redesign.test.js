@@ -1,5 +1,5 @@
 // Shopify-clean sidebar redesign (Dec 31 2026): compact rows,
-// search at top wired to History, Connect > Integrations paid only,
+// no sidebar search (History search remains), Connect > Integrations paid only,
 // company row anchored at the bottom opening Settings, Night mode and
 // Log out inside Settings. Admin matches the compact style and
 // keeps Night mode / Party mode / Log out (no admin Settings hub).
@@ -39,29 +39,22 @@ test('compact rows, small labels, dark active pill, both sidebars', () => {
   }
 });
 
-test('search box at top jumps to History with search applied', () => {
-  assert.ok(sidebar.includes('class="side-search"'));
-  assert.ok(sidebar.includes('id="side-search" type="search"'));
-  assert.ok(sidebar.includes('placeholder="Search"'));
-  assert.ok(sidebar.includes('id="side-search-btn"'));
-  // Collapse icon first, then search, then nav.
+test('no sidebar search bar; History search remains', () => {
+  assert.ok(!sidebar.includes('side-search'), 'search bar removed');
+  assert.ok(!dash.includes('side-search'), 'no wiring left behind');
+  assert.ok(!dash.includes('applySideSearch'), 'no Cmd+K search jump');
+  assert.ok(!dash.includes('(e.metaKey || e.ctrlKey)'), 'Cmd+K removed');
+  // Collapse icon first, then nav, left aligned with nav icons.
   assert.ok(sidebar.indexOf('id="sidebar-collapse"') <
-    sidebar.indexOf('id="side-search"'));
-  assert.ok(sidebar.indexOf('id="side-search"') <
     sidebar.indexOf('data-nav="overview"'));
-  // Wiring: applies to the real history search, opens History, reloads.
-  assert.ok(dash.includes('$("history-q").value = $("side-search").value;'));
-  assert.ok(dash.includes('showSection("history");'));
-  assert.ok(dash.includes('applySideSearch(0)'));
-  assert.ok(dash.includes('e.key === "Enter"'));
-  assert.ok(dash.includes('(e.metaKey || e.ctrlKey)'));
-  // History search and Clear filters keep the sidebar box in sync.
-  assert.ok(dash.includes('$("side-search").value = $("history-q").value;'));
-  assert.ok(dash.includes('"history-q", "side-search"'));
-  // Collapsed rail: icon only, click expands and focuses.
   assert.ok(dash.includes(
-    'html.sidebar-collapsed .side-search input,' +
-    'html.sidebar-collapsed .side-search kbd{display:none}'));
+    '.sidebar-collapse{min-height:32px;justify-content:flex-start;' +
+    'padding:4px 10px'), 'collapse icon at left edge');
+  assert.ok(dash.includes(
+    'html.sidebar-collapsed .sidebar-collapse{justify-content:flex-start;' +
+    'padding-left:10px'), 'collapsed state also left');
+  // History keeps its own search.
+  assert.ok(dash.includes('id="history-q" type="search"'));
 });
 
 test('nav order and paid-only Connect section', () => {
@@ -90,8 +83,8 @@ test('nav order and paid-only Connect section', () => {
   }
 });
 
-test('bottom is company row opening Settings; night/logout in Settings', () => {
-  assert.ok(sidebar.includes('id="side-company" type="button" data-nav="settings"'));
+test('bottom is company row opening popup; night/logout in Settings', () => {
+  assert.ok(sidebar.includes('id="side-company" type="button" aria-haspopup="menu"'));
   assert.ok(!sidebar.includes('<span class="side-text">Settings</span>'));
   assert.ok(sidebar.includes('class="side-company-gear"'));
   assert.ok(!sidebar.includes('id="theme-toggle"'));

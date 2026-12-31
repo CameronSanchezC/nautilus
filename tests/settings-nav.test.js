@@ -10,11 +10,11 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const dash = fs.readFileSync(path.join(root, 'public/dashboard.html'), 'utf8');
 
-test('company row opens Settings, replacing Billing, Account, Team', () => {
+test('company row opens popup, replacing Billing, Account, Team rows', () => {
   const sidebar = dash.slice(dash.indexOf('<nav class="sidebar"'),
     dash.indexOf('</nav>'));
   assert.ok(sidebar.includes('aria-label="Settings" title="Settings"'));
-  assert.ok(sidebar.includes('id="side-company" type="button" data-nav="settings"'));
+  assert.ok(sidebar.includes('id="side-company" type="button" aria-haspopup="menu"'));
   assert.ok(!sidebar.includes('<span class="side-text">Settings</span>'),
     'settings lives in the company row, no separate row');
   assert.ok(sidebar.includes('class="side-company-gear"'));
@@ -77,11 +77,11 @@ test('old hashes work and company row lights for Settings', () => {
   assert.ok(dash.includes('var SETTINGS_SECTIONS = ["settings", "account", "billing", "team"];'),
     'integrations lights its own sidebar item');
   assert.ok(dash.includes('name === "integrations" ? "integrations"'));
-  // Settings sections map to navName settings, which is the
-  // company row, so it carries the active state in Settings.
+  // Settings sections map to navName settings; the company row
+  // carries the active state in Settings.
   assert.ok(dash.includes(
     'SETTINGS_SECTIONS.indexOf(name) !== -1 ? "settings" : name'));
-  assert.ok(dash.includes('id="side-company" type="button" data-nav="settings"'));
+  assert.ok(dash.includes('id="side-company" type="button" aria-haspopup="menu"'));
 });
 
 test('plan and permission visibility unchanged', () => {

@@ -37,6 +37,21 @@ test('collapse button sits at the top of both sidebars, expanded by default', ()
   }
 });
 
+test('collapse icon sits at the left edge, aligned with nav icons', () => {
+  for (const [page, src] of Object.entries(pages)) {
+    assert.ok(src.includes(
+      '.sidebar-collapse{min-height:32px;justify-content:flex-start;' +
+      'padding:4px 10px'), page + ' expanded left');
+    assert.ok(src.includes(
+      'html.sidebar-collapsed .sidebar-collapse{' +
+      'justify-content:flex-start;padding-left:10px'),
+      page + ' collapsed left');
+    assert.ok(!src.includes(
+      '.sidebar-collapse{min-height:32px;justify-content:flex-end'),
+      page + ' never right aligned');
+  }
+});
+
 test('every sidebar item keeps a label, tooltip, and accessible name', () => {
   for (const [page, src] of Object.entries(pages)) {
     const sidebar = sidebarOf(src);

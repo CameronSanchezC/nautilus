@@ -1,5 +1,5 @@
 // Company row at the dashboard sidebar bottom, Shopify style:
-// initials tile plus company name, and clicking it opens Settings.
+// logo or initials tile plus company name; clicking opens the popup.
 // Night mode and Log out live in Settings (Dec 31 2026).
 // Run: node --test tests/company-sidebar.test.js
 const test = require('node:test');
@@ -40,8 +40,8 @@ test('company row is a tile plus name, hidden until known', () => {
     '<span class="company-tile" id="company-tile" aria-hidden="true">'));
   assert.ok(sidebar.includes(
     '<span class="side-text" id="side-company-name">'));
-  // Click opens the Settings hub; a small gear makes that clear.
-  assert.ok(sidebar.includes('id="side-company" type="button" data-nav="settings"'));
+  // Click opens the company popup; a small gear makes that clear.
+  assert.ok(sidebar.includes('id="side-company" type="button" aria-haspopup="menu"'));
   assert.ok(!sidebar.includes('<span class="side-text">Settings</span>'),
     'no separate Settings row');
   assert.ok(sidebar.includes('class="side-company-gear" aria-hidden="true"'));
@@ -93,6 +93,6 @@ test('hero company pill removed, collapsed rail keeps tile only', () => {
     'html.sidebar-collapsed .sidebar .side-item{justify-content:center'));
   assert.ok(dash.includes(
     'html.sidebar-collapsed .side-company-gear{display:none}'),
-    'collapsed rail is tile only, click still opens Settings');
+    'collapsed rail is tile only, click still opens the popup');
   assert.ok(!dash.includes('—'), 'no em dash');
 });
