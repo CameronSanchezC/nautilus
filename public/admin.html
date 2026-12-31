@@ -54,13 +54,10 @@ main{flex:1;min-width:0;max-width:1120px;margin:0;padding:36px 28px 90px}
 .section.active{display:block;animation:fadeUp .28s ease}
 @keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .section-head{margin-bottom:22px}
-.section-head .eyebrow2{display:flex;align-items:center;gap:12px;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--teal-deep);font-weight:750;margin-bottom:10px}
-.section-head .eyebrow2::before{content:"";width:30px;height:2px;background:var(--coral);border-radius:2px;flex:none}
 .section-head h1{font-family:var(--serif);font-weight:500;font-size:38px;line-height:1.12}
 .section-head p{color:var(--text-3);margin-top:6px;max-width:640px}
 /* hero */
 .hero{position:relative;overflow:hidden;background:radial-gradient(560px 300px at 92% 0%,rgba(200,80,46,.22),transparent 65%),radial-gradient(520px 300px at 4% 100%,rgba(37,109,138,.28),transparent 65%),var(--hero-bg);color:#eef3f1;border-radius:28px;padding:44px 46px 40px;margin-bottom:22px;box-shadow:var(--shadow)}
-.hero .eyebrow{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:#a8d8d2;font-weight:700;margin-bottom:12px;position:relative}
 .hero h1{font-family:var(--serif);font-weight:500;font-size:46px;line-height:1.1;margin-bottom:10px;position:relative}
 .hero .sub{color:#c3d2cf;max-width:580px;position:relative}
 .hero-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:24px;position:relative}
@@ -72,7 +69,6 @@ main{flex:1;min-width:0;max-width:1120px;margin:0;padding:36px 28px 90px}
 .hero-stat .l{font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:#9fc2bd;font-weight:700;margin-top:3px}
 /* generic */
 h2{font-family:var(--serif);font-weight:500;font-size:28px;margin-bottom:18px}
-.kicker{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--teal);font-weight:700;margin-bottom:14px}
 .note{color:var(--text-3);font-size:14.5px}
 /* Notification toggles: label and plain description left, switch right. */
 .notify-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 0;border-top:1px solid var(--line)}
@@ -118,7 +114,6 @@ h2{font-family:var(--serif);font-weight:500;font-size:28px;margin-bottom:18px}
 .table-wrap{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
 table{width:100%;border-collapse:collapse;font-size:14.5px;min-width:760px}
 table.customers-table{min-width:920px}
-table.waitlist-table{min-width:860px}
 table.checks-table{min-width:820px}
 th{text-align:left;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:16px 14px;border-bottom:1px solid var(--line);color:var(--text-2);vertical-align:middle}
@@ -233,7 +228,6 @@ select{border:1px solid var(--border-strong);border-radius:999px;padding:7px 12p
 .activity-ic{width:36px;height:36px;border-radius:11px;background:var(--teal-soft);color:var(--teal);display:flex;align-items:center;justify-content:center;flex:none}
 .activity-ic svg{width:18px;height:18px}
 .activity-ic.act-signup{background:var(--green-soft);color:var(--green)}
-.activity-ic.act-waitlist{background:var(--amber-soft);color:var(--amber)}
 .activity-ic.act-demo_unlock{background:var(--sand);color:var(--amber-deep)}
 .activity-ic.act-check{background:var(--coral-soft);color:var(--coral)}
 .activity-body{flex:1;min-width:0}
@@ -419,7 +413,6 @@ html[data-theme="dark"] .side-item.active .badge{background:rgba(5,9,11,.12);col
 /* hero: warm black + teal/sage, huge light type */
 .hero{background:radial-gradient(720px 420px at 100% -20%,rgba(46,90,94,.55),transparent 62%),radial-gradient(560px 360px at -8% 112%,rgba(157,184,176,.20),transparent 62%),linear-gradient(145deg,#0c2226,#05090b 58%,#0a2428);color:#fff;border:1px solid rgba(255,255,255,.12);border-radius:28px;padding:48px;box-shadow:0 36px 90px rgba(3,12,14,.28)}
 html[data-theme="dark"] .hero{background:radial-gradient(720px 420px at 100% -20%,rgba(46,90,94,.38),transparent 62%),linear-gradient(145deg,#0a0a0a,#050505 58%,#07181a);border-color:rgba(255,255,255,.09)}
-.hero .eyebrow,.eyebrow{display:inline-flex;align-items:center;padding:8px 13px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(255,255,255,.06);font-size:11.5px;letter-spacing:.24em;font-weight:700;text-transform:uppercase;color:#cfe0d9;margin-bottom:22px}
 .hero h1{font-family:var(--sans);font-weight:300;font-size:clamp(44px,5vw,64px);letter-spacing:-.04em;line-height:1;text-wrap:balance;margin-bottom:16px}
 .hero .sub{color:#c9dbd4;font-size:17px;line-height:1.6}
 .plan-pill,.status-pill{border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.05);font-weight:600;letter-spacing:.06em}
@@ -430,16 +423,10 @@ html[data-theme="dark"] .hero{background:radial-gradient(720px 420px at 100% -20
 .hero-stat .l{color:var(--sage);letter-spacing:.18em}
 /* section heads + pill labels (no dots, no coral ticks) */
 .section-head{margin-bottom:26px}
-.section-head .eyebrow2{display:inline-flex;align-items:center;gap:0;padding:8px 13px;margin-bottom:20px;border:1px solid #cfd9d3;border-radius:999px;background:rgba(255,255,255,.58);font-size:11.5px;letter-spacing:.24em;font-weight:700;text-transform:uppercase;color:var(--sage-dark)}
-.section-head .eyebrow2::before{display:none}
-html[data-theme="dark"] .section-head .eyebrow2{color:#cfe0d9;border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.06)}
 .section-head h1{font-family:var(--sans);font-weight:300;font-size:clamp(40px,4.5vw,56px);letter-spacing:-.04em;line-height:1;text-wrap:balance}
 .section-head p{color:var(--text-3);font-size:16.5px;margin-top:12px}
 h2{font-family:var(--sans);font-weight:300;font-size:clamp(28px,3vw,36px);letter-spacing:-.03em;line-height:1.05;text-wrap:balance}
-.kicker{display:inline-flex;align-items:center;padding:7px 12px;margin-bottom:18px;border:1px solid #cfd9d3;border-radius:999px;background:rgba(255,255,255,.58);font-size:11px;letter-spacing:.22em;font-weight:700;text-transform:uppercase;color:var(--sage-dark)}
-html[data-theme="dark"] .kicker{color:#cfe0d9;border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.06)}
-.drawer-body .kicker{margin-bottom:12px}
-/* panels + cards */
+html[data-theme="dark"] .drawer-body /* panels + cards */
 .panel,.card,.a-card,.health-strip{background:radial-gradient(720px 420px at 100% -12%,rgba(46,90,94,.08),transparent 58%),linear-gradient(180deg,#fff,#fbfcfa);border:1px solid rgba(217,224,218,.9);border-radius:28px;box-shadow:var(--shadow-sm)}
 .panel{padding:40px;box-shadow:var(--shadow)}
 .card{padding:30px;transition:transform .28s var(--ease),box-shadow .28s var(--ease)}
@@ -640,7 +627,7 @@ details.email-log-details:not([open])>summary .email-log-chevron::after{content:
 @media(max-width:400px){.stat{padding:12px}.stat .v{font-size:26px}.stat .s{font-size:10.8px}}
 @media(prefers-reduced-motion:reduce){.card:hover,.stat:hover,.btn:hover:not([disabled]){transform:none}}
 
-/* admin stat tints: users teal, money sand, waitlist amber, checks sky, checker ink, payments deep teal */
+/* admin stat tints: users teal, money sand, checks sky, checker ink, payments deep teal */
 .stats .stat:nth-child(1){background:radial-gradient(340px 240px at -10% -20%,rgba(46,160,110,.34),transparent 62%),linear-gradient(165deg,#0d2f2c,#071a1c 74%)}
 .stats .stat:nth-child(2){background:radial-gradient(340px 240px at 110% -20%,rgba(255,255,255,.75),transparent 60%),linear-gradient(165deg,#f3ead8,#e7dcc3 78%);border-color:rgba(255,255,255,.5);color:#241d12}
 .stats .stat:nth-child(2) .ic{background:rgba(154,106,20,.14);color:#6d5518}
@@ -796,6 +783,125 @@ html[data-theme="dark"] .side-item.active .badge{background:rgba(255,255,255,.16
  body:has(.sidebar.open) header{z-index:96}
 }
 
+/* ---------- admin shell mirrors dashboard (Dec 31 2026) ----------
+   Company/logo row anchored at sidebar bottom, gear opens Settings
+   directly, name/logo opens popup. Settings replaces main sidebar:
+   beige bar desktop, drawer-matching list mobile, no pills/frame. */
+.side-company-row{display:flex;align-items:center;flex:none;border-radius:9px}
+.side-company-row.active{background:#e6eae7}
+html[data-theme="dark"] .side-company-row.active{background:rgba(255,255,255,.13)}
+.side-company{gap:9px;font-weight:600;flex:1;min-width:0;width:auto}
+.side-company.active{background:transparent}
+.side-company .side-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side-company-gear{display:flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;margin-right:2px;padding:0;background:transparent;border:0;border-radius:9px;color:var(--muted);cursor:pointer}
+.side-company-gear svg{width:17px;height:17px}
+.side-company-gear:hover{background:rgba(8,19,26,.07);color:var(--ink)}
+html[data-theme="dark"] .side-company-gear:hover{background:rgba(255,255,255,.10);color:#fff}
+.side-company-gear:focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px}
+.side-company-row.active .side-company-gear{color:inherit;opacity:.75}
+@media(max-width:900px){.side-company-gear{width:44px;height:44px;margin-right:0}}
+.company-tile{width:28px;height:28px;flex:none;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#05090b;color:#fff;font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:16px;font-weight:700}
+.company-tile img{width:100%;height:100%;object-fit:cover;display:block}
+@media(min-width:901px){
+ html.sidebar-collapsed .side-company{justify-content:center}
+ html.sidebar-collapsed .side-company-gear{display:none}
+}
+.company-menu{position:absolute;left:12px;right:12px;bottom:64px;z-index:120;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 44px rgba(8,19,26,.20);padding:6px;display:none}
+.company-menu.open{display:block}
+.company-menu-head{padding:10px 10px 8px;border-bottom:1px solid var(--line);margin-bottom:6px;min-width:0}
+.company-menu-head strong{display:block;font-size:15px;font-weight:650;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.company-menu-head span{display:block;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.company-menu-item{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:7px 10px;border:none;border-radius:9px;background:none;color:var(--text-2);font:500 15px var(--sans);text-align:left;cursor:pointer;text-decoration:none}
+.company-menu-item svg{width:18px;height:18px;flex:none}
+.company-menu-item:hover,.company-menu-item:focus-visible{background:var(--hover-2);color:var(--ink);outline:none}
+.company-menu-item .menu-state{margin-left:auto;font-size:13px;color:var(--muted)}
+.company-menu-sep{border-top:1px solid var(--line);margin:6px 0}
+@media(min-width:901px){html.sidebar-collapsed .company-menu{left:10px;right:auto;width:232px;bottom:64px}}
+@media(max-width:900px){.company-menu{bottom:76px}.company-menu-item{min-height:44px}}
+/* Settings replaces the main sidebar, desktop beige bar. */
+.settings-nav{display:none}
+body.settings-open .sidebar{display:none}
+body.settings-open main{display:grid;grid-template-columns:240px minmax(0,1fr);column-gap:0;align-items:start;max-width:none;width:100%;padding:0;min-height:calc(100vh - 72px)}
+body.settings-open .settings-nav{display:block;grid-column:1;grid-row:1/span 3;position:sticky;top:72px;height:calc(100vh - 72px);overflow-y:auto;background:#ece9e2;border-right:1px solid var(--line);padding:20px 14px;min-width:0}
+html[data-theme="dark"] body.settings-open .settings-nav{background:#171717}
+body.settings-open main>.notice{grid-column:2;margin:24px 40px 0}
+body.settings-open main>.section.active{grid-column:2;min-width:0;max-width:1200px;padding:32px 40px 72px}
+.settings-back{display:flex;align-items:center;justify-content:flex-start;width:40px;height:36px;background:transparent;border:0;border-radius:9px;padding:0 0 0 10px;margin:0 0 10px;cursor:pointer;color:var(--text-2)}
+.settings-back .settings-back-icon{display:block;width:20px;height:20px;flex:none}
+.settings-back:hover{background:rgba(8,19,26,.06);color:var(--ink)}
+html[data-theme="dark"] .settings-back:hover{background:rgba(255,255,255,.08);color:#fff}
+.settings-back:focus-visible,.settings-list-back:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.settings-nav-title{font-size:17px;font-weight:700;color:var(--ink);margin:0 10px 12px}
+.settings-nav-list{display:grid;gap:2px}
+.settings-nav-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:8px 10px;cursor:pointer;font-family:var(--sans);font-size:14.5px;font-weight:500;color:var(--text-2)}
+.settings-nav-item:hover{background:rgba(8,19,26,.06);color:var(--ink)}
+.settings-nav-item.active{background:#e0ddd4;color:var(--ink);font-weight:700}
+html[data-theme="dark"] .settings-nav-item:hover{background:rgba(255,255,255,.08);color:#fff}
+html[data-theme="dark"] .settings-nav-item.active{background:rgba(255,255,255,.13);color:#fff}
+.settings-nav-badge{margin-left:auto;background:var(--sand);color:var(--amber-deep);border-radius:999px;font-size:12px;font-weight:600;padding:1px 8px;line-height:18px}
+.settings-nav-icon,.settings-chev,.settings-list-back{display:none}
+/* Slim status pills inside Settings, same ratio as dashboard. */
+body.settings-open .pill,body.settings-open .status-pill{display:inline-flex;align-items:center;flex:none;height:22px;min-height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:700;line-height:1;white-space:nowrap}
+@media(max-width:900px){
+ /* Hamburger drawer overlays Settings, stays on current page. */
+ body.settings-open .sidebar{display:flex}
+ body.settings-open .sidebar.open{transform:none;z-index:95}
+ body.settings-open main{display:block;width:100%;max-width:none;padding:0;min-height:calc(100dvh - 73px)}
+ body.settings-open .settings-nav{position:static;height:auto;width:100%}
+ body.settings-open.settings-list-view main>.section.active{display:none}
+ body.settings-open.settings-detail-view .settings-nav{display:none}
+ /* Settings list matches main drawer shell exactly, full-bleed. */
+ body.settings-open .settings-nav{display:flex;flex-direction:column;gap:2px;width:100%;padding:16px 12px 14px;background:var(--bg);border:0;border-radius:0;box-shadow:none}
+ body.settings-open.settings-detail-view .settings-nav{display:none}
+ body.settings-open .settings-back,body.settings-open .settings-nav-title,body.settings-open .settings-nav-list{flex:none}
+ html[data-theme="dark"] body.settings-open .settings-nav{background:var(--bg)}
+ body.settings-open .settings-back,body.settings-open .settings-nav-item,body.settings-open.settings-detail-view .settings-list-back{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:7px 10px;border:0;border-radius:9px;background:transparent;cursor:pointer;font-family:var(--sans);font-size:15px;font-weight:500;line-height:1.25;color:var(--text-2);text-align:left}
+ body.settings-open .settings-back,body.settings-open.settings-detail-view .settings-list-back{width:44px;min-height:44px;padding:0 0 0 10px;justify-content:flex-start;margin:0}
+ body.settings-open .settings-back .settings-back-icon,body.settings-open.settings-detail-view .settings-list-back .settings-back-icon{width:20px;height:20px}
+ body.settings-open .settings-back:hover,body.settings-open .settings-nav-item:hover,body.settings-open.settings-detail-view .settings-list-back:hover{background:var(--hover-2);color:var(--ink)}
+ body.settings-open .settings-nav-title{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted);padding:16px 10px 5px;margin:0}
+ body.settings-open .settings-nav-list{display:flex;flex-direction:column;gap:2px;border:0;background:transparent}
+ body.settings-open .settings-nav-item{flex:none}
+ body.settings-open .settings-nav-icon{display:block;width:18px;height:18px;flex:none}
+ body.settings-open .settings-nav-text{flex:1;min-width:0}
+ body.settings-open .settings-nav-item.active{background:#e6eae7;color:var(--ink);font-weight:650}
+ body.settings-open .settings-nav-item.active .settings-nav-icon{color:var(--teal-deep)}
+ html[data-theme="dark"] body.settings-open .settings-nav-item.active{background:rgba(255,255,255,.13);color:#fff}
+ html[data-theme="dark"] body.settings-open .settings-nav-item.active .settings-nav-icon{color:#fff}
+ body.settings-open .settings-chev{display:block;flex:none;color:var(--muted);font-size:18px;line-height:1}
+ body.settings-open.settings-detail-view .settings-list-back{margin:12px 12px 0}
+ body.settings-open main,body.settings-open .settings-nav,body.settings-open main>.section.active{width:100%;max-width:none;margin:0;border:0;border-radius:0;background:var(--bg)}
+ body.settings-open.settings-list-view .settings-nav{min-height:calc(100dvh - 73px)}
+ body.settings-open.settings-detail-view main>.section.active{padding:14px 14px calc(56px + env(safe-area-inset-bottom));min-height:calc(100dvh - 73px)}
+ body.settings-open .section-head h1{font-size:24px}
+ body.settings-open .btn{min-height:36px;padding:0 14px;font-size:14px}
+ body.settings-open input,body.settings-open select,body.settings-open textarea{max-width:100%;min-width:0;box-sizing:border-box}
+}
+
+/* ---------- admin cohesion with customer dashboard (Dec 31 2026) ----------
+   One heading scale, 16px cards, slim buttons, functional pills only
+   at dashboard ratio. Hero keeps dashboard Home treatment. */
+.section-head{margin-bottom:16px}
+.section-head h1{font-family:var(--sans);font-size:26px;font-weight:650;letter-spacing:-.02em;line-height:1.15}
+.section-head p{font-size:14.5px;margin-top:4px}
+.panel,.card,.a-card,.health-strip{border-radius:16px}
+.panel{padding:22px}
+.card,.a-card{padding:22px}
+.health-strip{padding:14px 18px}
+.stat{border-radius:16px}
+.panel-head h2,.a-head h2{font-size:19px;font-weight:650;letter-spacing:-.01em;line-height:1.3}
+.btn{min-height:40px;padding:0 18px;font-size:14.5px;font-weight:650}
+.btn-sm{min-height:36px;padding:0 14px;font-size:14px}
+.btn-xs{min-height:32px;padding:0 12px;font-size:13px}
+.pill,.health-pill{display:inline-flex;align-items:center;flex:none;height:22px;min-height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:700;line-height:1;letter-spacing:0;text-transform:none;white-space:nowrap}
+.health-pill{gap:6px}
+.hero .status-pill{height:28px;padding:0 12px;font-size:12.5px;letter-spacing:0;text-transform:none}
+td{padding:12px}
+@media(max-width:900px){
+ .section-head h1{font-size:24px}
+ .panel,.card,.a-card{padding:16px 14px}
+ .btn{min-height:36px;padding:0 14px;font-size:14px}
+}
 /* ---------- no outer frame on mobile (Dec 31 2026) ----------
    Final word, last in the stylesheet so it wins the cascade.
    Root cause of the inset rounded frame: html had no background
@@ -831,7 +937,8 @@ html{background:var(--bg)}
 html{background:var(--bg);overscroll-behavior-y:none}
 body{min-height:100dvh;background:var(--bg);overscroll-behavior-y:none}
 header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
-@media(max-width:900px){main{padding-bottom:env(safe-area-inset-bottom)}main>.section.active{padding-bottom:calc(64px + env(safe-area-inset-bottom))}body.settings-open.settings-detail main>.section.active{padding-bottom:calc(56px + env(safe-area-inset-bottom))}}
+@media(max-width:900px){main{padding-bottom:env(safe-area-inset-bottom)}main>.section.active{padding-bottom:calc(64px + env(safe-area-inset-bottom))}body.settings-open.settings-detail-view main>.section.active{padding-bottom:calc(56px + env(safe-area-inset-bottom))}}
+
 </style>
 </head>
 <body>
@@ -848,31 +955,31 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
 <nav class="sidebar" id="sidebar" aria-label="Admin">
   <button class="side-item sidebar-collapse" id="sidebar-collapse" type="button" aria-label="Collapse sidebar" aria-expanded="true" aria-controls="sidebar" title="Collapse sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6l-6 6 6 6M18 6l-6 6 6 6"/></svg></button>
   <div class="side-label">Admin</div>
-  <button aria-label="Overview" title="Overview" class="side-item" type="button" data-nav="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg><span class="side-text">Overview</span></button>
+  <button aria-label="Home" title="Home" class="side-item" type="button" data-nav="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg><span class="side-text">Home</span></button>
   <button aria-label="Growth" title="Growth" class="side-item" type="button" data-nav="analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="side-text">Growth</span></button>
   <button aria-label="Customers" title="Customers" class="side-item" type="button" data-nav="customers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1.2-3.2 3.7-5 6.5-5s5.3 1.8 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6M18.5 15.4c1.4.7 2.5 2 3 4.1"/></svg><span class="side-text">Customers</span><span class="badge" id="nav-customers-count" style="display:none"></span></button>
-  <button aria-label="Waitlist" title="Waitlist" class="side-item" type="button" data-nav="waitlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg><span class="side-text">Waitlist</span><span class="badge" id="nav-waitlist-count" style="display:none"></span></button>
   <button aria-label="Demo emails" title="Demo emails" class="side-item" type="button" data-nav="unlocks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 7.8-1.3"/></svg><span class="side-text">Demo emails</span><span class="badge" id="nav-unlocks-count" style="display:none"></span></button>
   <button aria-label="Checks" title="Checks" class="side-item" type="button" data-nav="checks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span class="side-text">Checks</span><span class="badge" id="nav-checks-count" style="display:none"></span></button>
   <button aria-label="Training" title="Training" class="side-item" type="button" data-nav="training"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 4.5-9 4.5-9-4.5L12 3z"/><path d="M7 10.2V16c0 1.7 2.2 3 5 3s5-1.3 5-3v-5.8"/><path d="M21 7.5V16"/></svg><span class="side-text">Training</span><span class="badge" id="nav-training-count" style="display:none"></span></button>
   <button aria-label="Customer feedback" title="Customer feedback" class="side-item" type="button" data-nav="customer-feedback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/><path d="M8.5 11h7M8.5 14.5h4"/></svg><span class="side-text">Customer feedback</span><span class="badge" id="nav-customer-feedback-count" style="display:none"></span></button>
-  <button aria-label="Email" title="Email" class="side-item" type="button" data-nav="email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg><span class="side-text">Email</span><span class="badge" id="nav-email-count" style="display:none"></span></button>
-  <button aria-label="Pricing" title="Pricing" class="side-item" type="button" data-nav="pricing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 6.5c-.8-1.2-2.6-2-5-2-3 0-5 1.6-5 3.7 0 5 10 2.6 10 7.1 0 2.1-2 3.7-5 3.7-2.4 0-4.2-.8-5-2"/></svg><span class="side-text">Pricing</span></button>
-  <div class="side-label">Your account</div>
-  <button aria-label="Notifications" title="Notifications" class="side-item" type="button" data-nav="notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg><span class="side-text">Notifications</span></button>
-  <a aria-label="Back to dashboard" title="Back to dashboard" class="side-item" href="/dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/></svg><span class="side-text">Back to dashboard</span></a>
-  <a aria-label="View website" title="View website" class="side-item" href="https://nautiluscx.com/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg><span class="side-text">View website</span></a>
   <div class="side-spacer" aria-hidden="true"></div>
-  <button title="Night mode" class="side-item theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false"><svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4L19 19M19 5l-1.6 1.6M6.6 17.4L5 19"/></svg><span class="side-text">Night mode</span><span class="theme-state" id="theme-state">Off</span></button>
-  <button title="Party mode" class="side-item party-toggle" id="party-toggle" type="button" aria-label="Turn party mode on" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="2.4"/></svg><span class="side-text">Party mode</span><span class="party-state" id="party-state">Off</span></button>
-  <button aria-label="Log out" title="Log out" class="side-item" id="logout" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="M16 17l5-5-5-5M21 12H9"/></svg><span class="side-text">Log out</span></button>
+  <div class="side-company-row" id="side-company-row"><button aria-label="Nautilus, company menu" title="Nautilus" class="side-item side-company" id="side-company" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="company-menu"><span class="company-tile" id="company-tile" aria-hidden="true">N</span><span class="side-text" id="side-company-name">Nautilus</span></button><button class="side-company-gear" id="side-company-gear" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55h.01a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></button></div>
+  <div class="company-menu" id="company-menu" role="menu" aria-label="Company menu">
+    <div class="company-menu-head"><strong id="company-menu-name">Nautilus</strong><span id="company-menu-email"></span></div>
+    <button class="company-menu-item" type="button" role="menuitem" data-nav="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55h.01a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>Settings</button>
+    <a class="company-menu-item" role="menuitem" href="/dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/></svg>Dashboard</a>
+    <a class="company-menu-item" role="menuitem" href="https://nautiluscx.com/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>View website</a>
+    <div class="company-menu-sep" aria-hidden="true"></div>
+    <button role="menuitem" title="Night mode" class="company-menu-item theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false"><svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4L19 19M19 5l-1.6 1.6M6.6 17.4L5 19"/></svg>Night mode<span class="menu-state theme-state" id="theme-state">Off</span></button>
+    <button role="menuitem" title="Party mode" class="company-menu-item party-toggle" id="party-toggle" type="button" aria-label="Turn party mode on" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="2.4"/></svg>Party mode<span class="menu-state party-state" id="party-state">Off</span></button>
+    <button role="menuitem" aria-label="Log out" title="Log out" class="company-menu-item" id="logout" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>Log out</button>
+  </div>
 </nav>
 <main>
   <div class="notice" id="notice" role="status"></div>
 
   <section class="section" data-section="overview">
     <section class="hero">
-      <div class="eyebrow">Admin</div>
       <h1>The business, at a glance.</h1>
       <div class="hero-meta">
         <span class="status-pill off" id="hero-checker"><span class="dot"></span><span>Photo checker …</span></span>
@@ -881,7 +988,6 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
       <div class="hero-stats">
         <div class="hero-stat"><div class="n" id="hero-users">-</div><div class="l">Users</div></div>
         <div class="hero-stat"><div class="n" id="hero-mrr">-</div><div class="l">Money each month</div></div>
-        <div class="hero-stat"><div class="n" id="hero-waitlist">-</div><div class="l">Waitlist</div></div>
         <div class="hero-stat"><div class="n" id="hero-checks">-</div><div class="l">Checks this month</div></div>
       </div>
     </section>
@@ -899,7 +1005,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
   </section>
 
   <section class="section" data-section="analytics">
-    <div class="section-head"><div class="eyebrow2">Growth</div><h1>How it's growing.</h1></div>
+    <div class="section-head"><h1>How it's growing.</h1></div>
     <div class="analytics-grid">
       <div class="a-card a-chart">
         <div class="a-head"><span class="ic ic-sky" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
@@ -931,11 +1037,9 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
 
 
   <section class="section" data-section="customers">
-    <div class="section-head"><div class="eyebrow2">Customers</div><h1>Customer accounts.</h1></div>
+    <div class="section-head"><h1>Customers</h1></div>
     <div class="panel">
       <div class="panel-head">
-        <span class="ic ic-sky" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1.2-3.2 3.7-5 6.5-5s5.3 1.8 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6M18.5 15.4c1.4.7 2.5 2 3 4.1"/></svg></span>
-        <h2>Customers</h2>
         <button class="btn" type="button" id="add-customer-btn">+ Add customer</button>
       </div>
       <input class="search" id="user-search" type="search" placeholder="Search name, email, or company…" aria-label="Search customers">
@@ -943,41 +1047,23 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     </div>
   </section>
 
-  <section class="section" data-section="waitlist">
-    <div class="section-head"><div class="eyebrow2">Waitlist</div><h1>Waitlist signups.</h1></div>
-    <div class="panel">
-      <div class="panel-head">
-        <span class="ic ic-amber" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg></span>
-        <h2>Waitlist</h2>
-      </div>
-      <div id="waitlist" style="margin-top:16px"><p class="empty">Loading…</p></div>
-    </div>
-  </section>
 
   <section class="section" data-section="unlocks">
-    <div class="section-head"><div class="eyebrow2">Demo emails</div><h1>Demo emails.</h1></div>
+    <div class="section-head"><h1>Demo emails</h1></div>
     <div class="panel">
-      <div class="panel-head">
-        <span class="ic ic-sand" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 7.8-1.3"/></svg></span>
-        <h2>Demo emails</h2>
-      </div>
-      <div id="unlocks" style="margin-top:16px"><p class="empty">Loading…</p></div>
+      <div id="unlocks"><p class="empty">Loading…</p></div>
     </div>
   </section>
 
   <section class="section" data-section="checks">
-    <div class="section-head"><div class="eyebrow2">Checks</div><h1>Recent checks.</h1></div>
+    <div class="section-head"><h1>Recent checks</h1></div>
     <div class="panel">
-      <div class="panel-head">
-        <span class="ic ic-coral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>
-        <h2>Recent checks</h2>
-      </div>
-      <div id="checks" style="margin-top:16px"><p class="empty">Loading…</p></div>
+      <div id="checks"><p class="empty">Loading…</p></div>
     </div>
   </section>
 
   <section class="section" data-section="training">
-    <div class="section-head"><div class="eyebrow2">Training</div><h1>Teach it what right looks like.</h1><p>Your uploads only, scored on their own. Photos are not stored.</p></div>
+    <div class="section-head"><h1>Teach it what right looks like.</h1><p>Your uploads only, scored on their own. Photos are not stored.</p></div>
     <div id="training-stats" class="training-stats"><p class="empty">Loading…</p></div>
     <div class="panel" style="margin-bottom:22px">
       <div class="panel-head">
@@ -1041,7 +1127,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     </div>
   </section>
   <section class="section" data-section="customer-feedback">
-    <div class="section-head"><div class="eyebrow2">Customer feedback</div><h1>What customers reported.</h1><p>Reports and regular checks. Photos are not stored. For Gorgias, open the ticket to see the photo.</p></div>
+    <div class="section-head"><h1>What customers reported.</h1><p>Reports and regular checks. Photos are not stored. For Gorgias, open the ticket to see the photo.</p></div>
     <div id="customer-feedback-stats" class="training-stats"><p class="empty">Loading…</p></div>
     <div class="panel">
       <div class="panel-head">
@@ -1068,8 +1154,18 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
       <div id="customer-feedback-list"><p class="empty">Loading…</p></div>
     </div>
   </section>
+  <aside class="settings-nav" id="settings-nav" aria-label="Settings">
+    <button class="settings-back" type="button" data-nav="overview" aria-label="Back to admin" title="Back to admin"><svg class="settings-nav-icon settings-back-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <div class="settings-nav-title">Settings</div>
+    <nav class="settings-nav-list">
+      <button class="settings-nav-item" type="button" data-nav="email"><svg class="settings-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg><span class="settings-nav-text">Email</span><span class="settings-nav-badge" id="nav-email-count" style="display:none"></span><span class="settings-chev" aria-hidden="true">&rsaquo;</span></button>
+      <button class="settings-nav-item" type="button" data-nav="pricing"><svg class="settings-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M17 6.5c-.8-1.2-2.6-2-5-2-3 0-5 1.6-5 3.7 0 5 10 2.6 10 7.1 0 2.1-2 3.7-5 3.7-2.4 0-4.2-.8-5-2"/></svg><span class="settings-nav-text">Pricing</span><span class="settings-chev" aria-hidden="true">&rsaquo;</span></button>
+      <button class="settings-nav-item" type="button" data-nav="notifications"><svg class="settings-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg><span class="settings-nav-text">Notifications</span><span class="settings-chev" aria-hidden="true">&rsaquo;</span></button>
+    </nav>
+  </aside>
+  <button class="settings-list-back" type="button" id="settings-list-back" aria-label="Back to Settings" title="Back to Settings"><svg class="settings-nav-icon settings-back-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
   <section class="section" data-section="email">
-    <div class="section-head"><div class="eyebrow2">Email</div><h1>Every email Nautilus sends.</h1></div>
+    <div class="section-head"><h1>Email</h1></div>
     <div id="email-stats" class="training-stats"><p class="empty">Loading…</p></div>
     <div class="email-grid">
       <div>
@@ -1167,7 +1263,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     </details>
   </section>
   <section class="section" data-section="pricing">
-    <div class="section-head"><div class="eyebrow2">Pricing</div><h1>What each plan costs.</h1><p>Saving creates a new Stripe price and updates the site. Existing subscribers never get a worse deal. Scale is custom per customer, assigned from their customer page.</p></div>
+    <div class="section-head"><h1>Pricing</h1><p>Saving creates a new Stripe price and updates the site. Existing subscribers never get a worse deal. Scale is custom per customer, assigned from their customer page.</p></div>
     <div class="pricing-head"><button class="btn btn-ghost btn-xs" type="button" id="pricing-edit" disabled>Edit pricing</button></div>
     <div class="pricing-grid">
       <div class="panel">
@@ -1229,12 +1325,8 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     </div>
   </section>
   <section class="section" data-section="notifications">
-    <div class="section-head"><div class="eyebrow2">Notifications</div><h1>Admin email alerts.</h1></div>
+    <div class="section-head"><h1>Notifications</h1></div>
     <div class="panel" style="max-width:760px">
-      <div class="panel-head">
-        <span class="ic ic-sky" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg></span>
-        <h2>Email alerts</h2>
-      </div>
       <div class="notify-row">
         <div class="notify-copy">
           <strong>Customer usage alerts</strong>
@@ -1332,17 +1424,37 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
 
   // ---------- sidebar nav + hash routing ----------
   var sidebar = $("sidebar");
-  var SECTIONS = ["overview", "analytics", "customers", "waitlist", "unlocks", "checks", "training", "customer-feedback", "email", "pricing", "notifications"];
+  var SECTIONS = ["overview", "analytics", "customers", "unlocks", "checks", "training", "customer-feedback", "settings", "email", "pricing", "notifications"];
+  // Config lives in Settings (Email, Pricing, Notifications);
+  // operational sections stay in the main nav. Old hashes
+  // (#email, #pricing, #notifications) open Settings detail.
+  var SETTINGS_SECTIONS = ["email", "pricing", "notifications"];
+  var settingsListView = false;
   function showSection(name, push){
     if (SECTIONS.indexOf(name) === -1) name = "overview";
+    var hashName = name;
+    if (name === "settings") { name = "email"; settingsListView = true; }
+    var inSettings = SETTINGS_SECTIONS.indexOf(name) !== -1;
+    if (!inSettings) settingsListView = false;
+    document.body.classList.toggle("settings-open", inSettings);
+    document.body.classList.toggle("settings-list-view", inSettings && settingsListView);
+    document.body.classList.toggle("settings-detail-view", inSettings && !settingsListView);
     document.querySelectorAll("[data-section]").forEach(function(s){
       s.classList.toggle("active", s.getAttribute("data-section") === name);
     });
     document.querySelectorAll(".side-item[data-nav]").forEach(function(b){
       b.classList.toggle("active", b.getAttribute("data-nav") === name);
     });
-    if (push !== false && location.hash !== "#" + name) {
-      try { history.replaceState(null, "", "#" + name); } catch (e) {}
+    document.querySelectorAll(".settings-nav-item").forEach(function(b){
+      var on = b.getAttribute("data-nav") === name;
+      b.classList.toggle("active", on);
+      if (on) b.setAttribute("aria-current", "page");
+      else b.removeAttribute("aria-current");
+    });
+    $("side-company").classList.toggle("active", inSettings);
+    $("side-company-row").classList.toggle("active", inSettings);
+    if (push !== false && location.hash !== "#" + hashName) {
+      try { history.replaceState(null, "", "#" + hashName); } catch (e) {}
     }
     closeSidebar();
     window.scrollTo(0, 0);
@@ -1357,8 +1469,100 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     }
   }
   document.querySelectorAll("[data-nav]").forEach(function(b){
-    b.addEventListener("click", function(){ showSection(b.getAttribute("data-nav")); });
+    b.addEventListener("click", function(){
+      if (b.classList.contains("settings-nav-item")) settingsListView = false;
+      showSection(b.getAttribute("data-nav"));
+    });
   });
+  $("settings-list-back").addEventListener("click", function(){
+    settingsListView = true;
+    document.body.classList.add("settings-list-view");
+    document.body.classList.remove("settings-detail-view");
+    try { history.replaceState(null, "", "#settings"); } catch (e) {}
+    window.scrollTo(0, 0);
+  });
+
+  // Company row popup: Settings, Dashboard, View website, Party
+  // mode, Night mode, Log out. Gear goes straight to Settings.
+  var companyMenu = $("company-menu");
+  var companyRow = $("side-company");
+  function closeCompanyMenu(refocus){
+    if (!companyMenu.classList.contains("open")) return;
+    companyMenu.classList.remove("open");
+    companyRow.setAttribute("aria-expanded", "false");
+    if (refocus) companyRow.focus();
+  }
+  function openCompanyMenu(){
+    companyMenu.classList.add("open");
+    companyRow.setAttribute("aria-expanded", "true");
+    var first = companyMenu.querySelector(".company-menu-item");
+    if (first) first.focus();
+  }
+  companyRow.addEventListener("click", function(){
+    if (companyMenu.classList.contains("open")) closeCompanyMenu(false);
+    else openCompanyMenu();
+  });
+  $("side-company-gear").addEventListener("click", function(e){
+    e.stopPropagation();
+    closeCompanyMenu(false);
+    showSection("settings");
+  });
+  companyMenu.querySelectorAll("[data-nav]").forEach(function(item){
+    item.addEventListener("click", function(){ closeCompanyMenu(false); });
+  });
+  document.addEventListener("click", function(e){
+    if (!companyMenu.classList.contains("open")) return;
+    if (companyMenu.contains(e.target) || companyRow.contains(e.target)) return;
+    closeCompanyMenu(false);
+  });
+  companyMenu.addEventListener("keydown", function(e){
+    var items = Array.prototype.slice.call(
+      companyMenu.querySelectorAll(".company-menu-item"));
+    var index = items.indexOf(document.activeElement);
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeCompanyMenu(true);
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      var next = e.key === "ArrowDown"
+        ? items[(index + 1) % items.length]
+        : items[(index - 1 + items.length) % items.length];
+      if (next) next.focus();
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      if (items[0]) items[0].focus();
+    } else if (e.key === "End") {
+      e.preventDefault();
+      if (items.length) items[items.length - 1].focus();
+    } else if (e.key === "Tab") {
+      closeCompanyMenu(false);
+    }
+  });
+  companyRow.addEventListener("keydown", function(e){
+    if (e.key === "ArrowUp" && !companyMenu.classList.contains("open")) {
+      e.preventDefault();
+      openCompanyMenu();
+      var items = companyMenu.querySelectorAll(".company-menu-item");
+      if (items.length) items[items.length - 1].focus();
+    }
+  });
+  // Bottom row carries the account company logo/name when known;
+  // defaults to the Nautilus N tile so it is never blank.
+  function applySideCompany(u){
+    if (!u) return;
+    var label = (u.company || "").trim() || "Nautilus";
+    var tile = $("company-tile");
+    if (u.companyLogoUrl) {
+      tile.innerHTML = '<img alt="" src="' + esc(u.companyLogoUrl) + '">';
+    } else {
+      tile.textContent = label.charAt(0).toUpperCase() || "N";
+    }
+    $("side-company-name").textContent = label;
+    $("company-menu-name").textContent = label;
+    $("company-menu-email").textContent = u.email || "";
+    companyRow.title = label;
+    companyRow.setAttribute("aria-label", label + ", company menu");
+  }
   window.addEventListener("hashchange", function(){
     showSection(location.hash.replace("#", ""), false);
   });
@@ -1375,6 +1579,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
   $("nav-toggle").addEventListener("click", function(){
     var open = sidebar.classList.toggle("open");
     $("nav-toggle").setAttribute("aria-expanded", open ? "true" : "false");
+    $("nav-toggle").setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
     $("drawer-scrim").classList.toggle("open", open);
   });
 
@@ -1395,13 +1600,12 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
   $("drawer-close").addEventListener("click", closeDrawer);
   $("drawer-scrim").addEventListener("click", function(){ closeDrawer(); closeSidebar(); });
   document.addEventListener("keydown", function(e){
-    if (e.key === "Escape") { closeDrawer(); closeSidebar(); }
+    if (e.key === "Escape") { closeDrawer(); closeSidebar(); closeCompanyMenu(false); }
   });
 
   var ICONS = {
     users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1.2-3.2 3.7-5 6.5-5s5.3 1.8 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6M18.5 15.4c1.4.7 2.5 2 3 4.1"/></svg>',
     mrr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19"/></svg>',
-    waitlist: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg>',
     checks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.6"/><path d="M21 16l-5-5-9 9"/></svg>',
     checker: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>',
     billing: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/></svg>'
@@ -1410,7 +1614,6 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
   function renderStats(t, series){
     countUp($("hero-users"), t.users);
     countUp($("hero-mrr"), t.estimatedMrr, "$");
-    countUp($("hero-waitlist"), t.waitlist);
     countUp($("hero-checks"), t.checksThisMonth);
     var hc = $("hero-checker"), hb = $("hero-billing");
     hc.className = "status-pill" + (t.checkerConfigured ? "" : " off");
@@ -1418,7 +1621,6 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     hb.className = "status-pill" + (t.billingConfigured ? "" : " off");
     hb.innerHTML = '<span class="dot"></span><span>Payments ' + (t.billingConfigured ? "on" : "off") + "</span>";
     setBadge("nav-customers-count", t.users);
-    setBadge("nav-waitlist-count", t.waitlist);
     setBadge("nav-unlocks-count", t.demoUnlocks);
     setBadge("nav-checks-count", t.checksThisMonth);
     var onOff = function(on){ return '<span class="pill ' + (on ? "pill-on" : "pill-off") + '">' + (on ? "On" : "Off") + "</span>"; };
@@ -1429,7 +1631,6 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     var cards = [
       [ICONS.users, "Users", '<span data-count="' + t.users + '">' + esc(t.users) + "</span>", t.paidUsers + " paid", sparkFor("signups"), "ic-sky"],
       [ICONS.mrr, "Money each month", '<span data-count="' + t.estimatedMrr + '" data-prefix="$">$' + esc(t.estimatedMrr) + "</span>", (typeof adminPricing !== "undefined" && adminPricing ? "Starter " + money(adminPricing.starter.amountCents) + " · Growth " + money(adminPricing.growth.amountCents) + " · Scale custom" : "Starter $49 · Growth $149 · Scale custom"), "", "ic-green"],
-      [ICONS.waitlist, "Waitlist", '<span data-count="' + t.waitlist + '">' + esc(t.waitlist) + "</span>", t.demoUnlocks + " demo emails", sparkFor("waitlist"), "ic-amber"],
       [ICONS.checks, "Checks this month", '<span data-count="' + t.checksThisMonth + '">' + esc(t.checksThisMonth) + "</span>", t.checksAllTime + " all time", sparkFor("checks"), "ic-coral"],
       [ICONS.checker, "Photo checker", onOff(t.checkerConfigured), t.checkerConfigured ? "Key is set" : "No key set yet", "", "ic-sky"],
       [ICONS.billing, "Payments", onOff(t.billingConfigured), t.billingConfigured ? "Stripe key is set" : "No Stripe key yet", "", "ic-sand"]
@@ -1573,7 +1774,6 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     var el = $("analytics-funnel");
     var stages = [
       ["Demo emails", (funnel && funnel.demoUnlocks) || 0, "#256d8a"],
-      ["Waitlist", (funnel && funnel.waitlist) || 0, "#9a6a14"],
       ["Signups", (funnel && funnel.users) || 0, "#2e5a5e"],
       ["Paid", (funnel && funnel.paidUsers) || 0, "#1f7a4d"]
     ];
@@ -1612,7 +1812,6 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
   }
   var ACTIVITY_ICONS = {
     signup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c1.1-3.2 3.5-5 6.5-5 1.5 0 2.9.5 4 1.4"/><path d="M18.5 14v6M15.5 17h6"/></svg>',
-    waitlist: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg>',
     demo_unlock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 7.8-1.3"/></svg>',
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>'
   };
@@ -1638,7 +1837,8 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
   }
   function renderActivity(activity){
     var el = $("analytics-activity");
-    if (!activity || !activity.length) {
+    activity = (activity || []).filter(function(e){ return e.type !== "waitlist"; });
+    if (!activity.length) {
       el.innerHTML = emptyState("Nothing yet: signups, demo emails, and checks will land here.");
       return;
     }
@@ -3238,6 +3438,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     }).then(function(d){
       if (!d || !d.user) return;
       applyAdminNotifications(d.user.adminNotifications);
+      applySideCompany(d.user);
       $("admin-notify-status").textContent = "";
     }).catch(function(){
       $("admin-notify-status").textContent =
@@ -3281,22 +3482,11 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
       renderAnalytics(d.analytics);
       allUsers = d.users;
       renderUsers(d.users);
-      $("waitlist").innerHTML = table(
-        ["Customer","Company","Team size","Helpdesk","Source","Date"],
-        d.waitlist.map(function(w){
-          return '<tr><td class="customer-cell"><span class="cust-name" title="' + esc(w.name || w.email) + '">' +
-            esc(w.name || w.email) + '</span><span class="cust-email" title="' + esc(w.email) + '">' + esc(w.email) +
-            '</span></td><td class="company-cell" title="' + esc(w.company || "") + '">' +
-            esc(w.company || "-") + '</td><td class="nowrap">' + esc(w.teamSize || "-") + '</td><td class="nowrap">' +
-            esc(w.crm || "-") + '</td><td class="nowrap">' + esc(w.source) +
-            '</td><td class="date-cell">' + dateCell(w.createdAt) + "</td></tr>";
-        }), "No waitlist signups yet.", "waitlist-table");
       $("unlocks").innerHTML = table(
-        ["Email","Date","On waitlist"],
+        ["Email","Date"],
         d.demoUnlocks.map(function(u){
           return '<tr><td class="email-cell" title="' + esc(u.email) + '">' + esc(u.email) +
-            '</td><td class="date-cell">' + dateCell(u.createdAt) + '</td><td class="nowrap">' +
-            (u.upgradedToWaitlist ? "Yes" : "No") + "</td></tr>";
+            '</td><td class="date-cell">' + dateCell(u.createdAt) + "</td></tr>";
         }), "No demo emails yet.");
       $("checks").innerHTML = table(
         ["Date","Email","Verdict","Risk","Claim"],
