@@ -77,9 +77,7 @@ const isPersonalEmail = (email) => {
     (d) => domain.endsWith('.' + d));
 };
 const WORK_EMAIL_ERROR =
-  'Use your work email. Personal email addresses are not accepted. ' +
-  'Small business on a personal email? Contact ' +
-  'support@nautiluscx.com and we will set you up.';
+  'Use your work email. Personal email addresses are not accepted.';
 const clientIp = (req) =>
   (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 
