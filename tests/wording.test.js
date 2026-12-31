@@ -58,6 +58,29 @@ test('no filler or repeated sales lines', () => {
   assert.ok(count('no card') <= 2, 'no card repeats');
 });
 
+test('claim examples use apparel, not protein powder', () => {
+  const read = (name) => fs.readFileSync(
+    path.join(__dirname, '..', 'public', name), 'utf8');
+  const dashboard = read('dashboard.html');
+  const admin = read('admin.html');
+  assert.ok(html.includes(
+    'placeholder="e.g. Hoodie arrived with a torn seam, ' +
+    'wants a refund"'));
+  assert.ok(dashboard.includes(
+    'placeholder="e.g. Hoodie arrived with a torn seam, ' +
+    'wants a refund"'));
+  assert.ok(dashboard.includes(
+    'Hoodie arrived with a torn seam'));
+  assert.ok(admin.includes(
+    'placeholder="Example: customer says the hoodie arrived ' +
+    'with a torn seam"'));
+  for (const page of [html, dashboard, admin]) {
+    assert.ok(!/protein/i.test(page), 'protein example remains');
+    assert.ok(!page.includes('powder everywhere'));
+    assert.ok(!page.includes('tub arrived'));
+  }
+});
+
 test('pricing facts preserved', () => {
   for (const fact of [
     '$0', '$49', '$149', '20 checks included',
