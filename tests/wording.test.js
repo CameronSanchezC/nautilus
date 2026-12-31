@@ -40,7 +40,7 @@ test('title, pricing, and wordmark preserved, no em dashes', () => {
   assert.ok(html.includes('<title>Nautilus | Fraud Prevention</title>'));
   assert.ok(html.includes('>1,000</span> checks'));
   assert.ok(html.includes('>5,000</span> checks'));
-  assert.ok(html.includes('<span class="brand-name">Nautilus<sup class="tm" aria-hidden="true">™</sup></span>'));
+  assert.ok(html.includes('<span class="brand-name">Nautilus</span>'));
   assert.ok(!html.includes('\u2014'));
 });
 

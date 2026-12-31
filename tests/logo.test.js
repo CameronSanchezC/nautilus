@@ -22,7 +22,7 @@ test('no spiral mark on any page', () => {
 test('italic serif wordmark kept on every page', () => {
   for (const name of PAGES) {
     const html = read(`public/${name}.html`);
-    assert.ok(html.includes('<span class="brand-name">Nautilus<sup class="tm" aria-hidden="true">™</sup></span>'),
+    assert.ok(html.includes('<span class="brand-name">Nautilus</span>'),
       `${name}: plain wordmark`);
     assert.ok(/\.brand-name\{[^}]*font-style:italic/.test(html),
       `${name}: italic wordmark style`);
@@ -64,17 +64,14 @@ test('no em dashes in changed files', () => {
 const ALL_PAGES = ['index', 'plans', 'dashboard', 'admin', 'login', 'signup',
   'forgot-password', 'reset-password', 'verify-email', 'accept-invite',
   'terms', 'privacy', 'refunds'];
-const WORDMARK_TM =
-  '<span class="brand-name">Nautilus<sup class="tm" aria-hidden="true">™</sup></span>';
+const WORDMARK = '<span class="brand-name">Nautilus</span>';
 
-test('wordmark carries superscript TM on every page, never registered', () => {
+test('wordmark stays clean on every page, never registered', () => {
   for (const name of ALL_PAGES) {
     const html = read(`public/${name}.html`);
-    assert.ok(html.includes(WORDMARK_TM), `${name}: wordmark TM`);
-    assert.ok(!html.includes('<span class="brand-name">Nautilus</span>'),
-      `${name}: bare wordmark left`);
-    assert.ok(/\.brand-name \.tm\{[^}]*font-size:\.4em[^}]*line-height:0/.test(html),
-      `${name}: TM superscript style`);
+    assert.ok(html.includes(WORDMARK), `${name}: clean wordmark`);
+    assert.ok(!html.includes('class="tm"'), `${name}: TM superscript left`);
+    assert.ok(!html.includes('.brand-name .tm'), `${name}: TM style left`);
     assert.ok(!html.includes('®'), `${name}: registered symbol used`);
     assert.ok(!html.includes('&reg;'), `${name}: registered entity used`);
     const title = html.match(/<title>[^<]*<\/title>/)[0];
@@ -83,23 +80,33 @@ test('wordmark carries superscript TM on every page, never registered', () => {
   // Header plus footer wordmarks on the two marketing pages.
   for (const name of ['index', 'plans']) {
     const html = read(`public/${name}.html`);
-    assert.strictEqual(html.split(WORDMARK_TM).length - 1, 2,
-      `${name}: header and footer wordmark TM`);
+    assert.strictEqual(html.split(WORDMARK).length - 1, 2,
+      `${name}: header and footer wordmarks`);
+  }
+  // TM appears only in the footer notice on footer pages, nowhere else.
+  for (const name of ALL_PAGES) {
+    const html = read(`public/${name}.html`);
+    const tmCount = html.split('™').length - 1;
+    const expected = ['index', 'plans', 'terms', 'privacy', 'refunds']
+      .includes(name) ? 1 : 0;
+    assert.strictEqual(tmCount, expected, `${name}: TM only in footer notice`);
   }
 });
 
 test('footer trademark notice, no invented owner', () => {
   for (const name of ['index', 'plans', 'terms', 'privacy', 'refunds']) {
     const html = read(`public/${name}.html`);
-    assert.ok(html.includes('Nautilus™ is our trademark.'),
-      `${name}: footer trademark notice`);
+    assert.ok(html.includes('&copy; 2026 Nautilus. Nautilus™ is our trademark.'),
+      `${name}: footer copyright and trademark notice`);
   }
 });
 
-test('email wordmark carries TM, subjects stay clean', () => {
+test('email footer carries TM, header and subjects stay clean', () => {
   const email = read('lib/email.js');
-  assert.ok(email.includes('>™</sup>'), 'email HTML wordmark TM');
   assert.ok(email.includes("'Nautilus™'"), 'email text sign-off TM');
+  assert.ok(email.includes('Nautilus™ is our trademark.'),
+    'email HTML footer trademark notice');
+  assert.ok(!email.includes('>™</sup>'), 'email header wordmark stays clean');
   assert.ok(!email.includes('®'), 'email: registered symbol used');
   for (const line of email.split('\n')) {
     if (/subject/i.test(line)) {

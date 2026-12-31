@@ -9,7 +9,7 @@ const html = fs.readFileSync(
   path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
 
 test('mobile header has wordmark and accessible hamburger', () => {
-  assert.ok(html.includes('<span class="brand-name">Nautilus<sup class="tm" aria-hidden="true">™</sup></span>'));
+  assert.ok(html.includes('<span class="brand-name">Nautilus</span>'));
   assert.ok(html.includes('id="menu-toggle"'));
   assert.ok(html.includes('aria-expanded="false"'));
   assert.ok(html.includes('aria-controls="mobile-menu"'));
