@@ -13,6 +13,7 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   (local dev/tests).
 - `lib/auth.js`: scrypt password hashing, opaque session tokens.
 - `lib/totp.js` + `lib/qr.js`: optional TOTP two-factor authentication
+- `lib/email-2fa.js`: optional email-code two-factor authentication
   (RFC 6238) and the local QR encoder for the setup screen, so the
   setup secret never goes to a third-party QR image service.
 - `lib/stripe.js`: Stripe billing without the SDK: form-encoded API calls,
@@ -60,26 +61,50 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 - `GET /login` / `POST /api/auth/login` `{ email, password }`: generic error
   on failure; rate-limited to 10 attempts per email+IP per 15 minutes.
   When two-factor authentication is on, a correct password returns
-  `{ twoFactorRequired: true }` plus a 10-minute httpOnly challenge
-  cookie instead of a session; `POST /api/auth/login/2fa` `{ code }`
-  finishes login with a 6-digit authenticator code or a single-use
-  recovery code. Five wrong codes kill the challenge.
-- Two-factor authentication (optional, per account, dashboard Account
-  section): `POST /api/account/2fa/setup` `{ password }` returns a
-  one-time setup secret, otpauth URL, and QR SVG (pending setup
-  expires in 10 minutes); `POST /api/account/2fa/enable` `{ code }`
-  confirms the first code, turns 2FA on, and returns 10 recovery
-  codes exactly once; `POST /api/account/2fa/disable`
-  `{ password, code }` turns it off; `POST
-  /api/account/2fa/recovery-codes` `{ password, code }` replaces the
-  recovery code set. Codes accept one 30-second step of clock drift
-  and cannot be replayed (the accepted counter is recorded). Secrets
-  are stored AES-256-GCM encrypted with a key derived from
+  `{ twoFactorRequired: true, twoFactorMethods, emailCodeSent }` plus
+  a 10-minute httpOnly challenge cookie instead of a session;
+  `POST /api/auth/login/2fa` `{ code }` finishes login with a 6-digit
+  authenticator code, a 6-digit email code, or a single-use recovery
+  code. Five wrong codes kill the challenge. Email-only accounts are
+  emailed a code right away; accounts with both methods can request
+  one with `POST /api/auth/login/2fa/email` (challenge cookie
+  required, 60-second resend cooldown, challenge extended to match
+  the fresh code).
+- Two-factor authentication (optional, per login user, dashboard
+  Account section; team seats have their own). Two methods, either
+  or both: authenticator app and email codes. Authenticator:
+  `POST /api/account/2fa/setup` `{ password }` returns a one-time
+  setup secret, otpauth URL, and QR SVG (pending setup expires in
+  10 minutes); `POST /api/account/2fa/enable` `{ code }` confirms
+  the first code and turns it on; `POST /api/account/2fa/disable`
+  `{ password, code }` turns the authenticator off only. Email
+  codes: `POST /api/account/2fa/email/setup` `{ password }` emails
+  a setup code to the account address and
+  `POST /api/account/2fa/email/enable` `{ code }` turns email codes
+  on only once that code comes back;
+  `POST /api/account/2fa/email/disable` `{ password }` or `{ code }`
+  turns email codes off only; `POST /api/account/2fa/email/code`
+  `{ password }` emails a code that can prove a sensitive change.
+  `POST /api/account/2fa/recovery-codes` `{ password, code }`
+  replaces the recovery code set. Recovery codes (10, shown once)
+  are shared across methods: the first method turned on issues the
+  set, turning the last method off clears it. Authenticator codes
+  accept one 30-second step of clock drift and cannot be replayed
+  (the accepted counter is recorded). Email codes are 6 digits,
+  crypto-random, single-use, expire in 10 minutes, die after 5
+  wrong tries, resend at most every 60 seconds, and are
+  rate-limited per account and IP; only an HMAC hash bound to the
+  user and purpose (setup, login, change) is stored, and the code
+  never appears in the email subject or logs. Turning a method on
+  or off, and admin resets, send an account security notice email.
+  Secrets are stored AES-256-GCM encrypted with a key derived from
   `INTEGRATION_SECRET_KEY` (falling back to `SESSION_SECRET`, then
   `OPENAI_API_KEY`); rotating that secret makes saved 2FA secrets
-  unreadable, same as Gorgias keys. Recovery codes are stored only as
-  SHA-256 hashes. `/api/auth/me` and `/api/dashboard` expose
-  `twoFactorEnabled` and `recoveryCodesRemaining`, never the secret.
+  unreadable, same as Gorgias keys. Recovery codes are stored only
+  as SHA-256 hashes. `/api/auth/me` and `/api/dashboard` expose
+  `twoFactorEnabled`, `totpEnabled`, `emailTwoFactorEnabled`,
+  `twoFactorMethods`, and `recoveryCodesRemaining`, never a secret
+  or code.
 - Email flows: signup (and admin-created accounts) send a welcome email
   with a 24-hour verification link. `GET /verify-email?token=...` plus
   `POST /api/auth/verify-email` `{ token }` marks the address verified
@@ -260,10 +285,11 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   users cannot log in and existing sessions stop working),
   `POST .../reset-usage` (this month's count restarts from now),
   `POST .../notes` `{ notes }`,
-  `POST .../reset-2fa` (clears the customer's authenticator secret,
-  recovery codes, and open login challenges so a locked-out customer
-  can log in with password alone and set 2FA up fresh; the customer
-  drawer shows 2FA status and recovery codes left),
+  `POST .../reset-2fa` (clears both of the customer's two-factor
+  methods, recovery codes, live email codes, and open login
+  challenges so a locked-out customer can log in with password
+  alone and set 2FA up fresh, and emails them a security notice;
+  the customer drawer shows 2FA methods and recovery codes left),
   `POST .../password-reset` (emails a one-time reset link, 1h expiry,
   and returns it once as a manual fallback with `emailSent` /
   `emailConfigured`; `POST /api/auth/reset-password`

@@ -11,6 +11,7 @@ const auth = require('./lib/auth');
 const stripe = require('./lib/stripe');
 const emailLib = require('./lib/email');
 const totp = require('./lib/totp');
+const email2fa = require('./lib/email-2fa');
 const { qrSvg } = require('./lib/qr');
 const gorgias = require('./lib/gorgias');
 const { readLocalProvenance } = require('./lib/c2pa');
@@ -239,6 +240,12 @@ function publicUser(user) {
     },
     emailVerified: Boolean(user.emailVerified),
     twoFactorEnabled: Boolean(user.twoFactorEnabled),
+    totpEnabled: Boolean(user.totpEnabled),
+    emailTwoFactorEnabled: Boolean(user.emailTwoFactorEnabled),
+    twoFactorMethods: {
+      authenticator: Boolean(user.totpEnabled),
+      email: Boolean(user.emailTwoFactorEnabled),
+    },
     recoveryCodesRemaining: user.recoveryCodesRemaining || 0,
     emailVerifiedAt: user.emailVerifiedAt || null,
     subscriptionStatus: account.subscriptionStatus || null,
@@ -780,31 +787,138 @@ async function handleLogin(req, res) {
   }
   // Optional second factor: password alone does not start a session.
   // A short-lived challenge cookie ties the code step to this login.
-  const totpState = await store.getTotpState(user.id);
-  if (totpState && totpState.enabled) {
+  // Email-only accounts get a code right away; accounts with both
+  // methods ask for the authenticator first and can request an email
+  // code from the challenge step instead.
+  const state = await store.getTwoFactorState(user.id);
+  if (state && (state.enabled || state.emailEnabled)) {
     const challengeToken = auth.newSessionToken();
     await store.createTotpChallenge(auth.hashToken(challengeToken), user.id,
       new Date(Date.now() + auth.CHALLENGE_MINUTES * 60 * 1000));
-    return sendJson(res, 200, { ok: true, twoFactorRequired: true },
-      { 'Set-Cookie': auth.challengeCookie(req, challengeToken) });
+    let emailCodeSent = false;
+    if (state.emailEnabled && !state.enabled) {
+      const issued = await issueEmailTwoFactorCode(req, user, 'login');
+      emailCodeSent = issued.ok;
+    }
+    return sendJson(res, 200, {
+      ok: true,
+      twoFactorRequired: true,
+      twoFactorMethods: {
+        authenticator: Boolean(state.enabled),
+        email: Boolean(state.emailEnabled),
+      },
+      emailCodeSent,
+    }, { 'Set-Cookie': auth.challengeCookie(req, challengeToken) });
   }
   return startSession(req, res, user);
 }
 
-// Verifies a 6-digit authenticator code or a single-use recovery code
-// against the account. Successful TOTP use records the counter so the
-// same code cannot be replayed; recovery codes are consumed.
-async function verifySecondFactor(user, code) {
-  const state = await store.getTotpState(user.id);
-  if (!state || !state.enabled) return { ok: false };
+// Account security notice for two-factor changes. Awaited so the
+// notice is on its way before the response, but a mail failure never
+// undoes the change itself.
+async function sendSecurityNotice(req, user, method, action) {
+  try {
+    await sendTemplateEmail('securityNotice', user.email, {
+      name: user.name, method, action, appUrl: accountOrigin(req),
+    });
+  } catch (err) {
+    console.error('[nautilus] security notice failed:', err.message);
+  }
+}
+
+// Issues a fresh email code for one purpose and sends it. Resends
+// inside the 60 second cooldown keep the existing code valid and
+// send nothing. Sends are rate-limited per account and per IP. The
+// code itself is never logged and never rides in the subject.
+async function issueEmailTwoFactorCode(req, user, purpose) {
+  const existing = await store.getEmailTwoFactorCode(user.id, purpose);
+  if (existing && existing.lastSentAt) {
+    const elapsed = Date.now() - new Date(existing.lastSentAt).getTime();
+    if (elapsed < email2fa.RESEND_COOLDOWN_MS &&
+        new Date(existing.expiresAt) > new Date()) {
+      return {
+        ok: true,
+        alreadySent: true,
+        retryAfterSeconds: Math.ceil(
+          (email2fa.RESEND_COOLDOWN_MS - elapsed) / 1000),
+        expiresAt: existing.expiresAt,
+      };
+    }
+  }
+  if (rateLimited('2fa-email-send|' + user.id, 5, LOGIN_WINDOW_MS) ||
+      rateLimited('2fa-email-send-ip|' + clientIp(req),
+        LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
+    return { ok: false, rateLimited: true };
+  }
+  const code = email2fa.generateEmailCode();
+  const expiresAt = new Date(Date.now() + email2fa.CODE_TTL_MS);
+  await store.saveEmailTwoFactorCode({
+    userId: user.id,
+    purpose,
+    codeHash: email2fa.hashEmailCode(user.id, purpose, code),
+    expiresAt,
+  });
+  const result = await sendTemplateEmail('twoFactorCode', user.email, {
+    name: user.name, code, purpose,
+  });
+  if (!result.ok) {
+    // Nothing reached the inbox, so do not leave a live code behind
+    // or block the retry with the resend cooldown.
+    await store.deleteEmailTwoFactorCode(user.id, purpose);
+    return { ok: false, sendFailed: true, configured: emailService.configured };
+  }
+  return { ok: true, expiresAt: expiresAt.toISOString() };
+}
+
+// Verifies an emailed code for one purpose. Single-use, 10 minute
+// expiry, and the code dies after 5 wrong tries.
+async function verifyEmailTwoFactorCode(user, code, purpose) {
+  if (!email2fa.looksLikeEmailCode(code)) return false;
+  const record = await store.getEmailTwoFactorCode(user.id, purpose);
+  if (!record) return false;
+  if (new Date(record.expiresAt) <= new Date() ||
+      record.attempts >= email2fa.MAX_ATTEMPTS) {
+    await store.deleteEmailTwoFactorCode(user.id, purpose);
+    return false;
+  }
+  if (email2fa.emailCodeMatches(user.id, purpose, code, record.codeHash)) {
+    // Conditional delete: only the submit that removes the row wins.
+    return store.deleteEmailTwoFactorCode(user.id, purpose, record.codeHash);
+  }
+  const attempts = await store.bumpEmailTwoFactorCodeAttempts(
+    user.id, purpose);
+  if (attempts != null && attempts >= email2fa.MAX_ATTEMPTS) {
+    await store.deleteEmailTwoFactorCode(user.id, purpose);
+  }
+  return false;
+}
+
+// Verifies a second factor against the account: a 6-digit
+// authenticator code, a 6-digit email code for this purpose, or a
+// single-use recovery code. Successful authenticator use records the
+// counter so the same code cannot be replayed; email and recovery
+// codes are consumed.
+async function verifySecondFactor(user, code, purpose = 'login') {
+  const state = await store.getTwoFactorState(user.id);
+  if (!state || (!state.enabled && !state.emailEnabled)) {
+    return { ok: false };
+  }
   const clean = String(code || '').trim();
   if (/^\d{6}$/.test(clean.replace(/\s/g, ''))) {
-    const secret = totp.decryptSecret(state.secretEncrypted);
-    const counter = totp.verifyTotp(secret, clean,
-      { lastCounter: state.lastCounter });
-    if (counter == null) return { ok: false };
-    await store.setTotpLastCounter(user.id, counter);
-    return { ok: true, method: 'totp' };
+    if (state.enabled) {
+      const secret = totp.decryptSecret(state.secretEncrypted);
+      const counter = totp.verifyTotp(secret, clean,
+        { lastCounter: state.lastCounter });
+      if (counter != null) {
+        await store.setTotpLastCounter(user.id, counter);
+        return { ok: true, method: 'totp' };
+      }
+    }
+    if (state.emailEnabled &&
+        await verifyEmailTwoFactorCode(user, clean, purpose)) {
+      return { ok: true, method: 'email' };
+    }
+    return { ok: false };
   }
   if (totp.looksLikeRecoveryCode(clean)) {
     const consumed = await store.consumeRecoveryCode(
@@ -835,7 +949,7 @@ async function handleLoginTwoFactor(req, res) {
     return sendJson(res, 403, { error: 'This account is suspended. Contact support to restore access.' },
       { 'Set-Cookie': auth.clearChallengeCookie(req) });
   }
-  const result = await verifySecondFactor(user, code);
+  const result = await verifySecondFactor(user, code, 'login');
   if (!result.ok) {
     const attempts = await store.bumpTotpChallengeAttempts(auth.hashToken(token));
     if (attempts != null && attempts >= 5) {
@@ -845,13 +959,64 @@ async function handleLoginTwoFactor(req, res) {
         code: 'two_factor_expired',
       }, { 'Set-Cookie': auth.clearChallengeCookie(req) });
     }
-    return sendJson(res, 401, { error: 'That code does not match. Try the current code from your authenticator app, or a recovery code.' });
+    return sendJson(res, 401, { error: 'That code does not match. Try again, or use a recovery code.' });
   }
   await store.deleteTotpChallenge(auth.hashToken(token));
   console.log('[nautilus] 2fa login:', user.email, '(' + result.method + ')');
   const fresh = await store.getUserById(user.id);
   return startSession(req, res, fresh || user, 200, {},
     [auth.clearChallengeCookie(req)]);
+}
+
+// "Email me a code instead" / resend, from the login challenge step.
+// Needs the challenge cookie, so it cannot be used to probe emails
+// or spam an inbox without the password first.
+async function handleLoginTwoFactorEmail(req, res) {
+  await readBody(req).catch(() => ({}));
+  if (rateLimited('login-2fa-email|' + clientIp(req),
+      LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
+    return sendJson(res, 429, { error: 'Too many attempts. Try again in a few minutes.' });
+  }
+  const token = auth.parseCookies(req)[auth.CHALLENGE_COOKIE];
+  const challenge = token
+    ? await store.getTotpChallenge(auth.hashToken(token)) : null;
+  if (!challenge) {
+    return sendJson(res, 401, {
+      error: 'This login step expired. Log in again.',
+      code: 'two_factor_expired',
+    }, { 'Set-Cookie': auth.clearChallengeCookie(req) });
+  }
+  const user = await store.getUserById(challenge.userId);
+  if (!user || user.isSuspended) {
+    await store.deleteTotpChallenge(auth.hashToken(token));
+    return sendJson(res, 403, { error: 'This account is suspended. Contact support to restore access.' },
+      { 'Set-Cookie': auth.clearChallengeCookie(req) });
+  }
+  const state = await store.getTwoFactorState(user.id);
+  if (!state || !state.emailEnabled) {
+    return sendJson(res, 400, {
+      error: 'Email codes are not on for this account.',
+    });
+  }
+  const issued = await issueEmailTwoFactorCode(req, user, 'login');
+  if (!issued.ok) {
+    return sendJson(res, issued.rateLimited ? 429 : 502, {
+      error: issued.rateLimited
+        ? 'Too many codes requested. Try again in a few minutes.'
+        : 'We could not send the code. Try again, or use a recovery code.',
+    });
+  }
+  // The fresh code gets a full 10 minutes; extend the challenge and
+  // its cookie to match so the code does not outlive the login step.
+  await store.extendTotpChallenge(auth.hashToken(token),
+    new Date(Date.now() + auth.CHALLENGE_MINUTES * 60 * 1000));
+  sendJson(res, 200, {
+    ok: true,
+    emailCodeSent: true,
+    alreadySent: Boolean(issued.alreadySent),
+    retryAfterSeconds: issued.retryAfterSeconds || 0,
+    expiresAt: issued.expiresAt,
+  }, { 'Set-Cookie': auth.challengeCookie(req, token) });
 }
 
 // Password confirmation for sensitive 2FA changes. The session user
@@ -870,8 +1035,8 @@ async function handleTwoFactorSetup(req, res) {
   if (rateLimited('2fa-setup|' + user.id, LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
     return sendJson(res, 429, { error: 'Too many attempts. Try again in a few minutes.' });
   }
-  if (user.twoFactorEnabled) {
-    return sendJson(res, 409, { error: 'Two-factor authentication is already on for this account.' });
+  if (user.totpEnabled) {
+    return sendJson(res, 409, { error: 'Authenticator two-factor is already on for this account.' });
   }
   if (!(await confirmPassword(user, body.password))) {
     return sendJson(res, 401, { error: 'That password does not match.' });
@@ -881,7 +1046,7 @@ async function handleTwoFactorSetup(req, res) {
   const saved = await store.setTotpPending(
     user.id, totp.encryptSecret(secret), expiresAt);
   if (!saved) {
-    return sendJson(res, 409, { error: 'Two-factor authentication is already on for this account.' });
+    return sendJson(res, 409, { error: 'Authenticator two-factor is already on for this account.' });
   }
   const url = totp.otpauthUrl(secret, user.email);
   sendJson(res, 200, {
@@ -901,7 +1066,7 @@ async function handleTwoFactorEnable(req, res) {
   if (rateLimited('2fa-enable|' + user.id, LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
     return sendJson(res, 429, { error: 'Too many attempts. Try again in a few minutes.' });
   }
-  const state = await store.getTotpState(user.id);
+  const state = await store.getTwoFactorState(user.id);
   if (!state || state.enabled || !state.pendingSecretEncrypted ||
       !state.pendingExpiresAt ||
       new Date(state.pendingExpiresAt) <= new Date()) {
@@ -912,19 +1077,26 @@ async function handleTwoFactorEnable(req, res) {
   if (counter == null) {
     return sendJson(res, 401, { error: 'That code does not match. Enter the current 6-digit code from your authenticator app.' });
   }
-  const recoveryCodes = totp.generateRecoveryCodes();
+  // Recovery codes are shared across methods: only issue a fresh set
+  // when the account has none (email codes may have issued one).
+  const recoveryCodes = state.recoveryCodeHashes.length
+    ? [] : totp.generateRecoveryCodes();
   const updated = await store.enableTotp(user.id,
-    recoveryCodes.map((code) => totp.hashRecoveryCode(code)), counter);
+    recoveryCodes.length
+      ? recoveryCodes.map((code) => totp.hashRecoveryCode(code)) : null,
+    counter);
   if (!updated) {
     return sendJson(res, 400, { error: 'This setup expired. Start setup again to get a fresh QR code.' });
   }
-  console.log('[nautilus] 2fa enabled:', user.email);
+  console.log('[nautilus] 2fa enabled:', user.email, '(authenticator)');
+  await sendSecurityNotice(req, user, 'authenticator', 'enabled');
   // Recovery codes are returned exactly once; only hashes are stored.
   sendJson(res, 200, {
     ok: true, user: publicUser(updated), recoveryCodes,
   });
 }
 
+// Turns the authenticator off only; email codes stay on if enabled.
 async function handleTwoFactorDisable(req, res) {
   const user = await currentUser(req);
   if (!user) return sendJson(res, 401, { error: 'Log in to change two-factor authentication.' });
@@ -932,18 +1104,19 @@ async function handleTwoFactorDisable(req, res) {
   if (rateLimited('2fa-disable|' + user.id, LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
     return sendJson(res, 429, { error: 'Too many attempts. Try again in a few minutes.' });
   }
-  if (!user.twoFactorEnabled) {
-    return sendJson(res, 409, { error: 'Two-factor authentication is not on for this account.' });
+  if (!user.totpEnabled) {
+    return sendJson(res, 409, { error: 'Authenticator two-factor is not on for this account.' });
   }
   if (!(await confirmPassword(user, body.password))) {
     return sendJson(res, 401, { error: 'That password does not match.' });
   }
-  const result = await verifySecondFactor(user, body.code);
+  const result = await verifySecondFactor(user, body.code, 'change');
   if (!result.ok) {
-    return sendJson(res, 401, { error: 'That code does not match. Enter a current authenticator code or a recovery code.' });
+    return sendJson(res, 401, { error: 'That code does not match. Enter a current code or a recovery code.' });
   }
-  const updated = await store.clearTotp(user.id);
-  console.log('[nautilus] 2fa disabled:', user.email);
+  const updated = await store.clearAuthenticator(user.id);
+  console.log('[nautilus] 2fa disabled:', user.email, '(authenticator)');
+  await sendSecurityNotice(req, user, 'authenticator', 'disabled');
   sendJson(res, 200, { ok: true, user: publicUser(updated) });
 }
 
@@ -960,9 +1133,9 @@ async function handleTwoFactorRecoveryCodes(req, res) {
   if (!(await confirmPassword(user, body.password))) {
     return sendJson(res, 401, { error: 'That password does not match.' });
   }
-  const result = await verifySecondFactor(user, body.code);
+  const result = await verifySecondFactor(user, body.code, 'change');
   if (!result.ok) {
-    return sendJson(res, 401, { error: 'That code does not match. Enter a current authenticator code or a recovery code.' });
+    return sendJson(res, 401, { error: 'That code does not match. Enter a current code or a recovery code.' });
   }
   const recoveryCodes = totp.generateRecoveryCodes();
   const updated = await store.replaceRecoveryCodes(user.id,
@@ -974,6 +1147,123 @@ async function handleTwoFactorRecoveryCodes(req, res) {
   sendJson(res, 200, {
     ok: true, user: publicUser(updated), recoveryCodes,
   });
+}
+
+// ---------- email-code two-factor ----------
+// Setup: confirm the password, email a code to the account address,
+// and only turn email codes on once that code comes back.
+async function handleEmailTwoFactorSetup(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to set up two-factor authentication.' });
+  const body = await readBody(req);
+  if (rateLimited('2fa-email-setup|' + user.id, LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
+    return sendJson(res, 429, { error: 'Too many attempts. Try again in a few minutes.' });
+  }
+  if (user.emailTwoFactorEnabled) {
+    return sendJson(res, 409, { error: 'Email codes are already on for this account.' });
+  }
+  if (!(await confirmPassword(user, body.password))) {
+    return sendJson(res, 401, { error: 'That password does not match.' });
+  }
+  const issued = await issueEmailTwoFactorCode(req, user, 'setup');
+  if (!issued.ok) {
+    return sendJson(res, issued.rateLimited ? 429 : 502, {
+      error: issued.rateLimited
+        ? 'Too many codes requested. Try again in a few minutes.'
+        : 'We could not send the code. Check the account email and try again.',
+    });
+  }
+  sendJson(res, 200, {
+    ok: true,
+    emailCodeSent: true,
+    alreadySent: Boolean(issued.alreadySent),
+    retryAfterSeconds: issued.retryAfterSeconds || 0,
+    expiresAt: issued.expiresAt,
+  });
+}
+
+async function handleEmailTwoFactorEnable(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to set up two-factor authentication.' });
+  const body = await readBody(req);
+  if (rateLimited('2fa-email-enable|' + user.id, LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
+    return sendJson(res, 429, { error: 'Too many attempts. Try again in a few minutes.' });
+  }
+  if (user.emailTwoFactorEnabled) {
+    return sendJson(res, 409, { error: 'Email codes are already on for this account.' });
+  }
+  if (!(await verifyEmailTwoFactorCode(user, body.code, 'setup'))) {
+    return sendJson(res, 401, { error: 'That code does not match. Enter the 6-digit code from the email, or request a fresh one.' });
+  }
+  const state = await store.getTwoFactorState(user.id);
+  const recoveryCodes = state && state.recoveryCodeHashes.length
+    ? [] : totp.generateRecoveryCodes();
+  const updated = await store.setEmailTwoFactor(user.id, true,
+    recoveryCodes.length
+      ? recoveryCodes.map((code) => totp.hashRecoveryCode(code)) : null);
+  if (!updated) return sendJson(res, 404, { error: 'User not found.' });
+  console.log('[nautilus] 2fa enabled:', user.email, '(email)');
+  await sendSecurityNotice(req, user, 'email', 'enabled');
+  sendJson(res, 200, {
+    ok: true, user: publicUser(updated), recoveryCodes,
+  });
+}
+
+// Sends a code that can prove a sensitive change (turning a method
+// off, new recovery codes) when email codes are the method at hand.
+async function handleEmailTwoFactorChangeCode(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to change two-factor authentication.' });
+  const body = await readBody(req);
+  if (rateLimited('2fa-email-change|' + user.id, LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
+    return sendJson(res, 429, { error: 'Too many attempts. Try again in a few minutes.' });
+  }
+  if (!user.emailTwoFactorEnabled) {
+    return sendJson(res, 409, { error: 'Email codes are not on for this account.' });
+  }
+  if (!(await confirmPassword(user, body.password))) {
+    return sendJson(res, 401, { error: 'That password does not match.' });
+  }
+  const issued = await issueEmailTwoFactorCode(req, user, 'change');
+  if (!issued.ok) {
+    return sendJson(res, issued.rateLimited ? 429 : 502, {
+      error: issued.rateLimited
+        ? 'Too many codes requested. Try again in a few minutes.'
+        : 'We could not send the code. Try again.',
+    });
+  }
+  sendJson(res, 200, {
+    ok: true,
+    emailCodeSent: true,
+    alreadySent: Boolean(issued.alreadySent),
+    retryAfterSeconds: issued.retryAfterSeconds || 0,
+    expiresAt: issued.expiresAt,
+  });
+}
+
+// Turning email codes off needs the password or a current second
+// factor (authenticator, email change code, or recovery code).
+async function handleEmailTwoFactorDisable(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to change two-factor authentication.' });
+  const body = await readBody(req);
+  if (rateLimited('2fa-email-disable|' + user.id, LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
+    return sendJson(res, 429, { error: 'Too many attempts. Try again in a few minutes.' });
+  }
+  if (!user.emailTwoFactorEnabled) {
+    return sendJson(res, 409, { error: 'Email codes are not on for this account.' });
+  }
+  const passwordOk = await confirmPassword(user, body.password);
+  const codeOk = !passwordOk && body.code
+    ? (await verifySecondFactor(user, body.code, 'change')).ok
+    : false;
+  if (!passwordOk && !codeOk) {
+    return sendJson(res, 401, { error: 'Confirm your password or enter a current code to turn email codes off.' });
+  }
+  const updated = await store.setEmailTwoFactor(user.id, false);
+  console.log('[nautilus] 2fa disabled:', user.email, '(email)');
+  await sendSecurityNotice(req, user, 'email', 'disabled');
+  sendJson(res, 200, { ok: true, user: publicUser(updated) });
 }
 
 async function handleLogout(req, res) {
@@ -3904,6 +4194,12 @@ function adminUserDetail(detail) {
     isSuspended: u.isSuspended,
     emailVerified: Boolean(u.emailVerified),
     twoFactorEnabled: Boolean(u.twoFactorEnabled),
+    totpEnabled: Boolean(u.totpEnabled),
+    emailTwoFactorEnabled: Boolean(u.emailTwoFactorEnabled),
+    twoFactorMethods: {
+      authenticator: Boolean(u.totpEnabled),
+      email: Boolean(u.emailTwoFactorEnabled),
+    },
     recoveryCodesRemaining: u.recoveryCodesRemaining || 0,
     emailVerifiedAt: u.emailVerifiedAt || null,
     isAdmin: isAdmin(u),
@@ -4058,20 +4354,24 @@ async function handleAdminPasswordReset(req, res, userId) {
   });
 }
 
-// Locked-out customer rescue: clears their authenticator secret,
-// recovery codes, and open login challenges so password alone works
-// again. They can set 2FA up fresh from their dashboard.
+// Locked-out customer rescue: clears both two-factor methods,
+// recovery codes, live email codes, and open login challenges so
+// password alone works again. They can set 2FA up fresh from their
+// dashboard.
 async function handleAdminResetTwoFactor(req, res, userId) {
   const admin = await requireAdmin(req, res);
   if (!admin) return;
   await readBody(req).catch(() => ({}));
   const target = await store.getUserById(userId).catch(() => null);
   if (!target) return sendJson(res, 404, { error: 'User not found.' });
-  const updated = await store.clearTotp(userId);
+  const updated = await store.clearAllTwoFactor(userId);
   if (!updated) return sendJson(res, 404, { error: 'User not found.' });
   console.log('[nautilus] admin 2fa reset:', admin.email, '->', target.email);
+  await sendSecurityNotice(req, target, 'all', 'reset');
   sendJson(res, 200, {
     ok: true, user: publicUser(updated), twoFactorEnabled: false,
+    totpEnabled: false, emailTwoFactorEnabled: false,
+    twoFactorMethods: { authenticator: false, email: false },
   });
 }
 
@@ -4458,10 +4758,15 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/auth/signup') return await handleSignup(req, res);
     if (req.method === 'POST' && url.pathname === '/api/auth/login') return await handleLogin(req, res);
     if (req.method === 'POST' && url.pathname === '/api/auth/login/2fa') return await handleLoginTwoFactor(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/auth/login/2fa/email') return await handleLoginTwoFactorEmail(req, res);
     if (req.method === 'POST' && url.pathname === '/api/account/2fa/setup') return await handleTwoFactorSetup(req, res);
     if (req.method === 'POST' && url.pathname === '/api/account/2fa/enable') return await handleTwoFactorEnable(req, res);
     if (req.method === 'POST' && url.pathname === '/api/account/2fa/disable') return await handleTwoFactorDisable(req, res);
     if (req.method === 'POST' && url.pathname === '/api/account/2fa/recovery-codes') return await handleTwoFactorRecoveryCodes(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/account/2fa/email/setup') return await handleEmailTwoFactorSetup(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/account/2fa/email/enable') return await handleEmailTwoFactorEnable(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/account/2fa/email/code') return await handleEmailTwoFactorChangeCode(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/account/2fa/email/disable') return await handleEmailTwoFactorDisable(req, res);
     if (req.method === 'POST' && url.pathname === '/api/auth/logout') return await handleLogout(req, res);
     if (req.method === 'POST' && url.pathname === '/api/auth/forgot-password') return await handleForgotPassword(req, res);
     if (req.method === 'POST' && url.pathname === '/api/auth/reset-password') return await handleResetPassword(req, res);
