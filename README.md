@@ -41,8 +41,9 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   vs plan limit, and the last 50 checks (verdict, risk, claim, date).
 - `POST /api/account/profile` `{ name?, company? }`: the signed-in owner
   edits their own name and company from the dashboard Account section.
-  Profile fields are read-only until Edit profile; Cancel restores the
-  saved values and Save locks them again.
+  Profile fields show as plain text until Edit profile reveals the
+  inputs; Cancel restores the saved values and Save locks them back
+  to plain text.
   Name and company only: email is the login identity and cannot be
   changed here (an email field in the body is ignored; contact support
   to change it). Partial updates
@@ -87,8 +88,8 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   stored. The existing `.../password-reset` link can be sent instead.
 - Customer management: search customers by name/email/company
   (`GET /api/admin/overview?q=...`), click a customer for a detail panel
-  (name/company/email profile, read-only until Edit profile with
-  Cancel/Save, plan/status/renewal, usage, recent
+  (name/company/email profile shown as plain text until Edit
+  profile reveals the inputs, with Cancel/Save, plan/status/renewal, usage, recent
   checks, Stripe IDs, editable admin notes). Actions, all admin-only
   and console-logged:
   `GET /api/admin/users/:id`, `POST .../profile`
