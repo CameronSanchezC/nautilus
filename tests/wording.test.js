@@ -61,27 +61,49 @@ test('no filler or repeated sales lines', () => {
   assert.ok(count('no card') <= 2, 'no card repeats');
 });
 
-test('claim examples use apparel, not protein powder', () => {
+test('claim examples span apparel, CPG, toys, and pet', () => {
   const read = (name) => fs.readFileSync(
     path.join(__dirname, '..', 'public', name), 'utf8');
   const dashboard = read('dashboard.html');
   const admin = read('admin.html');
-  assert.ok(html.includes(
-    'placeholder="e.g. Hoodie arrived with a torn seam, ' +
-    'wants a refund"'));
+  // Landing: apparel walkthrough, CPG hero, toy demo placeholder,
+  // and all four categories named in the problem row.
+  for (const text of [
+    'Hoodie arrived with a torn seam',
+    'Label text is backwards.',
+    'Bottle real, leak painted in.',
+    'torn hoodie, leaking shampoo bottle, broken toy, ' +
+      'or ripped dog food bag',
+    'placeholder="e.g. Toy arrived with a cracked wheel, ' +
+      'wants a refund"',
+  ]) assert.ok(html.includes(text), text);
+  // Dashboard: pet placeholder, CPG API example.
   assert.ok(dashboard.includes(
-    'placeholder="e.g. Hoodie arrived with a torn seam, ' +
+    'placeholder="e.g. Dog food bag arrived ripped, ' +
     'wants a refund"'));
-  assert.ok(dashboard.includes(
-    'Hoodie arrived with a torn seam'));
+  assert.ok(dashboard.includes('Shampoo bottle arrived leaking'));
+  // Admin training: pet toy example.
   assert.ok(admin.includes(
-    'placeholder="Example: customer says the hoodie arrived ' +
-    'with a torn seam"'));
+    'placeholder="Example: customer says the dog toy arrived ' +
+    'split at the seam"'));
   for (const page of [html, dashboard, admin]) {
     assert.ok(!/protein/i.test(page), 'protein example remains');
     assert.ok(!page.includes('powder everywhere'));
     assert.ok(!page.includes('tub arrived'));
+    assert.ok(!page.includes('Seal text is backwards'));
   }
+  // Checker prompts cover more than packaged powder.
+  const server = fs.readFileSync(
+    path.join(__dirname, '..', 'server.js'), 'utf8');
+  const audit = fs.readFileSync(
+    path.join(__dirname, '..', 'lib', 'text-audit.js'), 'utf8');
+  for (const text of [
+    'Fabric tears fray', 'Plastic and toy parts crack',
+    'kibble and other dry pieces', 'clothing tags',
+    'pet food bags',
+  ]) assert.ok(server.includes(text), text);
+  assert.ok(audit.includes('clothing tags'));
+  assert.ok(audit.includes('pet food bags'));
 });
 
 test('pricing facts preserved', () => {
