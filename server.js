@@ -2212,7 +2212,25 @@ async function applySubscription(sub) {
   };
   if (['active', 'trialing', 'past_due'].includes(status) && plan && stripe.PLANS[plan]) {
     fields.plan = plan;
-    fields.checksLimit = (await stripe.getPricing(store))[plan].checksLimit;
+    // Never-worsen checks: the limit travels with the Stripe Price the
+    // customer subscribed on (metadata.checks_limit, set when the price
+    // was created), and an existing subscriber on the same plan keeps
+    // whichever is higher, their current limit or the subscribed
+    // price's limit. So moving to a cheaper price with fewer checks
+    // never cuts them, and a checks rise already applied in the admin
+    // save is never reverted by a renewal webhook. Only a genuinely
+    // new plan assignment takes the subscribed/live limit as is.
+    const priceMeta = sub.items && sub.items.data && sub.items.data[0] &&
+      sub.items.data[0].price && sub.items.data[0].price.metadata;
+    const metaLimit = priceMeta ? Number(priceMeta.checks_limit) : NaN;
+    const subscribedLimit = (Number.isInteger(metaLimit) && metaLimit > 0)
+      ? metaLimit
+      : (user.plan === plan && user.checksLimit
+        ? user.checksLimit
+        : (await stripe.getPricing(store))[plan].checksLimit);
+    fields.checksLimit = (user.plan === plan && user.checksLimit)
+      ? Math.max(user.checksLimit, subscribedLimit)
+      : subscribedLimit;
   } else if (['canceled', 'unpaid', 'incomplete_expired'].includes(status)) {
     fields.plan = 'free';
     fields.checksLimit = stripe.PLANS.free.checksLimit;
@@ -2286,9 +2304,13 @@ async function handleStripeWebhook(req, res) {
           applied = await applySubscription(sub);
         } else if (userId && obj.metadata && stripe.PLANS[obj.metadata.plan]) {
           const plan = obj.metadata.plan;
+          const existing = await store.getUserById(userId);
+          const liveLimit = (await stripe.getPricing(store))[plan].checksLimit;
           const updated = await store.updateUserBilling(userId, {
             plan,
-            checksLimit: (await stripe.getPricing(store))[plan].checksLimit,
+            checksLimit: (existing && existing.plan === plan && existing.checksLimit)
+              ? Math.max(existing.checksLimit, liveLimit)
+              : liveLimit,
             subscriptionStatus: 'active',
           });
           if (updated) applied = { user: updated, plan, status: 'active' };
@@ -2471,7 +2493,8 @@ async function handleAdminEmailTest(req, res) {
 
 // Admin Pricing section: live Starter/Growth price and checks. Saving
 // creates a new Stripe monthly Price per changed plan (see
-// stripe.updatePricing); existing subscriptions keep their old price.
+// stripe.updatePricing); existing subscribers only ever move to a
+// cheaper price and a higher checks limit, never a worse deal.
 async function pricingPayload() {
   const pricing = await stripe.getPricing(store);
   const stripePriceIds = {};
@@ -2512,7 +2535,7 @@ async function handleAdminPricingSave(req, res) {
       'to $' + (result.pricing[plan].amountCents / 100) + '/mo,',
       result.pricing[plan].checksLimit, 'checks/mo',
       result.stripePriceIds[plan] ? '(new Stripe price ' + result.stripePriceIds[plan] + ')' : '(no Stripe price created)',
-      result.updatedUsers[plan] + ' existing users moved to the new limit');
+      'existing subscribers moved only to a cheaper price / higher checks');
   }
   sendJson(res, 200, {
     ok: true,
@@ -2520,6 +2543,7 @@ async function handleAdminPricingSave(req, res) {
     changed: result.changed,
     newStripePriceIds: result.stripePriceIds,
     updatedUsers: result.updatedUsers,
+    migratedSubscriptions: result.migratedSubscriptions,
   });
 }
 

@@ -290,10 +290,15 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   in `settings` (`pricing_<plan>_amount_cents` / `_checks_limit`), creates
   a new Stripe monthly Price for each changed plan, and the landing page
   and dashboard read the live values from `GET /api/pricing`. Existing
-  subscriptions keep the price they signed up on; replaced Price IDs are
-  kept in `stripe_price_history_<plan>` so their webhooks still map to the
-  plan. Customers on the old standard checks limit move to the new one;
-  custom limits are left alone. If billing is not configured, the save
+  Existing subscribers never get a worse deal: a save moves each
+  subscription down to the new price only when that is cheaper than the
+  price it is on (from the next renewal, no proration), and raises
+  anyone below the new checks limit up to it. A price rise or a checks
+  cut only applies to new subscribers and plan changes. The checks
+  limit also rides in the Stripe Price metadata, and webhooks keep the
+  higher of the current and subscribed limits on the same plan, so a
+  renewal can never cut checks. Replaced Price IDs are kept in
+  `stripe_price_history_<plan>` so their webhooks still map to the plan. If billing is not configured, the save
   still stores the pricing and clears the cached Price ID so the first
   checkout creates a price at the new amount.
 - `STRIPE_PRICE_STARTER` / `STRIPE_PRICE_GROWTH` env Price IDs override
