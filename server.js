@@ -215,6 +215,27 @@ function replySettingsFor(user) {
     ? settings : null;
 }
 
+// Two-factor authentication is required for every account: Free,
+// paid, Scale, team seats, and the site admin. A signed-in account
+// with no method on gets a setup-only session (see the router gate):
+// it can set up a method, read its own minimal status, and log out,
+// and nothing else until a method is on. API keys and Gorgias are
+// machine endpoints, not human logins, and are not gated.
+const hasTwoFactor = (user) => Boolean(user &&
+  (user.totpEnabled || user.emailTwoFactorEnabled ||
+   user.twoFactorEnabled));
+const TWO_FACTOR_SETUP_ERROR =
+  'Set up two-factor authentication to continue. ' +
+  'It protects your account and customer data.';
+function sendTwoFactorSetupRequired(res) {
+  sendJson(res, 403, {
+    error: TWO_FACTOR_SETUP_ERROR,
+    code: 'two_factor_setup_required',
+    twoFactorSetupRequired: true,
+    setupUrl: '/two-factor-setup',
+  });
+}
+
 function publicUser(user) {
   const account = accountOf(user);
   return {
@@ -246,6 +267,7 @@ function publicUser(user) {
       authenticator: Boolean(user.totpEnabled),
       email: Boolean(user.emailTwoFactorEnabled),
     },
+    twoFactorSetupRequired: !hasTwoFactor(user),
     recoveryCodesRemaining: user.recoveryCodesRemaining || 0,
     emailVerifiedAt: user.emailVerifiedAt || null,
     subscriptionStatus: account.subscriptionStatus || null,
@@ -308,7 +330,12 @@ async function startSession(req, res, user, status = 200, extra = {}, extraCooki
   user = (await withAccount(user)) || user;
   const token = auth.newSessionToken();
   await store.createSession(auth.hashToken(token), user.id, auth.sessionExpiry());
-  sendJson(res, status, { ok: true, user: publicUser(user), ...extra },
+  sendJson(res, status, {
+    ok: true,
+    user: publicUser(user),
+    twoFactorSetupRequired: !hasTwoFactor(user),
+    ...extra,
+  },
     { 'Set-Cookie': [auth.sessionCookie(req, token), ...extraCookies] });
 }
 
@@ -393,7 +420,7 @@ const isMarketingHost = (req) =>
   appSubdomainLive() && requestHost(req) === MARKETING_HOST;
 // Pages that live on the app host.
 const ACCOUNT_PAGES = new Set([
-  '/login', '/signup', '/dashboard', '/admin',
+  '/login', '/signup', '/dashboard', '/admin', '/two-factor-setup',
   '/forgot-password', '/reset-password', '/verify-email',
   '/accept-invite',
 ]);
@@ -785,7 +812,7 @@ async function handleLogin(req, res) {
   if (user.isSuspended || !(await withAccount(user))) {
     return sendJson(res, 403, { error: 'This account is suspended. Contact support to restore access.' });
   }
-  // Optional second factor: password alone does not start a session.
+  // Second factor: password alone does not start a full session.
   // A short-lived challenge cookie ties the code step to this login.
   // Email-only accounts get a code right away; accounts with both
   // methods ask for the authenticator first and can request an email
@@ -1107,6 +1134,14 @@ async function handleTwoFactorDisable(req, res) {
   if (!user.totpEnabled) {
     return sendJson(res, 409, { error: 'Authenticator two-factor is not on for this account.' });
   }
+  if (!user.emailTwoFactorEnabled) {
+    return sendJson(res, 409, {
+      error: 'Two-factor authentication is required for every ' +
+        'account. Turn on email codes before turning off the ' +
+        'authenticator app.',
+      code: 'two_factor_required',
+    });
+  }
   if (!(await confirmPassword(user, body.password))) {
     return sendJson(res, 401, { error: 'That password does not match.' });
   }
@@ -1253,6 +1288,14 @@ async function handleEmailTwoFactorDisable(req, res) {
   if (!user.emailTwoFactorEnabled) {
     return sendJson(res, 409, { error: 'Email codes are not on for this account.' });
   }
+  if (!user.totpEnabled) {
+    return sendJson(res, 409, {
+      error: 'Two-factor authentication is required for every ' +
+        'account. Set up the authenticator app before turning ' +
+        'off email codes.',
+      code: 'two_factor_required',
+    });
+  }
   const passwordOk = await confirmPassword(user, body.password);
   const codeOk = !passwordOk && body.code
     ? (await verifySecondFactor(user, body.code, 'change')).ok
@@ -1375,7 +1418,32 @@ async function handleResetPassword(req, res) {
 async function handleMe(req, res) {
   const user = await currentUser(req);
   if (!user) return sendJson(res, 401, { error: 'Not logged in.' });
-  sendJson(res, 200, { ok: true, user: publicUser(user), usage: await usageFor(user) });
+  if (!hasTwoFactor(user)) {
+    // Setup-only session: minimal status so the setup page and the
+    // login/signup redirects know where to send this account. No
+    // usage, plan, billing, or team detail until a method is on.
+    return sendJson(res, 200, {
+      ok: true,
+      twoFactorSetupRequired: true,
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        isAdmin: isAdmin(user),
+        twoFactorEnabled: false,
+        totpEnabled: false,
+        emailTwoFactorEnabled: false,
+        twoFactorMethods: { authenticator: false, email: false },
+        twoFactorSetupRequired: true,
+      },
+    });
+  }
+  sendJson(res, 200, {
+    ok: true,
+    twoFactorSetupRequired: false,
+    user: publicUser(user),
+    usage: await usageFor(user),
+  });
 }
 
 // Owners can edit name and company only. Admins can also change a
@@ -4355,9 +4423,9 @@ async function handleAdminPasswordReset(req, res, userId) {
 }
 
 // Locked-out customer rescue: clears both two-factor methods,
-// recovery codes, live email codes, and open login challenges so
-// password alone works again. They can set 2FA up fresh from their
-// dashboard.
+// recovery codes, live email codes, and open login challenges. The
+// next login is setup-only until they set a method up again, so a
+// reset never leaves the account on password alone.
 async function handleAdminResetTwoFactor(req, res, userId) {
   const admin = await requireAdmin(req, res);
   if (!admin) return;
@@ -4680,12 +4748,45 @@ const PAGES = {
   '/forgot-password': 'forgot-password.html',
   '/verify-email': 'verify-email.html',
   '/accept-invite': 'accept-invite.html',
+  '/two-factor-setup': 'two-factor-setup.html',
   '/plans': 'plans.html',
   '/compare': 'plans.html',
   '/terms': 'terms.html',
   '/privacy': 'privacy.html',
   '/refunds': 'refunds.html',
 };
+
+// Endpoints a setup-only session may still reach: its own minimal
+// status, two-factor setup, and logout, plus public, onboarding,
+// and machine endpoints that grant no dashboard access (demo
+// unlock, pricing, Stripe webhook, API-key and Gorgias checks).
+// The demo check endpoint is not listed: with a session cookie it
+// is the dashboard check API, so setup-only sessions are blocked;
+// anonymous demo visitors carry no session cookie and are unaffected.
+const SETUP_ONLY_ALLOWED = new Set([
+  'GET /api/health',
+  'GET /api/auth/me',
+  'POST /api/auth/logout',
+  'POST /api/account/2fa/setup',
+  'POST /api/account/2fa/enable',
+  'POST /api/account/2fa/email/setup',
+  'POST /api/account/2fa/email/enable',
+  'POST /api/unlock',
+  'POST /api/waitlist',
+  'GET /api/pricing',
+  'POST /api/v1/check',
+  'POST /api/v1/gorgias/check',
+  'POST /api/stripe/webhook',
+  'POST /api/auth/signup',
+  'POST /api/auth/login',
+  'POST /api/auth/login/2fa',
+  'POST /api/auth/login/2fa/email',
+  'POST /api/auth/forgot-password',
+  'POST /api/auth/reset-password',
+  'POST /api/auth/verify-email',
+  'GET /api/team/invite',
+  'POST /api/team/accept',
+]);
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
@@ -4718,7 +4819,11 @@ const server = http.createServer(async (req, res) => {
          url.pathname === '/preview')) {
       const user = await currentUser(req);
       res.writeHead(302, {
-        Location: user ? (isAdmin(user) ? '/admin' : '/dashboard') : '/login',
+        Location: !user ? '/login'
+          : !hasTwoFactor(user)
+            ? '/two-factor-setup?next=' +
+              (isAdmin(user) ? '/admin' : '/dashboard')
+            : (isAdmin(user) ? '/admin' : '/dashboard'),
         'Cache-Control': 'no-store',
         Vary: 'Cookie',
       });
@@ -4728,6 +4833,20 @@ const server = http.createServer(async (req, res) => {
         (url.pathname === '/api/auth/me' || url.pathname === '/api/dashboard' ||
          url.pathname.startsWith('/api/admin/') || PAGES[url.pathname])) {
       await renewSessionIfNeeded(req, res);
+    }
+    // Setup-only gate: a signed-in account with no two-factor
+    // method on can only read its minimal status, run setup, log
+    // out, and use the public/onboarding/machine endpoints below.
+    // Every other API (dashboard, admin, billing, integrations,
+    // team, checks) returns 403 two_factor_setup_required until a
+    // method is on. Existing sessions are kept, not logged out.
+    if (url.pathname.startsWith('/api/') &&
+        !SETUP_ONLY_ALLOWED.has(req.method + ' ' + url.pathname) &&
+        auth.parseCookies(req)[auth.SESSION_COOKIE]) {
+      const gateUser = await currentUser(req);
+      if (gateUser && !hasTwoFactor(gateUser)) {
+        return sendTwoFactorSetupRequired(res);
+      }
     }
     if (req.method === 'GET' && url.pathname === '/api/health') {
       return sendJson(res, 200, {
@@ -4852,6 +4971,33 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'POST' && action === 'reset-2fa') return await handleAdminResetTwoFactor(req, res, targetId);
       if (req.method === 'POST' && action === 'delete') return await handleAdminDeleteUser(req, res, targetId);
     }
+    if (req.method === 'GET' &&
+        (url.pathname === '/dashboard' || url.pathname === '/admin')) {
+      const pageUser = await currentUser(req);
+      if (pageUser && !hasTwoFactor(pageUser)) {
+        res.writeHead(302, {
+          Location: '/two-factor-setup?next=' + url.pathname,
+          'Cache-Control': 'no-store',
+          Vary: 'Cookie',
+        });
+        return res.end();
+      }
+    }
+    if (req.method === 'GET' && url.pathname === '/two-factor-setup') {
+      const pageUser = await currentUser(req);
+      if (!pageUser) {
+        res.writeHead(302, { Location: '/login', 'Cache-Control': 'no-store' });
+        return res.end();
+      }
+      if (hasTwoFactor(pageUser)) {
+        const next = ['/dashboard', '/admin'].includes(
+          url.searchParams.get('next'))
+          ? url.searchParams.get('next')
+          : (isAdmin(pageUser) ? '/admin' : '/dashboard');
+        res.writeHead(302, { Location: next, 'Cache-Control': 'no-store' });
+        return res.end();
+      }
+    }
     if (req.method === 'GET' && url.pathname === '/admin') {
       const user = await currentUser(req);
       if (!isAdmin(user)) {
@@ -4871,7 +5017,10 @@ const server = http.createServer(async (req, res) => {
       const user = await currentUser(req);
       if (user) {
         res.writeHead(302, {
-          Location: isAdmin(user) ? '/admin' : '/dashboard',
+          Location: !hasTwoFactor(user)
+            ? '/two-factor-setup?next=' +
+              (isAdmin(user) ? '/admin' : '/dashboard')
+            : (isAdmin(user) ? '/admin' : '/dashboard'),
           'Cache-Control': 'no-store',
           Vary: 'Cookie',
         });

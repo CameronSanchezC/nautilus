@@ -12,8 +12,8 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   JSON file (`$DATA_DIR/store.json`) with the same interface when it is not
   (local dev/tests).
 - `lib/auth.js`: scrypt password hashing, opaque session tokens.
-- `lib/totp.js` + `lib/qr.js`: optional TOTP two-factor authentication
-- `lib/email-2fa.js`: optional email-code two-factor authentication
+- `lib/totp.js` + `lib/qr.js`: TOTP two-factor authentication
+- `lib/email-2fa.js`: email-code two-factor authentication
   (RFC 6238) and the local QR encoder for the setup screen, so the
   setup secret never goes to a third-party QR image service.
 - `lib/stripe.js`: Stripe billing without the SDK: form-encoded API calls,
@@ -70,9 +70,22 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   one with `POST /api/auth/login/2fa/email` (challenge cookie
   required, 60-second resend cooldown, challenge extended to match
   the fresh code).
-- Two-factor authentication (optional, per login user, dashboard
-  Account section; team seats have their own). Two methods, either
-  or both: authenticator app and email codes. Authenticator:
+- Two-factor authentication (required for every account: Free,
+  paid, Scale, team seats, and the site admin; per login user, team
+  seats have their own). Two methods, either or both: authenticator
+  app and email codes. An account with no method on gets a
+  setup-only session: `GET /two-factor-setup` (choose a method,
+  confirm, save recovery codes, then continue to the dashboard or
+  admin), the 2FA setup endpoints, minimal `GET /api/auth/me`
+  status (`twoFactorSetupRequired: true`), and logout. Every other
+  session API returns 403 `two_factor_setup_required`, and
+  `/dashboard` and `/admin` redirect to setup. Existing sessions
+  are kept, not logged out. API keys and Gorgias machine endpoints
+  are not human logins and keep working. New signups and team
+  invite accepts land on setup before the dashboard. Turning off
+  the last method is blocked (409 `two_factor_required`); turning
+  off one of two still works. Setup also lives in the dashboard
+  Account section. Authenticator:
   `POST /api/account/2fa/setup` `{ password }` returns a one-time
   setup secret, otpauth URL, and QR SVG (pending setup expires in
   10 minutes); `POST /api/account/2fa/enable` `{ code }` confirms
@@ -88,7 +101,8 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   `POST /api/account/2fa/recovery-codes` `{ password, code }`
   replaces the recovery code set. Recovery codes (10, shown once)
   are shared across methods: the first method turned on issues the
-  set, turning the last method off clears it. Authenticator codes
+  set. One method must stay on, so the set is never cleared by
+  turning a method off. Authenticator codes
   accept one 30-second step of clock drift and cannot be replayed
   (the accepted counter is recorded). Email codes are 6 digits,
   crypto-random, single-use, expire in 10 minutes, die after 5
@@ -287,8 +301,9 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   `POST .../notes` `{ notes }`,
   `POST .../reset-2fa` (clears both of the customer's two-factor
   methods, recovery codes, live email codes, and open login
-  challenges so a locked-out customer can log in with password
-  alone and set 2FA up fresh, and emails them a security notice;
+  challenges so a locked-out customer can log in and must set 2FA
+  up again before opening their dashboard, and emails them a
+  security notice;
   the customer drawer shows 2FA methods and recovery codes left),
   `POST .../password-reset` (emails a one-time reset link, 1h expiry,
   and returns it once as a manual fallback with `emailSent` /
