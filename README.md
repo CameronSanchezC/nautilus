@@ -310,7 +310,10 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   Pricing-section buttons go to Stripe Checkout when logged in, `/signup`
   when logged out. Without `STRIPE_SECRET_KEY`, billing endpoints return a
   clear 503 and the UI says paid plans are not open yet.
-- Magic-link login: "Email me a sign-in link" on the login page
+- Magic-link login: the login page is magic-link primary (email +
+  "Email me a sign-in link"); password sits behind "Use password
+  instead" with forgot-password there. Auth pages share the
+  dashboard card scale and night mode. "Email me a sign-in link"
   (`POST /api/auth/magic-link` `{ email }`) replaces the password
   step and, because consuming the link proves control of the
   inbox, satisfies email-code two-factor (no second email code).
