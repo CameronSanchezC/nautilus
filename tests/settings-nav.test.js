@@ -50,8 +50,8 @@ test('settings left nav reaches every existing feature', () => {
   assert.ok(dash.includes('class="settings-back" type="button" data-nav="overview"'), 'back to dashboard');
   assert.ok(dash.includes('Back to dashboard'));
   assert.ok(dash.includes('.settings-nav-item.active{background:#e0ddd4'));
-  assert.ok(dash.includes('if (name === "settings") { name = "account"; settingsPage = "profile"; }'), 'Settings defaults to Profile');
-  assert.ok(dash.includes('body.settings-open main{display:block;min-height:0}'), 'mobile pills on top');
+  assert.ok(dash.includes('if (name === "settings") { name = "account"; settingsPage = "profile"; settingsListView = true; }'), 'Settings defaults to Profile on desktop, list on mobile');
+  assert.ok(dash.includes('body.settings-open main{display:block;min-height:0}'), 'mobile single column');
   for (const [nav, scroll] of [
     ['account', 'profile-card'],
     ['account', 'two-factor-card'],
@@ -67,7 +67,7 @@ test('settings left nav reaches every existing feature', () => {
   }
   for (const label of ['Profile', 'Security', 'Notifications',
     'Reply drafts', 'Billing', 'Team', 'Integrations']) {
-    assert.ok(dash.includes('>' + label + '</button>'), label);
+    assert.ok(dash.includes('<span>' + label + '</span><span class="settings-chev"'), label);
   }
   // Back link returns to the dashboard sidebar.
   for (const page of ['profile','security','notifications','reply','billing','team','integrations']) {

@@ -49,7 +49,7 @@ test('settings bar replaces sidebar, content capped 760, no split cards', () => 
   assert.ok(dash.includes('.account-grid{grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}'));
   assert.ok(dash.includes('[data-section="billing"] .panel,[data-section="team"] .panel,[data-section="integrations"] .panel{max-width:880px;width:100%}'));
   assert.ok(dash.includes('[data-section="integrations"] .int-list{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}'));
-  assert.ok(dash.includes('.settings-nav-list{display:flex;gap:8px;overflow-x:auto'));
+  assert.ok(dash.includes('body.settings-open .settings-nav-list{display:grid;gap:0;border-top:1px solid var(--line)}'), 'mobile settings list rows, no pills');
 });
 
 test('no sidebar usage card, popup clean above company row', () => {
