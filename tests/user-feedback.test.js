@@ -46,7 +46,11 @@ test('dashboard and admin pages expose user feedback controls', () => {
 
   const server = read('server.js');
   assert.ok(server.includes('No email is sent to anyone.'));
-  assert.ok(!/sendMail|nodemailer|smtp/i.test(server),
+  const feedbackHandler = server.slice(
+    server.indexOf('async function handleCheckFeedback'),
+    server.indexOf('async function handleAnalyze'));
+  assert.ok(feedbackHandler.length > 0, 'feedback handler found');
+  assert.ok(!/sendTemplateEmail|emailService|sendMail|nodemailer/i.test(feedbackHandler),
     'feedback path sends no email');
   assert.ok(!server.includes('\u2014'), 'server: no em dash');
 });

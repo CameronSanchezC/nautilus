@@ -39,6 +39,13 @@ test('admin drawer edits email; dashboard email stays read-only', () => {
     '$("detail-email").value = c.email || "";',
     '"/api/admin/users/" + encodeURIComponent(id) + "/profile"',
     'maxlength="120"',
+    'class="profile-rows"',
+    'class="profile-row field"><label for="detail-name">Name</label>',
+    'class="profile-row field"><label for="detail-company">Company</label>',
+    'class="profile-row field"><label for="detail-email">Email (login)</label>',
+    'class="profile-cell"',
+    '.profile-row{display:grid;grid-template-columns:150px minmax(0,1fr)',
+    '.drawer-body dl{grid-template-columns:150px minmax(0,1fr)}',
   ]) assert.ok(admin.includes(line), 'admin: ' + line);
   assert.ok(admin.includes('{ name: name, company: company, email: email }'),
     'admin: save sends email');
