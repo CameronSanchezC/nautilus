@@ -59,7 +59,7 @@ test('no sidebar search bar; History search remains', () => {
 
 test('nav order and paid-only Connect section', () => {
   const order = ['data-nav="overview"', 'data-nav="check"',
-    'data-nav="history"', 'id="nav-history-count"', 'id="admin-nav"',
+    'data-nav="history"', 'id="nav-history-count"',
     'id="side-connect-label"', 'id="side-integrations"',
     'class="side-spacer"', 'id="side-company"'];
   for (let i = 1; i < order.length; i++) {
@@ -103,6 +103,24 @@ test('bottom is company row opening popup; night/logout popup only', () => {
   assert.ok(dash.includes('$("logout").addEventListener("click"'));
   assert.strictEqual((dash.match(/id="theme-toggle"/g) || []).length, 1);
   assert.strictEqual((dash.match(/id="logout"/g) || []).length, 1);
+  // Admin lives in the bottom popup only (Dec 31 2026): no header
+  // or sidebar Admin, popup item hidden until isAdmin, /admin kept.
+  assert.ok(!dash.includes('id="admin-link"'), 'no header Admin');
+  assert.ok(!dash.includes('id="admin-nav"'), 'no sidebar Admin');
+  const popup = sidebar.slice(sidebar.indexOf('id="company-menu"'));
+  const popupOrder = ['data-nav="settings"', 'data-nav="account"',
+    'data-nav="billing"', 'id="admin-menu-item"', 'id="theme-toggle"',
+    'id="logout"'];
+  for (let i = 1; i < popupOrder.length; i++) {
+    assert.ok(popup.indexOf(popupOrder[i - 1]) <
+      popup.indexOf(popupOrder[i]), popupOrder[i]);
+  }
+  assert.ok(popup.includes(
+    'href="/admin" id="admin-menu-item" style="display:none"'),
+    'Admin popup item hidden by default');
+  assert.ok(dash.includes(
+    'if (u.isAdmin) { $("admin-menu-item").style.display = ""; }'),
+    'Admin popup item shown for site admins only');
 });
 
 

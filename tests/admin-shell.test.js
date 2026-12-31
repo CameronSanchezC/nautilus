@@ -178,3 +178,51 @@ test('admin cohesion: one heading scale, 16px cards, slim pills', () => {
     assert.ok(admin.includes(fn), fn);
   }
 });
+
+test('company popup solid, --surface defined light and dark', () => {
+  const dash = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'dashboard.html'), 'utf8');
+  for (const page of [admin, dash]) {
+    assert.ok(page.includes('--card:#fff;--surface:#fff;'));
+    assert.ok(page.includes('--card:#111111;--surface:#111111;'));
+    assert.ok(page.includes(
+      'z-index:300;background:var(--card);opacity:1;' +
+      'backdrop-filter:none;-webkit-backdrop-filter:none;'),
+      'popup solid, no transparency');
+    assert.ok(!page.includes('background:var(--surface)'),
+      'no popup/row on undefined surface');
+  }
+  assert.ok(!dash.includes('var(--border)'),
+    'no undefined border var');
+});
+
+test('admin Settings content copies dashboard Settings scale', () => {
+  for (const rule of [
+    'body.settings-open .section-head{max-width:760px;margin-bottom:14px}',
+    'body.settings-open .panel{padding:20px 22px;' +
+      'border:1px solid var(--line);border-radius:16px;box-shadow:none',
+    'body.settings-open .panel-head h2',
+    'font-size:19px;font-weight:650',
+    'body.settings-open .profile-rows{border-top:1px solid var(--line)',
+    'grid-template-columns:150px minmax(0,1fr);align-items:center;' +
+      'gap:16px;padding:12px 0;border-bottom:1px solid var(--line)',
+    'body.settings-open .profile-row label{margin:0;font-size:13.5px;' +
+      'font-weight:600;color:var(--muted)}',
+    'body.settings-open .notify-row{padding:13px 0;gap:14px}',
+    'body.settings-open .email-template-btn.active{background:#e6eae7',
+    'body.settings-open .settings-nav-badge{height:22px',
+  ]) {
+    assert.ok(admin.includes(rule), rule);
+  }
+  // Mobile detail matches dashboard: 24px heading, 16/14 cards,
+  // 36px buttons, 44px inputs, 92px label column.
+  for (const rule of [
+    'body.settings-open .section-head h1{font-size:24px;font-weight:650',
+    'body.settings-open .panel{padding:16px 14px;border-radius:16px}',
+    'height:36px;min-height:36px;padding:0 14px;font-size:14px',
+    'min-height:44px;padding:10px 12px;font-size:16px',
+    'grid-template-columns:92px minmax(0,1fr);gap:12px;padding:11px 0',
+  ]) {
+    assert.ok(admin.includes(rule), rule);
+  }
+});

@@ -99,7 +99,7 @@ test('company popup, logo UI, billing UI, no sidebar search', () => {
   assert.ok(sidebar.includes('id="company-menu-email"'));
   const popup = sidebar.slice(sidebar.indexOf('id="company-menu"'));
   const order = ['data-nav="settings"', 'data-nav="account"',
-    'data-nav="billing"', 'id="theme-toggle"',
+    'data-nav="billing"', 'id="admin-menu-item"', 'id="theme-toggle"',
     'id="logout"'];
   for (let i = 1; i < order.length; i++) {
     assert.ok(popup.indexOf(order[i - 1]) < popup.indexOf(order[i]),
@@ -114,6 +114,22 @@ test('company popup, logo UI, billing UI, no sidebar search', () => {
     'outside click closes');
   assert.ok(dash.includes('html.sidebar-collapsed .company-menu'),
     'collapsed popup positioned');
+  // Admin moved into the popup (Dec 31 2026), admins only; solid
+  // popup background kept. Mobile drawer shares the same popup.
+  assert.ok(!dash.includes('id="admin-link"'), 'no header Admin');
+  assert.ok(!dash.includes('id="admin-nav"'), 'no sidebar Admin');
+  assert.ok(popup.includes(
+    '<a class="company-menu-item" role="menuitem" href="/admin" ' +
+    'id="admin-menu-item" style="display:none">'),
+    'Admin popup link hidden by default');
+  assert.ok(dash.includes(
+    'if (u.isAdmin) { $("admin-menu-item").style.display = ""; }'),
+    'Admin shown only for site admins');
+  assert.ok(dash.includes('visibleCompanyMenuItems'),
+    'keyboard menu skips hidden Admin item');
+  assert.ok(dash.includes('.company-menu{position:fixed') &&
+    dash.includes('background:var(--card);opacity:1'),
+    'solid popup background kept');
   // Logo upload spot in Profile, preview, replace, remove.
   for (const id of ['logo-preview', 'logo-upload-btn', 'logo-remove-btn',
     'logo-file']) {
