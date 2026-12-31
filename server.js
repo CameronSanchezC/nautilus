@@ -3260,7 +3260,7 @@ async function handleApiCheck(req, res, source) {
 
 // ---------- billing (Stripe) ----------
 const billingNotConfigured = (res) =>
-  sendJson(res, 503, { error: 'Billing is not configured yet. Check back soon.' });
+  sendJson(res, 503, { error: 'Billing is unavailable right now. Contact support@nautiluscx.com for help.' });
 
 async function handleBillingCheckout(req, res) {
   const user = await currentUser(req);
