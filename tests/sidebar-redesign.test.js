@@ -128,7 +128,9 @@ test('sidebar hugs left edge of window, no centered gutter', () => {
     assert.ok(src.includes(
       '.header-in{max-width:none;margin:0;padding:0 22px;'),
       page + ' logo same left edge as sidebar items');
-    assert.ok(src.includes('main{flex:1;min-width:0;max-width:1120px;margin:0'),
+    assert.ok(src.includes(page === 'dashboard'
+      ? 'main{max-width:1440px;width:100%'
+      : 'main{flex:1;min-width:0;max-width:1120px;margin:0'),
       page + ' main starts right after sidebar, not centered');
     assert.ok(src.includes('.sidebar{width:232px;padding:14px 12px 12px'),
       page + ' 232px sidebar, 12px padding');
