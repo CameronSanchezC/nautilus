@@ -74,6 +74,34 @@ test('homepage redirects signed-in users, serves marketing to anonymous', async 
   assert.strictEqual(admin.headers.get('location'), '/admin');
   await admin.text();
 
+  // /preview serves the marketing page to signed-in users (customer
+  // and admin), and ?preview=1 bypasses the homepage redirect.
+  for (const cookie of [customerCookie, adminCookie]) {
+    for (const p of ['/preview', '/?preview=1', '/index.html?preview=1']) {
+      const res = await fetch(base + p, {
+        redirect: 'manual', headers: { Cookie: cookie },
+      });
+      assert.strictEqual(res.status, 200, p);
+      assert.strictEqual(res.headers.get('cache-control'), 'no-store', p);
+      assert.match(await res.text(), /Nautilus/, p);
+    }
+  }
+  // Anonymous /preview works too; other preview values do not bypass.
+  const anonPreview = await fetch(base + '/preview', { redirect: 'manual' });
+  assert.strictEqual(anonPreview.status, 200);
+  await anonPreview.text();
+  const noBypass = await fetch(base + '/?preview=0', {
+    redirect: 'manual', headers: { Cookie: customerCookie },
+  });
+  assert.strictEqual(noBypass.status, 302);
+  assert.strictEqual(noBypass.headers.get('location'), '/dashboard');
+  await noBypass.text();
+
+  // Admin sidebar links to the preview.
+  const adminHtml = fs.readFileSync(
+    path.join(root, 'public', 'admin.html'), 'utf8');
+  assert.match(adminHtml, /href="\/preview"[^>]*>[\s\S]*?View website/);
+
   // Legal pages stay reachable while signed in.
   const terms = await fetch(base + '/terms', {
     redirect: 'manual', headers: { Cookie: customerCookie },
