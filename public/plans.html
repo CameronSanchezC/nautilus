@@ -48,7 +48,6 @@ thead .btn{width:100%}
 .no{color:#93a39d}
 .value{font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
 .note{color:var(--sage-dark);font-size:14px;margin-top:18px}
-.plan-note{color:var(--sage-dark);font-size:13.5px;line-height:1.4;min-height:38px;margin:-4px 0 16px}
 .group-row th{background:#f7f8f5;color:var(--sage-dark);font-size:11px;letter-spacing:.16em;text-transform:uppercase;padding:11px 20px}
 .billing{margin-top:34px;border-top:1px solid var(--line);padding-top:26px}
 .billing h2{font-size:28px;font-weight:350;letter-spacing:-.03em;margin-bottom:14px}
@@ -58,7 +57,6 @@ thead .btn{width:100%}
 .billing a{text-decoration:underline;text-underline-offset:3px}
 .mobile-plans{display:none}
 .plan-tabs{display:none}
-.mobile-plan-note{display:none}
 .change{display:none}
 #pricing-note{min-height:22px;margin-top:8px;color:#c8502e;font-size:14.5px}
 footer{background:#05090b;color:#b9cdc5;font-size:14.5px;padding:40px 0 32px}
@@ -77,8 +75,6 @@ main{padding:34px 0 52px}h1{font-size:42px}.sub{font-size:16px;margin:10px 0 24p
 .mobile-plans{display:block}
 .mobile-plan{display:none}
 .mobile-plan.active{display:block}
-.mobile-plan-note{display:block;color:var(--sage-dark);font-size:14.5px;margin-top:8px}
-.mobile-plan.growth .mobile-plan-note{color:#b9cdc5}
 .mobile-plan{background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 12px 32px rgba(8,19,26,.07)}
 .mobile-plan.growth{background:#0b2b2e;border-color:#0b2b2e;color:#fff}
 .mobile-plan.growth .plan-name,.mobile-plan.growth .plan-price span:not([data-price]),.mobile-plan.growth .mobile-features span:first-child{color:#b9cdc5}
@@ -123,35 +119,31 @@ main{padding:34px 0 52px}h1{font-size:42px}.sub{font-size:16px;margin:10px 0 24p
 <main>
   <div class="wrap">
     <h1>Compare plans</h1>
-    <p class="sub">Same checker on every plan. Paid plans unlock your team, Gorgias, and API. No photos stored.</p>
+    <p class="sub">Same checker on every plan. No photos stored.</p>
 
     <div class="table-shell">
       <table>
         <thead>
           <tr>
-            <th scope="col"><span class="plan-name">Features</span></th>
+            <th scope="col"></th>
             <th scope="col" class="plan-col">
               <div class="plan-name">Free</div>
               <div class="plan-price">$0<span> / month</span></div>
-              <p class="plan-note">Try real claim photos in the dashboard.</p>
               <a class="btn btn-ghost" data-free-plan-btn href="/signup">Start free</a>
             </th>
             <th scope="col" class="plan-col">
               <div class="plan-name">Starter</div>
               <div class="plan-price"><span data-price="starter">$49</span><span> / month</span></div>
-              <p class="plan-note">Unlock team seats, Gorgias, and API.</p>
               <button class="btn btn-ghost plan-btn" type="button" data-plan="starter">Start Starter</button>
             </th>
             <th scope="col" class="plan-col growth-col">
               <div class="plan-name">Growth</div>
               <div class="plan-price"><span data-price="growth">$149</span><span> / month</span></div>
-              <p class="plan-note">More checks and seats for higher volume.</p>
               <button class="btn btn-dark plan-btn" type="button" data-plan="growth">Start Growth</button>
             </th>
             <th scope="col" class="plan-col">
               <div class="plan-name">Scale</div>
               <div class="plan-price">Custom</div>
-              <p class="plan-note">Custom volume and priority support.</p>
               <a class="btn btn-ghost" href="mailto:support@nautiluscx.com?subject=Nautilus%20Scale%20plan">Contact us</a>
             </th>
           </tr>
@@ -168,15 +160,7 @@ main{padding:34px 0 52px}h1{font-size:42px}.sub{font-size:16px;margin:10px 0 24p
           </tr>
           <tr class="group-row"><th scope="rowgroup" colspan="5">Every plan</th></tr>
           <tr>
-            <th scope="row">AI photo check<small>Verdict, risk score, and evidence</small></th>
-            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td><td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td><td class="growth-col"><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td><td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
-          </tr>
-          <tr>
-            <th scope="row">Reply draft<small>A response you can copy to the customer</small></th>
-            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td><td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td><td class="growth-col"><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td><td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
-          </tr>
-          <tr>
-            <th scope="row">Dashboard and check history</th>
+            <th scope="row">AI photo check, reply draft, and history<small>Verdict, risk score, and evidence</small></th>
             <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td><td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td><td class="growth-col"><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td><td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
           </tr>
           <tr class="group-row"><th scope="rowgroup" colspan="5">Paid plans</th></tr>
@@ -188,7 +172,6 @@ main{padding:34px 0 52px}h1{font-size:42px}.sub{font-size:16px;margin:10px 0 24p
             <th scope="row">API</th>
             <td><span class="no" aria-label="Not included">-</span></td><td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td><td class="growth-col"><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td><td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
           </tr>
-          <tr class="group-row"><th scope="rowgroup" colspan="5">Support</th></tr>
           <tr>
             <th scope="row">Support</th>
             <td><span class="no" aria-label="Not included">-</span></td><td>Email</td><td class="growth-col">Email</td><td>Priority</td>
@@ -205,89 +188,76 @@ main{padding:34px 0 52px}h1{font-size:42px}.sub{font-size:16px;margin:10px 0 24p
     </div>
     <section class="mobile-plans" aria-label="Plan comparison">
       <article class="mobile-plan" data-plan-card="free">
-        <div class="mobile-plan-top"><div><div class="plan-name">Free</div><div class="plan-price">$0<span> / month</span></div><p class="mobile-plan-note">Try it on real claims.</p></div></div>
+        <div class="mobile-plan-top"><div><div class="plan-name">Free</div><div class="plan-price">$0<span> / month</span></div></div></div>
         <p class="change"><strong>Start here:</strong> dashboard checks only. No team seats, Gorgias, or API.</p>
         <ul class="mobile-features">
           <li class="mobile-group">Limits</li>
           <li><span>Checks / month</span><strong>20</strong></li>
           <li><span>Team seats</span><span class="no" aria-label="Not included">-</span></li>
           <li class="mobile-group">Every plan</li>
-          <li><span>AI photo check</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
-          <li><span>Reply draft</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
-          <li><span>Dashboard and history</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
+          <li><span>AI check, reply draft, and history</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
           <li class="mobile-group">Paid plans</li>
           <li><span>Gorgias</span><span class="no" aria-label="Not included">-</span></li>
           <li><span>API</span><span class="no" aria-label="Not included">-</span></li>
-          <li class="mobile-group">Support</li>
           <li><span>Support</span><span class="no" aria-label="Not included">-</span></li>
         </ul>
         <a class="btn btn-ghost" data-free-plan-btn href="/signup">Start free</a>
       </article>
       <article class="mobile-plan" data-plan-card="starter">
-        <div class="mobile-plan-top"><div><div class="plan-name">Starter</div><div class="plan-price"><span data-price="starter">$49</span><span> / month</span></div><p class="mobile-plan-note">For small support teams.</p></div></div>
+        <div class="mobile-plan-top"><div><div class="plan-name">Starter</div><div class="plan-price"><span data-price="starter">$49</span><span> / month</span></div></div></div>
         <p class="change"><strong>Everything in Free, plus:</strong> team seats, Gorgias, API, and email support.</p>
         <ul class="mobile-features">
           <li class="mobile-group">Limits</li>
           <li><span>Checks / month</span><strong><span data-checks="starter">1,000</span></strong></li>
           <li><span>Team seats</span><strong>10</strong></li>
           <li class="mobile-group">Every plan</li>
-          <li><span>AI photo check</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
-          <li><span>Reply draft</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
-          <li><span>Dashboard and history</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
+          <li><span>AI check, reply draft, and history</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
           <li class="mobile-group">Paid plans</li>
           <li><span>Gorgias</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
           <li><span>API</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
-          <li class="mobile-group">Support</li>
           <li><span>Support</span><strong>Email</strong></li>
         </ul>
         <button class="btn btn-ghost plan-btn" type="button" data-plan="starter">Start Starter</button>
       </article>
       <article class="mobile-plan growth active" data-plan-card="growth">
-        <div class="mobile-plan-top"><div><div class="plan-name">Growth</div><div class="plan-price"><span data-price="growth">$149</span><span> / month</span></div><p class="mobile-plan-note">For growing support teams.</p></div></div>
+        <div class="mobile-plan-top"><div><div class="plan-name">Growth</div><div class="plan-price"><span data-price="growth">$149</span><span> / month</span></div></div></div>
         <p class="change"><strong>Everything in Starter, plus:</strong> more monthly checks and more team seats.</p>
         <ul class="mobile-features">
           <li class="mobile-group">Limits</li>
           <li><span>Checks / month</span><strong><span data-checks="growth">5,000</span></strong></li>
           <li><span>Team seats</span><strong>25</strong></li>
           <li class="mobile-group">Every plan</li>
-          <li><span>AI photo check</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
-          <li><span>Reply draft</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
-          <li><span>Dashboard and history</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
+          <li><span>AI check, reply draft, and history</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
           <li class="mobile-group">Paid plans</li>
           <li><span>Gorgias</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
           <li><span>API</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
-          <li class="mobile-group">Support</li>
           <li><span>Support</span><strong>Email</strong></li>
         </ul>
         <button class="btn btn-white plan-btn" type="button" data-plan="growth">Start Growth</button>
       </article>
       <article class="mobile-plan" data-plan-card="scale">
-        <div class="mobile-plan-top"><div><div class="plan-name">Scale</div><div class="plan-price">Custom</div><p class="mobile-plan-note">For high claim volume.</p></div></div>
+        <div class="mobile-plan-top"><div><div class="plan-name">Scale</div><div class="plan-price">Custom</div></div></div>
         <p class="change"><strong>Everything in Growth, plus:</strong> custom volume and priority support.</p>
         <ul class="mobile-features">
           <li class="mobile-group">Limits</li>
           <li><span>Checks / month</span><strong>Custom</strong></li>
           <li><span>Team seats</span><strong>100</strong></li>
           <li class="mobile-group">Every plan</li>
-          <li><span>AI photo check</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
-          <li><span>Reply draft</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
-          <li><span>Dashboard and history</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
+          <li><span>AI check, reply draft, and history</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
           <li class="mobile-group">Paid plans</li>
           <li><span>Gorgias</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
           <li><span>API</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
-          <li class="mobile-group">Support</li>
           <li><span>Support</span><strong>Priority</strong></li>
         </ul>
         <a class="btn btn-ghost" href="mailto:support@nautiluscx.com?subject=Nautilus%20Scale%20plan">Contact us</a>
       </article>
     </section>
     <section class="billing" aria-labelledby="billing-title">
-      <h2 id="billing-title">Billing, in plain words</h2>
+      <h2 id="billing-title">Billing</h2>
       <ul>
-        <li>Paid plans bill monthly and renew until you cancel.</li>
-        <li>Cancel anytime. Paid access stays until the end of that billing period, then your account moves to Free.</li>
+        <li>Cancel anytime. Paid access stays until the period ends, then you move to Free.</li>
         <li>Checks reset on the 1st each month and do not roll over.</li>
-        <li>Scale pricing and limits are agreed before you start. <a href="/refunds">Refund policy</a></li>
+        <li>Scale terms are agreed before you start. <a href="/refunds">Refund policy</a></li>
       </ul>
     </section>
     <p id="pricing-note" role="status" aria-live="polite"></p>
@@ -309,7 +279,7 @@ main{padding:34px 0 52px}h1{font-size:42px}.sub{font-size:16px;margin:10px 0 24p
       </nav>
     </div>
     <div class="footer-base">
-      <span>&copy; 2026 Nautilus. E-commerce fraud protection.</span>
+      <span>&copy; 2026 Nautilus.</span>
       <a href="mailto:support@nautiluscx.com">support@nautiluscx.com</a>
     </div>
   </div>
