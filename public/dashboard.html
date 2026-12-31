@@ -1238,6 +1238,16 @@ html{background:var(--bg);overscroll-behavior-y:none}
 body{min-height:100dvh;background:var(--bg);overscroll-behavior-y:none}
 header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
 @media(max-width:900px){main{padding-bottom:env(safe-area-inset-bottom)}main>.section.active{padding-bottom:calc(64px + env(safe-area-inset-bottom))}body.settings-open.settings-detail-view main>.section.active{padding-bottom:calc(56px + env(safe-area-inset-bottom))}}
+
+/* Money saved: fourth hero stat, only once the customer sets
+   their average refund/replacement cost in Profile. */
+.hero-stats.has-savings{grid-template-columns:repeat(4,minmax(0,1fr))}
+.hero-stat .s{font-size:12px;color:#9fc2bd;margin-top:3px;line-height:1.4}
+@media(max-width:640px){
+ .hero-stats.has-savings{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px}
+}
+.savings-note{grid-column:2;font-size:12.5px;color:var(--muted);line-height:1.45;margin-top:2px}
+@media(max-width:900px){.savings-note{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -1282,6 +1292,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
       <div class="hero-stat"><div class="n" id="hero-checks">-</div><div class="l">Checks this month</div></div>
       <div class="hero-stat"><div class="n" id="hero-flagged">-</div><div class="l">Share flagged</div></div>
       <div class="hero-stat"><div class="n" id="hero-remaining">-</div><div class="l">Checks remaining</div></div>
+      <div class="hero-stat" id="hero-savings" style="display:none"><div class="n" id="hero-saved">-</div><div class="l">Estimated saved this month</div><div class="s" id="hero-saved-sub"></div></div>
     </div>
   </section>
   <div class="notice" id="billing-notice" role="status"></div>
@@ -1550,6 +1561,12 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
         <div class="profile-value is-empty" id="acc-company-value">Not set</div>
         <input id="acc-company-input" readonly type="text" autocomplete="organization" maxlength="120" style="display:none">
       </div>
+      <div class="field">
+        <label for="acc-savings-input">Average refund/replacement cost</label>
+        <div class="profile-value is-empty" id="acc-savings-value">Not set</div>
+        <input id="acc-savings-input" readonly type="number" inputmode="decimal" min="1" max="100000" step="0.01" placeholder="e.g. 60" style="display:none">
+        <p class="savings-note" id="acc-savings-note" style="display:none">Set this and Nautilus estimates money saved from flagged AI-made or AI-edited claim photos. Leave blank to hide savings.</p>
+      </div>
       </div>
       <div class="billing-actions" id="acc-profile-actions" style="margin-top:0;display:none">
         <button class="btn btn-ghost btn-xs" type="button" id="acc-cancel-profile" style="display:none">Cancel</button>
@@ -1559,7 +1576,32 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
       <dl>
         <div class="profile-static"><dt>Email</dt><dd class="break-any"><span id="acc-email">-</span><span class="verified-pill" id="acc-email-verified"></span></dd></div>
       </dl>
-      <p class="note" style="margin-top:10px">To change your login email, contact <a href="mailto:support@nautiluscx.com">support@nautiluscx.com</a>.</p>
+      <p class="note" id="acc-email-pending" role="status" aria-live="polite" style="margin-top:10px;display:none"></p>
+      <div class="billing-actions" style="margin-top:10px">
+        <button class="btn btn-ghost btn-sm" type="button" id="acc-change-email">Change email</button>
+        <button class="btn btn-ghost btn-sm" type="button" id="acc-cancel-email-change" style="display:none">Cancel change</button>
+      </div>
+      <div id="acc-email-change-form" style="display:none;margin-top:14px">
+        <p class="note">We email a confirmation link to the new address. Your login email changes only after you confirm it there. Work emails only.</p>
+        <div class="field" style="margin-top:12px">
+          <label for="acc-new-email-input">New email</label>
+          <input id="acc-new-email-input" type="email" autocomplete="email" maxlength="254" placeholder="you@yourstore.com">
+        </div>
+        <div class="field">
+          <label for="acc-email-change-password">Confirm your password</label>
+          <input id="acc-email-change-password" type="password" autocomplete="current-password">
+        </div>
+        <div class="field">
+          <label for="acc-email-change-code" id="acc-email-change-code-label">Current code or recovery code</label>
+          <input id="acc-email-change-code" type="text" autocomplete="one-time-code" placeholder="6-digit code or recovery code">
+        </div>
+        <div class="billing-actions">
+          <button class="btn btn-sm" type="button" id="acc-send-email-change">Send confirmation</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="acc-email-change-email-code" style="display:none">Email me a code</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="acc-close-email-change">Cancel</button>
+        </div>
+      </div>
+      <p class="note" id="acc-email-change-status" role="status" aria-live="polite" style="margin-top:10px"></p>
       <div class="billing-actions" id="acc-verify-actions" style="display:none">
         <button class="btn btn-ghost btn-sm" type="button" id="acc-resend-verification">Resend verification email</button>
       </div>
@@ -2093,6 +2135,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
       "<dt>When</dt><dd>" + esc(date) + "</dd>" +
       "<dt>Source</dt><dd>" + esc(c.source || "dashboard") + (c.ticketId ? " · ticket #" + esc(c.ticketId) : "") + "</dd>" +
       (c.checkedByEmail ? "<dt>Checked by</dt><dd>" + esc(c.checkedByEmail) + "</dd>" : "") +
+      (c.estimatedSaved != null ? "<dt>Estimated saved</dt><dd>" + esc(money(c.estimatedSaved)) + " if this claim is stopped</dd>" : "") +
       "</dl>" +
       '<div class="kicker">What the customer said</div><p>' + esc(c.claimContext || "They did not say.") + "</p>" +
       '<div id="drawer-detail"><p class="empty">Loading evidence…</p></div>' +
@@ -2163,6 +2206,27 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
 
   function cap(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
   function fmt(n){ return Number(n || 0).toLocaleString("en-US"); }
+  function money(n){
+    return "$" + Number(n || 0).toLocaleString("en-US", {
+      minimumFractionDigits: Number(n) % 1 ? 2 : 0,
+      maximumFractionDigits: 2 });
+  }
+  // Hidden until the customer sets their average cost in Profile.
+  function renderSavings(savings){
+    var box = $("hero-savings");
+    var stats = document.querySelector(".hero-stats");
+    if (!savings) {
+      box.style.display = "none";
+      if (stats) stats.classList.remove("has-savings");
+      return;
+    }
+    box.style.display = "";
+    if (stats) stats.classList.add("has-savings");
+    $("hero-saved").textContent = money(savings.estimatedSavedThisMonth);
+    $("hero-saved-sub").textContent =
+      fmt(savings.flaggedThisMonth) + " flagged this month · " +
+      money(savings.estimatedSavedAllTime) + " all time";
+  }
   var accountStatusLabel = "-";
   var integrationState = { keys: null, gorgias: null };
   function setSettingsStatus(id, text){
@@ -2734,7 +2798,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     var name = (company || "").trim();
     $("logo-label").textContent = name || "Company";
   }
-  var savedProfile = { name: "", company: "" };
+  var savedProfile = { name: "", company: "", avgReplacementCost: null, canEditSavings: false };
   function setProfileEditing(editing){
     profileEditing = editing;
     $("acc-name-input").readOnly = !editing;
@@ -2745,6 +2809,16 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     $("acc-company-input").style.display = editing && !isSeat ? "" : "none";
     $("acc-name-value").style.display = editing ? "none" : "";
     $("acc-company-value").style.display = editing ? "none" : "";
+    var canEditSavings = Boolean(savedProfile.canEditSavings);
+    $("acc-savings-input").readOnly = !editing;
+    $("acc-savings-input").style.display =
+      editing && canEditSavings ? "" : "none";
+    $("acc-savings-value").style.display =
+      editing && canEditSavings ? "none" : "";
+    $("acc-savings-note").style.display = editing ? "" : "none";
+    $("acc-savings-note").textContent = canEditSavings
+      ? "Set this and Nautilus estimates money saved from flagged AI-made or AI-edited claim photos. Leave blank to hide savings."
+      : "Only the owner and team admins can change this.";
     $("acc-edit-profile").style.display = editing ? "none" : "";
     $("acc-profile-actions").style.display = editing ? "" : "none";
     $("acc-cancel-profile").style.display = editing ? "" : "none";
@@ -2791,16 +2865,49 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     $("greeting").textContent = u.name
       ? "Welcome, " + u.name.split(" ")[0] + "." : "Your checks.";
     applySideCompany(u);
-    savedProfile = { name: u.name || "", company: u.company || "" };
+    savedProfile = { name: u.name || "", company: u.company || "",
+      avgReplacementCost: u.avgReplacementCost == null
+        ? null : Number(u.avgReplacementCost),
+      canEditSavings: Boolean(u.canEditSavings) };
     $("acc-name-value").textContent = savedProfile.name || "Not set";
     $("acc-name-value").classList.toggle("is-empty", !savedProfile.name);
     $("acc-company-value").textContent = savedProfile.company || "Not set";
     $("acc-company-value").classList.toggle("is-empty", !savedProfile.company);
+    $("acc-savings-value").textContent =
+      savedProfile.avgReplacementCost == null
+        ? "Not set" : money(savedProfile.avgReplacementCost);
+    $("acc-savings-value").classList.toggle("is-empty",
+      savedProfile.avgReplacementCost == null);
     if (!profileEditing) {
       $("acc-name-input").value = savedProfile.name;
       $("acc-company-input").value = savedProfile.company;
+      $("acc-savings-input").value =
+        savedProfile.avgReplacementCost == null
+          ? "" : savedProfile.avgReplacementCost;
     }
+    setProfileEditing(profileEditing);
     applyCompanyLogo(u);
+    syncEmailChange(u);
+  }
+  var emailChangeMethods = { authenticator: false, email: false };
+  function syncEmailChange(u){
+    var pending = u && u.pendingEmail;
+    var note = $("acc-email-pending");
+    if (pending) {
+      note.textContent = "Email change pending: confirm " + pending +
+        " from that inbox to finish. Your login email is still " +
+        (u.email || "") + " until then.";
+      note.style.display = "";
+      if (!$("acc-new-email-input").value) {
+        $("acc-new-email-input").value = pending;
+      }
+    } else {
+      note.textContent = "";
+      note.style.display = "none";
+    }
+    $("acc-cancel-email-change").style.display = pending ? "" : "none";
+    $("acc-change-email").textContent = pending
+      ? "Resend or change again" : "Change email";
   }
   function applyCompanyLogo(u){
     var label = (u.company || "").trim() || (u.name || "").trim() ||
@@ -2910,7 +3017,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
         status.textContent = e.message || "Could not remove the logo.";
       }).finally(function(){ btn.disabled = false; });
   });
-  ["acc-name-input", "acc-company-input"].forEach(function(id){
+  ["acc-name-input", "acc-company-input", "acc-savings-input"].forEach(function(id){
     $(id).addEventListener("input", function(){
       profileDirty = true;
       $("acc-profile-status").textContent = "";
@@ -2925,6 +3032,9 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
   $("acc-cancel-profile").addEventListener("click", function(){
     $("acc-name-input").value = savedProfile.name;
     $("acc-company-input").value = savedProfile.company;
+    $("acc-savings-input").value =
+      savedProfile.avgReplacementCost == null
+        ? "" : savedProfile.avgReplacementCost;
     syncLogoLabel(savedProfile.company);
     profileDirty = false;
     $("acc-profile-status").textContent = "";
@@ -2940,20 +3050,50 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
       $("acc-name-input").focus();
       return;
     }
+    var canEditSavings = Boolean(savedProfile.canEditSavings);
+    var savingsRaw = $("acc-savings-input").value.trim();
+    var savingsValue = savingsRaw === "" ? null : Number(savingsRaw);
+    if (canEditSavings && savingsValue !== null &&
+        (!Number.isFinite(savingsValue) || savingsValue < 1 ||
+         savingsValue > 100000)) {
+      status.textContent =
+        "Average refund/replacement cost must be between $1 and " +
+        "$100,000. Leave it blank to hide savings.";
+      $("acc-savings-input").focus();
+      return;
+    }
+    var savingsChanged = canEditSavings &&
+      savingsValue !== savedProfile.avgReplacementCost;
     btn.disabled = true; btn.textContent = "Saving…"; $("acc-cancel-profile").disabled = true;
     status.textContent = "";
-    fetch("/api/account/profile", { method:"POST",
-      headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify(lastDash && lastDash.user && lastDash.user.team &&
+    var postJson = function(path, body){
+      return fetch(path, { method:"POST",
+        headers:{ "Content-Type":"application/json" },
+        body: JSON.stringify(body) })
+        .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
+        .then(function(res){
+          if (!res.ok) throw new Error(res.d.error || "Could not save your profile.");
+          return res.d;
+        });
+    };
+    postJson("/api/account/profile",
+      lastDash && lastDash.user && lastDash.user.team &&
         lastDash.user.team.role !== "owner"
-        ? { name: name } : { name: name, company: company }) })
-      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
-      .then(function(res){
-        if (!res.ok) throw new Error(res.d.error || "Could not save your profile.");
+        ? { name: name } : { name: name, company: company })
+      .then(function(d){
+        if (!savingsChanged) return d;
+        return postJson("/api/account/savings",
+          { avgReplacementCost: savingsValue });
+      })
+      .then(function(d){
         profileDirty = false;
         setProfileEditing(false);
-        applyProfile(res.d.user);
-        if (lastDash) lastDash.user = res.d.user;
+        applyProfile(d.user);
+        if (lastDash) lastDash.user = d.user;
+        if ("savings" in d) {
+          if (lastDash) lastDash.savings = d.savings;
+          renderSavings(d.savings || null);
+        }
         status.textContent = "Profile saved.";
       })
       .catch(function(e){ status.textContent = e.message; })
@@ -2981,6 +3121,107 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
       .finally(function(){ btn.disabled = false; btn.textContent = "Resend verification email"; });
   });
 
+  // ---------- self-serve email change ----------
+  function emailChangePost(path, body, method){
+    return fetch(path, { method: method || "POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify(body || {}) })
+      .then(function(r){ return r.json().then(function(d){
+        if (!r.ok) throw new Error(d.error || "Something went wrong.");
+        return d;
+      }); });
+  }
+  $("acc-change-email").addEventListener("click", function(){
+    var form = $("acc-email-change-form");
+    var show = form.style.display === "none";
+    form.style.display = show ? "" : "none";
+    if (show) $("acc-new-email-input").focus();
+  });
+  $("acc-close-email-change").addEventListener("click", function(){
+    $("acc-email-change-form").style.display = "none";
+    $("acc-email-change-password").value = "";
+    $("acc-email-change-code").value = "";
+    $("acc-email-change-status").textContent = "";
+  });
+  $("acc-email-change-email-code").addEventListener("click", function(){
+    var btn = $("acc-email-change-email-code");
+    var status = $("acc-email-change-status");
+    var password = $("acc-email-change-password").value;
+    if (!password) {
+      status.textContent = "Enter your password first.";
+      $("acc-email-change-password").focus();
+      return;
+    }
+    btn.disabled = true;
+    emailChangePost("/api/account/2fa/email/code",
+      { password: password })
+      .then(function(){
+        status.textContent = "Code emailed to your current email.";
+        $("acc-email-change-code").focus();
+      })
+      .catch(function(e){ status.textContent = e.message; })
+      .finally(function(){ btn.disabled = false; });
+  });
+  $("acc-send-email-change").addEventListener("click", function(){
+    var btn = $("acc-send-email-change");
+    var status = $("acc-email-change-status");
+    var newEmail = $("acc-new-email-input").value.trim();
+    var password = $("acc-email-change-password").value;
+    var code = $("acc-email-change-code").value.trim();
+    if (!newEmail) {
+      status.textContent = "Enter your new work email.";
+      $("acc-new-email-input").focus();
+      return;
+    }
+    if (!password) {
+      status.textContent = "Confirm your password.";
+      $("acc-email-change-password").focus();
+      return;
+    }
+    if (!code) {
+      status.textContent = emailChangeMethods.email &&
+        !emailChangeMethods.authenticator
+        ? "Email yourself a code, then enter it here."
+        : "Enter a current code or a recovery code.";
+      $("acc-email-change-code").focus();
+      return;
+    }
+    btn.disabled = true; btn.textContent = "Sending...";
+    emailChangePost("/api/account/email-change",
+      { newEmail: newEmail, password: password, code: code })
+      .then(function(d){
+        $("acc-email-change-password").value = "";
+        $("acc-email-change-code").value = "";
+        $("acc-email-change-form").style.display = "none";
+        if (d.user) {
+          if (lastDash) lastDash.user = d.user;
+          applyProfile(d.user);
+        }
+        status.textContent = d.message ||
+          "Confirmation email sent to " + newEmail + ".";
+      })
+      .catch(function(e){ status.textContent = e.message; })
+      .finally(function(){
+        btn.disabled = false; btn.textContent = "Send confirmation";
+      });
+  });
+  $("acc-cancel-email-change").addEventListener("click", function(){
+    var btn = $("acc-cancel-email-change");
+    var status = $("acc-email-change-status");
+    btn.disabled = true;
+    emailChangePost("/api/account/email-change", {}, "DELETE")
+      .then(function(d){
+        if (d.user) {
+          if (lastDash) lastDash.user = d.user;
+          applyProfile(d.user);
+        }
+        $("acc-new-email-input").value = "";
+        status.textContent = "Email change cancelled.";
+      })
+      .catch(function(e){ status.textContent = e.message; })
+      .finally(function(){ btn.disabled = false; });
+  });
+
   // ---------- two-factor authentication ----------
   function twoFactorPost(path, body){
     return fetch(path, { method:"POST",
@@ -2996,6 +3237,11 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     var authenticator = Boolean(methods.authenticator || (u && u.totpEnabled));
     var email = Boolean(methods.email || (u && u.emailTwoFactorEnabled));
     var on = authenticator || email;
+    emailChangeMethods = { authenticator: authenticator, email: email };
+    $("acc-email-change-email-code").style.display = email ? "" : "none";
+    $("acc-email-change-code-label").textContent = authenticator
+      ? "Current code or recovery code"
+      : "Email code or recovery code";
     setSettingsStatus("settings-security-status", !on ? "Setup needed"
       : [authenticator ? "Authenticator" : "", email ? "Email codes" : ""]
         .filter(Boolean).join(" + ") + " on");
@@ -3450,6 +3696,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
           { month:"short", day:"numeric", year:"numeric" });
       }
       renderUsage(d.usage);
+      renderSavings(d.savings || null);
       renderBilling(d);
       renderHistory(d.checks, d.historyTotal);
       loadTeam();
@@ -3586,6 +3833,11 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
         r.evidenceSignals.map(function(s){ return "<li>" + esc(s) + "</li>"; }).join("") + "</ul>";
     }
     if (r.claimRegion) html += "<p><strong>Where the damage should be:</strong> " + esc(r.claimRegion) + "</p>";
+    if (check && check.estimatedSaved != null) {
+      html += "<p><strong>Estimated saved:</strong> " +
+        esc(money(check.estimatedSaved)) +
+        " if this claim is stopped.</p>";
+    }
     if (r.recommendedNextStep) html += "<p><strong>Next step:</strong> " + esc(r.recommendedNextStep) + "</p>";
     if (r.customerReply) {
       html += '<div class="reply-box"><div class="lbl">Reply you can send</div><div class="reply-text">' + esc(r.customerReply) + "</div></div>";

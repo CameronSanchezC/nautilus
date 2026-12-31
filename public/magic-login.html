@@ -118,7 +118,7 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
   function showTwoFactor(d){
     var methods = d.twoFactorMethods || {};
     $("title").textContent = "One more step.";
-    $("sub").textContent = "Your link worked. Two-factor authentication still applies to this account.";
+    $("sub").textContent = "Your link worked. Enter your authenticator code to finish signing in.";
     $("status").textContent = "";
     $("two-factor-form").style.display = "";
     $("two-factor-email-row").style.display = methods.email ? "" : "none";
