@@ -339,17 +339,22 @@ async function handleMe(req, res) {
   sendJson(res, 200, { ok: true, user: publicUser(user), usage: await usageFor(user) });
 }
 
-// Profile edits are name and company only, for the account owner and
-// for admins editing a customer. Email is the login identity, so it
-// is never accepted here: an email field in the body is ignored and
-// the stored email cannot change through this path. Partial updates
-// are allowed; a present name must be non-empty, company may be
-// cleared. Values are trimmed, inner whitespace collapsed, and capped
-// at 120 characters (rejected, not silently cut).
+// Owners can edit name and company only. Admins can also change a
+// customer's email, which is that customer's login identity. An
+// email field in an owner's body is ignored. Partial updates are
+// allowed; a present name must be non-empty, company may be cleared.
+// Name/company values are trimmed, inner whitespace collapsed, and
+// capped at 120 characters (rejected, not silently cut). Admin email
+// values are trimmed, lowercased, format-checked, and capped at 254.
 const PROFILE_MAX = 120;
-function parseProfile(body) {
+const EMAIL_MAX = 254;
+function parseProfile(body, options) {
+  const allowEmail = Boolean(options && options.allowEmail);
+  const sendError = allowEmail
+    ? 'Send a name, company, or email to update.'
+    : 'Send a name or company to update.';
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    return { error: 'Send a name or company to update.' };
+    return { error: sendError };
   }
   const profile = {};
   for (const field of ['name', 'company']) {
@@ -366,9 +371,15 @@ function parseProfile(body) {
     if (field === 'name' && !value) return { error: 'Enter a name.' };
     profile[field] = value;
   }
-  if (!Object.keys(profile).length) {
-    return { error: 'Send a name or company to update.' };
+  if (allowEmail && 'email' in body) {
+    if (typeof body.email !== 'string') return { error: 'Email must be text.' };
+    const email = normEmail(body.email);
+    if (email.length > EMAIL_MAX || !EMAIL_RE.test(email)) {
+      return { error: 'Enter a valid email.' };
+    }
+    profile.email = email;
   }
+  if (!Object.keys(profile).length) return { error: sendError };
   return { profile };
 }
 
@@ -1982,15 +1993,32 @@ async function handleAdminNotes(req, res, userId) {
   sendJson(res, 200, { ok: true, adminNotes: user.adminNotes });
 }
 
-// Admin edits a customer's name and company from the drawer. Same
-// validation as the owner's own profile edit; email stays read-only.
+// Admin edits a customer's name, company, and login email from the
+// drawer. Sessions point at the user id, not the email, so changing
+// the email preserves existing sessions. The customer uses the new
+// email with the same password for future logins.
 async function handleAdminUpdateProfile(req, res, userId) {
   const admin = await requireAdmin(req, res);
   if (!admin) return;
-  const { profile, error } = parseProfile(await readBody(req));
+  const { profile, error } = parseProfile(await readBody(req), { allowEmail: true });
   if (error) return sendJson(res, 400, { error });
+  if (profile.email) {
+    let target = null;
+    try { target = await store.getUserById(userId); } catch (err) {
+      if (err.code !== '22P02') throw err;
+    }
+    if (!target) return sendJson(res, 404, { error: 'User not found.' });
+    if (isAdmin(target) && !adminEmails().includes(profile.email)) {
+      return sendJson(res, 400, {
+        error: 'That email would remove admin access. Update ADMIN_EMAILS first.',
+      });
+    }
+  }
   const user = await store.updateUserProfile(userId, profile);
   if (!user) return sendJson(res, 404, { error: 'User not found.' });
+  if (user.duplicateEmail) {
+    return sendJson(res, 409, { error: 'Another account already uses that email.' });
+  }
   console.log('[nautilus] admin profile updated:', admin.email, '->', user.email);
   sendJson(res, 200, { ok: true, user: publicUser(user) });
 }
