@@ -447,6 +447,10 @@ html[data-theme="dark"] .drop .drop-ic{background:#fff;color:var(--black)}
 /* integrations */
 .int-item{border-radius:24px;background:var(--surface-2)}
 .int-mark{border-radius:999px;font-family:var(--sans);font-weight:600}
+.int-mark.int-logo{width:auto;min-width:44px;padding:6px 12px;border-radius:14px;background:#fff}
+.int-logo img{display:block;width:auto}
+.int-logo .zendesk-logo{height:32px}
+.int-logo .kustomer-logo{height:20px}
 .int-head-text h3{font-family:var(--sans);font-weight:500;letter-spacing:-.02em;font-size:21px}
 .code{background:var(--black);border-radius:18px}
 html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,.09)}
@@ -791,7 +795,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       </div>
       <div class="int-item soon">
         <button class="int-head" type="button" id="int-head-zendesk" aria-expanded="false" aria-controls="int-panel-zendesk">
-          <span class="int-mark" aria-hidden="true">Z</span>
+          <span class="int-mark int-logo" aria-hidden="true"><img class="zendesk-logo" src="/assets/zendesk-logo.svg" alt="" width="78" height="56" loading="lazy"></span>
           <span class="int-head-text"><h3>Zendesk</h3><p>Coming soon.</p></span>
           <span class="int-status soon">Coming soon</span>
           <svg class="int-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
@@ -799,6 +803,19 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         <div class="int-panel" id="int-panel-zendesk" role="region" aria-labelledby="int-head-zendesk" inert>
           <div class="int-panel-in"><div class="int-body">
             <p class="note">A built-in Zendesk connection is coming. Until then, connecting your own system above works. Tell us you need Zendesk and it moves up the list.</p>
+          </div></div>
+        </div>
+      </div>
+      <div class="int-item soon">
+        <button class="int-head" type="button" id="int-head-kustomer" aria-expanded="false" aria-controls="int-panel-kustomer">
+          <span class="int-mark int-logo" aria-hidden="true"><img class="kustomer-logo" src="/assets/kustomer-logo.png" alt="" width="2214" height="401" loading="lazy"></span>
+          <span class="int-head-text"><h3>Kustomer</h3><p>Coming soon.</p></span>
+          <span class="int-status soon">Coming soon</span>
+          <svg class="int-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="int-panel" id="int-panel-kustomer" role="region" aria-labelledby="int-head-kustomer" inert>
+          <div class="int-panel-in"><div class="int-body">
+            <p class="note">A built-in Kustomer connection is coming. Until then, connecting your own system above works. Tell us you need Kustomer and it moves up the list.</p>
           </div></div>
         </div>
       </div>
