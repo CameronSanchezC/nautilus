@@ -757,7 +757,13 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 .side-label{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted);padding:16px 10px 5px}
 .side-item{min-height:38px;padding:7px 10px;gap:10px;border-radius:9px;font-size:15px;font-weight:500;line-height:1.25}
 .side-item svg{width:18px;height:18px}
-.side-item.active{font-weight:600}
+/* Active nav: subtle highlight, no black pill (Dec 31 2026) */
+.side-item.active{background:#e6eae7;color:var(--ink);font-weight:650}
+.side-item.active svg{color:var(--teal-deep)}
+.side-item.active .badge{background:var(--sand);color:var(--amber-deep)}
+html[data-theme="dark"] .side-item.active{background:rgba(255,255,255,.13);color:#fff}
+html[data-theme="dark"] .side-item.active svg{color:#fff}
+html[data-theme="dark"] .side-item.active .badge{background:rgba(255,255,255,.16);color:#fff}
 .side-item .badge{font-size:12px;font-weight:600;padding:1px 8px;line-height:18px}
 .sidebar-collapse{min-height:32px;justify-content:flex-start;padding:4px 10px;color:var(--muted)}
 .sidebar-collapse:hover{background:none;color:var(--ink)}
