@@ -2492,9 +2492,10 @@ async function handleAdminEmailTest(req, res) {
 
 
 // Admin Pricing section: live Starter/Growth price and checks. Saving
-// creates a new Stripe monthly Price per changed plan (see
-// stripe.updatePricing); existing subscribers only ever move to a
-// cheaper price and a higher checks limit, never a worse deal.
+// creates a new Stripe monthly Price per changed plan, and for any
+// unchanged plan missing a usable price (see stripe.updatePricing);
+// existing subscribers only ever move to a cheaper price and a higher
+// checks limit, never a worse deal.
 async function pricingPayload() {
   const pricing = await stripe.getPricing(store);
   const stripePriceIds = {};
@@ -2537,10 +2538,16 @@ async function handleAdminPricingSave(req, res) {
       result.stripePriceIds[plan] ? '(new Stripe price ' + result.stripePriceIds[plan] + ')' : '(no Stripe price created)',
       'existing subscribers moved only to a cheaper price / higher checks');
   }
+  for (const plan of result.createdMissingStripePrices) {
+    console.log('[nautilus] admin pricing:', admin.email,
+      'created missing Stripe price for unchanged', plan,
+      '(new Stripe price ' + result.stripePriceIds[plan] + ')');
+  }
   sendJson(res, 200, {
     ok: true,
     ...(await pricingPayload()),
     changed: result.changed,
+    createdMissingStripePrices: result.createdMissingStripePrices,
     newStripePriceIds: result.stripePriceIds,
     updatedUsers: result.updatedUsers,
     migratedSubscriptions: result.migratedSubscriptions,

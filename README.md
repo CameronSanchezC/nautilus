@@ -288,9 +288,10 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   (5,000 checks). Edit them in **Admin > Pricing**
   (`GET/POST /api/admin/pricing`): saving stores the new price and checks
   in `settings` (`pricing_<plan>_amount_cents` / `_checks_limit`), creates
-  a new Stripe monthly Price for each changed plan, and the landing page
-  and dashboard read the live values from `GET /api/pricing`. Existing
-  Existing subscribers never get a worse deal: a save moves each
+  a new Stripe monthly Price for each changed plan (and for any unchanged
+  plan missing a usable Stripe Price, so a no-change save provisions it),
+  and the landing page and dashboard read the live values from
+  `GET /api/pricing`. Existing subscribers never get a worse deal: a save moves each
   subscription down to the new price only when that is cheaper than the
   price it is on (from the next renewal, no proration), and raises
   anyone below the new checks limit up to it. A price rise or a checks
