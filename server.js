@@ -143,6 +143,13 @@ function publicUser(user) {
     scaleChecksLimit: user.scaleChecksLimit == null ? null : user.scaleChecksLimit,
     scaleStatus: user.scaleStatus || null,
     hasBillingAccount: Boolean(user.stripeCustomerId),
+    notifications: user.notifications ||
+      { usageEmail: true, failureEmail: true },
+    // Admin alert toggles are separate and only shown to admins.
+    ...(isAdmin(user)
+      ? { adminNotifications: user.adminNotifications ||
+          { usageEmail: true, failureEmail: true } }
+      : {}),
     createdAt: user.createdAt,
   };
 }
@@ -368,6 +375,139 @@ async function sendWelcomeEmail(req, user, options = {}) {
   });
   return { user: verification.user, result };
 }
+
+// ---------- notification alerts ----------
+// Two separate sets of email toggles: customers control alerts about
+// their own account, admins control alerts about customers and system
+// failures. Usage alerts fire once per threshold (80%, then 100%) per
+// counting period. Failure alerts throttle to once an hour per source
+// so an outage cannot flood an inbox. Claims are persisted in the
+// store, so deploys and restarts cannot re-send an alert. Sending is
+// fire-and-forget: an alert must never slow or fail a check.
+const USAGE_ALERT_THRESHOLDS = [80, 100];
+
+function usagePeriodKey(user) {
+  const now = new Date();
+  const month = now.getUTCFullYear() + '-' +
+    String(now.getUTCMonth() + 1).padStart(2, '0');
+  const monthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+  const resetAt = user.usageResetAt ? new Date(user.usageResetAt).getTime() : 0;
+  // An admin usage reset starts a fresh counting window, so it also
+  // starts a fresh set of threshold alerts.
+  return resetAt > monthStart ? month + '|reset:' + user.usageResetAt : month;
+}
+
+function planLabel(plan) {
+  return stripe.PLANS[plan] ? stripe.PLANS[plan].name
+    : String(plan || 'Free').replace(/^./, (c) => c.toUpperCase());
+}
+
+async function adminRecipients() {
+  try {
+    return await store.getUsersByEmails(adminEmails());
+  } catch (err) {
+    console.error('[nautilus] admin recipients lookup failed:', err.message);
+    return [];
+  }
+}
+
+async function notifyUsage(user, usage, appUrl) {
+  if (!user || !usage || !usage.limit) return;
+  const pct = (usage.used / usage.limit) * 100;
+  const threshold = [...USAGE_ALERT_THRESHOLDS].reverse()
+    .find((t) => pct >= t);
+  if (!threshold) return;
+  const period = usagePeriodKey(user);
+  const emailed = new Set();
+  const data = {
+    customerName: user.name, customerEmail: user.email,
+    company: user.company, planName: planLabel(usage.plan || user.plan),
+    used: usage.used, limit: usage.limit, threshold, appUrl,
+  };
+  if (!user.notifications || user.notifications.usageEmail !== false) {
+    // Claim lower thresholds too, so reaching 100% first (a lowered
+    // limit, a reset) never sends a stale 80% alert afterwards.
+    let claimed = false;
+    for (const t of USAGE_ALERT_THRESHOLDS) {
+      if (t > threshold) continue;
+      const first = await store.claimNotification(
+        user.id, 'usage_customer', period + '|' + t);
+      if (t === threshold) claimed = first;
+    }
+    if (claimed) {
+      emailed.add(String(user.id));
+      await sendTemplateEmail('usageAlert', user.email, {
+        ...data, name: user.name, audience: 'customer',
+      });
+    }
+  }
+  for (const admin of await adminRecipients()) {
+    if (emailed.has(String(admin.id))) continue; // no duplicate copy
+    if (admin.adminNotifications &&
+        admin.adminNotifications.usageEmail === false) continue;
+    let claimed = false;
+    for (const t of USAGE_ALERT_THRESHOLDS) {
+      if (t > threshold) continue;
+      const first = await store.claimNotification(
+        admin.id, 'usage_admin', user.id + '|' + period + '|' + t);
+      if (t === threshold) claimed = first;
+    }
+    if (!claimed) continue;
+    await sendTemplateEmail('usageAlert', admin.email, {
+      ...data, name: admin.name, audience: 'admin',
+    });
+  }
+}
+
+function queueUsageNotification(user, usage, appUrl) {
+  notifyUsage(user, usage, appUrl).catch((err) =>
+    console.error('[nautilus] usage alert failed:', err.message));
+}
+
+async function notifyFailure({ user, source, code, appUrl }) {
+  if (!user) return;
+  const hour = new Date().toISOString().slice(0, 13); // YYYY-MM-DDTHH
+  const cleanSource = ['dashboard', 'api', 'gorgias'].includes(source)
+    ? source : 'dashboard';
+  const data = {
+    customerName: user.name, customerEmail: user.email,
+    company: user.company, source: cleanSource,
+    code: String(code || '').slice(0, 80), appUrl,
+  };
+  const emailed = new Set();
+  if (!user.notifications || user.notifications.failureEmail !== false) {
+    if (await store.claimNotification(
+      user.id, 'failure_customer', cleanSource + '|' + hour)) {
+      emailed.add(String(user.id));
+      await sendTemplateEmail('failureAlert', user.email, {
+        ...data, name: user.name, audience: 'customer',
+      });
+    }
+  }
+  for (const admin of await adminRecipients()) {
+    if (emailed.has(String(admin.id))) continue;
+    if (admin.adminNotifications &&
+        admin.adminNotifications.failureEmail === false) continue;
+    // Admin key has no customer id: one alert per source per hour,
+    // even if an outage fails checks for many customers at once.
+    if (!await store.claimNotification(
+      admin.id, 'failure_admin', cleanSource + '|' + hour)) continue;
+    await sendTemplateEmail('failureAlert', admin.email, {
+      ...data, name: admin.name, audience: 'admin',
+    });
+  }
+}
+
+function queueFailureNotification(args) {
+  notifyFailure(args).catch((err) =>
+    console.error('[nautilus] failure alert failed:', err.message));
+}
+
+// Only server-side failures alert. A bad photo or a bad request is
+// the caller's to fix and must not email anyone.
+const isAlertableFailure = (err) =>
+  Boolean(err) && ((err.status || 0) >= 500 ||
+    /^(analyzer_|checker_not_configured)/.test(String(err.code || '')));
 
 // ---------- detector prompt (evidence-first) ----------
 const SYSTEM_PROMPT = `You are Nautilus, a forensic photo checker for customer-experience teams. Customers submit photos to support claims (damage, defects, wrong item, spills). Some photos are genuine, some are fully AI-generated, and some are genuine photos AI-edited to fake damage or defects. Your job is evidence-first analysis, not a gut call.
@@ -843,6 +983,62 @@ async function handleUpdateProfile(req, res) {
   if (!updated) return sendJson(res, 404, { error: 'Account not found.' });
   console.log('[nautilus] profile updated:', updated.email);
   sendJson(res, 200, { ok: true, user: publicUser(updated) });
+}
+
+// Notification toggles. Customer and admin sets are separate fields
+// on the same account; each endpoint can only write its own set, so
+// turning off customer alerts never silences admin alerts.
+function parseNotificationToggles(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { error: 'Send usageEmail or failureEmail as true or false.' };
+  }
+  const fields = {};
+  for (const key of ['usageEmail', 'failureEmail']) {
+    if (!(key in body)) continue;
+    if (typeof body[key] !== 'boolean') {
+      return { error: key + ' must be true or false.' };
+    }
+    fields[key] = body[key];
+  }
+  if (!Object.keys(fields).length) {
+    return { error: 'Send usageEmail or failureEmail as true or false.' };
+  }
+  return { fields };
+}
+
+async function handleUpdateNotifications(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to change notifications.' });
+  const { fields, error } = parseNotificationToggles(await readBody(req));
+  if (error) return sendJson(res, 400, { error });
+  const updated = await store.updateNotificationSettings(user.id, fields);
+  if (!updated) return sendJson(res, 404, { error: 'Account not found.' });
+  console.log('[nautilus] notifications updated:', updated.email, fields);
+  sendJson(res, 200, {
+    ok: true,
+    notifications: updated.notifications,
+    user: publicUser(updated),
+  });
+}
+
+async function handleAdminUpdateNotifications(req, res) {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  const { fields, error } = parseNotificationToggles(await readBody(req));
+  if (error) return sendJson(res, 400, { error });
+  const adminFields = {};
+  if ('usageEmail' in fields) adminFields.adminUsageEmail = fields.usageEmail;
+  if ('failureEmail' in fields) {
+    adminFields.adminFailureEmail = fields.failureEmail;
+  }
+  const updated = await store.updateNotificationSettings(admin.id, adminFields);
+  if (!updated) return sendJson(res, 404, { error: 'Account not found.' });
+  console.log('[nautilus] admin notifications updated:', updated.email, fields);
+  sendJson(res, 200, {
+    ok: true,
+    adminNotifications: updated.adminNotifications,
+    user: publicUser(updated),
+  });
 }
 
 async function handleDashboard(req, res) {
@@ -1414,6 +1610,7 @@ async function handleAnalyze(req, res) {
   if (user) {
     const usage = await usageFor(user);
     if (usage.remaining <= 0) {
+      queueUsageNotification(user, usage, accountOrigin(req));
       return sendJson(res, 429, {
         error: 'You have used all ' + usage.limit + ' checks on your ' + usage.plan +
           ' plan this month. Your limit resets next month; contact us to move up a plan sooner.',
@@ -1464,6 +1661,12 @@ async function handleAnalyze(req, res) {
   try {
     result = await runAnalysis({ ...image, claimContext });
   } catch (err) {
+    if (user && isAlertableFailure(err)) {
+      queueFailureNotification({
+        user, source: 'dashboard', code: err.code,
+        appUrl: accountOrigin(req),
+      });
+    }
     const message = err.code === 'checker_not_configured'
       ? 'The demo checker is not configured yet (missing OPENAI_API_KEY on the server).'
       : err.message;
@@ -1484,6 +1687,7 @@ async function handleAnalyze(req, res) {
   if (demoCap) payload.demo = demoCap;
   if (user) {
     payload.usage = await usageFor(user);
+    queueUsageNotification(user, payload.usage, accountOrigin(req));
   } else {
     // Anonymous demo only: email the verdict and a free signup nudge.
     // Queue it so SMTP latency never delays the on-screen verdict.
@@ -1956,6 +2160,12 @@ async function runGorgiasJob(job) {
     // integration and loop. The tombstone claim holds retries off.
     console.error('[nautilus] gorgias check failed:', job.user.email,
       'ticket', job.input.ticketId || '-', err.code || '', err.message);
+    if (isAlertableFailure(err)) {
+      queueFailureNotification({
+        user: job.user, source: 'gorgias', code: err.code,
+        appUrl: job.appUrl,
+      });
+    }
   }
 }
 
@@ -2038,6 +2248,7 @@ async function executeApiCheck(job) {
   const payload = apiCheckResponse(result, {
     check, usage: await usageFor(user), ticketId: input.ticketId, source,
   });
+  queueUsageNotification(user, payload.usage, job.appUrl);
   if (source === 'gorgias') {
     // Extra flat aliases so Gorgias response mapping can pick whichever
     // field names the rule builder expects.
@@ -2062,6 +2273,10 @@ async function executeApiCheck(job) {
           } catch (err) {
             console.error('[nautilus] gorgias write-back failed:', user.email,
               'ticket', input.ticketId, err.message);
+            queueFailureNotification({
+              user, source: 'gorgias', code: 'gorgias_writeback_failed',
+              appUrl: job.appUrl,
+            });
           }
         };
         if (delayMs > 0) {
@@ -2101,6 +2316,7 @@ async function handleApiCheck(req, res, source) {
     // Direct API: synchronous, verdict in the response.
     const usage = await usageFor(user);
     if (usage.remaining <= 0) {
+      queueUsageNotification(user, usage, accountOrigin(req));
       return sendJson(res, 429, {
         error: 'Monthly check limit reached (' + usage.used + '/' + usage.limit +
           ' on the ' + usage.plan + ' plan). Upgrade or wait for next month.',
@@ -2109,6 +2325,10 @@ async function handleApiCheck(req, res, source) {
       });
     }
     if (!checkerConfigured()) {
+      queueFailureNotification({
+        user, source: 'api', code: 'checker_not_configured',
+        appUrl: accountOrigin(req),
+      });
       return sendJson(res, 503, {
         error: 'The checker is not configured yet (missing OPENAI_API_KEY on the server). No usage was counted.',
         code: 'checker_not_configured',
@@ -2116,10 +2336,17 @@ async function handleApiCheck(req, res, source) {
     }
     body.imageBase64 = null; // input holds the only copy now
     try {
-      const payload = await executeApiCheck(
-        { user, input, source, pullFromGorgias: false, creds: null });
+      const payload = await executeApiCheck({
+        user, input, source, pullFromGorgias: false, creds: null,
+        appUrl: accountOrigin(req),
+      });
       return sendJson(res, 200, payload);
     } catch (err) {
+      if (isAlertableFailure(err)) {
+        queueFailureNotification({
+          user, source: 'api', code: err.code, appUrl: accountOrigin(req),
+        });
+      }
       return sendJson(res, err.status || 400,
         { error: err.message, code: err.code || 'invalid_image' });
     }
@@ -2131,6 +2358,11 @@ async function handleApiCheck(req, res, source) {
   try {
     creds = await gorgiasCredsFor(user.id);
   } catch (err) {
+    if (isAlertableFailure(err)) {
+      queueFailureNotification({
+        user, source: 'gorgias', code: err.code, appUrl: accountOrigin(req),
+      });
+    }
     return sendJson(res, err.status || 500, { error: err.message, code: err.code });
   }
   if (pullFromGorgias && !creds) {
@@ -2142,6 +2374,10 @@ async function handleApiCheck(req, res, source) {
     });
   }
   if (!checkerConfigured()) {
+    queueFailureNotification({
+      user, source: 'gorgias', code: 'checker_not_configured',
+      appUrl: accountOrigin(req),
+    });
     return sendJson(res, 503, {
       error: 'The checker is not configured yet (missing OPENAI_API_KEY on the server). No usage was counted.',
       code: 'checker_not_configured',
@@ -2173,6 +2409,7 @@ async function handleApiCheck(req, res, source) {
   const pendingForUser = [...gorgiasPendingJobs]
     .filter((job) => String(job.user.id) === String(user.id)).length;
   if (usage.remaining <= pendingForUser) {
+    queueUsageNotification(user, usage, accountOrigin(req));
     return sendJson(res, 429, {
       error: 'Monthly check limit reached (' + usage.used + '/' + usage.limit +
         ' on the ' + usage.plan + ' plan). Upgrade or wait for next month.',
@@ -2186,6 +2423,7 @@ async function handleApiCheck(req, res, source) {
   }
   enqueueGorgiasJob({
     user, input, source, pullFromGorgias, creds, attachmentKey, claimKey,
+    appUrl: accountOrigin(req),
   });
   return sendJson(res, 202, {});
 }
@@ -3573,6 +3811,8 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/auth/me') return await handleMe(req, res);
     if (req.method === 'GET' && url.pathname === '/api/dashboard') return await handleDashboard(req, res);
     if (req.method === 'POST' && url.pathname === '/api/account/profile') return await handleUpdateProfile(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/account/notifications') return await handleUpdateNotifications(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/admin/notifications') return await handleAdminUpdateNotifications(req, res);
     const checkFeedbackMatch = url.pathname.match(/^\/api\/checks\/([^/]+)\/feedback$/);
     if (checkFeedbackMatch && req.method === 'POST') {
       return await handleCheckFeedback(

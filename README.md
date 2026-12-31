@@ -95,6 +95,22 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   hits are persisted in the store, so a deploy does not reset them. Logged-in dashboard checks do
   not get this email. The analyze response carries `demoEmail`
   (`queued`, `rateLimited`, `configured`) for anonymous calls.
+- Notification alerts: customers control usage and check-failure
+  email toggles in the dashboard Account section
+  (`POST /api/account/notifications` `{ usageEmail?, failureEmail? }`,
+  booleans only). Admins have a separate pair in Admin, then
+  Notifications (`POST /api/admin/notifications`, admin only): customer
+  usage alerts and check failure alerts. The two sets are stored
+  separately, so an admin account can silence one without the other.
+  Usage alerts email once at 80% and once at 100% of the monthly
+  limit per counting period (an admin usage reset starts a fresh set).
+  Failure alerts cover server-side dashboard, API, and Gorgias check
+  failures (never a bad photo or bad request) and throttle to once an
+  hour per source; the admin copy is one per source per hour across
+  all customers. Alert claims are persisted (`notification_events` in
+  Postgres, `notificationEvents` in the file store), so deploys cannot
+  re-send them, and sending never blocks or fails a check. Account
+  and billing emails always send and are not covered by these toggles.
 - Every transactional send is recorded in an email log (`email_logs`
   in Postgres, `emailLogs` in the file store, newest 1,000 kept) with
   template, recipient, subject, provider, status
