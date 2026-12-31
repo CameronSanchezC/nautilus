@@ -528,11 +528,13 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
 /* admin email */
 .email-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:22px;align-items:start}
 .pricing-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start}
-.pricing-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}
 .pricing-current{color:var(--text-3);font-size:14.5px;margin-top:6px}
+.pricing-head{display:flex;justify-content:flex-end;margin:-12px 0 14px}
+.pricing-rows{margin-top:18px}
+.pricing-rows .profile-row{grid-template-columns:150px minmax(0,1fr)}
+@media(max-width:420px){.pricing-rows .profile-row{grid-template-columns:112px minmax(0,1fr)}}
 .pricing-stripe{color:var(--muted);font-size:13px;margin-top:14px;overflow-wrap:anywhere}
 @media(max-width:900px){.pricing-grid{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:520px){.pricing-fields{grid-template-columns:minmax(0,1fr)}}
 .email-config{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px 22px;font-size:15px;margin-top:16px}
 .email-config dt{color:var(--muted)}
 .email-config dd{font-weight:600;color:var(--text-2);overflow-wrap:anywhere;min-width:0}
@@ -957,30 +959,33 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   </section>
   <section class="section" data-section="pricing">
     <div class="section-head"><div class="eyebrow2">Pricing</div><h1>What each plan costs.</h1><p>Edit the Starter and Growth price and monthly checks. Saving creates a new Stripe monthly price for each changed plan and updates the landing page and dashboard. Existing subscribers never get a worse deal: if the price goes down, theirs goes down too, and if checks go up, theirs go up too. A price rise or a checks cut only applies to new subscribers.</p></div>
+    <div class="pricing-head"><button class="btn btn-ghost btn-xs" type="button" id="pricing-edit" disabled>Edit pricing</button></div>
     <div class="pricing-grid">
       <div class="panel">
         <div class="panel-head"><h2>Starter</h2></div>
-        <p class="pricing-current" id="pricing-starter-current">Loading…</p>
-        <div class="pricing-fields">
-          <div class="field"><label for="pricing-starter-price">Price, dollars a month</label>
-            <input type="number" id="pricing-starter-price" min="1" max="10000" step="0.01" inputmode="decimal">
-            <div class="hint">$1 to $10,000.</div></div>
-          <div class="field"><label for="pricing-starter-checks">Checks a month</label>
-            <input type="number" id="pricing-starter-checks" min="1" max="1000000" step="1" inputmode="numeric">
-            <div class="hint">Whole number, 1 to 1,000,000.</div></div>
+        <div class="profile-rows pricing-rows">
+          <div class="profile-row field"><label for="pricing-starter-price">Price</label>
+            <div class="profile-cell"><div class="profile-value" id="pricing-starter-price-value">Loading…</div>
+            <input type="number" id="pricing-starter-price" min="1" max="10000" step="0.01" inputmode="decimal" readonly style="display:none">
+            <div class="hint" id="pricing-starter-price-hint" style="display:none">Dollars a month, $1 to $10,000.</div></div></div>
+          <div class="profile-row field"><label for="pricing-starter-checks">Checks</label>
+            <div class="profile-cell"><div class="profile-value" id="pricing-starter-checks-value">Loading…</div>
+            <input type="number" id="pricing-starter-checks" min="1" max="1000000" step="1" inputmode="numeric" readonly style="display:none">
+            <div class="hint" id="pricing-starter-checks-hint" style="display:none">Checks a month. Whole number, 1 to 1,000,000.</div></div></div>
         </div>
         <p class="pricing-stripe" id="pricing-starter-stripe"></p>
       </div>
       <div class="panel">
         <div class="panel-head"><h2>Growth</h2></div>
-        <p class="pricing-current" id="pricing-growth-current">Loading…</p>
-        <div class="pricing-fields">
-          <div class="field"><label for="pricing-growth-price">Price, dollars a month</label>
-            <input type="number" id="pricing-growth-price" min="1" max="10000" step="0.01" inputmode="decimal">
-            <div class="hint">$1 to $10,000.</div></div>
-          <div class="field"><label for="pricing-growth-checks">Checks a month</label>
-            <input type="number" id="pricing-growth-checks" min="1" max="1000000" step="1" inputmode="numeric">
-            <div class="hint">Whole number, 1 to 1,000,000.</div></div>
+        <div class="profile-rows pricing-rows">
+          <div class="profile-row field"><label for="pricing-growth-price">Price</label>
+            <div class="profile-cell"><div class="profile-value" id="pricing-growth-price-value">Loading…</div>
+            <input type="number" id="pricing-growth-price" min="1" max="10000" step="0.01" inputmode="decimal" readonly style="display:none">
+            <div class="hint" id="pricing-growth-price-hint" style="display:none">Dollars a month, $1 to $10,000.</div></div></div>
+          <div class="profile-row field"><label for="pricing-growth-checks">Checks</label>
+            <div class="profile-cell"><div class="profile-value" id="pricing-growth-checks-value">Loading…</div>
+            <input type="number" id="pricing-growth-checks" min="1" max="1000000" step="1" inputmode="numeric" readonly style="display:none">
+            <div class="hint" id="pricing-growth-checks-hint" style="display:none">Checks a month. Whole number, 1 to 1,000,000.</div></div></div>
         </div>
         <p class="pricing-stripe" id="pricing-growth-stripe"></p>
       </div>
@@ -988,7 +993,8 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     <div class="panel" style="margin-top:22px">
       <p class="pricing-current" id="pricing-note">Free stays 20 checks a month. Scale stays custom.</p>
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px">
-        <button class="btn" type="button" id="pricing-save">Save pricing</button>
+        <button class="btn btn-ghost" type="button" id="pricing-cancel" style="display:none">Cancel</button>
+        <button class="btn" type="button" id="pricing-save" style="display:none">Save pricing</button>
         <button class="btn btn-ghost" type="button" id="pricing-refresh">Refresh</button>
         <span class="training-saved" id="pricing-status" role="status"></span>
       </div>
@@ -2344,6 +2350,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   var pricingLoaded = false;
   var adminPricing = null;
   var pricingLoading = false;
+  var pricingEditing = false;
   var money = function(cents){
     var dollars = cents / 100;
     return "$" + (Number.isInteger(dollars)
@@ -2354,9 +2361,9 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     adminPricing = d.pricing;
     ["starter", "growth"].forEach(function(plan){
       var cfg = d.pricing[plan];
-      $("pricing-" + plan + "-current").textContent =
-        "Now " + money(cfg.amountCents) + " a month for " +
-        cfg.checksLimit.toLocaleString("en-US") + " checks.";
+      $("pricing-" + plan + "-price-value").textContent = money(cfg.amountCents) + " a month";
+      $("pricing-" + plan + "-checks-value").textContent =
+        cfg.checksLimit.toLocaleString("en-US") + " a month";
       $("pricing-" + plan + "-price").value = cfg.amountCents / 100;
       $("pricing-" + plan + "-checks").value = cfg.checksLimit;
       var stripeLine = $("pricing-" + plan + "-stripe");
@@ -2372,8 +2379,37 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       }
     });
   }
+  function setPricingEditing(editing){
+    pricingEditing = editing;
+    ["starter", "growth"].forEach(function(plan){
+      ["price", "checks"].forEach(function(field){
+        var input = $("pricing-" + plan + "-" + field);
+        input.readOnly = !editing;
+        input.style.display = editing ? "" : "none";
+        $("pricing-" + plan + "-" + field + "-value").style.display = editing ? "none" : "";
+        $("pricing-" + plan + "-" + field + "-hint").style.display = editing ? "" : "none";
+      });
+    });
+    $("pricing-edit").style.display = editing ? "none" : "";
+    $("pricing-cancel").style.display = editing ? "" : "none";
+    $("pricing-save").style.display = editing ? "" : "none";
+    $("pricing-refresh").style.display = editing ? "none" : "";
+  }
+  $("pricing-edit").addEventListener("click", function(){
+    if (!adminPricing) return;
+    setPricingEditing(true);
+    $("pricing-starter-price").focus();
+  });
+  $("pricing-cancel").addEventListener("click", function(){
+    if (adminPricing) ["starter", "growth"].forEach(function(plan){
+      $("pricing-" + plan + "-price").value = adminPricing[plan].amountCents / 100;
+      $("pricing-" + plan + "-checks").value = adminPricing[plan].checksLimit;
+    });
+    $("pricing-status").textContent = "";
+    setPricingEditing(false);
+  });
   function loadPricing(){
-    if (pricingLoading) return;
+    if (pricingLoading || pricingEditing) return; // never clobber unsaved edits
     pricingLoading = true;
     fetch("/api/admin/pricing").then(function(r){
       if (r.status === 401) { location.href = "/login"; return null; }
@@ -2385,12 +2421,13 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       if (!res.ok) throw new Error(res.d.error || "Could not load pricing.");
       pricingLoaded = true;
       renderPricing(res.d);
+      $("pricing-edit").disabled = false;
     }).catch(function(err){
       pricingLoading = false;
       notice("warn", err.message || "Could not load the Pricing section.");
     });
   }
-  $("pricing-refresh").addEventListener("click", loadPricing);
+  $("pricing-refresh").addEventListener("click", function(){ if (!pricingEditing) loadPricing(); });
   $("pricing-save").addEventListener("click", function(){
     var btn = $("pricing-save");
     var status = $("pricing-status");
@@ -2415,16 +2452,19 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     if (!valid) return;
     btn.disabled = true;
     btn.textContent = "Saving…";
+    $("pricing-cancel").disabled = true;
     status.textContent = "";
     post("/api/admin/pricing", body).then(function(res){
       btn.disabled = false;
       btn.textContent = "Save pricing";
+      $("pricing-cancel").disabled = false;
       if (!res.ok) {
         status.textContent = res.d.error || "Pricing save failed.";
         notice("warn", res.d.error || "Pricing save failed.");
         return;
       }
       renderPricing(res.d);
+      setPricingEditing(false);
       if (!res.d.changed.length) {
         status.textContent = "No changes to save.";
         return;
@@ -2449,6 +2489,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     }).catch(function(){
       btn.disabled = false;
       btn.textContent = "Save pricing";
+      $("pricing-cancel").disabled = false;
       status.textContent = "Could not reach the server.";
     });
   });
