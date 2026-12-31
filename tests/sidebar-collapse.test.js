@@ -73,8 +73,8 @@ test('every sidebar item keeps a label, tooltip, and accessible name', () => {
     '<span class="side-text">Run a check</span>'));
   assert.ok(sidebarOf(pages['admin.html']).includes(
     '<span class="side-text">Customer feedback</span>'));
-  assert.ok(sidebarOf(pages['admin.html']).includes(
-    '<span class="side-text">Party mode</span>'));
+  // Party mode lives in the admin company popup now.
+  assert.ok(sidebarOf(pages['admin.html']).includes('Party mode<span'));
 });
 
 test('collapsed rail is desktop-only and shows icons only', () => {

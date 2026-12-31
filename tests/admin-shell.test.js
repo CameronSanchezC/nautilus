@@ -1,0 +1,179 @@
+// Admin shell mirrors customer dashboard (Dec 31 2026): company/logo
+// row bottom, gear opens Settings, popup, Settings beige bar desktop
+// and drawer-matching list mobile. Mapping: operational sections in
+// main nav; Email/Pricing/Notifications in Settings; old hashes work.
+// Run: node --test tests/admin-shell.test.js
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+
+const admin = fs.readFileSync(
+  path.join(__dirname, '..', 'public', 'admin.html'), 'utf8');
+const sidebar = admin.slice(admin.indexOf('<nav class="sidebar"'),
+  admin.indexOf('</nav>'));
+const settingsNav = admin.slice(admin.indexOf('<aside class="settings-nav"'),
+  admin.indexOf('</aside>'));
+
+test('main nav is operational only, Home label, hash unchanged', () => {
+  const order = ['data-nav="overview"', 'data-nav="analytics"',
+    'data-nav="customers"', 'data-nav="unlocks"', 'data-nav="checks"', 'data-nav="training"',
+    'data-nav="customer-feedback"', 'class="side-spacer"',
+    'id="side-company"'];
+  for (let i = 1; i < order.length; i++) {
+    assert.ok(sidebar.indexOf(order[i - 1]) < sidebar.indexOf(order[i]),
+      order[i]);
+  }
+  assert.ok(sidebar.includes('<span class="side-text">Home</span>'));
+  for (const gone of ['data-nav="email"', 'data-nav="pricing"',
+    'data-nav="notifications"', '>Your account<',
+    '<span class="side-text">Night mode</span>',
+    '<span class="side-text">Party mode</span>',
+    '<span class="side-text">Log out</span>']) {
+    assert.ok(!sidebar.includes(gone), gone);
+  }
+  assert.ok(!sidebar.includes('side-search'), 'no sidebar search');
+  // Collapse icon first, left aligned, subtle active highlight.
+  assert.ok(sidebar.indexOf('id="sidebar-collapse"') <
+    sidebar.indexOf('data-nav="overview"'));
+  assert.ok(admin.includes('.side-item.active{background:#e6eae7'));
+});
+
+test('company row bottom: logo tile, gear to Settings, popup', () => {
+  assert.ok(sidebar.includes('class="side-company-row" id="side-company-row"'));
+  assert.ok(sidebar.includes(
+    '<span class="company-tile" id="company-tile" aria-hidden="true">N</span>'));
+  assert.ok(sidebar.includes('id="side-company-name">Nautilus</span>'));
+  assert.ok(sidebar.includes(
+    'id="side-company-gear" type="button" aria-label="Settings" title="Settings"'));
+  assert.ok(admin.includes(
+    '$("side-company-gear").addEventListener("click", function(e){'));
+  assert.ok(admin.includes('showSection("settings");'));
+  const menu = sidebar.slice(sidebar.indexOf('id="company-menu"'));
+  for (const item of ['data-nav="settings"', 'href="/dashboard"',
+    'href="https://nautiluscx.com/"', 'id="party-toggle"',
+    'id="theme-toggle"', 'id="logout"']) {
+    assert.ok(menu.includes(item), item);
+  }
+  assert.ok(menu.indexOf('id="theme-toggle"') <
+    menu.indexOf('id="party-toggle"'));
+  assert.ok(menu.indexOf('id="party-toggle"') <
+    menu.indexOf('id="logout"'), 'log out last');
+  // Account logo/name/email fill the row when known.
+  assert.ok(admin.includes('applySideCompany(d.user);'));
+  assert.ok(admin.includes('u.companyLogoUrl'));
+  assert.strictEqual((admin.match(/id="theme-toggle"/g) || []).length, 1);
+  assert.strictEqual((admin.match(/id="party-toggle"/g) || []).length, 1);
+  assert.strictEqual((admin.match(/id="logout"/g) || []).length, 1);
+});
+
+test('Settings bar: back arrow only, Email Pricing Notifications', () => {
+  assert.ok(settingsNav.includes(
+    'class="settings-back" type="button" data-nav="overview" ' +
+    'aria-label="Back to admin" title="Back to admin"'));
+  assert.ok(!settingsNav.includes('settings-nav-text">Back'));
+  const order = ['data-nav="email"', 'data-nav="pricing"',
+    'data-nav="notifications"'];
+  for (let i = 1; i < order.length; i++) {
+    assert.ok(settingsNav.indexOf(order[i - 1]) <
+      settingsNav.indexOf(order[i]), order[i]);
+  }
+  assert.ok(settingsNav.includes('id="nav-email-count"'),
+    'email badge moved with its row');
+  // Desktop: sidebar hidden, beige bar far left, content right.
+  assert.ok(admin.includes('body.settings-open .sidebar{display:none}'));
+  assert.ok(admin.includes(
+    'body.settings-open main{display:grid;' +
+    'grid-template-columns:240px minmax(0,1fr)'));
+  assert.ok(admin.includes('background:#ece9e2'));
+  assert.ok(admin.includes('.settings-nav-item.active{background:#e0ddd4'));
+  assert.ok(admin.includes('id="settings-list-back"'));
+});
+
+test('routing: settings hash, old hashes, list vs detail', () => {
+  assert.ok(admin.includes(
+    'var SETTINGS_SECTIONS = ["email", "pricing", "notifications"];'));
+  assert.ok(admin.includes(
+    'if (name === "settings") { name = "email"; settingsListView = true; }'));
+  assert.ok(admin.includes(
+    'document.body.classList.toggle("settings-open", inSettings);'));
+  assert.ok(admin.includes('"settings-list-view"'));
+  assert.ok(admin.includes('"settings-detail-view"'));
+  assert.ok(!admin.includes('settings-list{'),
+    'no dead hub class collision');
+  assert.ok(admin.includes(
+    'if (b.classList.contains("settings-nav-item")) ' +
+    'settingsListView = false;'));
+  // Loaders still fire for the moved sections.
+  for (const load of ['loadEmail()', 'loadPricing()',
+    'loadAdminNotifications()', 'loadTraining()',
+    'loadCustomerFeedback()']) {
+    assert.ok(admin.includes(load), load);
+  }
+});
+
+test('mobile: drawer-matching list, overlay hamburger, full-bleed', () => {
+  assert.ok(admin.includes('body.settings-open .sidebar{display:flex}'),
+    'drawer stays rendered in Settings on mobile');
+  assert.ok(admin.includes(
+    'body.settings-open.settings-list-view main>.section.active' +
+    '{display:none}'));
+  assert.ok(admin.includes(
+    'body.settings-open .settings-nav{display:flex;' +
+    'flex-direction:column;gap:2px;width:100%;' +
+    'padding:16px 12px 14px;background:var(--bg)'));
+  assert.ok(admin.includes('.settings-chev{display:block'));
+  assert.ok(admin.includes(
+    'body.settings-open .pill,body.settings-open .status-pill{' +
+    'display:inline-flex;align-items:center;flex:none;height:22px'),
+    'slim pills in Settings');
+  assert.ok(!admin.includes('—'), 'no em dash');
+});
+
+test('waitlist hidden in admin UI, backend untouched', () => {
+  for (const gone of ['data-nav="waitlist"', 'data-section="waitlist"',
+    'id="hero-waitlist"', 'id="nav-waitlist-count"', '"Waitlist"',
+    'On waitlist', 't.waitlist', 'funnel.waitlist', 'd.waitlist']) {
+    assert.ok(!admin.includes(gone), gone);
+  }
+  // #waitlist is not a section, so it falls back to Home.
+  assert.ok(!admin.includes('"waitlist", "unlocks"'));
+  assert.ok(admin.includes(
+    'activity = (activity || []).filter(function(e){ ' +
+    'return e.type !== "waitlist"; });'));
+});
+
+test('no eyebrow pills or duplicate card headings in admin', () => {
+  assert.ok(!admin.includes('eyebrow'), 'no eyebrow pills or CSS');
+  for (const dup of ['<h2>Customers</h2>', '<h2>Demo emails</h2>',
+    '<h2>Recent checks</h2>', '<h2>Email alerts</h2>']) {
+    assert.ok(!admin.includes(dup), dup);
+  }
+  for (const h of ['<h1>Customers</h1>', '<h1>Demo emails</h1>',
+    '<h1>Recent checks</h1>', '<h1>Email</h1>', '<h1>Pricing</h1>',
+    '<h1>Notifications</h1>']) {
+    assert.ok(admin.includes(h), h);
+  }
+  assert.ok(admin.includes('["Email","Date"]'),
+    'demo table is Email/Date only');
+});
+
+test('admin cohesion: one heading scale, 16px cards, slim pills', () => {
+  assert.ok(!admin.includes('kicker'), 'no kicker pills');
+  assert.ok(admin.includes(
+    '.section-head h1{font-family:var(--sans);font-size:26px;' +
+    'font-weight:650'));
+  assert.ok(admin.includes('.panel,.card,.a-card,.health-strip{' +
+    'border-radius:16px}'));
+  assert.ok(admin.includes('.panel{padding:22px}'));
+  assert.ok(admin.includes(
+    '.btn{min-height:40px;padding:0 18px;font-size:14.5px'));
+  assert.ok(admin.includes(
+    '.pill,.health-pill{display:inline-flex;align-items:center;' +
+    'flex:none;height:22px'));
+  // Functional pills stay: verdict, plan, suspended, health, hero.
+  for (const fn of ['pillClass(c.verdict)', 'pill-plan',
+    'pill-suspended', 'health-pill', 'hero-checker']) {
+    assert.ok(admin.includes(fn), fn);
+  }
+});

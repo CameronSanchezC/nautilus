@@ -1,8 +1,8 @@
 // Shopify-clean sidebar redesign (Dec 31 2026): compact rows,
 // no sidebar search (History search remains), Connect > Integrations paid only,
 // company row anchored at the bottom opening Settings, Night mode and
-// Log out inside Settings. Admin matches the compact style and
-// keeps Night mode / Party mode / Log out (no admin Settings hub).
+// Log out inside Settings. Admin mirrors the same shell: company
+// row bottom, popup with Party/Night/Log out, Settings bar/list.
 // Run: node --test tests/sidebar-redesign.test.js
 const test = require('node:test');
 const assert = require('node:assert');
@@ -106,17 +106,23 @@ test('bottom is company row opening popup; night/logout popup only', () => {
 });
 
 
-test('admin sidebar compact, bottom controls kept accessible', () => {
+test('admin sidebar compact, company row bottom, popup controls', () => {
   assert.ok(adminSidebar.includes('class="side-spacer"'),
     'bottom group anchored');
-  const order = ['class="side-spacer"', 'id="theme-toggle"',
-    'id="party-toggle"', 'id="logout"'];
+  const order = ['class="side-spacer"', 'id="side-company"',
+    'id="company-menu"', 'id="theme-toggle"', 'id="party-toggle"',
+    'id="logout"'];
   for (let i = 1; i < order.length; i++) {
     assert.ok(adminSidebar.indexOf(order[i - 1]) <
       adminSidebar.indexOf(order[i]), order[i]);
   }
-  assert.ok(!adminSidebar.slice(adminSidebar.indexOf('id="logout"'))
-    .includes('side-item"'), 'log out last in admin');
+  assert.ok(!adminSidebar.slice(adminSidebar.indexOf('id="side-company"'))
+    .includes('side-item"'), 'company row last in admin');
+  // Config moved into Settings, not main nav rows.
+  for (const gone of ['data-nav="email"', 'data-nav="pricing"',
+    'data-nav="notifications"']) {
+    assert.ok(!adminSidebar.includes(gone), gone + ' in Settings');
+  }
 });
 
 test('sidebar hugs left edge of window, no centered gutter', () => {

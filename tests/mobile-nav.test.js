@@ -109,7 +109,7 @@ test('dashboard and admin mobile audit: header fit and tap targets', () => {
   assert.ok(admin.includes('.user-link{min-height:44px'));
 });
 
-test('night mode and log out: dashboard popup, admin sidebar', () => {
+test('night mode and log out: company popup on both', () => {
   for (const page of ['dashboard.html', 'admin.html']) {
     const src = fs.readFileSync(path.join(__dirname, '..', 'public', page), 'utf8');
     const header = src.split('<header>')[1].split('</header>')[0];
@@ -130,8 +130,8 @@ test('night mode and log out: dashboard popup, admin sidebar', () => {
   assert.ok(dashSidebar.includes('id="theme-state">Off</span>'));
   const admin = fs.readFileSync(path.join(__dirname, '..', 'public', 'admin.html'), 'utf8');
   const adminSidebar = admin.split('id="sidebar"')[1].split('</nav>')[0];
-  assert.ok(adminSidebar.includes('class="side-item theme-toggle" id="theme-toggle"'));
-  assert.ok(adminSidebar.includes('<span class="side-text">Night mode</span><span class="theme-state" id="theme-state">Off</span>'));
-  assert.ok(adminSidebar.includes('class="side-item" id="logout"'));
+  assert.ok(adminSidebar.includes('class="company-menu-item theme-toggle" id="theme-toggle"'));
+  assert.ok(adminSidebar.includes('Night mode<span class="menu-state theme-state" id="theme-state">Off</span>'));
+  assert.ok(adminSidebar.includes('class="company-menu-item" id="logout"'));
   assert.ok(adminSidebar.indexOf('id="theme-toggle"') < adminSidebar.indexOf('id="logout"'));
 });
