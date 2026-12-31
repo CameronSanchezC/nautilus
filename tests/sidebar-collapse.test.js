@@ -66,7 +66,7 @@ test('collapsed rail is desktop-only and shows icons only', () => {
   for (const [page, src] of Object.entries(pages)) {
     assert.ok(src.includes('@media(min-width:901px){'), page);
     assert.ok(src.includes(
-      'html.sidebar-collapsed .sidebar{width:78px'), page);
+      'html.sidebar-collapsed .sidebar{width:64px'), page);
     assert.ok(src.includes(
       'html.sidebar-collapsed .sidebar .side-item{justify-content:center'), page);
     // Labels, section headings, and On/Off states all hide.
@@ -117,9 +117,14 @@ test('drawer controls keep their order and behavior', () => {
   const admin = sidebarOf(pages['admin.html']);
   assert.ok(admin.indexOf('id="theme-toggle"') < admin.indexOf('id="party-toggle"'));
   assert.ok(admin.indexOf('id="party-toggle"') < admin.indexOf('id="logout"'));
+  // Dashboard: Night mode and Log out moved into Settings, company
+  // row last in the sidebar. Admin has no Settings hub, so its
+  // Night mode / Party mode / Log out stay in the sidebar bottom.
+  const dashSidebar = sidebarOf(pages['dashboard.html']);
+  assert.ok(!dashSidebar.includes('id="theme-toggle"'));
+  assert.ok(!dashSidebar.includes('id="logout"'));
   for (const [page, src] of Object.entries(pages)) {
     const sidebar = sidebarOf(src);
-    assert.ok(sidebar.indexOf('id="theme-toggle"') < sidebar.indexOf('id="logout"'), page);
     // No sidebar footer tagline under Log out.
     assert.ok(!src.includes('side-foot'), page);
     assert.ok(!sidebar.includes('Nautilus for customer teams'), page);

@@ -1,5 +1,6 @@
 // Company row at the dashboard sidebar bottom, Shopify style:
-// initials tile plus company name below Settings, Log out still last.
+// initials tile plus company name below Settings, company row last.
+// Night mode and Log out live in Settings (Dec 31 2026).
 // Run: node --test tests/company-sidebar.test.js
 const test = require('node:test');
 const assert = require('node:assert');
@@ -11,21 +12,23 @@ const dash = fs.readFileSync(
 const sidebar = dash.slice(dash.indexOf('<nav class="sidebar"'),
   dash.indexOf('</nav>'));
 
-test('bottom order: Settings, company, Night mode, Log out last', () => {
+test('bottom order: Settings, then company row last', () => {
   const order = ['data-nav="history"', 'class="side-spacer"',
-    'aria-label="Settings"', 'id="side-company"',
-    'id="theme-toggle"', 'id="logout"'];
+    'aria-label="Settings"', 'id="side-company"'];
   for (let i = 1; i < order.length; i++) {
     assert.ok(sidebar.indexOf(order[i - 1]) < sidebar.indexOf(order[i]),
       order[i - 1] + ' before ' + order[i]);
   }
   // Spacer pushes the bottom group to the very bottom of the drawer.
-  assert.ok(dash.includes('.side-spacer{flex:1 1 auto;min-height:24px'));
+  assert.ok(dash.includes('.side-spacer{flex:1 1 auto;min-height:16px'));
   assert.ok(dash.includes('.sidebar>.side-item,.sidebar>.side-label{flex:none}'),
     'items never shrink; spacer absorbs tall-screen space');
-  // Nothing after Log out in the sidebar.
-  assert.ok(!sidebar.slice(sidebar.indexOf('id="logout"'))
-    .includes('side-item"'), 'log out is the last item');
+  // Company row is the last sidebar item; Night mode and Log out
+  // moved into the Settings hub.
+  assert.ok(!sidebar.slice(sidebar.indexOf('id="side-company"'))
+    .includes('side-item"'), 'company row is the last item');
+  assert.ok(!sidebar.includes('id="theme-toggle"'));
+  assert.ok(!sidebar.includes('id="logout"'));
 });
 
 test('company row is a tile plus name, hidden until known', () => {
@@ -41,8 +44,8 @@ test('company row is a tile plus name, hidden until known', () => {
   assert.ok(sidebar.includes('data-nav="account" data-scroll="profile-card"'));
   assert.ok(dash.includes('id="profile-card"'));
   // Tile styling: clean rounded square, name truncates, never wraps.
-  assert.ok(dash.includes('.company-tile{width:34px;height:34px'));
-  assert.ok(dash.includes('border-radius:9px'));
+  assert.ok(dash.includes('.company-tile{width:28px;height:28px'));
+  assert.ok(dash.includes('border-radius:8px'));
   assert.ok(dash.includes(
     '.side-company .side-text{min-width:0;overflow:hidden;' +
     'text-overflow:ellipsis;white-space:nowrap}'));

@@ -109,18 +109,30 @@ test('dashboard and admin mobile audit: header fit and tap targets', () => {
   assert.ok(admin.includes('.user-link{min-height:44px'));
 });
 
-test('night mode and log out live in the sidebar, not the header', () => {
+test('night mode and log out: dashboard Settings, admin sidebar', () => {
   for (const page of ['dashboard.html', 'admin.html']) {
     const src = fs.readFileSync(path.join(__dirname, '..', 'public', page), 'utf8');
     const header = src.split('<header>')[1].split('</header>')[0];
     assert.ok(!header.includes('id="theme-toggle"'), page);
     assert.ok(!header.includes('id="logout"'), page);
-    const sidebar = src.split('id="sidebar"')[1].split('</nav>')[0];
-    assert.ok(sidebar.includes('class="side-item theme-toggle" id="theme-toggle"'), page);
-    assert.ok(sidebar.includes('<span class="side-text">Night mode</span><span class="theme-state" id="theme-state">Off</span>'), page);
-    assert.ok(sidebar.includes('class="side-item" id="logout"'), page);
-    assert.ok(sidebar.indexOf('id="theme-toggle"') < sidebar.indexOf('id="logout"'), page);
     assert.ok(src.includes('state.textContent=dark?"On":"Off"'), page);
     assert.ok(src.includes('localStorage.setItem("nautilus-theme",next)'), page);
   }
+  const dash = fs.readFileSync(path.join(__dirname, '..', 'public', 'dashboard.html'), 'utf8');
+  const dashSidebar = dash.split('id="sidebar"')[1].split('</nav>')[0];
+  assert.ok(!dashSidebar.includes('id="theme-toggle"'));
+  assert.ok(!dashSidebar.includes('id="logout"'));
+  const hub = dash.slice(dash.indexOf('data-section="settings"'),
+    dash.indexOf('data-section="billing"'));
+  assert.ok(hub.includes('class="settings-row theme-toggle" id="theme-toggle"'));
+  assert.ok(hub.includes('<strong>Night mode</strong>'));
+  assert.ok(hub.includes('id="theme-state">Off</span>'));
+  assert.ok(hub.includes('class="settings-row" id="logout"'));
+  assert.ok(hub.indexOf('id="theme-toggle"') < hub.indexOf('id="logout"'));
+  const admin = fs.readFileSync(path.join(__dirname, '..', 'public', 'admin.html'), 'utf8');
+  const adminSidebar = admin.split('id="sidebar"')[1].split('</nav>')[0];
+  assert.ok(adminSidebar.includes('class="side-item theme-toggle" id="theme-toggle"'));
+  assert.ok(adminSidebar.includes('<span class="side-text">Night mode</span><span class="theme-state" id="theme-state">Off</span>'));
+  assert.ok(adminSidebar.includes('class="side-item" id="logout"'));
+  assert.ok(adminSidebar.indexOf('id="theme-toggle"') < adminSidebar.indexOf('id="logout"'));
 });

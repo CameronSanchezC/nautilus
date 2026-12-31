@@ -10,22 +10,33 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const dash = fs.readFileSync(path.join(root, 'public/dashboard.html'), 'utf8');
 
-test('one Settings nav item replaces Billing, Account, Team, Integrations', () => {
+test('one Settings nav item replaces Billing, Account, Team', () => {
   const sidebar = dash.slice(dash.indexOf('<nav class="sidebar"'),
     dash.indexOf('</nav>'));
   assert.ok(sidebar.includes('aria-label="Settings"'));
   assert.ok(sidebar.includes('data-nav="settings"'));
   assert.ok(sidebar.includes('<span class="side-text">Settings</span>'));
-  for (const label of ['Billing', 'Account', 'Team', 'Integrations']) {
+  for (const label of ['Billing', 'Account', 'Team']) {
     assert.ok(!sidebar.includes('aria-label="' + label + '"'),
       label + ' no longer a sidebar item');
   }
-  // Overview, check, history, night mode, logout stay put.
-  for (const nav of ['overview', 'check', 'history']) {
+  // Overview, check, history stay put. Connect > Integrations is a
+  // paid-only sidebar item; Night mode and Log out are in Settings.
+  for (const nav of ['overview', 'check', 'history', 'integrations']) {
     assert.ok(sidebar.includes('data-nav="' + nav + '"'), nav);
   }
-  assert.ok(sidebar.includes('id="theme-toggle"'), 'night mode stays');
-  assert.ok(sidebar.includes('id="logout"'), 'logout stays last');
+  assert.ok(sidebar.includes('id="side-connect-label" style="display:none"'));
+  assert.ok(sidebar.includes('id="side-integrations"'));
+  assert.ok(!sidebar.includes('id="theme-toggle"'), 'night mode in Settings');
+  assert.ok(!sidebar.includes('id="logout"'), 'log out in Settings');
+  const hub = dash.slice(dash.indexOf('data-section="settings"'),
+    dash.indexOf('data-section="billing"'));
+  assert.ok(hub.includes('id="theme-toggle"'), 'night mode row');
+  assert.ok(hub.includes('<strong>Night mode</strong>'));
+  assert.ok(hub.includes('id="theme-state">Off</span>'));
+  assert.ok(hub.includes('id="logout"'), 'log out row');
+  assert.ok(hub.indexOf('id="theme-toggle"') < hub.indexOf('id="logout"'),
+    'log out last in Settings');
   assert.ok(sidebar.includes('id="sidebar-collapse"'),
     'collapsible sidebar stays');
 });
@@ -61,8 +72,9 @@ test('old hashes work and Settings lights for sub-sections', () => {
     '"settings", "integrations", "billing", "team", "account"'),
     '#account and friends still route');
   assert.ok(dash.includes('var SETTINGS_SECTIONS'));
-  assert.ok(dash.includes(
-    'SETTINGS_SECTIONS.indexOf(name) !== -1 ? "settings" : name'));
+  assert.ok(dash.includes('var SETTINGS_SECTIONS = ["settings", "account", "billing", "team"];'),
+    'integrations lights its own sidebar item');
+  assert.ok(dash.includes('name === "integrations" ? "integrations"'));
 });
 
 test('plan and permission visibility unchanged', () => {
