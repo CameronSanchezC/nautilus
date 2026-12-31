@@ -9,13 +9,6 @@ services:
     envVars:
       - key: OPENAI_API_KEY
         sync: false
-      # Google Cloud Vision Web Detection for photo-source web matches.
-      # Create the key in Google Cloud, restrict it to the Cloud Vision
-      # API, and paste it in Render. Never commit the value.
-      - key: GOOGLE_CLOUD_VISION_API_KEY
-        sync: false
-      - key: GOOGLE_CLOUD_VISION_ENABLED
-        value: "1"
       - key: STRIPE_SECRET_KEY
         sync: false
       - key: STRIPE_WEBHOOK_SECRET

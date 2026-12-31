@@ -14,8 +14,6 @@ const totp = require('./lib/totp');
 const { qrSvg } = require('./lib/qr');
 const gorgias = require('./lib/gorgias');
 const { readLocalProvenance } = require('./lib/c2pa');
-const { analyzePhotoSource } = require('./lib/photo-source');
-const googleVision = require('./lib/google-vision');
 const { TEXT_AUDIT_PROMPT, prepareImage, makeQuadrantCrops, normalizeFinding, mergeTextAudit, applyTextGuardrail, badTextFindings } = require('./lib/text-audit');
 
 const PORT = process.env.PORT || 3000;
@@ -52,6 +50,36 @@ const storeReady = store.init().catch((err) => {
 // ---------- helpers ----------
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const normEmail = (e) => String(e || '').trim().toLowerCase();
+// Work emails only for signup, the demo, and team invites. Personal
+// mailbox domains (and their subdomains) are blocked; existing
+// accounts can still log in. Company domains, including Google
+// Workspace and Microsoft 365 custom domains, pass.
+const PERSONAL_EMAIL_DOMAINS = new Set([
+  'gmail.com', 'googlemail.com', 'yahoo.com', 'yahoo.co.uk',
+  'yahoo.ca', 'yahoo.com.au', 'ymail.com', 'rocketmail.com',
+  'hotmail.com', 'hotmail.co.uk', 'outlook.com', 'live.com',
+  'msn.com', 'icloud.com', 'me.com', 'mac.com', 'aol.com',
+  'protonmail.com', 'proton.me', 'pm.me', 'gmx.com', 'gmx.net',
+  'mail.com', 'yandex.com', 'yandex.ru', 'fastmail.com',
+  'hey.com', 'tutanota.com', 'tuta.io', 'zoho.com', 'zohomail.com',
+  'inbox.com', 'mail.ru', 'qq.com', '163.com', '126.com',
+  'sina.com', 'naver.com', 'daum.net', 'web.de', 'orange.fr',
+  'free.fr', 'libero.it', 'terra.com.br', 'bol.com.br',
+  'rediffmail.com', 'hotmail.fr', 'live.co.uk', 'btinternet.com',
+  'virginmedia.com', 'sky.com', 'talktalk.net', 'comcast.net',
+  'verizon.net', 'att.net', 'sbcglobal.net', 'cox.net',
+  'charter.net', 'earthlink.net', 'juno.com', 'netzero.net',
+]);
+const isPersonalEmail = (email) => {
+  const domain = normEmail(email).split('@').pop() || '';
+  if (PERSONAL_EMAIL_DOMAINS.has(domain)) return true;
+  return [...PERSONAL_EMAIL_DOMAINS].some(
+    (d) => domain.endsWith('.' + d));
+};
+const WORK_EMAIL_ERROR =
+  'Use your work email. Personal email addresses are not accepted. ' +
+  'Small business on a personal email? Contact ' +
+  'support@nautiluscx.com and we will set you up.';
 const clientIp = (req) =>
   (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 
@@ -118,9 +146,15 @@ const isAdmin = (user) => Boolean(user) && adminEmails().includes(normEmail(user
 // shared by the whole team. `user.account` is that owner (or the user
 // themself); plan and billing always read from the account, never
 // from a seat's own row.
-const SEAT_LIMITS = { free: 3, starter: 10, growth: 25, scale: 100 };
+// Free is owner only: no team seats. Paid plans include seats.
+// The site admin keeps seat access on Free, like integrations, so
+// Cameron's own account can still run a team.
+const SEAT_LIMITS = { free: 1, starter: 10, growth: 25, scale: 100 };
 const seatLimitFor = (plan) =>
   SEAT_LIMITS[String(plan || 'free').toLowerCase()] || SEAT_LIMITS.free;
+const seatLimitForAccount = (account) => account && isAdmin(account)
+  ? SEAT_LIMITS.scale : seatLimitFor(account && account.plan);
+const canInviteToTeam = (account) => seatLimitForAccount(account) > 1;
 const teamRoleOf = (user) => !user ? null
   : user.teamOwnerId
     ? (user.teamRole === 'admin' ? 'admin' : 'member')
@@ -175,7 +209,7 @@ function publicUser(user) {
       ownerId: account.id,
       ownerEmail: account.email,
       ownerName: account.name || '',
-      seatLimit: seatLimitFor(account.plan),
+      seatLimit: seatLimitForAccount(account),
     },
     emailVerified: Boolean(user.emailVerified),
     twoFactorEnabled: Boolean(user.twoFactorEnabled),
@@ -596,6 +630,9 @@ async function handleUnlock(req, res) {
   const body = await readBody(req);
   const email = normEmail(body.email);
   if (!EMAIL_RE.test(email)) return sendJson(res, 400, { error: 'Enter a valid work email to unlock the demo.' });
+  if (isPersonalEmail(email)) {
+    return sendJson(res, 400, { error: WORK_EMAIL_ERROR, code: 'work_email_required' });
+  }
   const alreadyKnown = await store.isUnlocked(email);
   if (!alreadyKnown) {
     await store.addUnlock(email);
@@ -627,6 +664,9 @@ async function handleSignup(req, res) {
   const company = String(body.company || '').trim().slice(0, 120);
   const password = String(body.password || '');
   if (!EMAIL_RE.test(email)) return sendJson(res, 400, { error: 'Enter a valid work email.' });
+  if (isPersonalEmail(email)) {
+    return sendJson(res, 400, { error: WORK_EMAIL_ERROR, code: 'work_email_required' });
+  }
   if (password.length < 8) return sendJson(res, 400, { error: 'Use a password of at least 8 characters.' });
   if (password.length > 128) return sendJson(res, 400, { error: 'That password is too long.' });
   if (rateLimited('signup|' + clientIp(req), LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
@@ -1111,7 +1151,6 @@ async function handleDashboard(req, res) {
     checks,
     checkerConfigured: checkerConfigured(),
     billingConfigured: stripe.billingConfigured(),
-    webMatchConfigured: googleVision.googleVisionConfigured(),
     ...emailLib.publicEmailConfig(),
   });
 }
@@ -1529,327 +1568,7 @@ function applyProvenance(result, provenance) {
   return result;
 }
 
-// ---------- photo source: reuse, web match, EXIF, screenshot ----------
-// Local signals cover fingerprint matching against earlier Nautilus
-// checks, camera metadata, and screenshot tells. Google Cloud Vision
-// Web Detection adds the public-web copy check. Photo source answers a different
-// question from the AI verdict (is this the customer's own photo?), so
-// it never relabels a real photo as AI-made. Strong reuse raises the
-// overall risk and changes the next step instead. Missing EXIF and
-// camera EXIF never move the score: one proves nothing, the other can
-// be copied.
-const plainDate = (value) => {
-  const date = new Date(value || '');
-  if (!Number.isFinite(date.getTime())) return '';
-  return date.toLocaleDateString('en-US',
-    { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-};
-const normalizeClaimText = (value) => String(value || '')
-  .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-
-async function finalizePhotoSource(local, context = {}, web = null) {
-  if (!local) return null;
-  const { fingerprint, ...source } = local;
-  source.reuse = {
-    checked: false,
-    match: 'none',
-    scope: null,
-    matchCount: 0,
-    firstSeenAt: null,
-    previousCheckId: null,
-    ticketId: '',
-  };
-  let riskFloor = 0;
-  const bullets = [];
-
-  if (context.reuse && context.accountOwnerId && fingerprint) {
-    try {
-      const found = await store.findPhotoReuse(fingerprint, {
-        accountOwnerId: context.accountOwnerId,
-        ticketId: context.ticketId || '',
-      });
-      source.reuse.checked = true;
-      source.reuse.matchCount = found.matchCount || 0;
-      const nowMs = Date.now();
-      const scored = (found.matches || []).map((match) => {
-        let relationship = match.sameAccount ? 'same_account' : 'other_account';
-        let floor = 0;
-        if (!match.sameAccount) {
-          floor = match.match === 'exact' ? 88
-            : match.match === 'near' ? 82 : 55;
-        } else {
-          const ageDays = match.createdAt
-            ? (nowMs - new Date(match.createdAt).getTime()) / 86400000
-            : Infinity;
-          const differentTicket = Boolean(context.ticketId && match.ticketId &&
-            String(context.ticketId) !== String(match.ticketId));
-          const currentClaim = normalizeClaimText(context.claimContext);
-          const previousClaim = normalizeClaimText(match.claimContext);
-          const differentClaim = Boolean(currentClaim && previousClaim &&
-            currentClaim !== previousClaim);
-          if (!differentTicket && !differentClaim && ageDays <= 7) {
-            relationship = 'same_account_recheck';
-            floor = match.match === 'possible' ? 35 : 0;
-          } else {
-            floor = match.match === 'exact' ? 80
-              : match.match === 'near' ? 74 : 50;
-          }
-        }
-        return { ...match, relationship, floor };
-      }).sort((a, b) => b.floor - a.floor);
-      const best = scored[0] || null;
-      if (best) {
-        const sameDates = scored
-          .filter((m) => m.sameAccount && m.createdAt)
-          .map((m) => m.createdAt).sort();
-        source.reuse = {
-          checked: true,
-          match: best.match,
-          scope: best.relationship,
-          matchCount: found.matchCount || scored.length,
-          // Same-account detail only. Another account's check is never
-          // identified by date, ticket, or id.
-          firstSeenAt: best.sameAccount ? (sameDates[0] || best.createdAt) : null,
-          previousCheckId: best.sameAccount ? best.previousCheckId : null,
-          ticketId: best.sameAccount ? (best.ticketId || '') : '',
-        };
-        riskFloor = Math.max(riskFloor, best.floor);
-        const seenWhen = best.sameAccount && source.reuse.firstSeenAt
-          ? ' First checked ' + plainDate(source.reuse.firstSeenAt) + '.' : '';
-        const seenTicket = best.sameAccount && best.ticketId
-          ? ' on ticket #' + best.ticketId : '';
-        let detail;
-        if (best.relationship === 'other_account') {
-          detail = best.match === 'exact'
-            ? 'This exact photo has already been checked in an earlier Nautilus claim.'
-            : best.match === 'near'
-              ? 'This photo is a near match to one already checked in an earlier Nautilus claim, after resize or recompression.'
-              : 'This photo may match one checked in an earlier Nautilus claim. Treat it as a prompt to verify, not a match.';
-        } else if (best.relationship === 'same_account_recheck') {
-          detail = 'This photo was already checked in your account recently' +
-            seenTicket + '.' + seenWhen +
-            ' It reads as a recheck of the same claim.';
-        } else {
-          detail = (best.match === 'exact'
-            ? 'This exact photo was already checked in your account'
-            : best.match === 'near'
-              ? 'This photo is a near match to one already checked in your account'
-              : 'This photo may match one already checked in your account') +
-            seenTicket + '.' + seenWhen;
-        }
-        source.signals = [{
-          code: best.match === 'possible' ? 'possible_reuse' : 'photo_reuse',
-          severity: best.floor >= 74 ? 'high'
-            : best.floor >= 50 ? 'medium' : 'info',
-          label: best.match === 'possible'
-            ? 'Possible earlier photo' : 'Photo seen before',
-          detail,
-        }, ...(source.signals || [])];
-        if (best.floor >= 50) bullets.push(detail);
-        if (best.match === 'exact' || best.match === 'near') {
-          source.status = 'seen_before';
-          source.label = 'Photo seen before';
-          source.summary = detail +
-            ' Ask for a fresh photo of the item before deciding.';
-        } else if (source.status !== 'screenshot_likely') {
-          source.status = 'possible_reuse';
-          source.label = 'Possible earlier photo';
-          source.summary = detail;
-        }
-      }
-    } catch (err) {
-      // Reuse is best effort: a lookup failure loses the signal, never
-      // the check.
-      console.error('[nautilus] photo reuse lookup failed, ignoring:', err.message);
-    }
-  }
-
-  // Google web match. Full and partial matches are the evidence;
-  // visually similar images never move the score. An unconfigured or
-  // failed web check is stated plainly so "no match" is never implied
-  // when Google was not actually asked.
-  source.web = web && typeof web === 'object' ? web : {
-    provider: 'google_cloud_vision', configured: false, checked: false,
-    status: 'not_configured', reason: 'missing_api_key', match: 'none',
-    fullMatchCount: 0, partialMatchCount: 0, pageMatchCount: 0,
-    visuallySimilarCount: 0, matches: [], cached: false,
-  };
-  const webDomains = [...new Set((source.web.matches || [])
-    .map((m) => m && m.domain).filter(Boolean))].slice(0, 3);
-  const webWhere = webDomains.length
-    ? ' Found on ' + webDomains.join(', ') + '.' : '';
-  const reuseStrong = source.reuse &&
-    (source.reuse.match === 'exact' || source.reuse.match === 'near') &&
-    source.reuse.scope !== 'same_account_recheck';
-  if (source.web.checked && source.web.match === 'full') {
-    const detail = 'Google found a full match for this photo online.' +
-      webWhere + ' It may be a copied photo, the customer\'s own post, ' +
-      'or a store photo, so verify before deciding.';
-    riskFloor = Math.max(riskFloor, 88);
-    bullets.push(detail);
-    source.signals = [{
-      code: 'web_full_match', severity: 'high',
-      label: 'Photo found online', detail,
-    }, ...(source.signals || [])];
-    if (!reuseStrong) {
-      source.status = 'web_match';
-      source.label = 'Photo found online';
-      source.summary = detail +
-        ' Ask for a fresh photo of the item before deciding.';
-    } else {
-      source.summary += ' ' + detail;
-    }
-  } else if (source.web.checked && source.web.match === 'partial') {
-    const detail = 'Google found a partial match for this photo online.' +
-      webWhere + ' It may be a cropped copy or a related photo, so ' +
-      'verify before deciding.';
-    riskFloor = Math.max(riskFloor, 68);
-    bullets.push(detail);
-    source.signals = [{
-      code: 'web_partial_match', severity: 'medium',
-      label: 'Partial match found online', detail,
-    }, ...(source.signals || [])];
-    if (!reuseStrong) {
-      source.status = 'web_partial_match';
-      source.label = 'Partial match found online';
-      source.summary = detail +
-        ' Ask for a fresh photo of the item before deciding.';
-    } else {
-      source.summary += ' ' + detail;
-    }
-  } else if (source.web.checked && source.web.match === 'page') {
-    const detail = 'Google found web pages with a matching photo.' +
-      webWhere + ' Treat it as a prompt to verify, not proof.';
-    riskFloor = Math.max(riskFloor, 58);
-    bullets.push(detail);
-    source.signals = [{
-      code: 'web_page_match', severity: 'medium',
-      label: 'Photo may appear online', detail,
-    }, ...(source.signals || [])];
-    if (!reuseStrong) {
-      source.status = 'possible_web_match';
-      source.label = 'Photo may appear online';
-      source.summary = detail +
-        ' Ask for a fresh photo of the item before deciding.';
-    } else {
-      source.summary += ' ' + detail;
-    }
-  } else if (source.web.checked) {
-    const detail = 'Google web search found no full or partial match. ' +
-      'That does not prove the photo is original.';
-    source.signals = [...(source.signals || []), {
-      code: 'web_no_match', severity: 'info',
-      label: 'No web match found', detail,
-    }];
-    if (!reuseStrong && source.status !== 'possible_reuse') {
-      source.summary += ' ' + detail;
-    }
-  } else {
-    const detail = source.web.status === 'not_configured' ||
-        source.web.status === 'disabled'
-      ? 'Web match check is not set up yet, so a photo copied from ' +
-        'the web cannot be ruled out.'
-      : 'Web match check could not run, so a photo copied from the ' +
-        'web cannot be ruled out.';
-    source.signals = [...(source.signals || []), {
-      code: 'web_not_checked', severity: 'info',
-      label: 'Web match not checked', detail,
-    }];
-    if (!reuseStrong && source.status !== 'possible_reuse') {
-      source.summary += ' ' + detail;
-    }
-  }
-
-  for (const signal of source.signals || []) {
-    if (signal.code === 'screenshot_filename' ||
-        signal.code === 'screenshot_dimensions') {
-      riskFloor = Math.max(riskFloor, 45);
-      bullets.push('This looks like a screenshot, not the original camera photo.');
-    } else if (signal.code === 'future_capture_date') {
-      riskFloor = Math.max(riskFloor, 55);
-      bullets.push(signal.detail);
-    } else if (signal.code === 'old_capture_date') {
-      riskFloor = Math.max(riskFloor,
-        source.metadata && source.metadata.capturedAgeDays > 365 ? 50 : 42);
-      bullets.push(signal.detail);
-    } else if (signal.code === 'editing_software') {
-      riskFloor = Math.max(riskFloor, 40);
-    }
-  }
-  source.riskFloor = riskFloor;
-  source._bullets = [...new Set(bullets)];
-  // The fingerprint rides along non-enumerably: callers can hand it to
-  // addCheck for the reuse index, but it never serializes into a
-  // response, an email, or result_json.
-  Object.defineProperty(source, '_fingerprint', {
-    value: fingerprint || null,
-    enumerable: false,
-  });
-  return source;
-}
-
-function applyPhotoSource(result, source) {
-  if (!source) {
-    result.photoSource = { checked: false, status: 'unknown',
-      label: 'Source unclear', summary: 'Photo source was not checked.',
-      reuse: { checked: false, match: 'none', scope: null, matchCount: 0 },
-      web: { provider: 'google_cloud_vision', configured: false,
-        checked: false, status: 'unavailable', reason: 'upstream_error',
-        match: 'none', fullMatchCount: 0, partialMatchCount: 0,
-        pageMatchCount: 0, visuallySimilarCount: 0, matches: [],
-        cached: false },
-      screenshot: { likely: false, confidence: 'none', signals: [] },
-      signals: [] };
-    return result;
-  }
-  const bullets = source._bullets || [];
-  delete source._bullets;
-  result.photoSource = source;
-  Object.defineProperty(result, '_photoFingerprint', {
-    value: source._fingerprint || null,
-    enumerable: false,
-  });
-  if (bullets.length) {
-    const existing = (Array.isArray(result.evidenceSignals)
-      ? result.evidenceSignals : [])
-      .map((e) => String(e || '').trim()).filter(Boolean);
-    const provenanceBullets = existing.filter((e) =>
-      e.startsWith('AI stamp found in this file'));
-    const rest = existing.filter((e) =>
-      !e.startsWith('AI stamp found in this file') && !bullets.includes(e));
-    result.evidenceSignals =
-      [...provenanceBullets, ...bullets, ...rest].slice(0, 5);
-  }
-  if (source.riskFloor) {
-    result.riskScore = Math.max(Number(result.riskScore) || 0, source.riskFloor);
-  }
-  const strongReuse = source.reuse &&
-    (source.reuse.match === 'exact' || source.reuse.match === 'near') &&
-    source.reuse.scope !== 'same_account_recheck';
-  const strongWeb = source.web && source.web.checked &&
-    ['full', 'partial', 'page'].includes(source.web.match);
-  if (strongReuse || strongWeb) {
-    result.summary = strongReuse
-      ? 'Photo seen before. ' + source.summary
-      : source.summary;
-    result.recommendedNextStep =
-      'Ask the customer for a fresh photo of the item and packaging, ' +
-      'taken now, before deciding. Do not accuse them based on this alone.';
-    result.customerReply =
-      'Thanks for sending this over. Could you share one fresh photo of ' +
-      'the item and its packaging, taken today, so we can finish ' +
-      'reviewing your claim?';
-  } else if (source.screenshot && source.screenshot.likely &&
-      (result.verdict === 'likely_real' || result.verdict === 'uncertain')) {
-    result.recommendedNextStep =
-      'Ask the customer for the original photo file, not a screenshot, ' +
-      'if this claim needs proof.';
-  }
-  return result;
-}
-
-async function runAnalysis({ imageBase64, mimeType, claimContext,
-    photoSourceContext }) {
+async function runAnalysis({ imageBase64, mimeType, claimContext }) {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
     throw Object.assign(
@@ -1874,30 +1593,6 @@ async function runAnalysis({ imageBase64, mimeType, claimContext,
     : runProvenanceCheck({
       apiKey, baseUrl, imageBuffer: originalBuffer, mimeType,
     });
-  // Photo source also needs the original bytes: EXIF, dimensions, and
-  // the exact-file fingerprint all describe the file as submitted, not
-  // the downscaled copy the model sees. The Google web-match pass runs
-  // beside it on a metadata-stripped copy (see lib/google-vision.js).
-  // It is best effort and never fails the check. Photo source is not
-  // plan-gated yet, so demo, dashboard, API, Gorgias, and training all
-  // get the web check when the key is configured.
-  const sourceContext = photoSourceContext || {};
-  const webPass = sourceContext.web === false
-    ? Promise.resolve(null)
-    : googleVision.checkGoogleWebDetection(originalBuffer);
-  const photoSourcePass = Promise.all([
-    analyzePhotoSource(originalBuffer, {
-      filename: sourceContext.filename || '',
-    }),
-    webPass,
-  ]).then(([local, web]) => finalizePhotoSource(local, {
-    ...sourceContext,
-    claimContext,
-  }, web));
-  // Best-effort passes: swallow here so a rejection landing before
-  // Promise.allSettled below can never crash the process.
-  provenancePass.catch(() => {});
-  photoSourcePass.catch(() => {});
   originalBuffer = null;
 
   // Memory: downscale once (max 1600px, JPEG q85) and run both model
@@ -1945,8 +1640,8 @@ async function runAnalysis({ imageBase64, mimeType, claimContext,
   const pass2 = crops
     ? runTextAuditPass({ apiKey, baseUrl, model, crops })
     : Promise.reject(cropError || new Error('cropping failed'));
-  const [pass1Settled, pass2Settled, provenanceSettled, photoSourceSettled] =
-    await Promise.allSettled([pass1, pass2, provenancePass, photoSourcePass]);
+  const [pass1Settled, pass2Settled, provenanceSettled] =
+    await Promise.allSettled([pass1, pass2, provenancePass]);
 
   const auditFindings = pass2Settled.status === 'fulfilled' ? pass2Settled.value : null;
   if (pass2Settled.status === 'rejected') {
@@ -1961,21 +1656,11 @@ async function runAnalysis({ imageBase64, mimeType, claimContext,
   if (provenanceSettled.status === 'rejected') {
     console.error('[nautilus] provenance check failed, ignoring:', provenanceSettled.reason && provenanceSettled.reason.message);
   }
-  const photoSource = photoSourceSettled.status === 'fulfilled'
-    ? photoSourceSettled.value : null;
-  if (photoSourceSettled.status === 'rejected') {
-    console.error('[nautilus] photo source check failed, ignoring:',
-      photoSourceSettled.reason && photoSourceSettled.reason.message);
-  }
-
   if (pass1Settled.status === 'rejected') {
     // Pass 1 died. Garbled or mirrored text from the zoom audit, or a
     // detected provenance signal, is enough alone for an edited verdict;
     // otherwise surface the error.
     const badText = auditFindings && badTextFindings(auditFindings).length;
-    // Photo-source reuse alone does not synthesize a verdict here: a
-    // checker failure stays a failure (no usage, no Gorgias note), and
-    // the reuse signal lands on the next successful check.
     if (badText || (provenance && provenance.detected)) {
       console.error('[nautilus] pass 1 failed, synthesizing verdict from other signals:', pass1Settled.reason && pass1Settled.reason.message);
       const synthesized = {
@@ -1992,7 +1677,7 @@ async function runAnalysis({ imageBase64, mimeType, claimContext,
       const merged = auditFindings
         ? mergeTextAudit(synthesized, auditFindings)
         : applyTextGuardrail(synthesized);
-      return applyPhotoSource(applyProvenance(merged, provenance), photoSource);
+      return applyProvenance(merged, provenance);
     }
     throw pass1Settled.reason;
   }
@@ -2002,15 +1687,18 @@ async function runAnalysis({ imageBase64, mimeType, claimContext,
     result.verdict = 'uncertain';
   }
   const merged = auditFindings ? mergeTextAudit(result, auditFindings) : applyTextGuardrail(result);
-  return applyPhotoSource(applyProvenance(merged, provenance), photoSource);
+  return applyProvenance(merged, provenance);
 }
 
 async function handleAnalyze(req, res) {
   const body = await readBody(req);
   const user = await currentUser(req);
   const email = user ? user.email : normEmail(body.email);
+  if (!user && isPersonalEmail(email)) {
+    return sendJson(res, 400, { error: WORK_EMAIL_ERROR, code: 'work_email_required' });
+  }
   if (!user && (!EMAIL_RE.test(email) || !(await store.isUnlocked(email)))) {
-    return sendJson(res, 403, { error: 'Enter your email to unlock the demo before checking a photo.' });
+    return sendJson(res, 403, { error: 'Enter your work email to unlock the demo before checking a photo.' });
   }
   if (user) {
     const usage = await usageFor(user);
@@ -2064,17 +1752,7 @@ async function handleAnalyze(req, res) {
   const claimContext = String(body.claimContext || '').slice(0, 500);
   let result;
   try {
-    result = await runAnalysis({
-      ...image,
-      claimContext,
-      photoSourceContext: {
-        // Demo checks get EXIF/screenshot and web-match signals only.
-        // They are never matched against, or added to, the reuse index.
-        reuse: Boolean(user),
-        accountOwnerId: user ? accountOf(user).id : null,
-        filename: String(body.fileName || body.filename || '').slice(0, 200),
-      },
-    });
+    result = await runAnalysis({ ...image, claimContext });
   } catch (err) {
     if (user && isAlertableFailure(err)) {
       queueFailureNotification({
@@ -2097,8 +1775,6 @@ async function handleAnalyze(req, res) {
     claimContext,
     result,
     source: user ? 'dashboard' : 'demo',
-    photoFingerprint: user ? result._photoFingerprint : null,
-    accountOwnerId: user ? accountOf(user).id : null,
   });
   const payload = { ok: true, result, check };
   if (demoCap) payload.demo = demoCap;
@@ -2189,7 +1865,8 @@ async function teamPayload(user) {
     ok: true,
     role: teamRoleOf(user),
     canManage: canManageTeam(user),
-    seatLimit: seatLimitFor(account.plan),
+    canInvite: canManageTeam(user) && canInviteToTeam(account),
+    seatLimit: seatLimitForAccount(account),
     seatsUsed,
     plan: account.plan,
     company: account.company || '',
@@ -2232,6 +1909,9 @@ async function handleCreateTeamInvite(req, res) {
   if (!EMAIL_RE.test(email)) {
     return sendJson(res, 400, { error: 'Enter a valid work email.' });
   }
+  if (isPersonalEmail(email)) {
+    return sendJson(res, 400, { error: WORK_EMAIL_ERROR, code: 'work_email_required' });
+  }
   if (role !== 'admin' && role !== 'member') {
     return sendJson(res, 400, { error: 'Role must be admin or member.' });
   }
@@ -2255,11 +1935,18 @@ async function handleCreateTeamInvite(req, res) {
   }
   const alreadyPending = team.invites.some(
     (i) => normEmail(i.email) === email);
+  if (!canInviteToTeam(account)) {
+    return sendJson(res, 403, {
+      error: 'Team seats are on paid plans. Upgrade to Starter or ' +
+        'Growth to invite your team.',
+      code: 'upgrade_required',
+    });
+  }
   const seatsUsed = team.members.length + team.invites.length;
-  if (!alreadyPending && seatsUsed >= seatLimitFor(account.plan)) {
+  if (!alreadyPending && seatsUsed >= seatLimitForAccount(account)) {
     return sendJson(res, 409, {
       error: 'Your ' + account.plan + ' plan includes ' +
-        seatLimitFor(account.plan) + ' seats and they are all in use. ' +
+        seatLimitForAccount(account) + ' seats and they are all in use. ' +
         'Remove someone, revoke a pending invite, or move up a plan.',
       code: 'seat_limit_reached',
     });
@@ -2293,6 +1980,13 @@ async function handleResendTeamInvite(req, res, inviteId) {
     });
   }
   await readBody(req).catch(() => ({}));
+  if (!canInviteToTeam(accountOf(user))) {
+    return sendJson(res, 403, {
+      error: 'Team seats are on paid plans. Upgrade to Starter or ' +
+        'Growth to invite your team.',
+      code: 'upgrade_required',
+    });
+  }
   const token = auth.newSessionToken();
   const invite = await store.refreshTeamInvite(
     accountOf(user).id, inviteId, auth.hashToken(token),
@@ -2432,6 +2126,16 @@ async function handleAcceptTeamInvite(req, res) {
     return sendJson(res, 400, {
       error: 'This invite link is invalid, expired, or already used. ' +
         'Ask for a fresh invite.',
+    });
+  }
+  if (isPersonalEmail(invite.email)) {
+    return sendJson(res, 400, { error: WORK_EMAIL_ERROR, code: 'work_email_required' });
+  }
+  if (!canInviteToTeam(invite.owner)) {
+    return sendJson(res, 403, {
+      error: 'Team seats are on paid plans. The account owner needs ' +
+        'to upgrade before this invite can be accepted.',
+      code: 'upgrade_required',
     });
   }
   const me = await currentUser(req);
@@ -2613,11 +2317,7 @@ const WEAK_EVIDENCE = /\b(brand name|product (name|description)|packaging|label 
 function evidenceStrength(text) {
   const s = String(text || '');
   if (/ai stamp found in this file|provenance signal detected/i.test(s)) return 100;
-  if (/exact photo has already|exact photo was already|near match to one/i.test(s)) return 95;
-  if (/google found a full match/i.test(s)) return 94;
-  if (/google found a partial match|google found web pages/i.test(s)) return 82;
   if (/garbled|mirrored|nonsense text|reversed (text|letters)/i.test(s)) return 90;
-  if (/screenshot|camera data dates/i.test(s)) return 65;
   if (/distorted|melted|warped|unnatural|inconsistent|impossible|duplicated|merged/i.test(s)) return 70;
   if (/unreadable/i.test(s)) return 40;
   return 50;
@@ -2666,21 +2366,6 @@ function apiCheckResponse(result, { check, usage, ticketId, source }) {
     'Nautilus: ' + (VERDICT_LABELS[result.verdict] || 'Uncertain') +
       (risk == null ? '' : ' · risk ' + risk + '/100'),
   ];
-  if (result.photoSource &&
-      ['seen_before', 'possible_reuse', 'screenshot_likely', 'web_match',
-        'web_partial_match', 'possible_web_match']
-        .includes(result.photoSource.status)) {
-    noteLines.push('Photo source: ' + result.photoSource.label + '.');
-    const webMatches = result.photoSource.web &&
-      Array.isArray(result.photoSource.web.matches)
-      ? result.photoSource.web.matches.slice(0, 2) : [];
-    for (const match of webMatches) {
-      if (match && match.url) {
-        noteLines.push('Web match: ' + (match.domain || 'online') +
-          ' (' + match.url + ')');
-      }
-    }
-  }
   if (evidence.length) {
     noteLines.push('', 'Why:', ...evidence.map((e) => '• ' + e));
   }
@@ -2698,7 +2383,6 @@ function apiCheckResponse(result, { check, usage, ticketId, source }) {
     confidence,
     summary: result.summary || '',
     provenance: result.provenance || null,
-    photoSource: result.photoSource || null,
     evidence,
     recommendedAction: result.recommendedNextStep || '',
     customerReply: result.customerReply || '',
@@ -2726,18 +2410,12 @@ function extractCheckInput(body) {
   const claim = b.claim || b.claimContext || b.claim_context || b.message ||
     b.body || b.subject || ticket.subject || '';
   const ticketId = b.ticketId || b.ticket_id || ticket.id || b.id || '';
-  const filename = b.fileName || b.filename || b.file_name ||
-    (b.attachment && b.attachment.name) ||
-    (Array.isArray(b.attachments) && b.attachments[0] &&
-      b.attachments[0].name) || '';
   return {
     imageUrl: String(imageUrl || '').trim(),
     imageBase64: String(imageBase64 || ''),
     mimeType: String(mimeType || ''),
     claim: String(claim || '').slice(0, 500),
     ticketId: ticketId === '' || ticketId == null ? '' : String(ticketId).slice(0, 120),
-    // Pattern-matched for screenshot tells only; never stored.
-    filename: String(filename || '').slice(0, 200),
   };
 }
 
@@ -2995,7 +2673,6 @@ async function executeApiCheck(job) {
   let creds = job.creds || null;
   let image;
   let attachmentKey = job.attachmentKey || '';
-  let filename = input.filename || '';
   if (pullFromGorgias) {
     const located = await gorgias.locateTicketImage(creds, input.ticketId);
     if (!located) {
@@ -3023,7 +2700,6 @@ async function executeApiCheck(job) {
       input.claim = subject.slice(0, 500);
     }
     attachmentKey = located.attachmentKey;
-    filename = located.attachmentName || filename;
     job.claimKey = gorgiasClaimKey(user.id, input.ticketId, attachmentKey);
     if (await store.hasGorgiasAttachmentCheck(user.id, input.ticketId, attachmentKey) ||
         !claimGorgiasPhoto(job.claimKey)) {
@@ -3049,17 +2725,7 @@ async function executeApiCheck(job) {
       : await fetchImageUrl(input.imageUrl);
   }
   input.imageBase64 = null; // free the duplicate multi-MB string
-  const accountOwnerId = user.teamOwnerId || user.id;
-  const result = await runAnalysis({
-    ...image,
-    claimContext: input.claim,
-    photoSourceContext: {
-      reuse: true,
-      accountOwnerId,
-      ticketId: input.ticketId,
-      filename,
-    },
-  });
+  const result = await runAnalysis({ ...image, claimContext: input.claim });
   if (attachmentKey) result.gorgiasAttachmentKey = attachmentKey;
   const check = await store.addCheck({
     userId: user.id,
@@ -3070,8 +2736,6 @@ async function executeApiCheck(job) {
     result,
     source,
     ticketId: input.ticketId,
-    photoFingerprint: result._photoFingerprint,
-    accountOwnerId,
   });
   console.log('[nautilus] api check:', source, user.email, result.verdict, result.riskScore,
     input.ticketId ? 'ticket ' + input.ticketId : '');
@@ -3613,7 +3277,6 @@ async function handleAdminOverview(req, res, url) {
       ...overview.totals,
       checkerConfigured: checkerConfigured(),
       billingConfigured: stripe.billingConfigured(),
-      webMatchConfigured: googleVision.googleVisionConfigured(),
       ...emailLib.publicEmailConfig(),
     },
     analytics: {
@@ -3621,7 +3284,6 @@ async function handleAdminOverview(req, res, url) {
       health: {
         checkerConfigured: checkerConfigured(),
         billingConfigured: stripe.billingConfigured(),
-        webMatchConfigured: googleVision.googleVisionConfigured(),
         ...emailLib.publicEmailConfig(),
         storage: process.env.DATABASE_URL ? 'postgres' : 'file',
         dbExpiresAt: dbExpiry && !Number.isNaN(dbExpiry.getTime())
@@ -4120,7 +3782,7 @@ function adminUserDetail(detail) {
     team: detail.team ? {
       members: detail.team.members.map(publicTeamMember),
       invites: detail.team.invites.map(publicTeamInvite),
-      seatLimit: seatLimitFor(u.plan),
+      seatLimit: seatLimitForAccount(u),
     } : null,
     recentChecks: detail.recentChecks,
     createdAt: u.createdAt,
@@ -4431,16 +4093,7 @@ async function handleAdminTrainingUpload(req, res) {
   const note = String(body.note || '').trim().slice(0, 2000);
   let result;
   try {
-    result = await runAnalysis({
-      ...image,
-      claimContext,
-      // Training photos are labeled test data: EXIF/screenshot and
-      // web-match signals only, never reuse matching or indexing.
-      photoSourceContext: {
-        reuse: false,
-        filename: String(body.fileName || body.filename || '').slice(0, 200),
-      },
-    });
+    result = await runAnalysis({ ...image, claimContext });
   } catch (err) {
     const message = err.code === 'checker_not_configured'
       ? 'The checker is not configured yet (missing OPENAI_API_KEY on the server).'
@@ -4495,10 +4148,7 @@ function trainingCsv(rows) {
     'check_id', 'created_at', 'verdict', 'risk', 'source', 'ground_truth', 'ticket_id', 'ticket_url',
     'claim_context', 'summary', 'evidence', 'text_findings',
     'claim_region', 'recommended_next_step', 'provenance_detected',
-    'provenance_method', 'photo_source_status', 'photo_reuse_match',
-    'photo_reuse_scope', 'photo_web_status', 'photo_web_match',
-    'photo_web_full_matches', 'photo_web_partial_matches',
-    'photo_web_page_matches', 'screenshot_likely', 'feedback_label',
+    'provenance_method', 'feedback_label',
     'feedback_note',
     'feedback_source', 'user_feedback_label', 'user_feedback_note',
     'user_feedback_at', 'reviewed_at',
@@ -4522,15 +4172,6 @@ function trainingCsv(rows) {
       row.recommendedNextStep,
       row.provenance ? row.provenance.detected : '',
       row.provenance ? row.provenance.method : '',
-      row.photoSource ? row.photoSource.status : '',
-      row.photoSource ? row.photoSource.reuseMatch : '',
-      row.photoSource ? (row.photoSource.reuseScope || '') : '',
-      row.photoSource ? (row.photoSource.webStatus || '') : '',
-      row.photoSource ? (row.photoSource.webMatch || '') : '',
-      row.photoSource ? (row.photoSource.webFullMatchCount || 0) : '',
-      row.photoSource ? (row.photoSource.webPartialMatchCount || 0) : '',
-      row.photoSource ? (row.photoSource.webPageMatchCount || 0) : '',
-      row.photoSource ? row.photoSource.screenshotLikely : '',
       row.feedbackLabel,
       row.feedbackNote,
       row.feedbackSource || '',
@@ -4661,7 +4302,6 @@ const server = http.createServer(async (req, res) => {
         service: 'nautilus',
         checkerConfigured: checkerConfigured(),
         billingConfigured: stripe.billingConfigured(),
-        webMatchConfigured: googleVision.googleVisionConfigured(),
         ...emailLib.publicEmailConfig(),
         storage: process.env.DATABASE_URL ? 'postgres' : 'file',
         appSubdomainLive: appSubdomainLive(),
