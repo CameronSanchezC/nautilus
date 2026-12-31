@@ -95,7 +95,8 @@ h2{font-family:var(--serif);font-weight:500;font-size:28px;margin-bottom:18px}
 /* ---------- account ---------- */
 .account dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 22px;font-size:15px}
 .account .field input{width:100%;box-sizing:border-box}
-.account .field input[readonly]{opacity:.72;cursor:default}
+.account .field .profile-value{font-size:16px;font-weight:600;color:var(--ink);padding:1px 0 3px;overflow-wrap:anywhere}
+.account .field .profile-value.is-empty{color:var(--muted);font-weight:500}
 .account dt{color:var(--muted)}
 .account dd{font-weight:600;word-break:normal;overflow-wrap:break-word;hyphens:none;min-width:0}
 .account dd.break-any{overflow-wrap:anywhere;word-break:break-all}
@@ -806,11 +807,13 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       <div class="kicker">Account</div>
       <div class="field" style="margin-top:14px">
         <label for="acc-name-input">Name</label>
-        <input id="acc-name-input" readonly type="text" autocomplete="name" maxlength="120">
+        <div class="profile-value" id="acc-name-value">Not set</div>
+        <input id="acc-name-input" readonly type="text" autocomplete="name" maxlength="120" style="display:none">
       </div>
       <div class="field">
         <label for="acc-company-input">Company</label>
-        <input id="acc-company-input" readonly type="text" autocomplete="organization" maxlength="120">
+        <div class="profile-value is-empty" id="acc-company-value">Not set</div>
+        <input id="acc-company-input" readonly type="text" autocomplete="organization" maxlength="120" style="display:none">
       </div>
       <div class="billing-actions" style="margin-top:0">
         <button class="btn btn-ghost btn-sm" type="button" id="acc-edit-profile">Edit profile</button>
@@ -1221,8 +1224,9 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
   })();
 
   // Profile form (name and company only; email is the login and is
-  // read-only here). Fields stay locked until Edit profile; Cancel
-  // restores the saved values and Save locks them again.
+  // read-only here). Locked fields show as plain text with no input
+  // box; Edit profile reveals the inputs, Cancel restores the saved
+  // values and Save locks them back to plain text.
   var profileDirty = false;
   var profileEditing = false;
   var savedProfile = { name: "", company: "" };
@@ -1230,6 +1234,10 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
     profileEditing = editing;
     $("acc-name-input").readOnly = !editing;
     $("acc-company-input").readOnly = !editing;
+    $("acc-name-input").style.display = editing ? "" : "none";
+    $("acc-company-input").style.display = editing ? "" : "none";
+    $("acc-name-value").style.display = editing ? "none" : "";
+    $("acc-company-value").style.display = editing ? "none" : "";
     $("acc-edit-profile").style.display = editing ? "none" : "";
     $("acc-cancel-profile").style.display = editing ? "" : "none";
     $("acc-save-profile").style.display = editing ? "" : "none";
@@ -1248,6 +1256,10 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       hc.style.display = "none";
     }
     savedProfile = { name: u.name || "", company: u.company || "" };
+    $("acc-name-value").textContent = savedProfile.name || "Not set";
+    $("acc-name-value").classList.toggle("is-empty", !savedProfile.name);
+    $("acc-company-value").textContent = savedProfile.company || "Not set";
+    $("acc-company-value").classList.toggle("is-empty", !savedProfile.company);
     if (!profileEditing) {
       $("acc-name-input").value = savedProfile.name;
       $("acc-company-input").value = savedProfile.company;
