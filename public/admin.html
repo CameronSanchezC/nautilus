@@ -2465,7 +2465,8 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       }
       renderPricing(res.d);
       setPricingEditing(false);
-      if (!res.d.changed.length) {
+      var createdMissing = res.d.createdMissingStripePrices || [];
+      if (!res.d.changed.length && !createdMissing.length) {
         status.textContent = "No changes to save.";
         return;
       }
@@ -2483,6 +2484,11 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
           text += ", " + res.d.migratedSubscriptions[plan] + " existing subscriptions moved down to the new price";
         }
         return text + ".";
+      });
+      createdMissing.forEach(function(plan){
+        var cfg = res.d.pricing[plan];
+        parts.push(cap(plan) + " Stripe price created at " + money(cfg.amountCents) +
+          "/mo for " + cfg.checksLimit.toLocaleString("en-US") + " checks.");
       });
       status.textContent = parts.join(" ");
       notice("ok", "Pricing saved. " + parts.join(" "));
