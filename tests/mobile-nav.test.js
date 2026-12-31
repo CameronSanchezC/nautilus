@@ -117,7 +117,7 @@ test('night mode and log out live in the sidebar, not the header', () => {
     assert.ok(!header.includes('id="logout"'), page);
     const sidebar = src.split('id="sidebar"')[1].split('</nav>')[0];
     assert.ok(sidebar.includes('class="side-item theme-toggle" id="theme-toggle"'), page);
-    assert.ok(sidebar.includes('Night mode<span class="theme-state" id="theme-state">Off</span>'), page);
+    assert.ok(sidebar.includes('<span class="side-text">Night mode</span><span class="theme-state" id="theme-state">Off</span>'), page);
     assert.ok(sidebar.includes('class="side-item" id="logout"'), page);
     assert.ok(sidebar.indexOf('id="theme-toggle"') < sidebar.indexOf('id="logout"'), page);
     assert.ok(src.includes('state.textContent=dark?"On":"Off"'), page);
