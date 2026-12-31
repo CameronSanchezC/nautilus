@@ -35,6 +35,7 @@ test('comparison page shows every plan and the Growth photo source line', () => 
     'data-checks="growth">5,000</span>',
     'Photo source · Growth and Scale',
     'Reused photo detection',
+    'Web photo match',
     'Screenshot signs',
     'Camera date and file data',
     'No match does not prove a photo is original.',
@@ -45,6 +46,7 @@ test('comparison page shows every plan and the Growth photo source line', () => 
   // plan cells are dashes and the last two are included checks.
   for (const label of [
     'Reused photo detection',
+    'Web photo match',
     'Screenshot signs',
     'Camera date and file data',
   ]) {
@@ -59,11 +61,11 @@ test('comparison page shows every plan and the Growth photo source line', () => 
   assert.strictEqual((modelRow.match(/aria-label="Included"/g) || []).length, 4);
   assert.ok(!modelRow.includes('Not included'));
 
-  // Coming soon features stay labelled, and no web-search claim is made
-  // for photo source phase 1.
+  // Coming soon features stay labelled. The web-match row is built
+  // copy, presented as Growth and Scale like the rest of photo source.
   assert.match(rowCells(html, 'Zendesk and Kustomer'), /Coming soon/);
   assert.match(rowCells(html, 'Custom rules for your team'), /Coming soon/);
-  assert.doesNotMatch(html, /Google|reverse image|web search/i);
+  assert.match(html, /already appears on public web pages/);
   assert.ok(!html.includes('—'), 'comparison page has no em dash');
 });
 
@@ -81,6 +83,13 @@ test('comparison page is linked and uses live pricing', () => {
     'landing nav, pricing, and footer link to the comparison page');
   assert.ok(index.includes('Compare all plans'));
   assert.ok(read('public/dashboard.html').includes('href="/plans">Compare plans</a>'));
+
+  // Scale is custom, so its call to action is Contact us by email,
+  // not the waitlist, on both the landing card and comparison page.
+  const contact = 'href="mailto:support@nautiluscx.com?subject=Nautilus%20Scale%20plan">Contact us</a>';
+  assert.ok(index.includes(contact), 'landing Scale card says Contact us');
+  assert.ok(plans.includes(contact), 'comparison Scale column says Contact us');
+  assert.ok(!plans.includes('/#waitlist'), 'comparison page does not send Scale to the waitlist');
 
   const server = read('server.js');
   assert.ok(server.includes("'/plans': 'plans.html'"));
