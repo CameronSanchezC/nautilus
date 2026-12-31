@@ -231,6 +231,8 @@ function startSmtpCapture() {
           socket.write('250-localhost\r\n250 AUTH PLAIN LOGIN\r\n');
         } else if (upper.startsWith('AUTH PLAIN')) {
           current.auth = 'plain';
+          current.authPlain = Buffer.from(
+            line.slice('AUTH PLAIN '.length), 'base64').toString('utf8');
           socket.write('235 Authentication successful\r\n');
         } else if (upper.startsWith('AUTH LOGIN')) {
           current.auth = 'login';
@@ -709,6 +711,89 @@ test('demo verdict email is queued once per recipient cap', async (t) => {
     log.template === 'demoResult' && log.recipient === 'demo@example.com');
   assert.deepStrictEqual(demoLogs.map((log) => log.status).sort(),
     ['sent', 'skipped']);
+});
+
+test('smtp connect failures and app password spacing are handled', async (t) => {
+  // Google displays app passwords spaced in groups of four; the
+  // spaced paste must normalize to the real 16 character password.
+  assert.strictEqual(
+    emailLib.normalizeSmtpPass('abcd efgh ijkl mnop'), 'abcdefghijklmnop');
+  assert.strictEqual(
+    emailLib.normalizeSmtpPass('  abcd efgh ijkl mnop  '), 'abcdefghijklmnop');
+  assert.strictEqual(
+    emailLib.emailConfig({
+      SMTP_USER: 'support@nautiluscx.com',
+      SMTP_PASS: 'abcd efgh ijkl mnop',
+    }).smtp.pass,
+    'abcdefghijklmnop');
+  // A non-Google password that legitimately contains spaces is kept.
+  assert.strictEqual(
+    emailLib.normalizeSmtpPass('my real password'), 'my real password');
+
+  // AggregateError (Happy Eyeballs connect failure) has an empty
+  // message; describeError must surface the underlying causes.
+  const aggregate = new AggregateError([
+    Object.assign(new Error('connect ENETUNREACH 2607:f8b0::1:587'),
+      { code: 'ENETUNREACH' }),
+    Object.assign(new Error('connect ETIMEDOUT 142.250.0.1:587'),
+      { code: 'ETIMEDOUT' }),
+  ]);
+  const described = emailLib.describeError(aggregate);
+  assert.match(described, /ENETUNREACH/);
+  assert.match(described, /ETIMEDOUT/);
+  assert.ok(!/^AggregateError$/.test(described));
+
+  // Spaced app password reaches AUTH PLAIN without spaces.
+  const smtp = await startSmtpCapture();
+  t.after(() => smtp.server.close());
+  const service = emailLib.createEmailService({
+    env: {
+      SMTP_HOST: '127.0.0.1',
+      SMTP_PORT: String(smtp.port),
+      SMTP_SECURE: 'false',
+      SMTP_STARTTLS: 'false',
+      SMTP_USER: 'support@nautiluscx.com',
+      SMTP_PASS: 'abcd efgh ijkl mnop',
+    },
+    logger: silentLogger,
+  });
+  const sent = await service.send({
+    template: 'welcome', to: 'user@example.com',
+    subject: 'Welcome', text: 'Hello', html: '<p>Hello</p>',
+  });
+  assert.strictEqual(sent.ok, true);
+  assert.strictEqual(smtp.messages.length, 1);
+  assert.strictEqual(
+    smtp.messages[0].authPlain,
+    '\0support@nautiluscx.com\0abcdefghijklmnop');
+
+  // A refused IPv4 connect reports host, port, and cause, never a
+  // bare AggregateError.
+  const dead = net.createServer();
+  await new Promise((r) => dead.listen(0, '127.0.0.1', r));
+  const deadPort = dead.address().port;
+  await new Promise((r) => dead.close(r));
+  const failing = emailLib.createEmailService({
+    env: {
+      SMTP_HOST: '127.0.0.1',
+      SMTP_PORT: String(deadPort),
+      SMTP_SECURE: 'false',
+      SMTP_STARTTLS: 'false',
+      SMTP_USER: 'support@nautiluscx.com',
+      SMTP_PASS: 'abcdefghijklmnop',
+      EMAIL_TIMEOUT_MS: '2000',
+    },
+    logger: silentLogger,
+  });
+  const failed = await failing.send({
+    template: 'welcome', to: 'user@example.com',
+    subject: 'Welcome', text: 'Hello', html: '<p>Hello</p>',
+  });
+  assert.strictEqual(failed.ok, false);
+  assert.match(failed.error,
+    new RegExp('SMTP connection to 127\\.0\\.0\\.1:' + deadPort + ' failed:'));
+  assert.match(failed.error, /ECONNREFUSED/);
+  assert.ok(!failed.error.includes('AggregateError'));
 });
 
 test('unconfigured email never breaks account flows', async (t) => {
