@@ -69,6 +69,30 @@ test('rave flash is off for prefers-reduced-motion', () => {
   assert.ok(admin.includes('if(!reduced)raf=requestAnimationFrame(draw);'));
 });
 
+test('vegas club smoke rolls through the beams in two layers', () => {
+  // Soft radial-gradient fog puffs, squashed into wide ellipses.
+  assert.ok(admin.includes('function smokePuff(x,y,r,tint,alpha)'));
+  assert.ok(admin.includes('ctx.createRadialGradient(0,0,0,0,0,r)'));
+  assert.ok(admin.includes('ctx.scale(1,0.42)'));
+  // Back layer behind the lasers, front wisps over them.
+  const back = admin.indexOf('smoke(time,w,h,false)');
+  const beams = admin.indexOf('ctx.globalCompositeOperation="lighter"');
+  const front = admin.indexOf('smoke(time,w,h,true)');
+  assert.ok(back > -1 && back < beams && beams < front);
+  // Ground fog banks hug the bottom of the screen.
+  assert.ok(admin.includes('Ground fog'));
+  assert.ok(admin.includes('smokePuff(bx,h-14-(b%3)*16,br'));
+});
+
+test('smoke stays faint and freezes for prefers-reduced-motion', () => {
+  // Alpha caps keep the admin readable under the fog.
+  assert.ok(admin.includes('var cap=front?0.07:0.16;'));
+  // Smoke runs on the same clock, frozen at 0 for reduced motion,
+  // so it is part of the single static frame, never animated.
+  assert.ok(admin.includes('var time=reduced?0:t/1000;'));
+  assert.ok(!dashboard.includes('smokePuff'));
+});
+
 test('no em dashes in admin', () => {
   assert.ok(!admin.includes('\u2014'));
 });
