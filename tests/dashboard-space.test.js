@@ -59,7 +59,7 @@ test('no sidebar usage card, popup clean above company row', () => {
   for (let i = 1; i < order.length; i++) {
     assert.ok(sidebar.indexOf(order[i - 1]) < sidebar.indexOf(order[i]), order[i]);
   }
-  assert.ok(dash.includes('.company-menu{position:absolute;left:12px;right:12px;bottom:64px;z-index:120;'));
+  assert.ok(dash.includes('.company-menu{position:fixed;left:12px;right:auto;width:min(260px,calc(100vw - 24px));bottom:64px;z-index:300;'), 'company popup escapes sidebar overflow at 260px');
   // Usage still renders in hero and ring.
   assert.ok(dash.includes('$("hero-remaining").textContent = fmt(u.remaining)'));
   assert.ok(dash.includes('$("usage-note").textContent'));

@@ -49,6 +49,7 @@ test('company row bottom: logo tile, gear to Settings, popup', () => {
   assert.ok(admin.includes(
     '$("side-company-gear").addEventListener("click", function(e){'));
   assert.ok(admin.includes('showSection("settings");'));
+  assert.ok(admin.includes('.company-menu{position:fixed;left:12px;right:auto;width:min(260px,calc(100vw - 24px));bottom:64px;z-index:300;'), 'company popup escapes sidebar overflow at 260px');
   const menu = sidebar.slice(sidebar.indexOf('id="company-menu"'));
   for (const item of ['data-nav="settings"', 'href="/dashboard"',
     'href="https://nautiluscx.com/"', 'id="party-toggle"',
