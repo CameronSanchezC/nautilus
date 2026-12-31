@@ -620,8 +620,8 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   <button aria-label="Overview" title="Overview" class="side-item" type="button" data-nav="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg><span class="side-text">Overview</span></button>
   <button aria-label="Run a check" title="Run a check" class="side-item" type="button" data-nav="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span class="side-text">Run a check</span></button>
   <button aria-label="History" title="History" class="side-item" type="button" data-nav="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="side-text">History</span><span class="badge" id="nav-history-count" style="display:none"></span></button>
-  <div class="side-label">Connect</div>
-  <button aria-label="Integrations" title="Integrations" class="side-item" type="button" data-nav="integrations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0V7z"/><path d="M12 16v5"/></svg><span class="side-text">Integrations</span></button>
+  <div class="side-label" id="integrations-nav-label" style="display:none">Connect</div>
+  <button aria-label="Integrations" title="Integrations" class="side-item" id="integrations-nav" style="display:none" type="button" data-nav="integrations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0V7z"/><path d="M12 16v5"/></svg><span class="side-text">Integrations</span></button>
   <div class="side-label">Settings</div>
   <button aria-label="Billing" title="Billing" class="side-item" type="button" data-nav="billing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19"/></svg><span class="side-text">Billing</span></button>
   <button aria-label="Account" title="Account" class="side-item" type="button" data-nav="account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-3.6 4.5-5.5 8-5.5s6.5 1.9 8 5.5"/></svg><span class="side-text">Account</span></button>
@@ -731,7 +731,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   </div>
 
 </section>
-<section class="section" data-section="integrations">
+<section class="section" id="integrations-section" style="display:none" data-section="integrations">
   <div class="section-head"><div class="eyebrow2">Integrations</div><h1>Connect your helpdesk.</h1></div>
   <div class="panel" id="integrations">
     <div class="kicker">Integrations</div>
@@ -870,6 +870,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         <dt>Email</dt><dd class="break-any" id="acc-email">-</dd>
         <dt>Verified</dt><dd id="acc-email-verified">-</dd>
         <dt>Plan</dt><dd id="acc-plan">-</dd>
+        <dt>Support</dt><dd id="acc-support">Email: <a href="mailto:support@nautiluscx.com">support@nautiluscx.com</a></dd>
         <dt>Status</dt><dd id="acc-status">-</dd>
       </dl>
       <p class="note" style="margin-top:10px">To change your login email, contact <a href="mailto:support@nautiluscx.com">support@nautiluscx.com</a>.</p>
@@ -960,7 +961,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       <p class="note">All checks count toward the same monthly limit. Resets on the 1st.</p>
       <div class="billing-actions">
         <button class="btn btn-ghost btn-sm" type="button" data-nav="billing">Manage billing</button>
-        <button class="btn btn-ghost btn-sm" type="button" data-nav="integrations">Integrations</button>
+        <button class="btn btn-ghost btn-sm" id="account-integrations-btn" style="display:none" type="button" data-nav="integrations">Integrations</button>
       </div>
     </div>
   </div>
@@ -1034,8 +1035,11 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 
   // ---------- sidebar nav + hash routing ----------
   var SECTIONS = ["overview", "check", "history", "integrations", "billing", "team", "account"];
+  // Hidden until the plan loads, and stays hidden on Free.
+  var integrationsHidden = true;
   function showSection(name, push){
     if (SECTIONS.indexOf(name) === -1) name = "overview";
+    if (name === "integrations" && integrationsHidden) name = "overview";
     if (name !== "check") removeResultPhoto();
     document.querySelectorAll("[data-section]").forEach(function(s){
       s.classList.toggle("active", s.getAttribute("data-section") === name);
@@ -1179,12 +1183,33 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 
   function cap(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
 
-  // Free plan is dashboard only: lock integration controls, point at billing.
+  // Free plan is dashboard only: integrations do not show at all.
   // Paid plans keep full access (server sends integrationsAccess).
+  // A member seat on a paid plan sees the section locked, since the
+  // owner or an admin manages it.
   var integrationsLocked = false;
+  var integrationsLoaded = false;
   function applyIntegrationLock(u){
+    var isFree = !!(u && u.plan === "free");
+    integrationsHidden = isFree;
+    ["integrations-nav-label", "integrations-nav",
+     "account-integrations-btn", "integrations-section"].forEach(function(id){
+      var el = $(id); if (el) el.style.display = isFree ? "none" : "";
+    });
+    if (isFree && location.hash === "#integrations") showSection("overview");
+    if (!isFree && location.hash === "#integrations") {
+      showSection("integrations", false);
+    }
     integrationsLocked = !(u && u.integrationsAccess);
-    if (!integrationsLocked) return;
+    if (!integrationsLocked) {
+      if (!integrationsLoaded) {
+        integrationsLoaded = true;
+        loadKeys();
+        loadGorgias();
+      }
+      return;
+    }
+    if (isFree) return;
     if (u && u.team && u.team.role === "member") {
       $("integrations-locked").querySelector("p").innerHTML =
         "<strong>Integrations are managed by owners and admins.</strong> " +
@@ -1828,6 +1853,8 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       $("acc-email-verified").textContent = u.emailVerified ? "Yes" : "Not yet";
       $("acc-verify-actions").style.display = u.emailVerified ? "none" : "";
       $("acc-plan").textContent = cap(u.plan) + ": " + u.checksLimit + " checks/mo";
+      $("acc-support").innerHTML = (u.plan === "scale" ? "Priority: " : "Email: ") +
+        '<a href="mailto:support@nautiluscx.com">support@nautiluscx.com</a>';
       applyTwoFactor(u);
       $("stat-plan").textContent = cap(u.plan);
       $("stat-plan-sub").textContent = u.checksLimit + " checks/month";
@@ -2193,7 +2220,6 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     })
       .catch(function(){ $("keys").innerHTML = '<p class="empty">Could not load API keys. Refresh to try again.</p>'; });
   }
-  loadKeys();
   $("key-create").addEventListener("click", function(){
     var btn = $("key-create"); btn.disabled = true;
     fetch("/api/keys", { method:"POST", headers:{"Content-Type":"application/json"},
@@ -2236,7 +2262,6 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     })
       .catch(function(){ $("gorgias-status").textContent = "Could not load the Gorgias connection. Refresh to try again."; });
   }
-  loadGorgias();
   $("gorgias-save").addEventListener("click", function(){
     var btn = $("gorgias-save"); btn.disabled = true;
     fetch("/api/integrations/gorgias", { method:"POST",
@@ -2290,6 +2315,8 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       "<dt>Plan</dt><dd>" + esc(cap(u.plan)) + "</dd>" +
       "<dt>Checks</dt><dd>" + esc(usage.used) + " of " + esc(usage.limit) + " used this month</dd>" +
       "<dt>Remaining</dt><dd>" + esc(usage.remaining) + "</dd>" +
+      "<dt>Support</dt><dd>" + (u.plan === "scale" ? "Priority" : "Email") +
+        ': <a href="mailto:support@nautiluscx.com">support@nautiluscx.com</a></dd>' +
       "<dt>Status</dt><dd>" + esc($("acc-status").textContent) + "</dd>" +
       (u.currentPeriodEnd ? "<dt>Renews</dt><dd>" + esc(new Date(u.currentPeriodEnd).toLocaleDateString("en-US", { month:"long", day:"numeric", year:"numeric" })) + "</dd>" : "") +
       "</dl><p>" + (u.plan === "scale"
