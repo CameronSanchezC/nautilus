@@ -52,6 +52,15 @@ test('dashboard shows both logos as coming soon', () => {
   assert.ok(dashboard.includes('.int-mark.int-logo'));
 });
 
+test('only Gorgias, Zendesk, Kustomer plus API remain', () => {
+  for (const gone of ['Salesforce', 'HubSpot', 'Intercom', 'Freshdesk']) {
+    assert.ok(!index.includes(gone), gone + ' off landing');
+    assert.ok(!dashboard.includes(gone), gone + ' off dashboard');
+  }
+  assert.ok(index.includes('Zendesk and Kustomer are coming.'));
+  assert.ok(index.includes('<option>Gorgias</option>'));
+});
+
 test('no em dashes in changed files', () => {
   for (const text of [index, dashboard,
     read('public/assets/zendesk-logo.svg')]) {
