@@ -98,6 +98,28 @@ test('comparison page is linked and uses live pricing', () => {
   const contact = 'href="mailto:support@nautiluscx.com?subject=Nautilus%20Scale%20plan">Contact us</a>';
   assert.ok(index.includes(contact), 'landing Scale card says Contact us');
   assert.ok(plans.includes(contact), 'comparison Scale column says Contact us');
+  // Price text size is consistent across plans: the small "/ month"
+  // suffix style must not shrink the live price span itself, or Starter
+  // and Growth render tiny next to Free $0 and Scale Custom.
+  assert.ok(plans.includes('.plan-price span:not([data-price]){font-size:13px'),
+    'plans suffix style excludes the price span');
+  assert.ok(!plans.includes('.plan-price span{'),
+    'no bare plan-price span rule shrinks the price');
+  assert.ok(index.includes('.price .amt span:not([data-price]){font-size:16px'),
+    'landing suffix style excludes the price span');
+  assert.ok(!index.includes('.price .amt span{'),
+    'no bare amt span rule shrinks the landing price');
+  // Common ground: a numeric price and Scale "Custom" share one size
+  // and weight (38px/350 on mobile cards, 36px/350 in the desktop
+  // table), with the live price span inheriting both exactly.
+  assert.ok(plans.includes('.mobile-plan .plan-price{font-size:38px;font-weight:350'),
+    'mobile price and Custom share size and weight');
+  assert.ok(plans.includes('.plan-price{font-size:36px;font-weight:350'),
+    'desktop price and Custom share size and weight');
+  assert.ok(plans.includes('.plan-price [data-price]{font:inherit;letter-spacing:inherit}'),
+    'live price inherits the shared size and weight');
+  assert.ok(index.includes('.price .amt [data-price]{font:inherit;letter-spacing:inherit}'),
+    'landing live price inherits the shared size and weight');
   assert.ok(!plans.includes('/#waitlist'), 'comparison page does not send Scale to the waitlist');
   assert.ok(!/founding prices/i.test(plans), 'no founding prices copy');
   assert.ok(!/founding prices/i.test(index), 'no founding prices copy on landing');
