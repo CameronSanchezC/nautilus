@@ -120,7 +120,7 @@ header.menu-open .menu-toggle span:nth-child(3){transform:translateY(-7px) rotat
 /* compact verdict accent over photo */
 .verdict-card{margin-top:36px;max-width:520px;background:rgba(8,19,26,.68);border:1px solid rgba(255,255,255,.16);border-radius:20px;padding:21px 23px;backdrop-filter:blur(14px) saturate(1.15);-webkit-backdrop-filter:blur(14px) saturate(1.15);box-shadow:0 24px 56px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.08)}
 .verdict-card .vc-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.stamp{border:1.5px solid #e07a52;color:#f0a183;background:rgba(200,80,46,.16);border-radius:8px;padding:5px 13px;font-size:12.5px;font-weight:800;letter-spacing:.13em;transform:rotate(-2deg);text-transform:uppercase}
+.stamp{border:1.5px solid #e07a52;color:#f0a183;background:rgba(200,80,46,.16);border-radius:8px;padding:5px 13px;font-size:12.5px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
 .verdict-card .vc-risk{font-size:15px;color:#dde8e3}
 .verdict-card .vc-risk strong{font-size:30px;font-weight:300;letter-spacing:-.02em;color:#fff;margin-right:4px}
 .verdict-card p{margin-top:11px;font-size:14.5px;line-height:1.55;color:#cfddd7;max-width:460px}
@@ -137,7 +137,7 @@ header.menu-open .menu-toggle span:nth-child(3){transform:translateY(-7px) rotat
 /* 85 - coral risk */
 .stat-risk{background:radial-gradient(340px 240px at 110% -20%,rgba(200,80,46,.42),transparent 62%),linear-gradient(165deg,#2a1712,#120d0c 72%)}
 .stat-risk:hover{box-shadow:0 30px 64px rgba(200,80,46,.20),inset 0 1px 0 rgba(255,255,255,.08)}
-.stat-risk .tag{color:#f4b294;border:1.5px solid rgba(224,122,82,.75);transform:rotate(-2deg);border-radius:8px;background:rgba(200,80,46,.14)}
+.stat-risk .tag{color:#f4b294;border:1.5px solid rgba(224,122,82,.75);border-radius:8px;background:rgba(200,80,46,.14)}
 .stat-risk .n i{font-style:normal;color:#e07a52}
 .stat-risk .n small{color:#d8a58f}
 .risk-meter{width:100%}
@@ -263,6 +263,43 @@ body.modal-open{overflow:hidden}
 .zendesk-logo{width:96px;height:auto;display:block}
 .kustomer-logo{width:176px;height:auto;max-width:100%;display:block}
 @media(max-width:640px){.gorgias-logo{height:34px}.kustomer-logo{width:150px}}
+
+/* example walkthrough */
+.walk{margin-top:14px;display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:0;overflow:hidden;border:1px solid rgba(255,255,255,.22);border-radius:24px;background:rgba(255,255,255,.065)}
+.walk-claim,.walk-result{padding:34px}
+.walk-claim{border-right:1px solid rgba(255,255,255,.16)}
+.walk-label{font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--sage);margin-bottom:16px}
+.walk-photo{position:relative;min-height:300px;border-radius:18px;overflow:hidden;background:radial-gradient(360px 260px at 50% 18%,rgba(255,255,255,.20),transparent 62%),linear-gradient(160deg,#40565c,#16262c 72%)}
+.walk-photo::before{content:"";position:absolute;left:50%;top:52px;width:190px;height:220px;transform:translateX(-50%);background:linear-gradient(165deg,#d8d2c4,#a99f8d);clip-path:polygon(32% 0,68% 0,88% 12%,100% 42%,82% 48%,82% 100%,18% 100%,18% 48%,0 42%,12% 12%)}
+.walk-photo::after{content:"";position:absolute;left:calc(50% - 58px);top:178px;width:116px;height:3px;background:#7a2d1d;transform:rotate(-7deg);box-shadow:0 0 0 5px rgba(200,80,46,.18)}
+.walk-flag{position:absolute;z-index:1;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--coral);color:#fff;font-size:13px;font-weight:800;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+.walk-flag.one{left:calc(50% + 42px);top:158px}.walk-flag.two{left:calc(50% - 86px);top:76px}
+.walk-claim blockquote{margin-top:20px;color:#eef5f2;font-size:17px;line-height:1.55}
+.walk-claim p{margin-top:8px;color:#b9cdc5;font-size:14px}
+.walk-result h3{font-size:34px;font-weight:300;letter-spacing:-.03em;margin-bottom:20px}
+.signal{display:grid;grid-template-columns:150px 1fr 76px;gap:14px;align-items:center;padding:11px 0;border-top:1px solid rgba(255,255,255,.12);font-size:14px;color:#dce8e2}
+.signal .bar{height:7px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+.signal .bar i{display:block;height:100%;border-radius:99px;background:var(--sage)}
+.signal.hot .bar i{background:linear-gradient(90deg,#d9a94e,#c8502e)}
+.signal b{text-align:right;font-weight:650;color:#fff}
+.walk-note{margin:16px 0;color:#b9cdc5;font-size:14px;line-height:1.6}
+.walk-evidence{list-style:none;display:grid;gap:9px;color:#e8efed;font-size:14.5px;line-height:1.55}
+.walk-evidence li{padding-left:22px;position:relative}
+.walk-evidence li::before{content:"";position:absolute;left:2px;top:9px;width:7px;height:7px;border-radius:50%;background:#e07a52}
+.walk-reply{margin-top:20px;padding:17px 19px;border-radius:16px;background:rgba(255,255,255,.08);color:#dce8e2;font-size:14.5px;line-height:1.6}
+.walk-reply span{display:block;margin-bottom:5px;font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--sage)}
+/* privacy section */
+.privacy-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.privacy-card{padding:28px;border:1px solid #ccd6cf;border-radius:22px;background:rgba(255,255,255,.72)}
+.privacy-card h3{font-size:23px;margin-bottom:10px}
+.privacy-card p{color:#3c4c51;font-size:15px;line-height:1.65}
+.privacy-link{margin-top:22px;font-size:15px;font-weight:650}
+.privacy-link a{text-decoration:underline;text-underline-offset:4px}
+.econ-rows{position:relative;z-index:1;display:grid;gap:0;margin-top:24px;border-top:1px solid rgba(255,255,255,.12)}
+.econ-row{display:flex;justify-content:space-between;gap:18px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.10);font-size:14px;color:#c3d2cf}
+.econ-row b{color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:899px){.walk{grid-template-columns:1fr}.walk-claim{border-right:none;border-bottom:1px solid rgba(255,255,255,.16)}.walk-claim,.walk-result{padding:26px 22px}.signal{grid-template-columns:118px 1fr 64px}.privacy-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.privacy-grid{grid-template-columns:1fr}.walk-photo{min-height:260px}}
 /* economics */
 .panel.econ{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:1.08fr .92fr;gap:28px;align-items:stretch;padding:28px;color:#eef5f2;background:radial-gradient(720px 420px at 88% -12%,rgba(200,80,46,.20),transparent 58%),radial-gradient(760px 520px at -8% 112%,rgba(46,90,94,.55),transparent 62%),linear-gradient(145deg,#0c2226 0%,#05090b 56%,#0a2428 100%);border:1px solid rgba(255,255,255,.14);border-radius:28px;box-shadow:0 36px 90px rgba(3,12,14,.42),inset 0 1px 0 rgba(255,255,255,.10)}
 .panel.econ::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(rgba(255,255,255,.13) 1px,transparent 1.2px);background-size:26px 26px;opacity:.16;mask-image:linear-gradient(115deg,transparent 8%,#000 48%,transparent 92%);-webkit-mask-image:linear-gradient(115deg,transparent 8%,#000 48%,transparent 92%)}
@@ -519,7 +556,7 @@ footer li a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px
 @keyframes scanSweep{from{top:4%}to{top:94%}}
 @media(prefers-reduced-motion:reduce){.scanning .scan-line{animation:none;top:50%}.scan-bar i{transition:none}}
 
-.verdict-stamp{display:inline-flex;padding:6px 13px;border:1.5px solid;border-radius:8px;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;transform:rotate(-2deg);margin-bottom:20px}
+.verdict-stamp{display:inline-flex;padding:6px 13px;border:1.5px solid;border-radius:8px;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin-bottom:20px}
 .verdict-stamp.edited{color:#f0a183;border-color:#e07a52;background:rgba(200,80,46,.16)}
 .verdict-stamp.generated{color:#241d12;border-color:#e7dcc3;background:#e7dcc3}
 .verdict-stamp.real{color:#9fe0bb;border-color:rgba(92,184,135,.7);background:rgba(31,122,77,.22)}
@@ -667,13 +704,13 @@ body:has(header.menu-open){overflow:hidden}
           <span><span class="check"><svg viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span>Your team makes the call</span>
         </div>
         <div class="verdict-card reveal" aria-label="Example Nautilus verdict">
-          <div class="vc-top"><span class="stamp">Likely AI-edited</span><span class="vc-risk"><strong>85</strong>risk / 100</span></div>
+          <div class="vc-top"><span class="stamp">Likely AI-edited</span><span class="vc-risk"><strong>85</strong>review priority / 100</span></div>
           <p><strong>Seal text is backwards.</strong> Product real, damage painted in.</p>
         </div>
       </div>
     </div>
     <div class="stats" aria-label="Nautilus at a glance">
-      <div class="stat stat-risk"><span class="tag">Example verdict</span><div class="n">85<i>.</i><small>/ 100</small></div><div class="motif"><div class="risk-meter" aria-hidden="true"><div class="risk-track"><div class="risk-fill"></div></div><div class="risk-scale"><span>Low risk</span><span>High risk</span></div></div></div><p>For a photo that looked real.</p></div>
+      <div class="stat stat-risk"><span class="tag">Example verdict</span><div class="n">85<i>.</i><small>/ 100</small></div><div class="motif"><div class="risk-meter" aria-hidden="true"><div class="risk-track"><div class="risk-fill"></div></div><div class="risk-scale"><span>Review later</span><span>Review first</span></div></div></div><p>Review priority, not a chance of fraud.</p></div>
       <div class="stat stat-free"><span class="tag">Free</span><div class="n">20<small>checks</small></div><div class="motif"><div class="free-dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></div><p>Every month. No card.</p></div>
       <div class="stat stat-price"><span class="tag">Starter</span><div class="n"><span data-price="starter">$49</span><small>/ month</small></div><div class="motif"><span class="price-chip"><svg width="13" height="13" viewBox="0 0 12 12" fill="none" stroke="#9fe0bb" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 6.5 4.8 9 10 3"/></svg>Gorgias and API included</span></div><p><span data-checks="starter">1,000</span> checks a month. <a class="u-link" href="#pricing">See pricing</a></p></div>
       <div class="stat stat-zero"><span class="tag"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>Privacy</span><div class="n">0</div><div class="motif"><div class="zero-line" aria-hidden="true">photos kept</div></div><p>Only the verdict and evidence are kept.</p></div>
@@ -708,6 +745,29 @@ body:has(header.menu-open){overflow:hidden}
       <div class="step reveal"><div class="n">02</div><h3>Check the damage</h3><p>Shadows, texture, and scene: does it belong, or was it painted in?</p></div>
       <div class="step reveal"><div class="n">03</div><h3>Get the verdict</h3><p>Likely real, AI-made, edited, or not sure, with evidence and a reply draft.</p></div>
     </div>
+    <div class="walk reveal" aria-label="Example Nautilus result">
+      <div class="walk-claim">
+        <div class="walk-label">Customer claim</div>
+        <div class="walk-photo" aria-hidden="true"><span class="walk-flag one">1</span><span class="walk-flag two">2</span></div>
+        <blockquote>&ldquo;Hoodie arrived with a torn seam. I want a refund.&rdquo;</blockquote>
+        <p>Example only. Flagged areas are marked 1 and 2.</p>
+      </div>
+      <div class="walk-result">
+        <div class="walk-label">Nautilus result</div>
+        <h3>Likely AI-edited</h3>
+        <div class="signal"><span>AI-made signs</span><span class="bar"><i style="width:18%"></i></span><b>Low</b></div>
+        <div class="signal hot"><span>Edited signs</span><span class="bar"><i style="width:85%"></i></span><b>High</b></div>
+        <div class="signal"><span>Duplicate or web</span><span class="bar"><i style="width:4%"></i></span><b>No match</b></div>
+        <div class="signal hot"><span>Review priority</span><span class="bar"><i style="width:85%"></i></span><b>85 / 100</b></div>
+        <p class="walk-note">85 means review this first. It is not an 85% chance the customer committed fraud.</p>
+        <ul class="walk-evidence">
+          <li>The tear has no loose threads and cuts across the fabric pattern.</li>
+          <li>Light on the tear does not match light on the hoodie.</li>
+        </ul>
+        <div class="walk-reply"><span>Reply draft</span>Thanks for the photo. Could you send one more showing the full hoodie and the seam up close?</div>
+      </div>
+    </div>
+
   </div>
 </section>
 
@@ -791,18 +851,29 @@ body:has(header.menu-open){overflow:hidden}
           <div class="slider-meta" aria-hidden="true"><span>$5</span><span>$500</span></div>
         </div>
         <div class="slider-row">
-          <div class="lab"><span>How many do you think are fake?</span><span class="val" id="pct-val">5%</span></div>
-          <input type="range" id="pct" min="1" max="30" step="1" value="5" aria-label="How many do you think are fake?">
+          <div class="lab"><span>Flagged for review</span><span class="val" id="pct-val">5%</span></div>
+          <input type="range" id="pct" min="1" max="30" step="1" value="5" aria-label="Flagged for review">
           <div class="slider-meta" aria-hidden="true"><span>1%</span><span>30%</span></div>
+        </div>
+        <div class="slider-row">
+          <div class="lab"><span>Of those, confirmed fake</span><span class="val" id="confirmed-val">50%</span></div>
+          <input type="range" id="confirmed" min="0" max="100" step="5" value="50" aria-label="Of those, confirmed fake">
+          <div class="slider-meta" aria-hidden="true"><span>0%</span><span>100%</span></div>
         </div>
       </div>
       <div class="econ-out">
         <div class="econ-out-top">
-          <div class="per">Money at risk every month</div>
+          <div class="per">Estimated refunds you could stop</div>
           <span class="live-chip"><i aria-hidden="true"></i>Live estimate</span>
         </div>
-        <div class="big" id="at-risk">$600</div>
-        <p id="econ-note">About $7,200 a year at risk.</p>
+        <div class="big" id="at-risk">$300</div>
+        <div class="econ-rows">
+          <div class="econ-row"><span>Flagged claims</span><b id="flagged-count">10 a month</b></div>
+          <div class="econ-row"><span>Confirmed fake</span><b id="confirmed-count">5 a month</b></div>
+          <div class="econ-row"><span>Nautilus plan</span><b id="plan-cost">Starter, $49 a month</b></div>
+          <div class="econ-row"><span>Net after plan</span><b id="net-roi">$251 a month</b></div>
+        </div>
+        <p id="econ-note">About 6.1x the plan cost, using your numbers.</p>
       </div>
     </div>
   </div>
@@ -874,10 +945,28 @@ body:has(header.menu-open){overflow:hidden}
 </section>
 
 
+
+<section id="privacy" class="sec-white seam">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-num">07 - PRIVACY</div>
+      <h2>Checked. Not kept.</h2>
+      <p>Your customers&rsquo; photos do not become our database.</p>
+    </div>
+    <div class="privacy-grid">
+      <div class="privacy-card reveal"><h3>No photos stored</h3><p>Nautilus keeps the verdict and evidence, not the photo. Photos are never used to train anything.</p></div>
+      <div class="privacy-card reveal"><h3>Only damage claims</h3><p>In Gorgias, other customer photos are skipped. They are not checked and use no checks.</p></div>
+      <div class="privacy-card reveal"><h3>Fingerprints, not images</h3><p>Account checks keep a small fingerprint so a reused photo can be recognized. It cannot be turned back into the photo.</p></div>
+      <div class="privacy-card reveal"><h3>Named processors</h3><p>Our AI provider checks the photo. Google Cloud Vision gets a metadata-stripped copy for web matching.</p></div>
+    </div>
+    <p class="privacy-link"><a href="/privacy">Read the Privacy Policy</a></p>
+  </div>
+</section>
+
 <section id="faq" class="sec-light seam">
   <div class="wrap">
     <div class="sec-head reveal">
-      <div class="sec-num">07 - FAQ</div>
+      <div class="sec-num">08 - FAQ</div>
       <h2>Straight answers.</h2>
     </div>
     <div class="faq-list">
@@ -1070,7 +1159,7 @@ body:has(header.menu-open){overflow:hidden}
     return '<div class="placeholder">' +
       '<span class="placeholder-mark" aria-hidden="true">N</span>' +
       '<div><strong>Your verdict will appear here.</strong>' +
-      'Verdict, risk score, and evidence.</div>' +
+      'Verdict, review priority, and evidence.</div>' +
       '<ul class="placeholder-list">' +
       '<li><span class="tick">' + TICK + '</span>Real, AI-made, or edited</li>' +
       '<li><span class="tick">' + TICK + '</span>Evidence you can show your team</li>' +
@@ -1326,9 +1415,10 @@ body:has(header.menu-open){overflow:hidden}
     if (typeof r.riskScore === "number") {
       var score = Math.max(0, Math.min(100, Math.round(r.riskScore)));
       html += '<div class="risk"><span class="num">' + score + '</span>' +
-        '<span class="lbl">Risk score / 100</span></div>' +
+        '<span class="lbl">Review priority / 100</span></div>' +
         '<div class="verdict-meter"><div class="risk-track"><div class="risk-fill" style="width:' + score + '%"></div></div>' +
-        '<div class="risk-scale"><span>Low risk</span><span>High risk</span></div></div>';
+        '<div class="risk-scale"><span>Review later</span><span>Review first</span></div></div>' +
+        '<p class="walk-note">Priority for review, not a chance of fraud.</p>';
     }
     if (r.summary) html += '<p class="summary">' + esc(r.summary) + '</p>';
     var findings = (r.textFindings || []).filter(function(t){ return t && t.text; });
@@ -1421,16 +1511,40 @@ body:has(header.menu-open){overflow:hidden}
 
   /* ---------- economics sliders ---------- */
   var money = function(n){ return "$" + Math.round(n).toLocaleString("en-US"); };
+  var planPrices = { starter: 49, growth: 149 };
+  var planChecks = { starter: 1000, growth: 5000 };
   function econ(){
-    var claims = +$("claims").value, avg = +$("avg").value, pct = +$("pct").value;
+    var claims = +$("claims").value, avg = +$("avg").value;
+    var pct = +$("pct").value, confirmedPct = +$("confirmed").value;
     $("claims-val").textContent = claims.toLocaleString("en-US");
     $("avg-val").textContent = money(avg);
     $("pct-val").textContent = pct + "%";
-    var monthly = claims * avg * pct / 100;
+    $("confirmed-val").textContent = confirmedPct + "%";
+    var flagged = claims * pct / 100;
+    var confirmed = flagged * confirmedPct / 100;
+    var monthly = confirmed * avg;
+    var planName = "Free", planCost = 0;
+    if (claims > planChecks.growth) { planName = "Scale"; planCost = null; }
+    else if (claims > planChecks.starter) { planName = "Growth"; planCost = planPrices.growth; }
+    else if (claims > 20) { planName = "Starter"; planCost = planPrices.starter; }
+    var count = function(n){ return (Math.round(n * 10) / 10).toLocaleString("en-US") + " a month"; };
     $("at-risk").textContent = money(monthly);
-    $("econ-note").textContent = "About " + money(monthly * 12) + " a year at risk.";
+    $("flagged-count").textContent = count(flagged);
+    $("confirmed-count").textContent = count(confirmed);
+    $("plan-cost").textContent = planCost === null
+      ? "Scale, custom" : planName + ", " + money(planCost) + " a month";
+    $("net-roi").textContent = planCost === null
+      ? "Ask us" : money(monthly - planCost) + " a month";
+    $("econ-note").textContent = planCost === null
+      ? "About " + money(monthly * 12) + " a year before Scale pricing."
+      : planCost === 0
+        ? "About " + money(monthly * 12) + " a year, on the free plan."
+        : "About " + (monthly / planCost).toFixed(1) +
+          "x the plan cost, using your numbers.";
   }
-  ["claims","avg","pct"].forEach(function(id){ $(id).addEventListener("input", econ); });
+  ["claims","avg","pct","confirmed"].forEach(function(id){
+    $(id).addEventListener("input", econ);
+  });
   econ();
 
   /* ---------- auth link + pricing ---------- */
@@ -1470,6 +1584,9 @@ body:has(header.menu-open){overflow:hidden}
         document.querySelectorAll('[data-checks="' + plan + '"]').forEach(function(el){
           el.textContent = cfg.checksLimit.toLocaleString("en-US");
         });
+        planPrices[plan] = dollars;
+        planChecks[plan] = cfg.checksLimit;
+        econ();
       });
     }).catch(function(){});
   document.querySelectorAll(".plan-btn").forEach(function(btn){
