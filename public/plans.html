@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare plans | Nautilus</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<meta name="description" content="Compare Nautilus Free, Starter, Growth, and Scale plans. Every plan uses the same checker model. Growth and Scale add photo source checks.">
+<style>
+:root{
+  --black:#05090b;--ink:#08131a;--white:#fff;--off:#f4f5f3;--sage:#9db8b0;
+  --sage-dark:#52646a;--teal:#123f42;--teal-2:#2e5a5e;--line:#d9e0da;
+  --coral:#c8502e;--coral-soft:#fbe9e2;--green:#1f7a4d;--sand:#efe6d4;
+  --ease:cubic-bezier(.2,.65,.25,1);
+  --sans:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Segoe UI",Helvetica,Arial,sans-serif;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--off);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid #7fc4d8;outline-offset:3px;border-radius:4px}
+.wrap{max-width:1280px;margin:0 auto;padding:0 48px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;border-radius:999px;padding:12px 24px;font-size:14.5px;font-weight:650;letter-spacing:-.01em;cursor:pointer;border:1px solid transparent;transition:background .2s var(--ease),color .2s var(--ease),border-color .2s var(--ease),transform .2s var(--ease),box-shadow .2s var(--ease);font-family:var(--sans);white-space:nowrap}
+.btn:hover{transform:translateY(-1px);box-shadow:0 10px 28px rgba(5,9,11,.18)}
+.btn[disabled]{opacity:.55;cursor:wait;transform:none}
+.btn-white{background:#fff;color:var(--black);border-color:#fff}
+.btn-white:hover{background:var(--sand)}
+.btn-dark{background:var(--black);color:#fff;border-color:var(--black)}
+.btn-dark:hover{background:var(--teal)}
+.btn-ghost{background:transparent;color:var(--ink);border-color:#9fb0aa}
+.btn-ghost:hover{border-color:var(--ink)}
+header{background:rgba(5,9,11,.96);color:#fff}
+.header-in{display:flex;align-items:center;gap:34px;height:72px}
+.brand{flex-shrink:0}
+.brand-name{display:inline-block;font-family:var(--serif);font-style:italic;font-weight:500;font-size:29px;line-height:1;letter-spacing:-.01em;white-space:nowrap}
+nav.main{display:flex;gap:28px;margin-left:auto;font-size:14.5px;color:#d7e2de}
+nav.main a,.demo-link{padding:8px 0;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:5px;transition:color .18s,text-decoration-color .18s}
+nav.main a:hover,.demo-link:hover,nav.main a[aria-current="page"]{color:#fff;text-decoration-color:rgba(255,255,255,.75)}
+.header-cta{display:flex;align-items:center;gap:22px}
+.header-cta .demo-link{font-size:14.5px;font-weight:600}
+.header-cta .btn{min-height:42px;padding:10px 22px;font-size:14px}
+.mobile-start{display:none}
+.hero{position:relative;overflow:hidden;background:radial-gradient(920px 560px at 96% -12%,rgba(46,90,94,.34),transparent 60%),radial-gradient(760px 520px at -10% 112%,rgba(200,80,46,.14),transparent 62%),linear-gradient(165deg,#081a20,#05090b 64%);color:#fff;padding:92px 0 84px}
+.hero::after{content:"";position:absolute;right:-190px;bottom:-280px;width:620px;height:620px;border:1px solid rgba(157,184,176,.16);border-radius:50%;box-shadow:0 0 0 56px rgba(157,184,176,.03),0 0 0 120px rgba(157,184,176,.02);pointer-events:none}
+.hero .wrap{position:relative;z-index:1}
+.eyebrow{font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:rgba(255,255,255,.72);font-weight:600}
+h1{font-size:clamp(52px,6vw,84px);font-weight:300;letter-spacing:-.045em;line-height:.98;max-width:880px;margin:24px 0 22px;text-wrap:balance}
+h1 em{font-style:normal;color:#b9d2c9}
+.hero p{color:#dce8e2;font-size:19px;line-height:1.6;max-width:680px;text-wrap:pretty}
+.hero-points{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:32px;color:#cfddd7;font-size:14px}
+.hero-points span{display:flex;align-items:center;gap:9px}
+.check{width:19px;height:19px;border-radius:50%;border:1px solid rgba(255,255,255,.4);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.check svg{width:10px;height:10px}
+main{padding:76px 0 96px}
+.compare-head{display:flex;align-items:end;justify-content:space-between;gap:36px;margin-bottom:30px}
+.compare-head h2{font-size:clamp(38px,4.5vw,58px);font-weight:300;letter-spacing:-.04em;line-height:1.02}
+.compare-head p{color:#3c4c51;max-width:520px;text-wrap:pretty}
+.table-shell{overflow-x:auto;border:1px solid rgba(217,224,218,.95);border-radius:28px;background:rgba(255,255,255,.94);box-shadow:0 24px 64px rgba(8,19,26,.09);-webkit-overflow-scrolling:touch}
+table{width:100%;min-width:980px;border-collapse:separate;border-spacing:0}
+caption{text-align:left;padding:24px 28px 8px;color:var(--sage-dark);font-size:14px}
+th,td{padding:17px 22px;border-top:1px solid #e3e9e3;vertical-align:middle}
+thead th{border-top:0;padding:28px 22px 24px;text-align:left;vertical-align:top}
+thead th:first-child{width:31%}
+thead th.plan-col{width:17.25%}
+tbody th{font-weight:550;text-align:left;color:#24363c}
+tbody th small{display:block;margin-top:3px;color:var(--sage-dark);font-size:13px;font-weight:400;line-height:1.45}
+td{color:#3c4c51;text-align:center}
+tbody tr:hover td,tbody tr:hover th{background:#f7faf7}
+.group th{padding:28px 22px 12px;background:#eef3ef;color:var(--teal);font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+.group:hover th{background:#eef3ef}
+.plan-name{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--sage-dark);font-weight:750}
+.pop-badge{display:inline-block;margin-left:6px;padding:4px 8px;border:1px solid rgba(200,80,46,.28);border-radius:999px;background:var(--coral-soft);color:#9c3d20;font-size:10px;letter-spacing:.1em;font-weight:800;vertical-align:2px}
+.plan-price{font-size:42px;font-weight:300;letter-spacing:-.045em;line-height:1;margin:18px 0 8px;font-variant-numeric:tabular-nums}
+.plan-price span{font-size:14px;color:var(--sage-dark);letter-spacing:0}
+.plan-checks{display:inline-block;padding:6px 10px;border-radius:999px;background:#e7efeb;color:var(--teal);font-size:13px;font-weight:700}
+.plan-copy{color:#3c4c51;font-size:14.5px;line-height:1.55;margin:16px 0 22px;min-height:68px}
+thead .btn{width:100%}
+.growth-col{background:linear-gradient(180deg,rgba(18,63,66,.055),rgba(18,63,66,.025))}
+thead .growth-col{background:radial-gradient(320px 220px at 100% 0%,rgba(200,80,46,.14),transparent 64%),linear-gradient(180deg,#eef4f0,#f8faf8)}
+.yes{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#e2f2e7;color:var(--green);font-weight:800}
+.yes svg{width:13px;height:13px}
+.no{color:#93a39d}
+.soon{display:inline-block;padding:4px 9px;border:1px solid rgba(46,90,94,.32);border-radius:999px;color:var(--sage-dark);font-size:11px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.value{font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
+.notes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}
+.note{border:1px solid rgba(217,224,218,.95);border-radius:22px;background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,255,255,.68));padding:26px}
+.note h3{font-size:20px;font-weight:550;letter-spacing:-.02em;margin-bottom:8px}
+.note p{color:#3c4c51;font-size:15px;line-height:1.65}
+#pricing-note{min-height:24px;margin-top:18px;color:var(--coral);font-size:14.5px}
+.final{margin-top:72px;border-radius:30px;background:radial-gradient(760px 460px at 100% -20%,rgba(46,90,94,.42),transparent 62%),linear-gradient(165deg,#10262b,#05090b 66%);color:#fff;padding:56px;display:flex;align-items:center;justify-content:space-between;gap:36px;box-shadow:0 30px 72px rgba(5,9,11,.24)}
+.final h2{font-size:clamp(38px,4.5vw,58px);font-weight:300;letter-spacing:-.04em;line-height:1.02;max-width:680px}
+.final p{color:#c9d8d3;margin-top:14px}
+.final-actions{display:flex;gap:12px;flex-wrap:wrap;flex-shrink:0}
+footer{background:#05090b;color:#b9cdc5;font-size:14.5px;padding:48px 0 36px}
+.footer-in{display:flex;justify-content:space-between;gap:28px;flex-wrap:wrap}
+.footer-links{display:flex;gap:22px;flex-wrap:wrap}
+.footer-links a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.footer-base{border-top:1px solid rgba(255,255,255,.14);margin-top:34px;padding-top:24px;color:#8fa8a1;font-size:13.5px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+@media(max-width:980px){
+  nav.main{display:none}
+  .header-cta{margin-left:auto}
+  .compare-head{align-items:start;flex-direction:column}
+  .notes{grid-template-columns:1fr}
+  .final{align-items:start;flex-direction:column;padding:42px}
+}
+@media(max-width:640px){
+  .wrap{padding:0 22px}
+  .header-in{gap:16px}
+  .header-cta .demo-link{display:none}
+  .mobile-start{display:inline-flex;margin-left:auto}
+  .header-cta{display:none}
+  .hero{padding:68px 0 62px}
+  h1{font-size:50px}
+  .hero p{font-size:17px}
+  main{padding:54px 0 72px}
+  .table-shell{border-radius:22px}
+  caption{padding:20px 22px 4px}
+  .final{padding:34px 26px;border-radius:24px}
+  .final-actions,.final-actions .btn{width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .btn{transition:none}
+  .btn:hover{transform:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap header-in">
+    <a class="brand" href="/" aria-label="Nautilus home"><span class="brand-name">Nautilus</span></a>
+    <nav class="main" aria-label="Main">
+      <a href="/#how">How it works</a>
+      <a href="/#crm">Integrations</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="/plans" aria-current="page">Compare plans</a>
+      <a href="/#faq">FAQ</a>
+    </nav>
+    <div class="header-cta">
+      <a class="demo-link" href="/#demo">Live demo</a>
+      <a class="demo-link" id="auth-link" href="/login">Log in</a>
+      <a class="btn btn-white" href="/signup">Sign up</a>
+    </div>
+    <a class="btn btn-white mobile-start" id="mobile-start" href="/signup">Start free</a>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Plan comparison</div>
+    <h1>Same checker. <em>More ways to catch it.</em></h1>
+    <p>Every plan uses the same checker model. Paid plans connect the workflow. Growth and Scale add photo source checks for reused photos, screenshots, and camera data.</p>
+    <div class="hero-points">
+      <span><span class="check"><svg viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span>Founding prices</span>
+      <span><span class="check"><svg viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span>No photos stored</span>
+      <span><span class="check"><svg viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span>Evidence, not proof</span>
+    </div>
+  </div>
+</section>
+
+<main>
+  <div class="wrap">
+    <div class="compare-head">
+      <h2>Compare every plan.</h2>
+      <p>Start free in the dashboard. Move up for Gorgias, more checks, more seats, and photo source.</p>
+    </div>
+
+    <div class="table-shell">
+      <table>
+        <caption>Monthly plans. Check allowances reset on the first of each month and do not roll over.</caption>
+        <thead>
+          <tr>
+            <th scope="col"><span class="plan-name">Features</span></th>
+            <th scope="col" class="plan-col">
+              <div class="plan-name">Free</div>
+              <div class="plan-price">$0<span> / month</span></div>
+              <span class="plan-checks">20 checks included</span>
+              <p class="plan-copy">For trying real claim photos in the dashboard.</p>
+              <a class="btn btn-ghost" id="free-plan-btn" href="/signup">Start free</a>
+            </th>
+            <th scope="col" class="plan-col">
+              <div class="plan-name">Starter</div>
+              <div class="plan-price"><span data-price="starter">$49</span><span> / month</span></div>
+              <span class="plan-checks"><span data-checks="starter">1,000</span> checks included</span>
+              <p class="plan-copy">Gorgias notes and API checks for smaller teams.</p>
+              <button class="btn btn-ghost plan-btn" type="button" data-plan="starter">Start with Starter</button>
+            </th>
+            <th scope="col" class="plan-col growth-col">
+              <div class="plan-name">Growth <span class="pop-badge">Most popular</span></div>
+              <div class="plan-price"><span data-price="growth">$149</span><span> / month</span></div>
+              <span class="plan-checks"><span data-checks="growth">5,000</span> checks included</span>
+              <p class="plan-copy">Photo source checks for teams checking every claim.</p>
+              <button class="btn btn-dark plan-btn" type="button" data-plan="growth">Start with Growth</button>
+            </th>
+            <th scope="col" class="plan-col">
+              <div class="plan-name">Scale</div>
+              <div class="plan-price">Custom</div>
+              <span class="plan-checks">Custom volume</span>
+              <p class="plan-copy">Custom price, checks, and setup for larger teams.</p>
+              <a class="btn btn-ghost" href="/#waitlist">Talk to us</a>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="group"><th colspan="5" scope="colgroup">Usage and team</th></tr>
+          <tr>
+            <th scope="row">Checks each month</th>
+            <td><span class="value">20</span></td>
+            <td><span class="value" data-checks="starter">1,000</span></td>
+            <td class="growth-col"><span class="value" data-checks="growth">5,000</span></td>
+            <td><span class="value">Custom</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Team seats<small>Owner, admins, members, and pending invites count toward the limit.</small></th>
+            <td><span class="value">3</span></td>
+            <td><span class="value">10</span></td>
+            <td class="growth-col"><span class="value">25</span></td>
+            <td><span class="value">100</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Dashboard checks and history</th>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td class="growth-col"><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+          </tr>
+          <tr>
+            <th scope="row">Usage and failure email alerts</th>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td class="growth-col"><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+          </tr>
+
+          <tr class="group"><th colspan="5" scope="colgroup">Photo checking</th></tr>
+          <tr>
+            <th scope="row">Same checker model<small>No weaker model on lower plans.</small></th>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td class="growth-col"><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+          </tr>
+          <tr>
+            <th scope="row">AI-made and AI-edited verdict</th>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td class="growth-col"><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+          </tr>
+          <tr>
+            <th scope="row">Risk score and plain-word evidence</th>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td class="growth-col"><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+          </tr>
+          <tr>
+            <th scope="row">AI stamp and provenance check</th>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td class="growth-col"><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+          </tr>
+          <tr>
+            <th scope="row">Customer reply draft</th>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td class="growth-col"><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+          </tr>
+
+          <tr class="group"><th colspan="5" scope="colgroup">Photo source · Growth and Scale</th></tr>
+          <tr>
+            <th scope="row">Reused photo detection<small>Flags an exact or near match to a photo checked earlier in Nautilus.</small></th>
+            <td><span class="no" aria-label="Not included">-</span></td>
+            <td><span class="no" aria-label="Not included">-</span></td>
+            <td class="growth-col"><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+          </tr>
+          <tr>
+            <th scope="row">Screenshot signs<small>Looks for file names, screen sizes, and missing camera data.</small></th>
+            <td><span class="no" aria-label="Not included">-</span></td>
+            <td><span class="no" aria-label="Not included">-</span></td>
+            <td class="growth-col"><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+          </tr>
+          <tr>
+            <th scope="row">Camera date and file data<small>Surfaces old, future, or inconsistent capture data when present.</small></th>
+            <td><span class="no" aria-label="Not included">-</span></td>
+            <td><span class="no" aria-label="Not included">-</span></td>
+            <td class="growth-col"><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+          </tr>
+
+          <tr class="group"><th colspan="5" scope="colgroup">Workflow</th></tr>
+          <tr>
+            <th scope="row">Gorgias private notes and tags<small>Damage claims only. Other ticket photos are skipped and use no check.</small></th>
+            <td><span class="no" aria-label="Not included">-</span></td>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td class="growth-col"><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+          </tr>
+          <tr>
+            <th scope="row">API for your own system</th>
+            <td><span class="no" aria-label="Not included">-</span></td>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td class="growth-col"><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+          </tr>
+          <tr>
+            <th scope="row">Zendesk and Kustomer</th>
+            <td><span class="no" aria-label="Not included">-</span></td>
+            <td><span class="soon">Coming soon</span></td>
+            <td class="growth-col"><span class="soon">Coming soon</span></td>
+            <td><span class="soon">Coming soon</span></td>
+          </tr>
+
+          <tr class="group"><th colspan="5" scope="colgroup">Support and setup</th></tr>
+          <tr>
+            <th scope="row">Support</th>
+            <td><span class="no" aria-label="Not included">-</span></td>
+            <td>Email</td>
+            <td class="growth-col">Email</td>
+            <td>Priority</td>
+          </tr>
+          <tr>
+            <th scope="row">Custom price and check volume</th>
+            <td><span class="no" aria-label="Not included">-</span></td>
+            <td><span class="no" aria-label="Not included">-</span></td>
+            <td class="growth-col"><span class="no" aria-label="Not included">-</span></td>
+            <td><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></td>
+          </tr>
+          <tr>
+            <th scope="row">Custom rules for your team</th>
+            <td><span class="no" aria-label="Not included">-</span></td>
+            <td><span class="no" aria-label="Not included">-</span></td>
+            <td class="growth-col"><span class="no" aria-label="Not included">-</span></td>
+            <td><span class="soon">Coming soon</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Photos stored</th>
+            <td><span class="value">None</span></td>
+            <td><span class="value">None</span></td>
+            <td class="growth-col"><span class="value">None</span></td>
+            <td><span class="value">None</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p id="pricing-note" role="status" aria-live="polite"></p>
+
+    <div class="notes">
+      <article class="note">
+        <h3>Why Growth?</h3>
+        <p>Growth adds a second question to every check: does this look like the customer&rsquo;s own photo, or one seen before?</p>
+      </article>
+      <article class="note">
+        <h3>What photo source cannot prove</h3>
+        <p>No match does not prove a photo is original. A match does not prove fraud. It tells your team when to ask for a fresh photo.</p>
+      </article>
+      <article class="note">
+        <h3>Founding prices</h3>
+        <p>Paid plans are founding prices. Early teams lock them in and help decide what we build next.</p>
+      </article>
+    </div>
+
+    <section class="final" aria-labelledby="final-title">
+      <div>
+        <h2 id="final-title">Check the photo before the refund goes out.</h2>
+        <p>Start with 20 free checks. No card.</p>
+      </div>
+      <div class="final-actions">
+        <a class="btn btn-white" href="/signup">Start free</a>
+        <a class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,.55)" href="/#demo">Run a free check</a>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-in">
+      <a class="brand" href="/" aria-label="Nautilus home"><span class="brand-name">Nautilus</span></a>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="/#how">How it works</a>
+        <a href="/#crm">Integrations</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/plans">Compare plans</a>
+        <a href="/terms">Terms</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/refunds">Refunds</a>
+      </nav>
+    </div>
+    <div class="footer-base">
+      <span>&copy; 2026 Nautilus. E-commerce fraud protection.</span>
+      <a href="mailto:support@nautiluscx.com">support@nautiluscx.com</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var loggedIn = false;
+  fetch("/api/auth/me").then(function(r){
+    if (!r.ok) return;
+    loggedIn = true;
+    var link = document.getElementById("auth-link");
+    if (link) { link.textContent = "Dashboard"; link.href = "/dashboard"; }
+    var mobileStart = document.getElementById("mobile-start");
+    if (mobileStart) { mobileStart.textContent = "Dashboard"; mobileStart.href = "/dashboard"; }
+    var freeBtn = document.getElementById("free-plan-btn");
+    if (freeBtn) { freeBtn.textContent = "Go to dashboard"; freeBtn.href = "/dashboard"; }
+  }).catch(function(){});
+
+  /* Live pricing from Admin > Pricing. The figures in the HTML are the
+     defaults, so the page still reads right if this fetch fails. */
+  fetch("/api/pricing").then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(d){
+      if (!d || !d.pricing) return;
+      ["starter", "growth"].forEach(function(plan){
+        var cfg = d.pricing[plan];
+        if (!cfg) return;
+        var dollars = cfg.amountCents / 100;
+        var price = "$" + (Number.isInteger(dollars)
+          ? dollars.toLocaleString("en-US")
+          : dollars.toLocaleString("en-US",
+              { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+        document.querySelectorAll('[data-price="' + plan + '"]').forEach(function(el){
+          el.textContent = price;
+        });
+        document.querySelectorAll('[data-checks="' + plan + '"]').forEach(function(el){
+          el.textContent = cfg.checksLimit.toLocaleString("en-US");
+        });
+      });
+    }).catch(function(){});
+
+  document.querySelectorAll(".plan-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      if (!loggedIn) { location.href = "/signup"; return; }
+      btn.disabled = true;
+      fetch("/api/billing/checkout", { method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({ plan: btn.getAttribute("data-plan") }) })
+        .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, status:r.status, d:d }; }); })
+        .then(function(res){
+          if (res.ok && res.d.url) { location.href = res.d.url; return; }
+          if (res.status === 401) { location.href = "/signup"; return; }
+          document.getElementById("pricing-note").textContent =
+            res.d.error || "Billing is unavailable right now.";
+          btn.disabled = false;
+        })
+        .catch(function(){
+          document.getElementById("pricing-note").textContent =
+            "Could not reach billing. Try again in a moment.";
+          btn.disabled = false;
+        });
+    });
+  });
+})();
+</script>
+</body>
+</html>

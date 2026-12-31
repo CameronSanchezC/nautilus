@@ -159,6 +159,12 @@ textarea:focus{outline:none;border-color:var(--sky);box-shadow:0 0 0 4px var(--i
 .verdict-box p{font-size:15px;color:var(--text-2);margin:10px 0}
 .reply-box{background:var(--green-soft);color:var(--text-2);border-radius:14px;padding:16px 18px;font-size:14.5px;margin-top:16px}
 .reply-box .lbl{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:750;color:var(--green);margin-bottom:6px}
+.source-box{border:1px solid var(--line);background:var(--surface);color:var(--text-2);border-radius:14px;padding:16px 18px;font-size:14.5px;margin-top:16px}
+.source-box .lbl{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:750;color:var(--sky);margin-bottom:6px}
+.source-box.warn{border-color:rgba(200,80,46,.35);background:var(--coral-soft)}
+.source-box.warn .lbl{color:var(--coral-deep)}
+.source-box ul{margin:8px 0 0 18px}
+.source-chip{display:inline-block;border-radius:999px;padding:2px 11px;font-size:12.5px;font-weight:650;white-space:nowrap;background:var(--coral-soft);color:var(--coral-deep);margin-left:6px}
 /* ---------- verdict feedback ---------- */
 .feedback-box{border-top:1px solid var(--line);margin-top:20px;padding-top:18px}
 .feedback-box .fb-q{font-weight:700;color:var(--ink);font-size:15px;margin:0 0 4px}
@@ -637,7 +643,6 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   <section class="hero">
     <div class="eyebrow">Dashboard</div>
     <h1 id="greeting">Your checks.</h1>
-    <p class="sub" id="hero-sub">Check a customer photo, see why it looks real or fake, and keep an eye on this month&rsquo;s checks.</p>
     <div class="hero-meta">
       <span class="plan-pill"><span class="dot"></span><span id="hero-plan">Free plan</span></span>
       <span class="plan-pill" id="hero-company" style="display:none"></span>
@@ -692,13 +697,12 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 
 </section>
 <section class="section" data-section="check">
-  <div class="section-head"><div class="eyebrow2">Run a check</div><h1>Check a customer photo.</h1><p>See if the photo looks real, AI-made, or AI-edited, and the evidence behind the call.</p></div>
+  <div class="section-head"><div class="eyebrow2">Run a check</div><h1>Check a customer photo.</h1></div>
   <div class="panel">
     <div class="panel-head">
       <span class="ic ic-coral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>
       <h2>New check</h2>
     </div>
-    <p class="note">Drop the customer&rsquo;s photo, add what they&rsquo;re claiming, and see the call with the evidence behind it.</p>
     <div class="demo-grid">
       <div>
         <div class="drop" id="drop" role="button" tabindex="0">
@@ -714,14 +718,14 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         <button class="btn" id="run" type="button" disabled>Check this photo</button>
       </div>
       <div class="verdict-box" id="verdict-box">
-        <p class="placeholder">Your result will appear here: the call, how risky it looks, and the evidence behind it.</p>
+        <p class="placeholder">Your result will appear here.</p>
       </div>
     </div>
   </div>
 
 </section>
 <section class="section" data-section="billing">
-  <div class="section-head"><div class="eyebrow2">Billing</div><h1>Plan &amp; payment.</h1><p>Your plan, how many checks you get, and how you pay, handled by Stripe.</p></div>
+  <div class="section-head"><div class="eyebrow2">Billing</div><h1>Plan &amp; payment.</h1></div>
   <div class="panel" id="billing">
     <div class="kicker">Billing</div>
     <div class="panel-head">
@@ -731,25 +735,25 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     <p class="note" id="billing-summary" style="margin-top:10px">Loading your plan…</p>
     <div class="billing-actions" id="billing-actions"></div>
     <p class="note" id="billing-note" style="margin-top:12px"></p>
-    <div class="billing-actions"><button class="btn btn-ghost btn-sm" type="button" id="billing-detail-btn">View plan details</button></div>
+    <div class="billing-actions"><button class="btn btn-ghost btn-sm" type="button" id="billing-detail-btn">View plan details</button><a class="btn btn-ghost btn-sm" href="/plans">Compare plans</a></div>
   </div>
 
 </section>
 <section class="section" data-section="integrations">
-  <div class="section-head"><div class="eyebrow2">Integrations</div><h1>Connect your helpdesk.</h1><p>Connect Gorgias or your own system, so results land inside the ticket.</p></div>
+  <div class="section-head"><div class="eyebrow2">Integrations</div><h1>Connect your helpdesk.</h1></div>
   <div class="panel" id="integrations">
     <div class="kicker">Integrations</div>
     <div class="panel-head">
       <span class="ic ic-sky" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0V7z"/><path d="M12 16v5"/></svg></span>
       <h2>API keys &amp; Gorgias</h2>
     </div>
-    <p class="note" style="margin:10px 0 24px">Connect Nautilus to your helpdesk so customer photos get checked inside the ticket. Checks from a connection count toward your monthly limit, same as checks here.</p>
+    <p class="note" style="margin:10px 0 24px">Checks from a connection count toward your monthly limit.</p>
     <div class="locked-banner" id="integrations-locked" style="display:none">
       <p><strong>Integrations are on paid plans.</strong> Your Free plan includes 20 dashboard checks a month. Upgrade to Starter or Growth to connect Gorgias or use the API.</p>
       <button class="btn btn-sm" type="button" data-nav="billing">See paid plans</button>
     </div>
     <h3 style="font-family:var(--sans);font-weight:500;letter-spacing:-.02em;font-size:22px;margin-bottom:6px">API keys</h3>
-    <p class="note">Up to 5 active keys. A key is shown once when you create it, so store it somewhere safe. Revoking a key stops it working immediately.</p>
+    <p class="note">Up to 5 active keys. Shown once, so store it safely. Revoking stops it immediately.</p>
     <div class="reveal" id="key-reveal" role="status">
       <p class="note" style="margin-bottom:8px"><strong>Copy your new key now. You won&rsquo;t see it again.</strong></p>
       <p class="mono" id="key-reveal-value"></p>
@@ -762,7 +766,6 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     </div>
     <p class="note" id="keys-note" style="margin-top:10px"></p>
     <h3 style="font-family:var(--sans);font-weight:500;letter-spacing:-.02em;font-size:22px;margin:34px 0 6px">Connect a helpdesk</h3>
-    <p class="note">Pick a platform to see how to connect it. Gorgias and connecting your own system are ready now.</p>
     <div class="int-list">
       <div class="int-item">
         <button class="int-head" type="button" id="int-head-gorgias" aria-expanded="false" aria-controls="int-panel-gorgias">
@@ -773,8 +776,8 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         </button>
         <div class="int-panel" id="int-panel-gorgias" role="region" aria-labelledby="int-head-gorgias" inert>
           <div class="int-panel-in"><div class="int-body">
-            <p class="note">Connect Gorgias once below. After that, when a ticket message arrives, Nautilus answers Gorgias right away, pulls the customer photo from the ticket, checks it, and posts the verdict back as a private internal note with a tag. The customer never sees the note.</p>
-            <p class="note"><strong>Damage claims only.</strong> Nautilus only checks a ticket when the subject or the customer message mentions damage or a refund, with a word like damaged, broken, cracked, leaking, spilled, defective, refund, or replacement. Other customer photos, like selfies, product questions, or tracking questions, are skipped quietly: no note, and they do not count toward your limit. If the customer later adds damage words, the photo gets checked then. Photos you check yourself in the dashboard or through the API are always checked.</p>
+            <p class="note">Verdicts post back as a private internal note with a tag. The customer never sees it.</p>
+            <p class="note"><strong>Damage claims only.</strong> Tickets mentioning damage or a refund (damaged, broken, cracked, leaking, spilled, defective, refund, or replacement) get checked. Others are skipped and do not count toward your limit. Dashboard and API checks always run.</p>
             <p class="note" id="gorgias-status">Loading connection…</p>
             <div class="gorgias-form">
               <div class="field">
@@ -796,14 +799,14 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
               <button class="btn btn-ghost btn-sm" type="button" id="gorgias-disconnect">Disconnect</button>
             </div>
             <p class="note" id="gorgias-note" style="margin-top:10px"></p>
-            <p class="note">Your Gorgias key is stored encrypted and is only used to read ticket photos and post the private verdict note and tag. It is never shown again after you save it.</p>
+            <p class="note">Your Gorgias key is stored encrypted and never shown again after you save it.</p>
             <ol>
-              <li>In Gorgias, go to <strong>Settings &rarr; REST API</strong> and create or copy your API key. Paste it above with your subdomain and the agent email that owns the key, then save and test.</li>
+              <li>In Gorgias, go to <strong>Settings &rarr; REST API</strong> and copy your API key. Paste it above with your subdomain and agent email, then save and test.</li>
               <li>Create a Nautilus API key above and copy it.</li>
               <li>In Gorgias, go to <strong>Settings &rarr; Integrations &rarr; HTTP</strong> and create a new integration. Trigger: ticket message created. Method: <strong>POST</strong>. URL: the endpoint below.</li>
               <li>Add two headers: <span class="mono">Authorization: Bearer &lt;your Nautilus API key&gt;</span> and <span class="mono">Content-Type: application/json</span></li>
-              <li>Send the JSON body below. It only needs the ticket id and subject. Nautilus pulls the photo from the ticket itself, so there is no image URL to map.</li>
-              <li>Tickets with no photo are skipped quietly and do not count toward your limit. So are tickets that do not mention damage or a refund in the subject or customer message. Each damage-claim photo is checked once, even if the ticket gets more messages.</li>
+              <li>Send the JSON body below. Only the ticket id and subject are needed.</li>
+              <li>Each damage-claim photo is checked once, even if the ticket gets more messages.</li>
             </ol>
             <p class="note"><strong>Endpoint</strong></p>
             <div class="code" id="gorgias-endpoint"></div>
@@ -826,7 +829,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         </button>
         <div class="int-panel" id="int-panel-generic-api" role="region" aria-labelledby="int-head-generic-api" inert>
           <div class="int-panel-in"><div class="int-body">
-            <p class="note">Any system that can send a web request can check a photo. Send <span class="mono">imageUrl</span> (https, publicly reachable) or <span class="mono">imageBase64</span>, plus the claim text. You get back the call, how risky it looks, the evidence, a ready-to-post note, and a tag.</p>
+            <p class="note">Send <span class="mono">imageUrl</span> (https, publicly reachable) or <span class="mono">imageBase64</span>, plus the claim text. You get back the verdict, risk, evidence, note, and tag.</p>
             <div class="code" id="api-curl"></div>
             <div class="billing-actions">
               <button class="btn btn-ghost btn-sm" type="button" data-copy="api-curl">Copy curl example</button>
@@ -843,7 +846,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         </button>
         <div class="int-panel" id="int-panel-zendesk" role="region" aria-labelledby="int-head-zendesk" inert>
           <div class="int-panel-in"><div class="int-body">
-            <p class="note">A built-in Zendesk connection is coming. Until then, connecting your own system above works. Tell us you need Zendesk and it moves up the list.</p>
+            <p class="note">Coming soon. Use your own system above for now.</p>
           </div></div>
         </div>
       </div>
@@ -856,7 +859,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         </button>
         <div class="int-panel" id="int-panel-kustomer" role="region" aria-labelledby="int-head-kustomer" inert>
           <div class="int-panel-in"><div class="int-body">
-            <p class="note">A built-in Kustomer connection is coming. Until then, connecting your own system above works. Tell us you need Kustomer and it moves up the list.</p>
+            <p class="note">Coming soon. Use your own system above for now.</p>
           </div></div>
         </div>
       </div>
@@ -865,7 +868,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 
 </section>
 <section class="section" data-section="history">
-  <div class="section-head"><div class="eyebrow2">History</div><h1>Check history.</h1><p>Every check from here, Gorgias, or your own system. Click a row to see the detail and tell us if the verdict was right or wrong.</p></div>
+  <div class="section-head"><div class="eyebrow2">History</div><h1>Check history.</h1><p>Click a row for detail, or to mark the verdict right or wrong.</p></div>
   <div class="panel">
     <div class="panel-head">
       <span class="ic ic-teal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
@@ -875,7 +878,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   </div>
 </section>
 <section class="section" data-section="account">
-  <div class="section-head"><div class="eyebrow2">Account</div><h1>Your account.</h1><p>Who this account belongs to and which plan it is on.</p></div>
+  <div class="section-head"><div class="eyebrow2">Account</div><h1>Your account.</h1></div>
   <div class="grid account-grid">
     <div class="card account">
       <div class="profile-head">
@@ -903,7 +906,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         <dt>Plan</dt><dd id="acc-plan">-</dd>
         <dt>Status</dt><dd id="acc-status">-</dd>
       </dl>
-      <p class="note" style="margin-top:10px">Email is your login and cannot be changed here. Contact <a href="mailto:support@nautiluscx.com">support@nautiluscx.com</a> to change it.</p>
+      <p class="note" style="margin-top:10px">To change your login email, contact <a href="mailto:support@nautiluscx.com">support@nautiluscx.com</a>.</p>
       <div class="billing-actions" id="acc-verify-actions" style="display:none">
         <button class="btn btn-ghost btn-sm" type="button" id="acc-resend-verification">Resend verification email</button>
       </div>
@@ -914,7 +917,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       <h2 style="margin:0 0 8px">Two-factor authentication</h2>
       <p class="note" id="two-factor-status">Loading…</p>
       <div id="two-factor-off" style="display:none">
-        <p class="note">Add an authenticator app code on top of your password. Optional, and recommended for admin accounts.</p>
+        <p class="note">Optional. Recommended for admin accounts.</p>
         <div class="field" style="margin-top:14px">
           <label for="two-factor-setup-password">Confirm your password</label>
           <input id="two-factor-setup-password" type="password" autocomplete="current-password">
@@ -963,7 +966,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     <div class="card" id="notifications-card">
       <div class="kicker">Notifications</div>
       <h2 style="margin:0 0 8px">Email alerts</h2>
-      <p class="note">Sent to your account email. Account and billing emails always send.</p>
+      <p class="note">Account and billing emails always send.</p>
       <div class="notify-row">
         <div class="notify-copy">
           <strong>Usage alerts</strong>
@@ -988,7 +991,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     </div>
     <div class="card">
       <div class="kicker">Your checks</div>
-      <p class="note">Checks from here, Gorgias, and your own system all count toward the same monthly limit. Your checks reset on the 1st of each month.</p>
+      <p class="note">All checks count toward the same monthly limit. Resets on the 1st.</p>
       <div class="billing-actions">
         <button class="btn btn-ghost btn-sm" type="button" data-nav="billing">Manage billing</button>
         <button class="btn btn-ghost btn-sm" type="button" data-nav="integrations">Integrations</button>
@@ -997,7 +1000,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   </div>
 </section>
 <section class="section" data-section="team">
-  <div class="section-head"><div class="eyebrow2">Team</div><h1>Team seats.</h1><p>Everyone here shares the same plan, monthly checks, and check history. Each person signs in with their own email and password.</p></div>
+  <div class="section-head"><div class="eyebrow2">Team</div><h1>Team seats.</h1><p>Everyone shares the same plan, monthly checks, and history.</p></div>
   <div class="panel" id="team-panel">
     <div class="kicker">Team</div>
     <div class="panel-head">
@@ -1012,7 +1015,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     </div>
     <div id="team-invite-form" style="display:none">
       <h3 style="font-family:var(--sans);font-weight:500;letter-spacing:-.02em;font-size:22px;margin:30px 0 6px">Invite a teammate</h3>
-      <p class="note">They get an email link, set their own password, and land in this dashboard. Admins can invite people and manage integrations. Members can run checks and see history. Only the owner can change billing or roles.</p>
+      <p class="note">They get an email link and set their own password. Admins can invite people and manage integrations. Members can run checks and see history. Only the owner can change billing or roles.</p>
       <div class="billing-actions" style="align-items:center">
         <input type="email" id="team-invite-email" placeholder="teammate@yourstore.com" maxlength="254" aria-label="Teammate email" style="flex:1;min-width:220px">
         <select id="team-invite-role" aria-label="Teammate role">
@@ -1059,7 +1062,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     likely_ai_generated: "#c9bfa5",
     uncertain: "#9a6a14"
   };
-  var imageData = null, imageMime = "image/jpeg";
+  var imageData = null, imageMime = "image/jpeg", imageFileName = "";
   var lastChecks = [], lastKeys = [], lastDash = null;
   var feedbackOverrides = {};
 
@@ -1198,7 +1201,11 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         esc(VERDICTS[c.verdict] || c.verdict || "-") + "</span></p>" +
       "<dl><dt>Risk score</dt><dd>" + (c.risk == null ? "-" : esc(c.risk) + " / 100") + "</dd>" +
       "<dt>When</dt><dd>" + esc(date) + "</dd>" +
-      "<dt>Source</dt><dd>" + esc(c.source || "dashboard") + (c.ticketId ? " · ticket #" + esc(c.ticketId) : "") + "</dd></dl>" +
+      "<dt>Source</dt><dd>" + esc(c.source || "dashboard") + (c.ticketId ? " · ticket #" + esc(c.ticketId) : "") + "</dd>" +
+      (c.photoSource ? "<dt>Photo source</dt><dd>" +
+        esc(c.photoSource.label || c.photoSource.status || "-") +
+        (c.photoSource.summary ? ". " + esc(c.photoSource.summary) : "") +
+        "</dd>" : "") + "</dl>" +
       '<div class="kicker">What the customer said</div><p>' + esc(c.claimContext || "They did not say.") + "</p>" +
       "<p>This helps you decide. It is not proof. Look at the evidence before you refund.</p>" +
       feedbackHtml(c) +
@@ -1271,7 +1278,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       : "Looked AI-made or AI-edited";
     if (!total) {
       $("breakdown").innerHTML = '<div class="empty-state">' +
-        '<p>No checks yet.<br>Run your first one and the split lands here.</p></div>';
+        '<p>No checks yet.</p></div>';
       return;
     }
     var order = ["likely_real", "likely_ai_edited", "likely_ai_generated", "uncertain"];
@@ -1315,7 +1322,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     renderBreakdown(checks);
     if (!checks.length) {
       $("history").innerHTML = '<div class="empty-state">' +
-        '<p>No checks yet. Your first verdict will land here.</p></div>';
+        '<p>No checks yet.</p></div>';
       return;
     }
     var rows = checks.map(function(c, idx){
@@ -1330,6 +1337,11 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       }
       var src = esc(c.source || "dashboard") + (c.ticketId ? " · #" + esc(c.ticketId) : "") +
         (c.checkedByEmail ? " · " + esc(c.checkedByEmail) : "");
+      var sourceFlag = c.photoSource &&
+          ["seen_before", "possible_reuse", "screenshot_likely"]
+            .indexOf(c.photoSource.status) >= 0
+        ? '<span class="source-chip">' + esc(c.photoSource.label) + "</span>"
+        : "";
       var fb = c.feedback
         ? '<span class="fb-chip ' + esc(c.feedback.label) + '">' +
           (c.feedback.label === "wrong" ? "Reported wrong" : "Marked correct") + "</span>"
@@ -1338,7 +1350,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         '<td><span class="pill ' + pillClass(c.verdict) + '">' + esc(VERDICTS[c.verdict] || c.verdict || "-") + "</span></td>" +
         "<td>" + riskCell + "</td>" +
         "<td>" + esc(c.claimContext || "-") + "</td>" +
-        '<td><span class="src-chip">' + src + "</span></td>" +
+        '<td><span class="src-chip">' + src + "</span>" + sourceFlag + "</td>" +
         "<td>" + fb + "</td></tr>";
     }).join("");
     $("history").innerHTML = '<div class="table-wrap"><table><thead><tr><th>When</th><th>Verdict</th><th>Risk</th><th>Claim</th><th>Source</th><th>Feedback</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
@@ -1456,7 +1468,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     var notice = $("billing-notice");
     if (billing === "success") {
       notice.className = "notice ok";
-      notice.textContent = "Payment received, your plan updates here within a few seconds. Refresh if it has not changed yet.";
+      notice.textContent = "Payment received. Your plan updates within a few seconds.";
     } else if (billing === "cancelled") {
       notice.className = "notice warn";
       notice.textContent = "Checkout cancelled. No charge was made, and your current plan is unchanged.";
@@ -1490,11 +1502,9 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       ? "Welcome, " + u.name.split(" ")[0] + "." : "Your checks.";
     var hc = $("hero-company");
     if (u.company) {
-      $("hero-sub").textContent = "Photo checks for " + u.company + ": the call, the evidence, and this month's checks at a glance.";
       hc.textContent = u.company;
       hc.style.display = "";
     } else {
-      $("hero-sub").textContent = "Check a customer photo, see why it looks real or fake, and keep an eye on this month's checks.";
       hc.textContent = "";
       hc.style.display = "none";
     }
@@ -1889,6 +1899,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     photoSelection++;
     imageData = null;
     imageMime = "image/jpeg";
+    imageFileName = "";
     fileInput.value = "";
     drop.classList.remove("drag", "scanning");
     drop.innerHTML = dropPrompt;
@@ -1943,16 +1954,17 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   fileInput.addEventListener("change", function(){
     if (fileInput.files.length) readFile(fileInput.files[0]);
   });
-  // Shrink the photo in the browser before upload (max 1600px, JPEG).
-  // The server downscales to 1600px anyway, so no detail is lost, but a
-  // multi-MB phone screenshot no longer uploads megabytes of base64 that
-  // can blow the request-size limit or stall on a phone connection.
-  function downscale(dataUrl, done){
+  // Keep the original file when it fits: camera data and the exact
+  // fingerprint describe the file as submitted, and canvas re-encoding
+  // strips both. Only oversized files shrink in the browser (max
+  // 1600px, JPEG) so they stay under the request-size limit.
+  function downscale(dataUrl, fileSize, done){
+    if (fileSize <= 7 * 1024 * 1024) return done(null);
     var img = new Image();
     img.onload = function(){
       try {
         var scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
-        if (!scale || scale >= 1) return done(null);
+        if (!scale) return done(null);
         var canvas = document.createElement("canvas");
         canvas.width = Math.round(img.naturalWidth * scale);
         canvas.height = Math.round(img.naturalHeight * scale);
@@ -1967,11 +1979,12 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     removeResultPhoto();
     var selection = ++photoSelection;
     imageMime = file.type || "image/jpeg";
+    imageFileName = file.name || "";
     var reader = new FileReader();
     reader.onload = function(){
       if (selection !== photoSelection) return;
       imageData = String(reader.result).split(",")[1];
-      downscale(reader.result, function(smaller){
+      downscale(reader.result, file.size, function(smaller){
         if (smaller && selection === photoSelection) {
           imageData = smaller.split(",")[1]; imageMime = "image/jpeg";
         }
@@ -1990,6 +2003,33 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     reader.readAsDataURL(file);
   }
 
+  function photoSourceHtml(source){
+    if (!source || !source.checked) return "";
+    var warn = ["seen_before", "possible_reuse", "screenshot_likely"]
+      .indexOf(source.status) >= 0;
+    var details = (source.signals || []).filter(function(s){
+      return s && s.detail && s.severity !== "info";
+    }).map(function(s){ return "<li>" + esc(s.detail) + "</li>"; }).join("");
+    var meta = source.metadata || {};
+    var facts = [];
+    if (meta.cameraMake || meta.cameraModel) {
+      facts.push("Camera: " + [meta.cameraMake, meta.cameraModel]
+        .filter(Boolean).join(" "));
+    }
+    if (meta.capturedAt) {
+      facts.push("Taken: " + new Date(meta.capturedAt).toLocaleDateString(
+        "en-US", { month:"short", day:"numeric", year:"numeric",
+          timeZone:"UTC" }));
+    }
+    if (meta.width && meta.height) facts.push(meta.width + "x" + meta.height);
+    return '<div class="source-box' + (warn ? " warn" : "") + '">' +
+      '<div class="lbl">Photo source</div>' +
+      "<strong>" + esc(source.label || "Source unclear") + "</strong>" +
+      (source.summary ? "<p>" + esc(source.summary) + "</p>" : "") +
+      (facts.length ? "<p>" + esc(facts.join(" · ")) + "</p>" : "") +
+      (details ? "<ul>" + details + "</ul>" : "") + "</div>";
+  }
+
   function renderVerdict(r, check){
     var html = '<div class="verdict-label">' + esc(VERDICTS[r.verdict] || "Uncertain") + "</div>";
     if (r.riskScore != null) html += "<p><strong>How risky it looks:</strong> " + esc(r.riskScore) + " / 100</p>";
@@ -1998,6 +2038,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       html += "<p><strong>Evidence</strong></p><ul>" +
         r.evidenceSignals.map(function(s){ return "<li>" + esc(s) + "</li>"; }).join("") + "</ul>";
     }
+    html += photoSourceHtml(r.photoSource);
     if (r.claimRegion) html += "<p><strong>Where the damage should be:</strong> " + esc(r.claimRegion) + "</p>";
     if (r.recommendedNextStep) html += "<p><strong>Next step:</strong> " + esc(r.recommendedNextStep) + "</p>";
     if (r.customerReply) {
@@ -2078,6 +2119,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     startScan(box);
     fetch("/api/analyze", { method:"POST", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({ imageBase64: imageData, mimeType: imageMime,
+        fileName: imageFileName,
         claimContext: $("claim").value.trim() }) })
       .then(function(r){ return r.text().then(function(t){
         var d = null;
@@ -2328,7 +2370,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       "<p>In Gorgias: <strong>Settings &rarr; Integrations &rarr; HTTP</strong>, create an integration, POST to the endpoint below with your API key as a Bearer header.</p>" +
       '<div class="kicker" style="margin-top:18px">Endpoint</div><div class="code">' + esc($("gorgias-endpoint").textContent) + "</div>" +
       '<div class="kicker" style="margin-top:18px">Request body</div><div class="code">' + esc($("gorgias-body").textContent) + "</div>" +
-      "<p>First save your Gorgias subdomain, agent email, and REST API key in the Gorgias panel. Nautilus then pulls the customer photo from the ticket, checks it, and posts the verdict back as a private internal note with a tag. Only damage and refund claims are checked: the ticket subject or customer message needs a word like damaged, broken, leaking, spilled, defective, refund, or replacement. Tickets with no photo, and tickets that do not mention damage or a refund, are skipped and do not count toward your limit.</p>");
+      "<p>First save your Gorgias subdomain, agent email, and REST API key in the Gorgias panel. Damage and refund claims are checked and posted back as a private note with a tag. Other tickets are skipped and do not count toward your limit.</p>");
   });
   showSection(location.hash.replace("#", ""), false);
 })();
