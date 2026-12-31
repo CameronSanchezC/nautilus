@@ -885,14 +885,16 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       <div class="kicker">Security</div>
       <h2 style="margin:0 0 8px">Two-factor authentication</h2>
       <p class="note" id="two-factor-status">Loading…</p>
-      <div id="two-factor-off" style="display:none">
-        <p class="note">Optional. Adds a code from your authenticator app.</p>
+
+      <h3 style="margin:22px 0 6px">Authenticator app</h3>
+      <div id="authenticator-off" style="display:none">
+        <p class="note">Optional. Adds a code from your authenticator app at login.</p>
         <div class="field" style="margin-top:14px">
           <label for="two-factor-setup-password">Confirm your password</label>
           <input id="two-factor-setup-password" type="password" autocomplete="current-password">
         </div>
         <div class="billing-actions">
-          <button class="btn btn-sm" type="button" id="two-factor-setup">Set up two-factor</button>
+          <button class="btn btn-sm" type="button" id="two-factor-setup">Set up authenticator</button>
         </div>
         <div id="two-factor-setup-panel" style="display:none;margin-top:18px">
           <p class="note">Scan this with your authenticator app, then enter the 6-digit code it shows.</p>
@@ -904,27 +906,65 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
             <input id="two-factor-enable-code" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="6">
           </div>
           <div class="billing-actions">
-            <button class="btn btn-sm" type="button" id="two-factor-enable">Turn on two-factor</button>
+            <button class="btn btn-sm" type="button" id="two-factor-enable">Turn on authenticator</button>
           </div>
         </div>
       </div>
-      <div id="two-factor-on" style="display:none">
+      <div id="authenticator-on" style="display:none">
+        <p class="note">On. Login can ask for a code from your authenticator app.</p>
+        <div class="billing-actions" style="margin-top:12px">
+          <button class="btn btn-ghost btn-sm" type="button" id="two-factor-disable">Turn off authenticator</button>
+        </div>
+      </div>
+
+      <h3 style="margin:26px 0 6px">Email codes</h3>
+      <div id="email-two-factor-off" style="display:none">
+        <p class="note">Optional. We email a 6-digit code to your account email at login. Works on its own or as a backup to the authenticator app.</p>
+        <div class="field" style="margin-top:14px">
+          <label for="email-two-factor-setup-password">Confirm your password</label>
+          <input id="email-two-factor-setup-password" type="password" autocomplete="current-password">
+        </div>
+        <div class="billing-actions">
+          <button class="btn btn-sm" type="button" id="email-two-factor-setup">Email me a setup code</button>
+        </div>
+        <div id="email-two-factor-setup-panel" style="display:none;margin-top:18px">
+          <p class="note">Enter the 6-digit code from the email. It works once and expires in 10 minutes.</p>
+          <div class="field" style="margin-top:12px">
+            <label for="email-two-factor-enable-code">6-digit code</label>
+            <input id="email-two-factor-enable-code" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="6">
+          </div>
+          <div class="billing-actions">
+            <button class="btn btn-sm" type="button" id="email-two-factor-enable">Turn on email codes</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="email-two-factor-resend">Resend code</button>
+          </div>
+        </div>
+      </div>
+      <div id="email-two-factor-on" style="display:none">
+        <p class="note">On. Login can email a 6-digit code to your account email.</p>
+        <div class="billing-actions" style="margin-top:12px">
+          <button class="btn btn-ghost btn-sm" type="button" id="email-two-factor-disable">Turn off email codes</button>
+        </div>
+      </div>
+
+      <div id="two-factor-manage" style="display:none;margin-top:26px">
+        <h3 style="margin:0 0 6px">Recovery codes</h3>
         <p class="note" id="two-factor-recovery-count"></p>
         <div class="field" style="margin-top:14px">
           <label for="two-factor-change-password">Confirm your password</label>
           <input id="two-factor-change-password" type="password" autocomplete="current-password">
         </div>
         <div class="field">
-          <label for="two-factor-change-code">Authenticator or recovery code</label>
+          <label for="two-factor-change-code">Current code or recovery code</label>
           <input id="two-factor-change-code" type="text" autocomplete="one-time-code" placeholder="6-digit code or recovery code">
         </div>
-        <div class="billing-actions">
+        <p class="note">Turning a method off and generating new recovery codes use the password and code above. Email codes can be turned off with the password alone.</p>
+        <div class="billing-actions" style="margin-top:12px">
           <button class="btn btn-ghost btn-sm" type="button" id="two-factor-regenerate">New recovery codes</button>
-          <button class="btn btn-ghost btn-sm" type="button" id="two-factor-disable">Turn off two-factor</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="email-two-factor-change-code" style="display:none">Email me a change code</button>
         </div>
       </div>
       <div id="two-factor-recovery-panel" style="display:none;margin-top:18px">
-        <p class="note"><strong>Save these recovery codes now.</strong> Each works once if you lose your authenticator. They will not be shown again.</p>
+        <p class="note"><strong>Save these recovery codes now.</strong> Each works once if you lose your authenticator or email access. They will not be shown again.</p>
         <p class="mono" id="two-factor-recovery-codes" style="font-weight:700;line-height:1.9;margin:10px 0"></p>
         <div class="billing-actions">
           <button class="btn btn-ghost btn-sm" type="button" id="two-factor-copy-codes">Copy codes</button>
@@ -1612,12 +1652,21 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       }); });
   }
   function applyTwoFactor(u){
-    var on = Boolean(u && u.twoFactorEnabled);
-    $("two-factor-status").textContent = on
-      ? "On. Login asks for your password, then an authenticator code."
-      : "Off. Login asks for your password only.";
-    $("two-factor-off").style.display = on ? "none" : "";
-    $("two-factor-on").style.display = on ? "" : "none";
+    var methods = (u && u.twoFactorMethods) || {};
+    var authenticator = Boolean(methods.authenticator || (u && u.totpEnabled));
+    var email = Boolean(methods.email || (u && u.emailTwoFactorEnabled));
+    var on = authenticator || email;
+    $("two-factor-status").textContent = !on
+      ? "Off. Login asks for your password only."
+      : "On: " + [authenticator ? "authenticator app" : "",
+          email ? "email codes" : ""].filter(Boolean).join(" and ") +
+        ". Login asks for your password, then a code.";
+    $("authenticator-off").style.display = authenticator ? "none" : "";
+    $("authenticator-on").style.display = authenticator ? "" : "none";
+    $("email-two-factor-off").style.display = email ? "none" : "";
+    $("email-two-factor-on").style.display = email ? "" : "none";
+    $("two-factor-manage").style.display = on ? "" : "none";
+    $("email-two-factor-change-code").style.display = email ? "" : "none";
     if (on) {
       $("two-factor-recovery-count").textContent =
         (u.recoveryCodesRemaining || 0) + " recovery codes left. " +
@@ -1625,8 +1674,13 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     }
   }
   function showRecoveryCodes(codes){
+    if (!codes || !codes.length) return;
     $("two-factor-recovery-codes").textContent = codes.join("  ");
     $("two-factor-recovery-panel").style.display = "";
+  }
+  function clearChangeFields(){
+    $("two-factor-change-password").value = "";
+    $("two-factor-change-code").value = "";
   }
   $("two-factor-setup").addEventListener("click", function(){
     var btn = $("two-factor-setup");
@@ -1641,7 +1695,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         $("two-factor-enable-code").focus();
       })
       .catch(function(e){ msg.textContent = e.message; })
-      .finally(function(){ btn.disabled = false; btn.textContent = "Set up two-factor"; });
+      .finally(function(){ btn.disabled = false; btn.textContent = "Set up authenticator"; });
   });
   $("two-factor-enable").addEventListener("click", function(){
     var btn = $("two-factor-enable");
@@ -1655,13 +1709,13 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         $("two-factor-setup-password").value = "";
         $("two-factor-enable-code").value = "";
         showRecoveryCodes(d.recoveryCodes || []);
-        msg.textContent = "Two-factor authentication is on.";
+        msg.textContent = "Authenticator two-factor is on.";
       })
       .catch(function(e){ msg.textContent = e.message; })
-      .finally(function(){ btn.disabled = false; btn.textContent = "Turn on two-factor"; });
+      .finally(function(){ btn.disabled = false; btn.textContent = "Turn on authenticator"; });
   });
   $("two-factor-disable").addEventListener("click", function(){
-    if (!confirm("Turn off two-factor authentication? Login will ask for your password only.")) return;
+    if (!confirm("Turn off the authenticator app? Email codes stay on if enabled.")) return;
     var btn = $("two-factor-disable");
     var msg = $("two-factor-message"); msg.textContent = "";
     btn.disabled = true; btn.textContent = "Turning off…";
@@ -1670,12 +1724,78 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       code: $("two-factor-change-code").value.trim(),
     }).then(function(d){
       applyTwoFactor(d.user);
-      $("two-factor-recovery-panel").style.display = "none";
-      $("two-factor-change-password").value = "";
-      $("two-factor-change-code").value = "";
-      msg.textContent = "Two-factor authentication is off.";
+      clearChangeFields();
+      msg.textContent = "Authenticator two-factor is off.";
     }).catch(function(e){ msg.textContent = e.message; })
-      .finally(function(){ btn.disabled = false; btn.textContent = "Turn off two-factor"; });
+      .finally(function(){ btn.disabled = false; btn.textContent = "Turn off authenticator"; });
+  });
+  function sendEmailSetupCode(btn, label){
+    var msg = $("two-factor-message"); msg.textContent = "";
+    btn.disabled = true; btn.textContent = "Sending…";
+    return twoFactorPost("/api/account/2fa/email/setup",
+      { password: $("email-two-factor-setup-password").value })
+      .then(function(d){
+        $("email-two-factor-setup-panel").style.display = "";
+        msg.textContent = d.alreadySent
+          ? "A code was already sent. Check your email, it works for 10 minutes."
+          : "Code sent. Check your email, it works for 10 minutes.";
+        $("email-two-factor-enable-code").focus();
+      })
+      .catch(function(e){ msg.textContent = e.message; })
+      .finally(function(){ btn.disabled = false; btn.textContent = label; });
+  }
+  $("email-two-factor-setup").addEventListener("click", function(){
+    sendEmailSetupCode($("email-two-factor-setup"), "Email me a setup code");
+  });
+  $("email-two-factor-resend").addEventListener("click", function(){
+    sendEmailSetupCode($("email-two-factor-resend"), "Resend code");
+  });
+  $("email-two-factor-enable").addEventListener("click", function(){
+    var btn = $("email-two-factor-enable");
+    var msg = $("two-factor-message"); msg.textContent = "";
+    btn.disabled = true; btn.textContent = "Turning on…";
+    twoFactorPost("/api/account/2fa/email/enable",
+      { code: $("email-two-factor-enable-code").value.trim() })
+      .then(function(d){
+        applyTwoFactor(d.user);
+        $("email-two-factor-setup-panel").style.display = "none";
+        $("email-two-factor-setup-password").value = "";
+        $("email-two-factor-enable-code").value = "";
+        showRecoveryCodes(d.recoveryCodes || []);
+        msg.textContent = "Email codes are on.";
+      })
+      .catch(function(e){ msg.textContent = e.message; })
+      .finally(function(){ btn.disabled = false; btn.textContent = "Turn on email codes"; });
+  });
+  $("email-two-factor-disable").addEventListener("click", function(){
+    if (!confirm("Turn off email codes? The authenticator app stays on if enabled.")) return;
+    var btn = $("email-two-factor-disable");
+    var msg = $("two-factor-message"); msg.textContent = "";
+    btn.disabled = true; btn.textContent = "Turning off…";
+    twoFactorPost("/api/account/2fa/email/disable", {
+      password: $("two-factor-change-password").value,
+      code: $("two-factor-change-code").value.trim(),
+    }).then(function(d){
+      applyTwoFactor(d.user);
+      clearChangeFields();
+      msg.textContent = "Email codes are off.";
+    }).catch(function(e){ msg.textContent = e.message; })
+      .finally(function(){ btn.disabled = false; btn.textContent = "Turn off email codes"; });
+  });
+  $("email-two-factor-change-code").addEventListener("click", function(){
+    var btn = $("email-two-factor-change-code");
+    var msg = $("two-factor-message"); msg.textContent = "";
+    btn.disabled = true; btn.textContent = "Sending…";
+    twoFactorPost("/api/account/2fa/email/code",
+      { password: $("two-factor-change-password").value })
+      .then(function(d){
+        msg.textContent = d.alreadySent
+          ? "A change code was already sent. Check your email."
+          : "Change code sent. Enter it above within 10 minutes.";
+        $("two-factor-change-code").focus();
+      })
+      .catch(function(e){ msg.textContent = e.message; })
+      .finally(function(){ btn.disabled = false; btn.textContent = "Email me a change code"; });
   });
   $("two-factor-regenerate").addEventListener("click", function(){
     if (!confirm("Generate new recovery codes? The old codes stop working.")) return;
@@ -1687,8 +1807,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       code: $("two-factor-change-code").value.trim(),
     }).then(function(d){
       applyTwoFactor(d.user);
-      $("two-factor-change-password").value = "";
-      $("two-factor-change-code").value = "";
+      clearChangeFields();
       showRecoveryCodes(d.recoveryCodes || []);
       msg.textContent = "New recovery codes generated.";
     }).catch(function(e){ msg.textContent = e.message; })

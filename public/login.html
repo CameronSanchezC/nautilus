@@ -58,10 +58,16 @@ input:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--
       <div class="field"><label for="password">Password</label>
         <input id="password" type="password" autocomplete="current-password" required></div>
       <div class="field" id="two-factor-field" style="display:none">
-        <label for="two-factor-code">Authenticator code</label>
+        <label for="two-factor-code" id="two-factor-label">Two-factor code</label>
         <input id="two-factor-code" type="text" autocomplete="one-time-code"
           inputmode="numeric" placeholder="6-digit code or recovery code">
-        <p style="color:var(--muted);font-size:14px;margin-top:8px">Two-factor authentication is on for this account. Enter the code from your authenticator app, or one recovery code.</p>
+        <p id="two-factor-hint" style="color:var(--muted);font-size:14px;margin-top:8px">Two-factor authentication is on for this account. Enter the code from your authenticator app, or one recovery code.</p>
+        <p id="two-factor-email-row" style="display:none;margin-top:10px">
+          <button type="button" id="two-factor-email-btn"
+            style="background:none;border:none;padding:0;color:var(--teal);font-weight:700;font-size:15px;cursor:pointer;font-family:var(--sans)">Email me a code instead</button>
+        </p>
+        <p id="two-factor-email-status" role="status" aria-live="polite"
+          style="color:var(--muted);font-size:14px;margin-top:8px"></p>
       </div>
       <button class="btn" id="btn" type="submit">Log in</button>
       <p style="text-align:center;margin-top:16px"><a href="/forgot-password" style="color:var(--teal);font-weight:700">Forgot your password?</a></p>
@@ -88,6 +94,55 @@ input:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--
     });
   })(0);
   var twoFactorStep = false;
+  var emailCooldownTimer = null;
+  function startEmailCooldown(seconds){
+    var btn = $("two-factor-email-btn");
+    var left = Math.max(0, Math.ceil(seconds || 0));
+    if (emailCooldownTimer) clearInterval(emailCooldownTimer);
+    if (!left) { btn.disabled = false; return; }
+    btn.disabled = true;
+    btn.textContent = "Resend code in " + left + "s";
+    emailCooldownTimer = setInterval(function(){
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(emailCooldownTimer);
+        btn.disabled = false;
+        btn.textContent = "Resend code";
+      } else {
+        btn.textContent = "Resend code in " + left + "s";
+      }
+    }, 1000);
+  }
+  $("two-factor-email-btn").addEventListener("click", function(){
+    var btn = $("two-factor-email-btn");
+    var status = $("two-factor-email-status");
+    btn.disabled = true;
+    status.textContent = "Sending…";
+    fetch("/api/auth/login/2fa/email", { method:"POST",
+      headers:{"Content-Type":"application/json"}, body:"{}" })
+      .then(function(r){ return r.json().then(function(d){
+        return { ok:r.ok, d:d }; }); })
+      .then(function(res){
+        if (!res.ok) {
+          if (res.d.code === "two_factor_expired") {
+            twoFactorStep = false;
+            $("two-factor-field").style.display = "none";
+            $("two-factor-code").value = "";
+            $("btn").textContent = "Log in";
+          }
+          throw new Error(res.d.error || "Could not send the code.");
+        }
+        status.textContent = res.d.alreadySent
+          ? "A code was already sent. Check your email, it works for 10 minutes."
+          : "Code sent. Check your email, it works for 10 minutes.";
+        $("two-factor-code").focus();
+        startEmailCooldown(res.d.retryAfterSeconds || 60);
+      })
+      .catch(function(e){
+        status.textContent = e.message;
+        btn.disabled = false;
+      });
+  });
   $("login-form").addEventListener("submit", function(ev){
     ev.preventDefault();
     var err = $("err"); err.style.display = "none";
@@ -114,7 +169,23 @@ input:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--
         }
         if (res.d.twoFactorRequired) {
           twoFactorStep = true;
+          var methods = res.d.twoFactorMethods || {};
           $("two-factor-field").style.display = "";
+          $("two-factor-email-row").style.display =
+            methods.email ? "" : "none";
+          $("two-factor-email-btn").textContent = methods.authenticator
+            ? "Email me a code instead" : "Resend code";
+          $("two-factor-label").textContent = methods.authenticator
+            ? "Authenticator code" : "Email code";
+          $("two-factor-hint").textContent = methods.authenticator
+            ? "Two-factor authentication is on for this account. Enter the code from your authenticator app, or one recovery code."
+            : "We emailed a 6-digit code to your account email. Enter it here, or use a recovery code.";
+          $("two-factor-email-status").textContent = res.d.emailCodeSent
+            ? "Code sent. Check your email, it works for 10 minutes."
+            : (!methods.authenticator && methods.email
+              ? "We could not send the code. Tap Resend code, or use a recovery code."
+              : "");
+          if (res.d.emailCodeSent) startEmailCooldown(60);
           $("two-factor-code").focus();
           return;
         }

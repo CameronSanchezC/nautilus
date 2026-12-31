@@ -1806,7 +1806,10 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
             : "")
         : "Seat on another account") + "</dd>" +
       "<dt>Two-factor</dt><dd>" + (c.twoFactorEnabled
-        ? "On · " + esc(c.recoveryCodesRemaining || 0) + " recovery codes left"
+        ? "On (" + [c.totpEnabled ? "authenticator" : "",
+            c.emailTwoFactorEnabled ? "email codes" : ""]
+            .filter(Boolean).join(" + ") + ") · " +
+          esc(c.recoveryCodesRemaining || 0) + " recovery codes left"
         : "Off") + "</dd>" +
       '<dt>Stripe customer</dt><dd class="mono">' + esc(c.stripeCustomerId || "-") + "</dd>" +
       '<dt>Stripe subscription</dt><dd class="mono">' + esc(c.stripeSubscriptionId || "-") + "</dd>" +
@@ -2080,7 +2083,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     });
     $("detail-reset-2fa").addEventListener("click", function(){
       if (!confirm("Reset two-factor for " + c.email +
-          "? Their authenticator and recovery codes stop working, and password alone will log them in.")) return;
+          "? Their authenticator, email codes, and recovery codes stop working, and password alone will log them in.")) return;
       post("/api/admin/users/" + encodeURIComponent(id) + "/reset-2fa")
         .then(function(res){
           if (!res.ok) { notice("warn", res.d.error || "Could not reset two-factor."); return; }
