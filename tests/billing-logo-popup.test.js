@@ -128,6 +128,27 @@ test('company popup, logo UI, billing UI, no sidebar search', () => {
     'logo buttons gated on edit mode and role');
   assert.ok(dash.includes('logoCanEdit = canEdit;'),
     'member view-only kept');
+  // Format note also lives under Edit profile only (Dec 31 2026):
+  // hidden in markup, shown while editing, hidden again after.
+  assert.ok(dash.includes(
+    'class="logo-note" id="logo-note" style="display:none"'),
+    'logo note hidden until editing');
+  assert.ok(dash.includes(
+    '$("logo-note").style.display = profileEditing ? "" : "none";'),
+    'logo note gated on edit mode');
+  // Label names the customer's company, e.g. "Nautilus logo",
+  // falling back to "Company logo" when blank. Updates live while
+  // typing the company name and restores on Cancel.
+  assert.ok(dash.includes('<label id="logo-label">Company logo</label>'));
+  assert.ok(dash.includes(
+    '$("logo-label").textContent = name ? name + " logo" : "Company logo";'),
+    'dynamic company logo label with fallback');
+  assert.ok(dash.includes('syncLogoLabel(u.company);'),
+    'label set from saved company');
+  assert.ok(dash.includes('syncLogoLabel(this.value);'),
+    'label updates while typing');
+  assert.ok(dash.includes('syncLogoLabel(savedProfile.company);'),
+    'label restored on cancel');
   assert.ok(dash.includes('accept="image/png,image/jpeg,image/webp"'));
   assert.ok(dash.includes('Math.min(256, side)'), 'client resize cap');
   assert.ok(dash.includes('"/api/account/company-logo"'));

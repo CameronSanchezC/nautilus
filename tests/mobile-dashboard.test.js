@@ -306,3 +306,42 @@ test('mobile header and drawer are seamless, settings full bleed', () => {
   assert.ok(tail.includes(
     'main>.section.active{margin:0;border:0;border-radius:0;background:transparent}'));
 });
+
+// No outer frame on mobile (Dec 31 2026 12:33 screenshot): whole page
+// sat inside a rounded border inset from the screen edges. Root
+// cause: html had no background and .layout/main were transparent,
+// so the browser canvas showed around the --bg body. The final
+// block in each stylesheet must make every shell layer flush and
+// the same color, with padding inside the active section only.
+test('mobile has no outer frame: flush shells, one background', () => {
+  const admin = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'admin.html'), 'utf8');
+  for (const html of [dash, admin]) {
+    const style = html.slice(0, html.indexOf('</style>'));
+    const tail = style.slice(style.indexOf('no outer frame on mobile'));
+    assert.ok(tail.length > 0);
+    // It is the last block in the stylesheet, so it wins the cascade:
+    // nothing but the settings addendum may follow it.
+    assert.ok(style.trimEnd().endsWith('}'));
+    assert.ok(tail.includes('html{background:var(--bg)}'));
+    assert.ok(tail.includes(
+      'html,body{width:100%;max-width:100%;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;outline:0;background:var(--bg)}'));
+    assert.ok(tail.includes(
+      'header{width:100%;max-width:none;margin:0;padding:0;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;outline:0;background:var(--bg)}'));
+    assert.ok(tail.includes(
+      '.layout{width:100%;max-width:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;outline:0;background:var(--bg)}'));
+    assert.ok(tail.includes(
+      'main{width:100%;max-width:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;outline:0;background:var(--bg)}'));
+    assert.ok(tail.includes(
+      'main>.section.active{margin:0;border:0;border-radius:0;box-shadow:none;outline:0;background:var(--bg);padding:22px 16px 64px}'));
+    // No transparent shell layer left in the final block.
+    assert.ok(!tail.includes('background:transparent'));
+  }
+  const tail = dash.slice(dash.indexOf('no outer frame on mobile'));
+  assert.ok(tail.includes(
+    'body.settings-open main{margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:var(--bg)}'));
+  assert.ok(tail.includes(
+    'body.settings-open .settings-nav{margin:0;border:0;border-radius:0;box-shadow:none;background:var(--bg)}'));
+  assert.ok(tail.includes(
+    'body.settings-open.settings-detail main>.section.active{padding:14px 14px 56px;background:var(--bg)}'));
+});
