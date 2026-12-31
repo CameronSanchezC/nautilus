@@ -67,7 +67,7 @@ test('settings left nav reaches every existing feature', () => {
   }
   for (const label of ['Profile', 'Security', 'Notifications',
     'Reply drafts', 'Billing', 'Team', 'Integrations']) {
-    assert.ok(dash.includes('<span>' + label + '</span><span class="settings-chev"'), label);
+    assert.ok(dash.includes('<span class="settings-nav-text">' + label + '</span><span class="settings-chev"'), label);
   }
   // Back link returns to the dashboard sidebar.
   for (const page of ['profile','security','notifications','reply','billing','team','integrations']) {

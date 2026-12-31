@@ -49,21 +49,53 @@ test('phone hero and stats fit 390, 375, and 320 without overlap', () => {
 // the right, huge Profile heading, tall stacked rows, email wrapping
 // mid-word. Final block wraps every pill into view, shrinks the
 // heading, and puts label left / value right on one line.
-test('mobile settings is a list view, no pills or top strip', () => {
+test('mobile settings list matches the main sidebar, no pills or strip', () => {
   const tail = dash.slice(dash.indexOf('mobile Settings list (Dec 31 2026)'));
   assert.ok(tail.includes('@media(max-width:900px){'));
   // List view hides content; detail view hides the list.
   assert.ok(tail.includes('body.settings-open.settings-list main>.section.active{display:none}'));
   assert.ok(tail.includes('body.settings-open.settings-detail .settings-nav{display:none}'));
-  // Full-width rows with chevrons.
+  // Same background and padding as the mobile sidebar drawer.
   assert.ok(tail.includes(
-    'body.settings-open .settings-nav-item{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:56px;'));
-  assert.ok(tail.includes('body.settings-open .settings-chev{display:block;'));
-  assert.ok(tail.includes('.settings-chev,.settings-list-back{display:none}'),
-    'chevrons and list back hidden on desktop');
-  // Back to list on detail pages.
-  assert.ok(dash.includes('id="settings-list-back">&larr; Settings</button>'));
-  assert.ok(tail.includes('body.settings-open.settings-detail .settings-list-back{display:block;'));
+    'body.settings-open .settings-nav{padding:16px 12px 14px;background:var(--bg);border:0}'));
+  assert.ok(!tail.includes('#ece9e2'), 'no beige strip on mobile');
+  assert.ok(!tail.includes('border-bottom:1px solid var(--line)}'),
+    'no card or ruled list on mobile');
+  // Title matches the sidebar Connect label.
+  assert.ok(tail.includes(
+    'body.settings-open .settings-nav-title{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted);padding:16px 10px 5px;margin:0}'));
+  // Rows match Home / Run a check / History: 44px, 15px, 9px radius.
+  assert.ok(tail.includes('body.settings-open .settings-nav-list{display:grid;gap:2px;border:0;background:transparent}'));
+  assert.ok(tail.includes(
+    'body.settings-open .settings-back,body.settings-open .settings-nav-item,body.settings-open.settings-detail .settings-list-back{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:7px 10px;border:0;border-radius:9px;'));
+  assert.ok(tail.includes('font-size:15px;font-weight:500;line-height:1.25;color:var(--text-2)'));
+  // Subtle active highlight, same as the sidebar; muted chevron.
+  assert.ok(tail.includes(
+    'body.settings-open .settings-nav-item.active{background:#e6eae7;color:var(--ink);font-weight:650}'));
+  assert.ok(tail.includes(
+    'body.settings-open .settings-nav-item.active .settings-nav-icon{color:var(--teal-deep)}'));
+  assert.ok(tail.includes(
+    'body.settings-open .settings-chev{display:block;flex:none;color:var(--muted);font-size:18px;line-height:1}'));
+  assert.ok(tail.includes('.settings-nav-icon,.settings-chev,.settings-list-back{display:none}'),
+    'icons, chevrons and list back hidden on desktop');
+  // Every settings row, both back rows, carries a sidebar-style icon.
+  const nav = dash.slice(dash.indexOf('<aside class="settings-nav"'),
+    dash.indexOf('</aside>'));
+  assert.strictEqual((nav.match(/class="settings-nav-icon"/g) || []).length, 8,
+    'back row plus seven settings items have icons');
+  for (const label of ['Profile', 'Security', 'Notifications',
+    'Reply drafts', 'Billing', 'Team', 'Integrations']) {
+    assert.ok(nav.includes(
+      'aria-hidden="true"><') && nav.includes(
+      `<span class="settings-nav-text">${label}</span>`), label);
+  }
+  assert.ok(tail.includes(
+    'body.settings-open .settings-nav-icon{display:block;width:18px;height:18px;flex:none}'));
+  // Back to list on detail pages, same row style.
+  assert.ok(dash.includes('id="settings-list-back">'));
+  assert.ok(dash.includes('<span class="settings-nav-text">Settings</span></button>'));
+  assert.ok(tail.includes(
+    'body.settings-open.settings-detail .settings-list-back{width:calc(100% - 24px);margin:12px 12px 0}'));
   // Routing state: Settings opens list, row tap and deep links open detail.
   assert.ok(dash.includes('settingsListView = true; }'));
   assert.ok(dash.includes('if (b.classList.contains("settings-nav-item")) settingsListView = false;'));
@@ -119,4 +151,57 @@ test('other mobile settings pages cannot overflow sideways', () => {
   assert.ok(tail.includes('body.settings-open [data-section="integrations"] .int-body{padding:0 12px 14px}'));
   assert.ok(tail.includes('body.settings-open #key-name{flex:1 1 100%;min-width:0}'));
   assert.ok(tail.includes('body.settings-open .notify-row{gap:12px;padding:12px 0}'));
+});
+
+test('every mobile settings page shares one cohesive pattern', () => {
+  const tail = dash.slice(dash.indexOf('mobile Settings cohesion (Dec 31 2026)'));
+  // One heading, card, note, label, input, button, and pill scale.
+  assert.ok(tail.includes('@media(max-width:900px){'));
+  assert.ok(tail.includes(
+    'body.settings-open .section-head h1{font-size:24px;font-weight:650;'));
+  assert.ok(tail.includes(
+    'body.settings-open .account-grid .card,body.settings-open [data-section="billing"] .panel,body.settings-open [data-section="team"] .panel,body.settings-open [data-section="integrations"] .panel{padding:16px 14px;border:1px solid var(--line);border-radius:16px;box-shadow:none}'));
+  assert.ok(tail.includes(
+    'body.settings-open .settings-subhead,body.settings-open h3.settings-subhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 8px;font-size:15px;'));
+  assert.ok(tail.includes(
+    'body.settings-open .note{font-size:13.5px;line-height:1.5;'));
+  assert.ok(tail.includes('body.settings-open p.note:empty{display:none}'),
+    'empty status notes leave no giant gaps');
+  assert.ok(tail.includes(
+    'body.settings-open label{font-size:13px;font-weight:600;'));
+  assert.ok(tail.includes(
+    'body.settings-open input,body.settings-open select,body.settings-open textarea{width:100%;max-width:100%;min-width:0;min-height:44px;padding:10px 12px;'));
+  assert.ok(tail.includes('border-radius:12px;'));
+  assert.ok(tail.includes(
+    'body.settings-open .btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 16px;'));
+  assert.ok(tail.includes(
+    'body.settings-open .status-pill,body.settings-open .verified-pill,body.settings-open .int-status{display:inline-flex;align-items:center;flex:none;min-height:24px;padding:2px 10px;'));
+  // Profile, Security, Notifications, Reply drafts.
+  assert.ok(tail.includes(
+    'body.settings-open .profile-rows .field{grid-template-columns:92px minmax(0,1fr);align-items:center;gap:12px;padding:11px 0;margin:0}'));
+  assert.ok(tail.includes(
+    'body.settings-open .profile-static dd #acc-email{flex:0 1 auto;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'));
+  assert.ok(tail.includes('body.settings-open #two-factor-qr{width:min(220px,100%)!important;'));
+  assert.ok(tail.includes('body.settings-open .notify-row{gap:14px;padding:11px 0;align-items:center}'));
+  assert.ok(tail.includes('body.settings-open .reply-settings .field{margin:12px 0}'));
+  // Billing, Team, Integrations rows and controls.
+  assert.ok(tail.includes(
+    'body.settings-open .billing-rows{grid-template-columns:104px minmax(0,1fr);font-size:14px}'));
+  assert.ok(tail.includes('body.settings-open .invoice-row{gap:6px 10px;padding:11px 0;'));
+  assert.ok(tail.includes(
+    'body.settings-open [data-section="team"] .team-row{gap:8px;padding:11px 0;align-items:center}'));
+  assert.ok(tail.includes(
+    'body.settings-open .team-controls select,body.settings-open #team-invite-role{flex:1 1 120px;min-width:0;min-height:44px;padding:10px 38px 10px 12px;border-radius:12px;'));
+  assert.ok(tail.includes(
+    'body.settings-open [data-section="integrations"] .int-item{border:1px solid var(--line);border-radius:16px;box-shadow:none;overflow:hidden}'));
+  assert.ok(tail.includes(
+    'body.settings-open [data-section="integrations"] .int-head{min-height:64px;padding:12px 14px;gap:12px;align-items:center}'));
+  assert.ok(tail.includes(
+    'body.settings-open [data-section="integrations"] .int-mark{width:36px;height:36px;border-radius:12px;'));
+  assert.ok(tail.includes(
+    'body.settings-open [data-section="integrations"] .key-row{gap:6px 10px;padding:11px 0;'));
+  assert.ok(tail.includes('body.settings-open .code{padding:12px;border-radius:12px;'));
+  // Narrow phones keep the same scale, buttons stack clean.
+  assert.ok(tail.includes('@media(max-width:380px){'));
+  assert.ok(tail.includes('body.settings-open .billing-actions .btn{flex:1 1 100%}'));
 });
