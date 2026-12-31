@@ -1,4 +1,4 @@
-// Dashboard Settings consolidation: one Settings sidebar item,
+// Dashboard Settings consolidation: company row opens Settings,
 // hub rows into the existing sections, old hashes keep working, and
 // plan/permission visibility is unchanged.
 // Run: node --test tests/settings-nav.test.js
@@ -10,12 +10,14 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const dash = fs.readFileSync(path.join(root, 'public/dashboard.html'), 'utf8');
 
-test('one Settings nav item replaces Billing, Account, Team', () => {
+test('company row opens Settings, replacing Billing, Account, Team', () => {
   const sidebar = dash.slice(dash.indexOf('<nav class="sidebar"'),
     dash.indexOf('</nav>'));
-  assert.ok(sidebar.includes('aria-label="Settings"'));
-  assert.ok(sidebar.includes('data-nav="settings"'));
-  assert.ok(sidebar.includes('<span class="side-text">Settings</span>'));
+  assert.ok(sidebar.includes('aria-label="Settings" title="Settings"'));
+  assert.ok(sidebar.includes('id="side-company" type="button" data-nav="settings"'));
+  assert.ok(!sidebar.includes('<span class="side-text">Settings</span>'),
+    'settings lives in the company row, no separate row');
+  assert.ok(sidebar.includes('class="side-company-gear"'));
   for (const label of ['Billing', 'Account', 'Team']) {
     assert.ok(!sidebar.includes('aria-label="' + label + '"'),
       label + ' no longer a sidebar item');
@@ -67,7 +69,7 @@ test('settings hub rows reach every existing feature', () => {
       .length, 4);
 });
 
-test('old hashes work and Settings lights for sub-sections', () => {
+test('old hashes work and company row lights for Settings', () => {
   assert.ok(dash.includes(
     '"settings", "integrations", "billing", "team", "account"'),
     '#account and friends still route');
@@ -75,6 +77,11 @@ test('old hashes work and Settings lights for sub-sections', () => {
   assert.ok(dash.includes('var SETTINGS_SECTIONS = ["settings", "account", "billing", "team"];'),
     'integrations lights its own sidebar item');
   assert.ok(dash.includes('name === "integrations" ? "integrations"'));
+  // Settings sections map to navName settings, which is the
+  // company row, so it carries the active state in Settings.
+  assert.ok(dash.includes(
+    'SETTINGS_SECTIONS.indexOf(name) !== -1 ? "settings" : name'));
+  assert.ok(dash.includes('id="side-company" type="button" data-nav="settings"'));
 });
 
 test('plan and permission visibility unchanged', () => {

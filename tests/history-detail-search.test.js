@@ -61,6 +61,61 @@ test('dashboard exposes detail copy and history controls', () => {
     store.split('async getCheckDetail(userId').length - 1, 2);
 });
 
+test('history toolbar is one compact row, headings not repeated', () => {
+  const dash = read('public/dashboard.html');
+  // One clean heading, toolbar directly in the card.
+  assert.ok(dash.includes(
+    '<div class="section-head"><h1>History</h1>'));
+  assert.ok(!dash.includes('<h1>Check history.</h1>'));
+  assert.ok(!dash.includes('<h2>All checks</h2>'));
+  assert.ok(dash.includes('<div class="panel history-panel">'));
+  assert.ok(dash.includes('.history-panel{padding:20px}'));
+  assert.ok(dash.includes('.history-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}'));
+  // Every control the same 40px height, selects styled with chevron.
+  assert.ok(dash.includes(
+    '.history-toolbar input,.history-toolbar select{height:40px;min-height:40px'));
+  assert.ok(dash.includes('appearance:none'));
+  assert.ok(dash.includes('.history-toolbar .history-search{flex:2 1 220px'));
+  assert.ok(dash.includes('.history-toolbar select{flex:0 1 152px'));
+  assert.ok(dash.includes('.history-toolbar .history-teammate{flex:1 1 168px'));
+  assert.ok(dash.includes('.history-dates{display:flex;align-items:center;gap:6px'));
+  assert.ok(dash.includes('.history-actions{display:flex;gap:8px;margin-left:auto'));
+  assert.ok(dash.includes('.history-actions .btn{min-height:40px'));
+  // No giant visible labels; aria labels carry the names.
+  for (const line of [
+    'aria-label="Search claim or ticket ID"',
+    'aria-label="Verdict"',
+    'aria-label="Source"',
+    'aria-label="Teammate email"',
+    '<label for="history-from">From ',
+    '<label for="history-to">To ',
+  ]) assert.ok(dash.includes(line), line);
+  assert.ok(!dash.includes('class="history-controls"'));
+  // Wraps clean: tablet search full width, mobile stacked.
+  assert.ok(dash.includes('@media(max-width:900px){'));
+  assert.ok(dash.includes('.history-toolbar .history-search{flex:1 1 100%}'));
+  assert.ok(dash.includes('@media(max-width:560px){'));
+  assert.ok(dash.includes(
+    '.history-toolbar select,.history-toolbar .history-teammate{flex:1 1 100%}'));
+  // Same trim across dashboard: no eyebrow pills, no repeated
+  // card titles under a heading that already says it.
+  assert.ok(!dash.includes('class="eyebrow2"'), 'no eyebrow pills');
+  for (const gone of ['<h2>New check</h2>', '<h2>Plan &amp; payment</h2>',
+    '<h2>API keys &amp; Gorgias</h2>', '<h2>People</h2>',
+    '<div class="kicker">Billing</div>',
+    '<div class="kicker">Integrations</div>',
+    '<div class="kicker">Team</div>']) {
+    assert.ok(!dash.includes(gone), gone);
+  }
+  for (const head of ['Run a check', 'Settings', 'Billing',
+    'Integrations', 'History', 'Account', 'Team']) {
+    assert.ok(dash.includes(
+      '<div class="section-head"><h1>' + head + '</h1>'), head);
+  }
+  assert.ok(dash.includes(
+    '.section-head h1{font-size:26px;font-weight:650'));
+});
+
 function listen(server) {
   return new Promise((resolve) => server.listen(0, '127.0.0.1',
     () => resolve(server.address().port)));

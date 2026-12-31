@@ -1,6 +1,6 @@
 // Shopify-clean sidebar redesign (Dec 31 2026): compact rows,
 // search at top wired to History, Connect > Integrations paid only,
-// Settings + company row anchored at the bottom, Night mode and
+// company row anchored at the bottom opening Settings, Night mode and
 // Log out inside Settings. Admin matches the compact style and
 // keeps Night mode / Party mode / Log out (no admin Settings hub).
 // Run: node --test tests/sidebar-redesign.test.js
@@ -68,7 +68,7 @@ test('nav order and paid-only Connect section', () => {
   const order = ['data-nav="overview"', 'data-nav="check"',
     'data-nav="history"', 'id="nav-history-count"', 'id="admin-nav"',
     'id="side-connect-label"', 'id="side-integrations"',
-    'class="side-spacer"', 'aria-label="Settings"', 'id="side-company"'];
+    'class="side-spacer"', 'id="side-company"'];
   for (let i = 1; i < order.length; i++) {
     assert.ok(sidebar.indexOf(order[i - 1]) < sidebar.indexOf(order[i]),
       order[i - 1] + ' before ' + order[i]);
@@ -90,7 +90,10 @@ test('nav order and paid-only Connect section', () => {
   }
 });
 
-test('bottom is Settings then company last; night/logout in Settings', () => {
+test('bottom is company row opening Settings; night/logout in Settings', () => {
+  assert.ok(sidebar.includes('id="side-company" type="button" data-nav="settings"'));
+  assert.ok(!sidebar.includes('<span class="side-text">Settings</span>'));
+  assert.ok(sidebar.includes('class="side-company-gear"'));
   assert.ok(!sidebar.includes('id="theme-toggle"'));
   assert.ok(!sidebar.includes('id="logout"'));
   assert.ok(!sidebar.slice(sidebar.indexOf('id="side-company"'))

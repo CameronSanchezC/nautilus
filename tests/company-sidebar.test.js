@@ -1,5 +1,5 @@
 // Company row at the dashboard sidebar bottom, Shopify style:
-// initials tile plus company name below Settings, company row last.
+// initials tile plus company name, and clicking it opens Settings.
 // Night mode and Log out live in Settings (Dec 31 2026).
 // Run: node --test tests/company-sidebar.test.js
 const test = require('node:test');
@@ -12,9 +12,9 @@ const dash = fs.readFileSync(
 const sidebar = dash.slice(dash.indexOf('<nav class="sidebar"'),
   dash.indexOf('</nav>'));
 
-test('bottom order: Settings, then company row last', () => {
+test('bottom order: company row last, no separate Settings row', () => {
   const order = ['data-nav="history"', 'class="side-spacer"',
-    'aria-label="Settings"', 'id="side-company"'];
+    'id="side-company"'];
   for (let i = 1; i < order.length; i++) {
     assert.ok(sidebar.indexOf(order[i - 1]) < sidebar.indexOf(order[i]),
       order[i - 1] + ' before ' + order[i]);
@@ -40,8 +40,12 @@ test('company row is a tile plus name, hidden until known', () => {
     '<span class="company-tile" id="company-tile" aria-hidden="true">'));
   assert.ok(sidebar.includes(
     '<span class="side-text" id="side-company-name">'));
-  // Click goes to Settings > Profile, where company is edited.
-  assert.ok(sidebar.includes('data-nav="account" data-scroll="profile-card"'));
+  // Click opens the Settings hub; a small gear makes that clear.
+  assert.ok(sidebar.includes('id="side-company" type="button" data-nav="settings"'));
+  assert.ok(!sidebar.includes('<span class="side-text">Settings</span>'),
+    'no separate Settings row');
+  assert.ok(sidebar.includes('class="side-company-gear" aria-hidden="true"'));
+  assert.ok(dash.includes('.side-company-gear{display:flex;flex:none;margin-left:auto'));
   assert.ok(dash.includes('id="profile-card"'));
   // Tile styling: clean rounded square, name truncates, never wraps.
   assert.ok(dash.includes('.company-tile{width:28px;height:28px'));
@@ -61,9 +65,9 @@ test('label is company, then name, then email, never a placeholder', () => {
     'profile load and save both refresh the row');
   // Tooltip and accessible name carry the real label, which is also
   // what the collapsed icon rail shows on hover.
-  assert.ok(dash.includes('row.title = label;'));
+  assert.ok(dash.includes('row.title = label + " Settings";'));
   assert.ok(dash.includes(
-    'row.setAttribute("aria-label", label + ", company profile");'));
+    'row.setAttribute("aria-label", label + ", Settings");'));
 });
 
 test('initials: one word takes three letters, many take word initials', () => {
@@ -87,5 +91,8 @@ test('hero company pill removed, collapsed rail keeps tile only', () => {
     'html.sidebar-collapsed .sidebar .side-text,'));
   assert.ok(dash.includes(
     'html.sidebar-collapsed .sidebar .side-item{justify-content:center'));
+  assert.ok(dash.includes(
+    'html.sidebar-collapsed .side-company-gear{display:none}'),
+    'collapsed rail is tile only, click still opens Settings');
   assert.ok(!dash.includes('—'), 'no em dash');
 });

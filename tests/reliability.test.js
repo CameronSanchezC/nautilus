@@ -136,16 +136,38 @@ test('pages load the reliability layer and banner copy is calm', () => {
   assert.ok(!js.includes('—'), 'no em dashes');
 });
 
-test('admin email config status is compact and collapsible', () => {
+test('admin email config card is compact and collapsible', () => {
   const admin = fs.readFileSync(path.join(root, 'public/admin.html'), 'utf8');
-  assert.ok(admin.includes('id="email-config-summary"'),
-    'one-line summary visible at a glance');
+  // Small one-line title, status pill, small provider, small Refresh.
+  assert.ok(admin.includes('<h2>Email config</h2>'));
+  assert.ok(!admin.includes('<h2>Config status</h2>'),
+    'no giant wrapping heading');
+  assert.ok(admin.includes(
+    '.email-config-title h2{margin:0;font-family:var(--sans);font-size:16px'));
+  assert.ok(admin.includes('white-space:nowrap}'),
+    'title stays on one line');
+  assert.ok(admin.includes(
+    'class="pill pill-plan" id="email-config-summary">Loading</span>'),
+    'status pill');
+  assert.ok(admin.includes('id="email-config-provider"'),
+    'provider shown small beside the pill');
+  assert.ok(admin.includes(
+    'class="btn btn-ghost btn-xs" type="button" id="email-refresh"'),
+    'small Refresh button right');
+  assert.ok(admin.includes('.email-config-panel{padding:16px 18px'),
+    'no wasted height');
   assert.ok(admin.includes(
     '<details class="email-config-details" id="email-config-details">'),
     'details collapsed by default (no open attribute)');
-  assert.ok(admin.includes('Show details'));
+  assert.ok(admin.includes('content:"Show details"'));
+  assert.ok(admin.includes('content:"Hide details"'));
   assert.ok(admin.includes('id="email-config"'), 'full rows still present');
-  assert.ok(admin.includes('"Configured · "'), 'summary names provider');
+  assert.ok(admin.includes('? "Configured" : "Not configured"'));
+  assert.ok(admin.includes('config.configured ? "pill-on" : "pill-off"'));
+  assert.ok(admin.includes(
+    '$("email-config-provider").textContent = config.provider || "";'));
+  // Mobile stacks clean with tighter padding and rows.
+  assert.ok(admin.includes('@media(max-width:520px){.email-config-panel{padding:14px}'));
 });
 
 test('render.yaml gates deploys on readiness health, paid plan', () => {
