@@ -39,7 +39,7 @@ main{max-width:1120px;margin:0 auto;padding:36px 28px 90px}
 .hero h1{font-family:var(--serif);font-weight:500;font-size:46px;line-height:1.1;margin-bottom:10px;position:relative;white-space:normal;overflow-wrap:break-word;word-break:normal;hyphens:none}
 .hero .sub{color:#c3d2cf;max-width:560px;position:relative}
 .hero-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:24px;position:relative}
-.plan-pill{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 16px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.plan-pill{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 16px;font-family:inherit;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:transparent;color:inherit;cursor:pointer}
 .plan-pill .dot{width:8px;height:8px;border-radius:50%;background:#7fc79b;box-shadow:0 0 0 4px rgba(31,122,77,.25)}
 .hero-stats{display:flex;gap:34px;flex-wrap:wrap;margin-top:28px;padding-top:24px;border-top:1px solid rgba(255,255,255,.16);position:relative}
 .hero-stat .n{font-family:var(--serif);font-size:30px;line-height:1.1}
@@ -662,7 +662,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     <div class="eyebrow">Dashboard</div>
     <h1 id="greeting">Your checks.</h1>
     <div class="hero-meta">
-      <span class="plan-pill"><span class="dot"></span><span id="hero-plan">Free plan</span></span>
+      <button class="plan-pill" id="hero-plan-pill" type="button" aria-label="View plan details" title="View plan details"><span class="dot"></span><span id="hero-plan">Free plan</span></button>
     </div>
     <div class="hero-stats">
       <div class="hero-stat"><div class="n" id="hero-checks">-</div><div class="l">Checks this month</div></div>
@@ -2377,7 +2377,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       applyProfile(u);
       applyNotifications(u);
       applyReplySettings(u);
-      $("hero-plan").textContent = cap(u.plan) + " plan · " + fmt(u.checksLimit) + " checks/mo";
+      $("hero-plan").textContent = cap(u.plan) + " plan";
       $("acc-email").textContent = u.email;
       $("acc-email-verified").textContent = u.emailVerified ? "Yes" : "Not yet";
       $("acc-verify-actions").style.display = u.emailVerified ? "none" : "";
@@ -2836,7 +2836,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       })
       .catch(function(){ $("gorgias-note").textContent = "Could not reach the server. Try again."; });
   });
-  $("billing-detail-btn").addEventListener("click", function(){
+  function openPlanDetails(){
     var u = lastDash && lastDash.user, usage = lastDash && lastDash.usage;
     if (!u) { openDrawer("Plan details", "<p>Loading your plan…</p>"); return; }
     openDrawer("Plan details",
@@ -2862,7 +2862,9 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       (u.plan === "free" ? "." :
         "; your subscription renews on its own billing date through Stripe.") +
       "</p>");
-  });
+  }
+  $("billing-detail-btn").addEventListener("click", openPlanDetails);
+  $("hero-plan-pill").addEventListener("click", openPlanDetails);
   $("gorgias-detail-btn").addEventListener("click", function(){
     openDrawer("Gorgias setup",
       '<div class="kicker">HTTP integration</div>' +
