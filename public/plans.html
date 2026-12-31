@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05090b">
 <title>Compare plans | Nautilus</title>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <meta name="description" content="Compare Nautilus Free, Starter, Growth, and Scale plans.">
@@ -94,6 +95,11 @@ main{padding:34px 0 52px}h1{font-size:42px}.sub{font-size:16px;margin:10px 0 24p
 .mobile-plan.growth .mobile-group{color:#b9cdc5}
 .billing ul{grid-template-columns:1fr}
 }
+
+/* viewport-fit frame fix (Dec 31 2026) */
+html{background:#05090b;overscroll-behavior-y:none}
+body{min-height:100dvh;overscroll-behavior-y:none}
+header{background:#05090b}
 </style>
 </head>
 <body>

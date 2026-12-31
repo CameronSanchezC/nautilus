@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f5f3">
 <title>Set up two-factor authentication | Nautilus</title>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <script src="/assets/reliability.js"></script>
@@ -48,6 +49,12 @@ input:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--
 .brand{gap:0;text-decoration:none;color:inherit}
 .brand-name{display:inline-block;font-family:var(--serif,Georgia,"Times New Roman",serif);font-style:italic;font-weight:500;font-size:29px;line-height:1;letter-spacing:-.01em;text-transform:none;color:inherit;white-space:nowrap}
 @media(max-width:640px){.brand-name{font-size:25px}}
+
+/* viewport-fit frame fix (Dec 31 2026) */
+html{background:var(--bg);overscroll-behavior-y:none}
+body{min-height:100dvh;background:var(--bg);overscroll-behavior-y:none}
+header{background:var(--bg)}
+main{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
