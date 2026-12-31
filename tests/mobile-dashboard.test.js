@@ -53,11 +53,11 @@ test('mobile settings list matches the main sidebar, no pills or strip', () => {
   const tail = dash.slice(dash.indexOf('mobile Settings list (Dec 31 2026)'));
   assert.ok(tail.includes('@media(max-width:900px){'));
   // List view hides content; detail view hides the list.
-  assert.ok(tail.includes('body.settings-open.settings-list main>.section.active{display:none}'));
-  assert.ok(tail.includes('body.settings-open.settings-detail .settings-nav{display:none}'));
+  assert.ok(tail.includes('body.settings-open.settings-list-view main>.section.active{display:none}'));
+  assert.ok(tail.includes('body.settings-open.settings-detail-view .settings-nav{display:none}'));
   // Same background and padding as the mobile sidebar drawer.
   assert.ok(tail.includes(
-    'body.settings-open .settings-nav{padding:16px 12px 14px;background:var(--bg);border:0}'));
+    'body.settings-open .settings-nav{display:flex;flex-direction:column;gap:2px;width:100%;padding:16px 12px 14px;background:var(--bg);border:0;border-radius:0;box-shadow:none}'));
   assert.ok(!tail.includes('#ece9e2'), 'no beige strip on mobile');
   assert.ok(!tail.includes('border-bottom:1px solid var(--line)}'),
     'no card or ruled list on mobile');
@@ -65,9 +65,9 @@ test('mobile settings list matches the main sidebar, no pills or strip', () => {
   assert.ok(tail.includes(
     'body.settings-open .settings-nav-title{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted);padding:16px 10px 5px;margin:0}'));
   // Rows match Home / Run a check / History: 44px, 15px, 9px radius.
-  assert.ok(tail.includes('body.settings-open .settings-nav-list{display:grid;gap:2px;border:0;background:transparent}'));
+  assert.ok(tail.includes('body.settings-open .settings-nav-list{display:flex;flex-direction:column;gap:2px;border:0;background:transparent}'));
   assert.ok(tail.includes(
-    'body.settings-open .settings-back,body.settings-open .settings-nav-item,body.settings-open.settings-detail .settings-list-back{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:7px 10px;border:0;border-radius:9px;'));
+    'body.settings-open .settings-back,body.settings-open .settings-nav-item,body.settings-open.settings-detail-view .settings-list-back{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:7px 10px;border:0;border-radius:9px;'));
   assert.ok(tail.includes('font-size:15px;font-weight:500;line-height:1.25;color:var(--text-2)'));
   // Subtle active highlight, same as the sidebar; muted chevron.
   assert.ok(tail.includes(
@@ -95,11 +95,11 @@ test('mobile settings list matches the main sidebar, no pills or strip', () => {
   assert.ok(dash.includes('id="settings-list-back">'));
   assert.ok(dash.includes('<span class="settings-nav-text">Settings</span></button>'));
   assert.ok(tail.includes(
-    'body.settings-open.settings-detail .settings-list-back{width:calc(100% - 24px);margin:12px 12px 0}'));
+    'body.settings-open.settings-detail-view .settings-list-back{width:calc(100% - 24px);margin:12px 12px 0}'));
   // Routing state: Settings opens list, row tap and deep links open detail.
   assert.ok(dash.includes('settingsListView = true; }'));
   assert.ok(dash.includes('if (b.classList.contains("settings-nav-item")) settingsListView = false;'));
-  assert.ok(dash.includes('document.body.classList.toggle("settings-list", inSettings && settingsListView)'));
+  assert.ok(dash.includes('document.body.classList.toggle("settings-list-view", inSettings && settingsListView)'));
   assert.ok(dash.includes('$("settings-list-back").addEventListener'));
   // No pill CSS anywhere in the mobile settings blocks.
   const mobile = dash.slice(dash.indexOf('mobile Settings fix (Dec 31 2026)'));
@@ -300,9 +300,9 @@ test('mobile header and drawer are seamless, settings full bleed', () => {
   assert.ok(tail.includes(
     'body.settings-open main,body.settings-open .settings-nav,body.settings-open main>.section.active{width:100%;max-width:none;margin:0;border:0;border-radius:0;background:var(--bg)}'));
   assert.ok(tail.includes(
-    'body.settings-open.settings-list .settings-nav{min-height:calc(100dvh - 73px)}'));
+    'body.settings-open.settings-list-view .settings-nav{min-height:calc(100dvh - 73px)}'));
   assert.ok(tail.includes(
-    'body.settings-open.settings-detail main>.section.active{min-height:calc(100dvh - 73px)}'));
+    'body.settings-open.settings-detail-view main>.section.active{min-height:calc(100dvh - 73px)}'));
   assert.ok(tail.includes(
     'main>.section.active{margin:0;border:0;border-radius:0;background:transparent}'));
 });
@@ -343,7 +343,7 @@ test('mobile has no outer frame: flush shells, one background', () => {
   assert.ok(tail.includes(
     'body.settings-open .settings-nav{margin:0;border:0;border-radius:0;box-shadow:none;background:var(--bg)}'));
   assert.ok(tail.includes(
-    'body.settings-open.settings-detail main>.section.active{padding:14px 14px 56px;background:var(--bg)}'));
+    'body.settings-open.settings-detail-view main>.section.active{padding:14px 14px 56px;background:var(--bg)}'));
 });
 
 // Closed drawers paint nothing (Dec 31 2026): the off-canvas sidebar
@@ -370,4 +370,25 @@ test('closed sidebar and drawer cast no shadow at screen edges', () => {
     // No body gradient: one flat background.
     assert.ok(!/body\{[^}]*gradient/.test(html));
   }
+});
+
+// Settings frame (Dec 31 2026, measured headless at 390px): the body
+// state class was "settings-list", which collided with the dead hub
+// card class .settings-list (white card, border, radius, padding).
+// Body computed display:grid, white bg, header x=15 w=360: the inset
+// rounded frame. State classes renamed, dead card rules deleted.
+test('settings body state class cannot collide with a card class', () => {
+  assert.ok(!dash.includes('.settings-list{'), 'dead hub card rules gone');
+  assert.ok(!dash.includes('classList.toggle("settings-list",'));
+  assert.ok(!dash.includes('classList.add("settings-list")'));
+  assert.ok(dash.includes(
+    'document.body.classList.toggle("settings-list-view", inSettings && settingsListView)'));
+  assert.ok(dash.includes(
+    'document.body.classList.toggle("settings-detail-view", inSettings && !settingsListView)'));
+  // Mobile Settings list replicates the main sidebar drawer shell,
+  // in-flow and full width: flex column, 2px gap, same padding/bg.
+  assert.ok(dash.includes(
+    'body.settings-open .settings-nav{display:flex;flex-direction:column;gap:2px;width:100%;padding:16px 12px 14px;background:var(--bg);border:0;border-radius:0;box-shadow:none}'));
+  assert.ok(dash.includes(
+    'body.settings-open .settings-nav-list{display:flex;flex-direction:column;gap:2px;border:0;background:transparent}'));
 });
