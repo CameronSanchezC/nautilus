@@ -159,6 +159,8 @@ textarea:focus{outline:none;border-color:var(--sky);box-shadow:0 0 0 4px var(--i
 .verdict-box p{font-size:15px;color:var(--text-2);margin:10px 0}
 .reply-box{background:var(--green-soft);color:var(--text-2);border-radius:14px;padding:16px 18px;font-size:14.5px;margin-top:16px}
 .reply-box .lbl{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:750;color:var(--green);margin-bottom:6px}
+.reply-box .reply-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.reply-settings textarea{box-sizing:border-box;resize:vertical}
 /* ---------- verdict feedback ---------- */
 .feedback-box{border-top:1px solid var(--line);margin-top:20px;padding-top:18px}
 .feedback-box .fb-q{font-weight:700;color:var(--ink);font-size:15px;margin:0 0 4px}
@@ -956,6 +958,35 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       </div>
       <p class="note" id="notify-status" role="status" aria-live="polite" style="margin-top:10px"></p>
     </div>
+    <div class="card reply-settings" id="reply-settings-card">
+      <div class="kicker">Reply drafts</div>
+      <h2 style="margin:0 0 8px">Your voice, policy, and sign-off</h2>
+      <p class="note" id="reply-settings-note">Reply drafts use these on every check.</p>
+      <div id="reply-settings-locked" style="display:none">
+        <p class="note">Custom reply drafts are on paid plans. Free checks keep the standard draft.</p>
+        <div class="billing-actions">
+          <button class="btn btn-sm" type="button" data-nav="billing">See paid plans</button>
+        </div>
+      </div>
+      <div id="reply-settings-form" style="display:none">
+        <div class="field">
+          <label for="reply-voice">Voice</label>
+          <textarea id="reply-voice" rows="2" maxlength="300" placeholder="e.g. Warm and short. Use first names. No exclamation points."></textarea>
+        </div>
+        <div class="field">
+          <label for="reply-policy">Policy</label>
+          <textarea id="reply-policy" rows="3" maxlength="1000" placeholder="e.g. Always ask for the order number. Offer a replacement before a refund."></textarea>
+        </div>
+        <div class="field">
+          <label for="reply-signoff">Sign-off</label>
+          <textarea id="reply-signoff" rows="2" maxlength="200" placeholder="e.g. Thanks, Maya - Acme Support"></textarea>
+        </div>
+        <div class="billing-actions" style="margin-top:0">
+          <button class="btn btn-sm" type="button" id="reply-settings-save">Save reply drafts</button>
+        </div>
+      </div>
+      <p class="note" id="reply-settings-status" role="status" aria-live="polite" style="margin-top:10px"></p>
+    </div>
     <div class="card">
       <div class="kicker">Your checks</div>
       <p class="note">All checks count toward the same monthly limit. Resets on the 1st.</p>
@@ -1702,6 +1733,55 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       });
     });
 
+
+  // Custom reply drafts are paid only. Free sees the locked card;
+  // paid members see the team settings read-only.
+  function applyReplySettings(u){
+    var paid = Boolean(u && u.customRepliesAccess);
+    var canEdit = Boolean(u && u.canEditReplySettings);
+    var settings = (u && u.replySettings) || {};
+    $("reply-settings-locked").style.display = paid ? "none" : "";
+    $("reply-settings-form").style.display = paid ? "" : "none";
+    $("reply-settings-note").textContent = paid
+      ? "Reply drafts use these on every check."
+      : "Make reply drafts sound like your team.";
+    $("reply-voice").value = settings.voice || "";
+    $("reply-policy").value = settings.policy || "";
+    $("reply-signoff").value = settings.signOff || "";
+    ["reply-voice", "reply-policy", "reply-signoff"].forEach(function(id){
+      $(id).disabled = !canEdit;
+    });
+    $("reply-settings-save").style.display = canEdit ? "" : "none";
+    $("reply-settings-status").textContent = paid && !canEdit
+      ? "Only the owner and team admins can change these." : "";
+  }
+  $("reply-settings-save").addEventListener("click", function(){
+    var btn = $("reply-settings-save");
+    var status = $("reply-settings-status");
+    btn.disabled = true; btn.textContent = "Saving…";
+    status.textContent = "";
+    fetch("/api/account/reply-settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        voice: $("reply-voice").value.trim(),
+        policy: $("reply-policy").value.trim(),
+        signOff: $("reply-signoff").value.trim(),
+      }),
+    }).then(function(r){
+      return r.json().then(function(d){ return { ok: r.ok, d: d }; });
+    }).then(function(res){
+      if (!res.ok) throw new Error(res.d.error || "Could not save.");
+      if (lastDash) lastDash.user = res.d.user;
+      applyReplySettings(res.d.user);
+      status.textContent = "Saved. New reply drafts will use these.";
+    }).catch(function(e){
+      status.textContent = e.message || "Could not save. Try again.";
+    }).finally(function(){
+      btn.disabled = false; btn.textContent = "Save reply drafts";
+    });
+  });
+
   // ---------- team seats ----------
   var lastTeam = null;
   function teamRoleLabel(role){
@@ -1848,6 +1928,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       applyIntegrationLock(u);
       applyProfile(u);
       applyNotifications(u);
+      applyReplySettings(u);
       $("hero-plan").textContent = cap(u.plan) + " plan · " + u.checksLimit + " checks/mo";
       $("acc-email").textContent = u.email;
       $("acc-email-verified").textContent = u.emailVerified ? "Yes" : "Not yet";
@@ -2007,7 +2088,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     if (r.claimRegion) html += "<p><strong>Where the damage should be:</strong> " + esc(r.claimRegion) + "</p>";
     if (r.recommendedNextStep) html += "<p><strong>Next step:</strong> " + esc(r.recommendedNextStep) + "</p>";
     if (r.customerReply) {
-      html += '<div class="reply-box"><div class="lbl">Reply you can send</div>' + esc(r.customerReply) + "</div>";
+      html += '<div class="reply-box"><div class="lbl">Reply you can send</div><div class="reply-text">' + esc(r.customerReply) + "</div></div>";
     }
     html += feedbackHtml(check);
     $("verdict-box").innerHTML = html;
