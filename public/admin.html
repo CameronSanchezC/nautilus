@@ -19,7 +19,7 @@
 (function(){try{if(localStorage.getItem("nautilus-sidebar-collapsed")==="1")document.documentElement.classList.add("sidebar-collapsed");}catch(e){}})();
 </script>
 <style>
-:root{--bg:#f4f5f3;--ink:#08131a;--teal:#2e5a5e;--teal-soft:#e3ecea;--teal-deep:#1d4044;--coral:#c8502e;--coral-soft:#fbe9e2;--coral-deep:#9c3d20;--amber:#9a6a14;--amber-soft:#f7ecd2;--amber-deep:#7c5510;--green:#1f7a4d;--green-soft:#e2f2e7;--sky:#256d8a;--sky-soft:#e2eff4;--sand:#efe6d4;--muted:#5a6a6e;--line:#dde2de;--card:#fff;--red:#a33b2e;--red-soft:#f6e3df;--unc-soft:#eceae2;--shadow:0 18px 44px rgba(8,19,26,.09),0 2px 8px rgba(8,19,26,.05);--shadow-sm:0 8px 24px rgba(8,19,26,.07);--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;--text-2:#33454b;--text-3:#3c4c51;--surface-2:#fbfcfb;--track:#edf0ec;--hover:#faf7ef;--hover-2:#e9edea;--border-strong:#c9d2cd;--selection:#bcd6d0;--header-bg:rgba(244,245,243,.9);--ghost-bg:rgba(255,255,255,.65);--ghost-hover:#fff;--ink-solid:#08131a;--btn-bg:#08131a;--btn-text:#fff;--btn-border:#08131a;--side-active-bg:#08131a;--side-active-text:#fff;--code-bg:#08131a;--hero-bg:#08131a;--focus-ring:rgba(37,109,138,.55);--input-focus-ring:rgba(37,109,138,.14);color-scheme:light}
+:root{--bg:#f4f5f3;--ink:#08131a;--teal:#2e5a5e;--teal-soft:#e3ecea;--teal-deep:#1d4044;--coral:#c8502e;--coral-soft:#fbe9e2;--coral-deep:#9c3d20;--amber:#9a6a14;--amber-soft:#f7ecd2;--amber-deep:#7c5510;--green:#1f7a4d;--green-soft:#e2f2e7;--sky:#256d8a;--sky-soft:#e2eff4;--sand:#efe6d4;--muted:#5a6a6e;--line:#dde2de;--card:#fff;--surface:#fff;--red:#a33b2e;--red-soft:#f6e3df;--unc-soft:#eceae2;--shadow:0 18px 44px rgba(8,19,26,.09),0 2px 8px rgba(8,19,26,.05);--shadow-sm:0 8px 24px rgba(8,19,26,.07);--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;--text-2:#33454b;--text-3:#3c4c51;--surface-2:#fbfcfb;--track:#edf0ec;--hover:#faf7ef;--hover-2:#e9edea;--border-strong:#c9d2cd;--selection:#bcd6d0;--header-bg:rgba(244,245,243,.9);--ghost-bg:rgba(255,255,255,.65);--ghost-hover:#fff;--ink-solid:#08131a;--btn-bg:#08131a;--btn-text:#fff;--btn-border:#08131a;--side-active-bg:#08131a;--side-active-text:#fff;--code-bg:#08131a;--hero-bg:#08131a;--focus-ring:rgba(37,109,138,.55);--input-focus-ring:rgba(37,109,138,.14);color-scheme:light}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
@@ -345,7 +345,7 @@ textarea:focus{outline:none;border-color:var(--sky);box-shadow:0 0 0 4px var(--i
 html[data-theme="dark"]{--bg:#050505;--ink:#f2f2f2;--ink-2:#d9d9d9;--teal:#7fb5b0;--teal-soft:#14201f;--teal-deep:#a8d8d2;
 --coral:#e07a52;--coral-soft:#2a1a14;--coral-deep:#f0a183;--amber:#d9a94e;--amber-soft:#2a2210;--amber-deep:#e8c37c;
 --green:#5cb887;--green-soft:#12261a;--sky:#6db3cc;--sky-soft:#12242c;--sand:#2b2820;--muted:#9a9a9a;--line:rgba(255,255,255,.09);
---card:#111111;--red:#e08a7a;--red-soft:#2c1714;--unc:#b3ad96;--unc-soft:#22221e;
+--card:#111111;--surface:#111111;--red:#e08a7a;--red-soft:#2c1714;--unc:#b3ad96;--unc-soft:#22221e;
 --text-2:#cfcfcf;--text-3:#b5b5b5;--surface-2:#0a0a0a;--track:#262626;--hover:#171717;--hover-2:#1e1e1e;
 --border-strong:rgba(255,255,255,.24);--selection:#2e4a4c;--header-bg:rgba(5,5,5,.88);
 --ghost-bg:rgba(255,255,255,.06);--ghost-hover:rgba(255,255,255,.12);
@@ -806,7 +806,7 @@ html[data-theme="dark"] .side-company-gear:hover{background:rgba(255,255,255,.10
  html.sidebar-collapsed .side-company{justify-content:center}
  html.sidebar-collapsed .side-company-gear{display:none}
 }
-.company-menu{position:fixed;left:12px;right:auto;width:min(260px,calc(100vw - 24px));bottom:64px;z-index:300;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 44px rgba(8,19,26,.20);padding:6px;display:none}
+.company-menu{position:fixed;left:12px;right:auto;width:min(260px,calc(100vw - 24px));bottom:64px;z-index:300;background:var(--card);opacity:1;backdrop-filter:none;-webkit-backdrop-filter:none;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 44px rgba(8,19,26,.20);padding:6px;display:none}
 .company-menu.open{display:block}
 .company-menu-head{padding:10px 10px 8px;border-bottom:1px solid var(--line);margin-bottom:6px;min-width:0}
 .company-menu-head strong{display:block;font-size:15px;font-weight:650;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -938,6 +938,54 @@ html{background:var(--bg);overscroll-behavior-y:none}
 body{min-height:100dvh;background:var(--bg);overscroll-behavior-y:none}
 header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
 @media(max-width:900px){main{padding-bottom:env(safe-area-inset-bottom)}main>.section.active{padding-bottom:calc(64px + env(safe-area-inset-bottom))}body.settings-open.settings-detail-view main>.section.active{padding-bottom:calc(56px + env(safe-area-inset-bottom))}}
+
+/* ---------- admin Settings copies customer dashboard Settings (Dec 31 2026) ----------
+   Same beige bar, back arrow, row metrics/highlight, headings, cards,
+   buttons and pills as dashboard Settings. Email/Pricing keep their
+   wider grids for the editor and plan cards; everything inside them
+   uses the dashboard Settings scale. */
+body.settings-open .section-head{max-width:760px;margin-bottom:14px}
+body.settings-open .section-head h1{font-size:26px;font-weight:650;letter-spacing:-.02em;line-height:1.15}
+body.settings-open .section-head p{font-size:14.5px;margin-top:4px}
+body.settings-open .panel{padding:20px 22px;border:1px solid var(--line);border-radius:16px;box-shadow:none;background:var(--card);margin-bottom:14px}
+body.settings-open .panel-head{gap:12px;margin-bottom:8px}
+body.settings-open .panel-head .ic,body.settings-open .email-config-title .ic,body.settings-open .email-log-details summary .ic{width:36px;height:36px;border-radius:12px}
+body.settings-open .panel-head .ic svg,body.settings-open .email-config-title .ic svg,body.settings-open .email-log-details summary .ic svg{width:18px;height:18px}
+body.settings-open .panel-head h2,body.settings-open .email-config-title h2{font-size:19px;font-weight:650;letter-spacing:-.01em;line-height:1.3;margin:0}
+body.settings-open .email-editor-head h3{font-size:15.5px;font-weight:650;color:var(--ink);margin:0}
+body.settings-open .profile-rows{border-top:1px solid var(--line);gap:0}
+body.settings-open .profile-row,body.settings-open .pricing-rows .profile-row{grid-template-columns:150px minmax(0,1fr);align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+body.settings-open .profile-row label{margin:0;font-size:13.5px;font-weight:600;color:var(--muted)}
+body.settings-open .profile-cell .profile-value{font-size:15px;font-weight:600;color:var(--ink)}
+body.settings-open .email-editor .profile-value{font-weight:500}
+body.settings-open .notify-row{padding:13px 0;gap:14px}
+body.settings-open .notify-copy strong{font-size:15px;font-weight:650;line-height:1.35}
+body.settings-open .notify-copy span{font-size:13px;line-height:1.45;margin-top:2px}
+body.settings-open input,body.settings-open select,body.settings-open textarea{border-radius:12px;padding:11px 13px;font-size:15px}
+body.settings-open .btn{min-height:40px;padding:0 18px;font-size:14.5px;font-weight:650}
+body.settings-open .btn-sm{min-height:36px;padding:0 14px;font-size:14px}
+body.settings-open .btn-xs{min-height:32px;padding:0 12px;font-size:13px}
+body.settings-open .training-stats{gap:14px;margin-bottom:14px}
+body.settings-open .training-stat{padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+body.settings-open .email-template-btn{border-radius:14px;padding:12px 14px}
+body.settings-open .email-template-btn.active{background:#e6eae7;border-color:transparent;color:var(--ink)}
+html[data-theme="dark"] body.settings-open .email-template-btn.active{background:rgba(255,255,255,.13);border-color:transparent;color:#fff}
+body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22px;font-size:12px;font-weight:700}
+@media(max-width:900px){
+ body.settings-open .section-head{margin:0 0 12px}
+ body.settings-open .section-head h1{font-size:24px;font-weight:650;letter-spacing:-.02em;line-height:1.2}
+ body.settings-open .panel{padding:16px 14px;border-radius:16px}
+ body.settings-open .btn,body.settings-open .btn-sm,body.settings-open .btn-xs{display:inline-flex;align-items:center;justify-content:center;height:36px;min-height:36px;padding:0 14px;font-size:14px}
+ body.settings-open input,body.settings-open select,body.settings-open textarea{width:100%;min-height:44px;padding:10px 12px;font-size:16px;line-height:1.35;box-sizing:border-box}
+ body.settings-open label{font-size:13px;font-weight:600;color:var(--muted)}
+ body.settings-open .profile-row,body.settings-open .pricing-rows .profile-row{grid-template-columns:92px minmax(0,1fr);gap:12px;padding:11px 0}
+ body.settings-open .profile-row label{font-size:13px}
+ body.settings-open .notify-row{gap:14px;padding:11px 0}
+ body.settings-open .training-stats{gap:12px}
+}
+@media(max-width:380px){
+ body.settings-open .profile-row,body.settings-open .pricing-rows .profile-row{grid-template-columns:84px minmax(0,1fr);gap:10px}
+}
 
 </style>
 </head>
