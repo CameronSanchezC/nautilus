@@ -90,8 +90,8 @@ test('dashboard and admin mobile audit: header fit and tap targets', () => {
   for (const page of ['dashboard.html', 'admin.html']) {
     const src = fs.readFileSync(path.join(__dirname, '..', 'public', page), 'utf8');
     assert.ok(src.includes('aria-controls="sidebar"'), page);
-    assert.ok(src.includes('.nav-toggle,.theme-toggle{width:44px;height:44px;flex:none}'), page);
-    assert.ok(src.includes('.logout{min-height:44px'), page);
+    assert.ok(src.includes('.nav-toggle{width:44px;height:44px;flex:none}'), page);
+    assert.ok(src.includes('.sidebar .side-item{min-height:44px}'), page);
     assert.ok(src.includes('.drawer-close{width:44px;height:44px}'), page);
     assert.ok(src.includes('input,select,textarea{font-size:16px}'), page);
     assert.ok(src.includes('.table-wrap{max-width:100%;overflow-x:auto'), page);
@@ -107,4 +107,20 @@ test('dashboard and admin mobile audit: header fit and tap targets', () => {
   const admin = fs.readFileSync(path.join(__dirname, '..', 'public', 'admin.html'), 'utf8');
   assert.ok(admin.includes('.manage-group .btn{min-height:44px}'));
   assert.ok(admin.includes('.user-link{min-height:44px'));
+});
+
+test('night mode and log out live in the sidebar, not the header', () => {
+  for (const page of ['dashboard.html', 'admin.html']) {
+    const src = fs.readFileSync(path.join(__dirname, '..', 'public', page), 'utf8');
+    const header = src.split('<header>')[1].split('</header>')[0];
+    assert.ok(!header.includes('id="theme-toggle"'), page);
+    assert.ok(!header.includes('id="logout"'), page);
+    const sidebar = src.split('id="sidebar"')[1].split('</nav>')[0];
+    assert.ok(sidebar.includes('class="side-item theme-toggle" id="theme-toggle"'), page);
+    assert.ok(sidebar.includes('Night mode<span class="theme-state" id="theme-state">Off</span>'), page);
+    assert.ok(sidebar.includes('class="side-item" id="logout"'), page);
+    assert.ok(sidebar.indexOf('id="theme-toggle"') < sidebar.indexOf('id="logout"'), page);
+    assert.ok(src.includes('state.textContent=dark?"On":"Off"'), page);
+    assert.ok(src.includes('localStorage.setItem("nautilus-theme",next)'), page);
+  }
 });
