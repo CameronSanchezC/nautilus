@@ -1598,7 +1598,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   load();
 
   $("logout").addEventListener("click", function(){
-    fetch("/api/auth/logout", { method:"POST" }).finally(function(){ location.href = "/"; });
+    fetch("/api/auth/logout", { method:"POST" }).finally(function(){ location.href = "/login"; });
   });
 
   var drop = $("drop"), fileInput = $("file");
