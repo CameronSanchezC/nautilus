@@ -2906,8 +2906,9 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 })();
 </script>
 <script>
-/* Party mode: admin only. Lasers everywhere, purely decorative.
-   The canvas never blocks clicks, and Esc turns it off. */
+/* Party mode: admin only. Lasers everywhere plus a rave screen flash,
+   purely decorative. The canvas never blocks clicks, Esc turns it off,
+   and prefers-reduced-motion gets one static frame with no flashing. */
 (function(){
   var btn=document.getElementById("party-toggle");
   if(!btn)return;
@@ -2938,6 +2939,21 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     var diag=Math.hypot(w,h);
     var time=reduced?0:t/1000;
     ctx.clearRect(0,0,w,h);
+    /* Rave flash: full-screen color pulse on the beat, sharp attack and
+       fast decay, color cycling each beat. Capped at 2 flashes a second
+       and 0.30 alpha to stay under photosensitivity limits, and skipped
+       entirely for prefers-reduced-motion. */
+    if(!reduced){
+      var beat=time*2;
+      var frac=beat-Math.floor(beat);
+      var flash=Math.max(0,1-frac*2.2);
+      if(flash>0){
+        ctx.globalCompositeOperation="source-over";
+        ctx.globalAlpha=flash*0.30;
+        ctx.fillStyle=colors[Math.floor(beat)%colors.length];
+        ctx.fillRect(0,0,w,h);
+      }
+    }
     ctx.globalCompositeOperation="lighter";
     ctx.globalAlpha=0.85;
     var emitters=[
