@@ -52,6 +52,23 @@ test('beams come from everywhere: corners and edge midpoints', () => {
   assert.ok(admin.includes('prefers-reduced-motion: reduce'));
 });
 
+test('rave flash pulses full screen, capped rate and alpha', () => {
+  // Full-screen color fill cycling through the laser colors each beat.
+  assert.ok(admin.includes('ctx.fillRect(0,0,w,h)'));
+  assert.ok(admin.includes('ctx.fillStyle=colors[Math.floor(beat)%colors.length]'));
+  // 2 flashes a second max, alpha capped at 0.30 (photosensitivity safe).
+  assert.ok(admin.includes('var beat=time*2;'));
+  assert.ok(admin.includes('ctx.globalAlpha=flash*0.30'));
+});
+
+test('rave flash is off for prefers-reduced-motion', () => {
+  const flashBlock = admin.split('Rave flash')[1].split('ctx.globalCompositeOperation="lighter"')[0];
+  assert.ok(flashBlock.includes('if(!reduced){'));
+  // Reduced motion still gets the single static laser frame.
+  assert.ok(admin.includes('var time=reduced?0:t/1000;'));
+  assert.ok(admin.includes('if(!reduced)raf=requestAnimationFrame(draw);'));
+});
+
 test('no em dashes in admin', () => {
   assert.ok(!admin.includes('\u2014'));
 });
