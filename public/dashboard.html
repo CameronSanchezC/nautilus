@@ -41,6 +41,22 @@ main{max-width:1120px;margin:0 auto;padding:36px 28px 90px}
 h2{font-family:var(--serif);font-weight:500;font-size:28px;margin-bottom:18px}
 .kicker{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--teal);font-weight:700;margin-bottom:14px}
 .note{color:var(--text-3);font-size:14.5px}
+/* Notification toggles: label and plain description left, switch right. */
+.notify-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 0;border-top:1px solid var(--line)}
+.notify-row:first-of-type{border-top:0}
+.notify-copy{min-width:0}
+.notify-copy strong{display:block;font-size:16px;color:var(--ink)}
+.notify-copy span{display:block;margin-top:3px;font-size:14px;line-height:1.5;color:var(--text-3)}
+.notify-switch{position:relative;flex:0 0 auto;width:52px;height:30px}
+.notify-switch input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.notify-switch .track{position:absolute;inset:0;border-radius:999px;background:var(--border-strong);transition:background .2s ease;pointer-events:none}
+.notify-switch .track::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(8,19,26,.25);transition:transform .2s ease}
+.notify-switch input:checked + .track{background:var(--btn-bg)}
+.notify-switch input:checked + .track::after{transform:translateX(22px)}
+.notify-switch input:focus-visible + .track{outline:2px solid var(--focus-ring);outline-offset:3px}
+.notify-switch input:disabled{cursor:wait}
+@media(prefers-reduced-motion:reduce){.notify-switch .track,.notify-switch .track::after{transition:none}}
+
 .panel{background:var(--card);border-radius:24px;box-shadow:var(--shadow);padding:36px 40px;margin-bottom:22px;min-width:0;max-width:100%}
 .card{background:var(--card);border-radius:20px;box-shadow:var(--shadow-sm);padding:28px;min-width:0;transition:transform .18s ease,box-shadow .18s ease}
 .card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
@@ -912,6 +928,32 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       </div>
       <p class="note" id="two-factor-message" role="status" aria-live="polite" style="margin-top:12px"></p>
     </div>
+    <div class="card" id="notifications-card">
+      <div class="kicker">Notifications</div>
+      <h2 style="margin:0 0 8px">Email alerts</h2>
+      <p class="note">Sent to your account email. Account and billing emails always send.</p>
+      <div class="notify-row">
+        <div class="notify-copy">
+          <strong>Usage alerts</strong>
+          <span>Email at 80% and 100% of your monthly check limit.</span>
+        </div>
+        <label class="notify-switch">
+          <input type="checkbox" id="notify-usage" aria-label="Usage alert emails">
+          <span class="track" aria-hidden="true"></span>
+        </label>
+      </div>
+      <div class="notify-row">
+        <div class="notify-copy">
+          <strong>Check failure alerts</strong>
+          <span>Email when a check cannot finish. At most once an hour per source.</span>
+        </div>
+        <label class="notify-switch">
+          <input type="checkbox" id="notify-failure" aria-label="Check failure alert emails">
+          <span class="track" aria-hidden="true"></span>
+        </label>
+      </div>
+      <p class="note" id="notify-status" role="status" aria-live="polite" style="margin-top:10px"></p>
+    </div>
     <div class="card">
       <div class="kicker">Your checks</div>
       <p class="note">Checks from here, Gorgias, and your own system all count toward the same monthly limit. Your checks reset on the 1st of each month.</p>
@@ -1550,6 +1592,39 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     $("two-factor-message").textContent = "Recovery codes copied.";
   });
 
+  // Notification toggles save right away, one switch at a time. A
+  // failed save flips the switch back so the screen never lies.
+  function applyNotifications(u){
+    var n = (u && u.notifications) || {};
+    $("notify-usage").checked = n.usageEmail !== false;
+    $("notify-failure").checked = n.failureEmail !== false;
+  }
+  [["notify-usage", "usageEmail"], ["notify-failure", "failureEmail"]]
+    .forEach(function(pair){
+      $(pair[0]).addEventListener("change", function(){
+        var input = $(pair[0]);
+        var status = $("notify-status");
+        var body = {};
+        body[pair[1]] = input.checked;
+        input.disabled = true;
+        status.textContent = "Saving…";
+        fetch("/api/account/notifications", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        }).then(function(r){
+          return r.json().then(function(d){ return { ok: r.ok, d: d }; });
+        }).then(function(res){
+          if (!res.ok) throw new Error(res.d.error || "Could not save.");
+          applyNotifications(res.d.user);
+          status.textContent = "Saved.";
+        }).catch(function(e){
+          input.checked = !input.checked;
+          status.textContent = e.message || "Could not save. Try again.";
+        }).finally(function(){ input.disabled = false; });
+      });
+    });
+
   function load(){
     fetch("/api/dashboard").then(function(r){
       if (r.status === 401) { location.href = "/login"; return null; }
@@ -1562,6 +1637,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       if (u.isAdmin) { $("admin-link").style.display = ""; $("admin-nav").style.display = ""; }
       applyIntegrationLock(u);
       applyProfile(u);
+      applyNotifications(u);
       $("hero-plan").textContent = cap(u.plan) + " plan · " + u.checksLimit + " checks/mo";
       $("acc-email").textContent = u.email;
       $("acc-email-verified").textContent = u.emailVerified ? "Yes" : "Not yet";
