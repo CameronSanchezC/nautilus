@@ -1876,6 +1876,19 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   });
 
   var drop = $("drop"), fileInput = $("file");
+  var dropPrompt = drop.innerHTML;
+  var photoSelection = 0;
+  function clearCheckedPhoto(){
+    photoSelection++;
+    imageData = null;
+    imageMime = "image/jpeg";
+    fileInput.value = "";
+    drop.classList.remove("drag", "scanning");
+    drop.innerHTML = dropPrompt;
+    var btn = $("run");
+    btn.disabled = true;
+    btn.textContent = "Check this photo";
+  }
   drop.addEventListener("click", function(){ fileInput.click(); });
   drop.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " ") fileInput.click(); });
   ["dragenter", "dragover"].forEach(function(ev){
@@ -1911,12 +1924,16 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     img.src = dataUrl;
   }
   function readFile(file){
+    var selection = ++photoSelection;
     imageMime = file.type || "image/jpeg";
     var reader = new FileReader();
     reader.onload = function(){
+      if (selection !== photoSelection) return;
       imageData = String(reader.result).split(",")[1];
       downscale(reader.result, function(smaller){
-        if (smaller) { imageData = smaller.split(",")[1]; imageMime = "image/jpeg"; }
+        if (smaller && selection === photoSelection) {
+          imageData = smaller.split(",")[1]; imageMime = "image/jpeg";
+        }
       });
       drop.innerHTML = "";
       var wrap = document.createElement("div");
@@ -2039,8 +2056,8 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
           return;
         }
         completeScan(box, function(){
-          btn.disabled = false; btn.textContent = "Check this photo";
           renderVerdict(res.d.result, res.d.check);
+          clearCheckedPhoto();
           if (res.d.usage) renderUsage(res.d.usage);
           load();
         });
@@ -2051,7 +2068,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
           '<p>' + esc(err && err.message ? err.message :
             "That check did not go through. Check your connection and tap Check this photo again.") + '</p>';
       })
-      .finally(function(){ if (!scanBusy) { btn.disabled = false; btn.textContent = "Check this photo"; } });
+      .finally(function(){ if (!scanBusy && imageData) { btn.disabled = false; btn.textContent = "Check this photo"; } });
   });
   // ---------- integrations: accordion ----------
   document.querySelectorAll(".int-head").forEach(function(head){
