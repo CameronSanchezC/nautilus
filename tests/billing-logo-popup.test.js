@@ -119,6 +119,15 @@ test('company popup, logo UI, billing UI, no sidebar search', () => {
     'logo-file']) {
     assert.ok(dash.includes('id="' + id + '"'), id);
   }
+  // Replace/Remove live under Edit profile: hidden read-only,
+  // shown only while editing, never for members.
+  assert.ok(dash.includes(
+    'class="logo-actions" id="logo-actions" style="display:none"'),
+    'logo buttons hidden until editing');
+  assert.ok(dash.includes('logoCanEdit && profileEditing'),
+    'logo buttons gated on edit mode and role');
+  assert.ok(dash.includes('logoCanEdit = canEdit;'),
+    'member view-only kept');
   assert.ok(dash.includes('accept="image/png,image/jpeg,image/webp"'));
   assert.ok(dash.includes('Math.min(256, side)'), 'client resize cap');
   assert.ok(dash.includes('"/api/account/company-logo"'));

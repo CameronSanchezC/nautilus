@@ -206,17 +206,29 @@ test('every mobile settings page shares one cohesive pattern', () => {
   assert.ok(tail.includes('body.settings-open .billing-actions .btn{flex:1 1 100%}'));
 });
 
-// Hamburger in Settings (Dec 31 2026): Settings hides the main
-// sidebar with display:none, so toggling .open showed nothing.
-// It must leave Settings for Home first, then open the drawer.
-test('hamburger in Settings exits to Home and opens the drawer', () => {
+// Hamburger in Settings (Dec 31 2026): stay where you are. The
+// drawer slides over the current Settings page; closing it returns
+// to that same page. Only tapping a nav item leaves.
+test('hamburger in Settings overlays the drawer, page stays put', () => {
   const handler = dash.slice(dash.indexOf('$("nav-toggle").addEventListener'));
   const body = handler.slice(0, handler.indexOf('window.addEventListener("resize"'));
-  assert.ok(body.includes('document.body.classList.contains("settings-open")'));
-  assert.ok(body.indexOf('showSection("overview")') <
-    body.indexOf('setSidebar(true)'), 'leaves Settings before opening');
-  assert.ok(body.includes('setSidebar(!sidebar.classList.contains("open"))'),
-    'toggles normally outside Settings');
+  // Plain toggle everywhere: no exit to Home, no section change.
+  assert.ok(body.includes('setSidebar(!sidebar.classList.contains("open"))'));
+  assert.ok(!body.includes('showSection'), 'hamburger never changes section');
+  assert.ok(!body.includes('settings-open'), 'no Settings special case');
+  // Desktop still hides the sidebar in Settings; mobile keeps it as
+  // the off-canvas drawer so .open can slide over the page.
+  assert.ok(dash.includes('body.settings-open .sidebar{display:none}'));
+  const tail = dash.slice(dash.indexOf('Hamburger in mobile Settings'));
+  assert.ok(tail.includes('@media(max-width:900px){'));
+  assert.ok(tail.includes('body.settings-open .sidebar{display:flex}'));
+  assert.ok(tail.includes(
+    'body.settings-open .sidebar.open{transform:none;z-index:95}'));
+  // Drawer below the header, header above the scrim while open, so
+  // the hamburger itself stays tappable to close.
+  assert.ok(tail.includes(
+    '.sidebar{top:73px;left:0;margin:0;border-radius:0;height:calc(100dvh - 73px);'));
+  assert.ok(tail.includes('body:has(.sidebar.open) header{z-index:96}'));
   // aria-expanded and label stay in sync on open and close.
   assert.ok(dash.includes('function setSidebar(open){'));
   assert.ok(dash.includes(
@@ -224,11 +236,13 @@ test('hamburger in Settings exits to Home and opens the drawer', () => {
   assert.ok(dash.includes('open ? "Close navigation" : "Open navigation"'));
   assert.ok(dash.includes('function closeSidebar(){ setSidebar(false); }'));
   // Scrim, Escape, nav clicks (via showSection), and resize to
-  // desktop all close it.
+  // desktop all close it; nav clicks are what leave Settings.
   assert.ok(dash.includes(
     '$("drawer-scrim").addEventListener("click", function(){ closeDrawer(); closeSidebar(); })'));
   assert.ok(dash.includes('if (e.key === "Escape") { closeDrawer(); closeSidebar(); }'));
   assert.ok(dash.includes('if (window.innerWidth > 900) closeSidebar()'));
+  assert.ok(dash.includes('closeSidebar();\n    window.scrollTo(0, 0);'),
+    'showSection closes the drawer when a nav item is tapped');
 });
 
 // Pill/button ratio + email truncation (Dec 31 2026 Profile
@@ -260,4 +274,35 @@ test('mobile settings buttons and pills are slim, email full width', () => {
     '.profile-static dd{font-weight:600;color:var(--ink);width:100%;min-width:0;'));
   assert.ok(tail.includes(
     'body.settings-open .profile-static dd.break-any{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 8px;width:100%;min-width:0;font-size:15px;'));
+});
+
+// Seamless mobile header/drawer + full-bleed Settings (Dec 31 2026
+// screenshots): grey scrim framed the header, drawer offset below it,
+// and Settings sat in an inset bordered rounded card.
+test('mobile header and drawer are seamless, settings full bleed', () => {
+  const admin = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'admin.html'), 'utf8');
+  for (const html of [dash, admin]) {
+    const tail = html.slice(html.lastIndexOf('Seamless'));
+    assert.ok(tail.includes(
+      'header{width:100%;margin:0;border-radius:0;background:var(--bg);box-shadow:none;border-bottom:1px solid var(--line);z-index:96}'));
+    assert.ok(tail.includes('.header-in{width:100%;max-width:none;margin:0}'));
+    assert.ok(tail.includes(
+      '.sidebar{top:73px;left:0;margin:0;border-radius:0;height:calc(100dvh - 73px);'));
+    assert.ok(tail.includes('.drawer-scrim{top:73px;left:0;right:0;bottom:0}'));
+    assert.ok(tail.includes(
+      '.drawer{top:73px;height:calc(100dvh - 73px);border-radius:0}'));
+    assert.ok(tail.includes('body:has(.sidebar.open) header{z-index:96}'));
+    assert.ok(tail.includes(
+      '.layout,main{width:100%;max-width:none;margin:0;border:0;border-radius:0;background:transparent}'));
+  }
+  const tail = dash.slice(dash.indexOf('Hamburger in mobile Settings'));
+  assert.ok(tail.includes(
+    'body.settings-open main,body.settings-open .settings-nav,body.settings-open main>.section.active{width:100%;max-width:none;margin:0;border:0;border-radius:0;background:var(--bg)}'));
+  assert.ok(tail.includes(
+    'body.settings-open.settings-list .settings-nav{min-height:calc(100dvh - 73px)}'));
+  assert.ok(tail.includes(
+    'body.settings-open.settings-detail main>.section.active{min-height:calc(100dvh - 73px)}'));
+  assert.ok(tail.includes(
+    'main>.section.active{margin:0;border:0;border-radius:0;background:transparent}'));
 });
