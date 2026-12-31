@@ -57,6 +57,17 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   and demo keep the standard draft, and saved settings stop applying
   on downgrade. Settings never move the verdict or evidence, and
   replies stay non-accusatory whatever the settings say.
+  Money saved estimate: Profile has an optional average
+  refund/replacement cost (`POST /api/account/savings`
+  `{ avgReplacementCost }`, $1-$100,000, null or blank clears it;
+  owner/admins edit, members view, stored on the owner row). No
+  default: until it is set, no savings figure shows anywhere. Once
+  set, Home shows estimated saved this month and all time
+  (flagged likely AI-edited/AI-generated team checks times the
+  average, training excluded), flagged history detail and CSV
+  carry `estimatedSaved` / `estimated_saved`, and API/Gorgias
+  notes add an estimated-saved line. It is an estimate; the team
+  still makes the final call.
   Passwords are hashed with scrypt; minimum 8 characters.
 - `GET /login` / `POST /api/auth/login` `{ email, password }`: generic error
   on failure; rate-limited to 10 attempts per email+IP per 15 minutes.
@@ -131,9 +142,24 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   always returns the same generic message, and emails a single-use
   1-hour reset link when the account exists. The admin password-reset
   action emails the same link and still returns it once as a fallback.
-- When an admin changes a customer's login email, both the old and new
-  inboxes get an email-changed notice, the new address must verify
-  again, and reset links sent to the old address stop working.
+- Self-serve email change (Settings > Profile > Change email):
+  `POST /api/account/email-change` `{ newEmail, password, code }`
+  confirms the password plus a current second factor, parks the new
+  work email as pending (24 hours, hashed single-use token, 60-second
+  resend cooldown), emails a confirmation link to the new inbox and a
+  notice to the current one. The current email keeps working until
+  `POST /api/account/email-change/confirm` `{ token }` from the
+  `/confirm-email` page flips it: the new address is verified, other
+  sessions, old reset/magic links, and live email codes are revoked
+  (the confirming session stays signed in), email two-factor then
+  sends to the new address, the Stripe customer email follows when
+  this login owns billing, and both inboxes get a changed notice.
+  `DELETE /api/account/email-change` cancels a pending change. Team
+  seats change only their own login. Personal domains are rejected
+  for the new address, like signup. When an admin changes a
+  customer's login email instead, both inboxes get an email-changed
+  notice, the new address must verify again, and reset links sent to
+  the old address stop working.
 - Billing emails: Stripe checkout/subscription activation, plan change,
   cancellation, payment failure, and successful invoice payment send a
   billing notice. Checkout and subscription-created events for the same
@@ -222,9 +248,9 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   Profile fields show as plain text until Edit profile reveals the
   inputs; Cancel restores the saved values and Save locks them back
   to plain text.
-  Name and company only: email is the login identity and cannot be
-  changed here (an email field in the body is ignored; contact support
-  to change it). Partial updates
+  Name and company only through this endpoint (an email field in the
+  body is ignored); the login email changes through the self-serve
+  Change email flow below the profile. Partial updates
   are allowed; a present name must be non-empty, company may be cleared,
   values are trimmed with inner whitespace collapsed, and anything over
   120 characters is a 400. Unauthenticated is a 401.
@@ -286,7 +312,11 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   clear 503 and the UI says paid plans are not open yet.
 - Magic-link login: "Email me a sign-in link" on the login page
   (`POST /api/auth/magic-link` `{ email }`) replaces the password
-  step only; enforced two-factor still applies after the link.
+  step and, because consuming the link proves control of the
+  inbox, satisfies email-code two-factor (no second email code).
+  An authenticator, when set, is still required after the link,
+  and email codes are refused for that challenge so they cannot
+  bypass it; password login keeps the email-code step unchanged.
   The response is identical whether or not the account exists
   (rate limits and the 60-second resend cooldown answer the same
   generic way), existing accounts only, and a link never creates an
@@ -298,8 +328,10 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   host, which consumes it with
   `POST /api/auth/magic-link/consume` `{ token }` (a POST, so inbox
   link scanners prefetching the URL cannot burn the single use) and
-  lands exactly where password login lands: two-factor challenge,
-  setup-only session, or full session. Suspended and deleted
+  lands in a full session for email-code-only accounts, an
+  authenticator/recovery challenge when an authenticator is set,
+  or the setup-only session when no two-factor method is on
+  (forced setup still applies). Suspended and deleted
   accounts cannot use a link. Consuming proves the inbox, so an
   unverified email becomes verified. The sign-in link email is in
   the admin template catalog and editable like every other
