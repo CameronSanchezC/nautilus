@@ -453,6 +453,12 @@ html[data-theme="dark"] .drop .drop-ic{background:#fff;color:var(--black)}
 .scan-bar i{display:block;height:100%;width:8%;border-radius:99px;background:linear-gradient(90deg,var(--teal),#6f9a91);transition:width .7s ease}
 .drop .photo-preview{position:relative;display:inline-block;max-width:100%;border-radius:12px;overflow:hidden;line-height:0}
 .drop .photo-preview img{display:block}
+/* Checked photo beside the verdict: browser-only, never saved. */
+.result-photo{margin:0 0 20px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--surface-2)}
+.result-photo img{display:block;width:100%;max-height:320px;object-fit:contain;background:var(--surface-2)}
+.result-photo figcaption{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;color:var(--muted);font-size:12.5px;line-height:1.35}
+.result-photo figcaption .btn{flex-shrink:0}
+@media(max-width:640px){.result-photo img{max-height:260px}.result-photo figcaption{align-items:flex-start;flex-direction:column}}
 .scan-line{position:absolute;left:0;right:0;top:4%;height:3px;border-radius:99px;background:linear-gradient(90deg,transparent,#2e8a8f 18%,#7fd4c9 50%,#2e8a8f 82%,transparent);box-shadow:0 0 14px 3px rgba(64,180,170,.55),0 10px 24px rgba(64,180,170,.28);opacity:0;pointer-events:none}
 .scanning .scan-line{opacity:1;animation:scanSweep 2.2s ease-in-out infinite alternate}
 @keyframes scanSweep{from{top:4%}to{top:94%}}
@@ -703,7 +709,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         <input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
         <div class="field">
           <label for="claim">What is the customer claiming?</label>
-          <textarea id="claim" rows="3" placeholder="e.g. Protein powder spilled everywhere, wants a refund"></textarea>
+          <textarea id="claim" rows="3" placeholder="e.g. Hoodie arrived with a torn seam, wants a refund"></textarea>
         </div>
         <button class="btn" id="run" type="button" disabled>Check this photo</button>
       </div>
@@ -1061,6 +1067,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   var SECTIONS = ["overview", "check", "history", "integrations", "billing", "team", "account"];
   function showSection(name, push){
     if (SECTIONS.indexOf(name) === -1) name = "overview";
+    if (name !== "check") removeResultPhoto();
     document.querySelectorAll("[data-section]").forEach(function(s){
       s.classList.toggle("active", s.getAttribute("data-section") === name);
     });
@@ -1889,6 +1896,39 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     btn.disabled = true;
     btn.textContent = "Check this photo";
   }
+  // The checked photo can sit beside its verdict for this view only.
+  // It is moved within the page, never sent back, saved, or put in history.
+  function removeResultPhoto(){
+    var box = $("verdict-box");
+    if (!box) return;
+    var photo = box.querySelector(".result-photo");
+    if (!photo) return;
+    var img = photo.querySelector("img");
+    if (img) img.removeAttribute("src");
+    photo.remove();
+  }
+  function moveCheckedPhotoToResult(){
+    var preview = drop.querySelector(".photo-preview img");
+    if (!preview) return;
+    removeResultPhoto();
+    var figure = document.createElement("figure");
+    figure.className = "result-photo";
+    preview.alt = "Checked customer photo";
+    figure.appendChild(preview);
+    var caption = document.createElement("figcaption");
+    var note = document.createElement("span");
+    note.textContent = "Shown only with this result. Nautilus does not save the photo.";
+    var remove = document.createElement("button");
+    remove.className = "btn btn-ghost btn-sm";
+    remove.type = "button";
+    remove.textContent = "Remove photo";
+    remove.addEventListener("click", removeResultPhoto);
+    caption.appendChild(note);
+    caption.appendChild(remove);
+    figure.appendChild(caption);
+    $("verdict-box").prepend(figure);
+  }
+  window.addEventListener("pagehide", removeResultPhoto);
   drop.addEventListener("click", function(){ fileInput.click(); });
   drop.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " ") fileInput.click(); });
   ["dragenter", "dragover"].forEach(function(ev){
@@ -1924,6 +1964,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     img.src = dataUrl;
   }
   function readFile(file){
+    removeResultPhoto();
     var selection = ++photoSelection;
     imageMime = file.type || "image/jpeg";
     var reader = new FileReader();
@@ -2057,6 +2098,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         }
         completeScan(box, function(){
           renderVerdict(res.d.result, res.d.check);
+          moveCheckedPhotoToResult();
           clearCheckedPhoto();
           if (res.d.usage) renderUsage(res.d.usage);
           load();
@@ -2091,7 +2133,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     "curl -X POST " + origin + "/api/v1/check \\",
     '  -H "Authorization: Bearer naut_live_..." \\',
     '  -H "Content-Type: application/json" \\',
-    "  -d '{\"imageUrl\":\"https://example.com/claim-photo.jpg\",\"claim\":\"Tub arrived split, powder everywhere\",\"ticketId\":\"48213\"}'"
+    "  -d '{\"imageUrl\":\"https://example.com/claim-photo.jpg\",\"claim\":\"Hoodie arrived with a torn seam\",\"ticketId\":\"48213\"}'"
   ].join("\n");
   function copyText(text, btn){
     var done = function(){ if (btn) { var t = btn.textContent; btn.textContent = "Copied"; setTimeout(function(){ btn.textContent = t; }, 1600); } };
