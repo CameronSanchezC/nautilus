@@ -136,13 +136,13 @@ test('company popup, logo UI, billing UI, no sidebar search', () => {
   assert.ok(dash.includes(
     '$("logo-note").style.display = profileEditing ? "" : "none";'),
     'logo note gated on edit mode');
-  // Label names the customer's company, e.g. "Nautilus logo",
-  // falling back to "Company logo" when blank. Updates live while
+  // Label is just the customer's company name, e.g. "Nautilus",
+  // falling back to "Company" when blank. Updates live while
   // typing the company name and restores on Cancel.
-  assert.ok(dash.includes('<label id="logo-label">Company logo</label>'));
+  assert.ok(dash.includes('<label id="logo-label">Company</label>'));
   assert.ok(dash.includes(
-    '$("logo-label").textContent = name ? name + " logo" : "Company logo";'),
-    'dynamic company logo label with fallback');
+    '$("logo-label").textContent = name || "Company";'),
+    'dynamic company label with fallback');
   assert.ok(dash.includes('syncLogoLabel(u.company);'),
     'label set from saved company');
   assert.ok(dash.includes('syncLogoLabel(this.value);'),

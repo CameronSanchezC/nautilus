@@ -345,3 +345,29 @@ test('mobile has no outer frame: flush shells, one background', () => {
   assert.ok(tail.includes(
     'body.settings-open.settings-detail main>.section.active{padding:14px 14px 56px;background:var(--bg)}'));
 });
+
+// Closed drawers paint nothing (Dec 31 2026): the off-canvas sidebar
+// and detail drawer shadow leaked past the screen edge as a grey
+// frame. Shadow/visibility only while open, scrim hidden closed.
+test('closed sidebar and drawer cast no shadow at screen edges', () => {
+  const admin = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'admin.html'), 'utf8');
+  for (const html of [dash, admin]) {
+    const style = html.slice(0, html.indexOf('</style>'));
+    const tail = style.slice(style.indexOf('Closed drawers paint nothing'));
+    assert.ok(tail.length > 0, 'closed-drawer block is last');
+    assert.ok(tail.includes('.drawer{box-shadow:none;visibility:hidden;'));
+    assert.ok(tail.includes(
+      '.drawer.open{box-shadow:-24px 0 60px rgba(8,19,26,.22);visibility:visible;'));
+    assert.ok(tail.includes('.drawer-scrim{visibility:hidden}'));
+    assert.ok(tail.includes('.drawer-scrim.open{visibility:visible}'));
+    assert.ok(tail.includes(' .sidebar{box-shadow:none;visibility:hidden;'));
+    assert.ok(tail.includes(
+      ' .sidebar.open{box-shadow:24px 0 60px rgba(8,19,26,.22);visibility:visible;'));
+    // Scrim closed state stays inert in the base rule.
+    assert.ok(html.includes(
+      '.drawer-scrim{position:fixed;inset:0;background:rgba(8,19,26,.42);opacity:0;pointer-events:none;'));
+    // No body gradient: one flat background.
+    assert.ok(!/body\{[^}]*gradient/.test(html));
+  }
+});
