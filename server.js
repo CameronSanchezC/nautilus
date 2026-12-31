@@ -250,6 +250,53 @@ function replySettingsFor(user) {
     ? settings : null;
 }
 
+// Money saved estimate. Only shown after the customer sets their
+// own average refund/replacement cost in Profile; no default, and
+// clearing it hides every savings figure again. Flagged means
+// likely AI-edited or AI-generated. It is an estimate: the team
+// still makes the final call on each claim.
+const FLAGGED_VERDICTS = ['likely_ai_edited', 'likely_ai_generated'];
+const isFlaggedVerdict = (verdict) => FLAGGED_VERDICTS.includes(verdict);
+const canEditSavings = (user) => Boolean(user) &&
+  teamRoleOf(user) !== 'member';
+const avgReplacementCostCents = (user) => {
+  const cents = accountOf(user) &&
+    accountOf(user).avgReplacementCostCents;
+  return Number.isFinite(cents) && cents > 0 ? cents : null;
+};
+const money = (cents) => '$' + (cents / 100).toLocaleString('en-US', {
+  minimumFractionDigits: cents % 100 ? 2 : 0,
+  maximumFractionDigits: 2,
+});
+// Dollars for one flagged check, or null when unset or not flagged,
+// so callers can omit the field entirely while it is hidden.
+function estimatedSavedFor(user, verdict) {
+  const cents = avgReplacementCostCents(user);
+  if (cents == null || !isFlaggedVerdict(verdict)) return null;
+  return cents / 100;
+}
+async function savingsFor(user) {
+  const cents = avgReplacementCostCents(user);
+  if (cents == null) return null;
+  const counts = await store.flaggedCheckCounts(user.id);
+  return {
+    avgReplacementCost: cents / 100,
+    flaggedThisMonth: counts.thisMonth,
+    estimatedSavedThisMonth: counts.thisMonth * cents / 100,
+    flaggedAllTime: counts.allTime,
+    estimatedSavedAllTime: counts.allTime * cents / 100,
+  };
+}
+function annotateEstimatedSaved(user, checks) {
+  for (const check of checks || []) {
+    const saved = estimatedSavedFor(user, check.verdict);
+    if (saved != null && check.source !== 'training') {
+      check.estimatedSaved = saved;
+    }
+  }
+  return checks;
+}
+
 // Two-factor authentication is required for every account: Free,
 // paid, Scale, team seats, and the site admin. A signed-in account
 // with no method on gets a setup-only session (see the router gate):
@@ -285,6 +332,9 @@ function publicUser(user) {
     email: user.email,
     name: user.name,
     company: account.company,
+    avgReplacementCost: avgReplacementCostCents(user) == null
+      ? null : avgReplacementCostCents(user) / 100,
+    canEditSavings: canEditSavings(user),
     // Versioned URL, never the data itself: dashboard payloads stay
     // small and the browser caches the image privately.
     companyLogoUrl: account.companyLogo
@@ -1674,6 +1724,55 @@ async function handleUpdateProfile(req, res) {
   sendJson(res, 200, { ok: true, user: publicUser(updated) });
 }
 
+// Average refund/replacement cost for the money-saved estimate.
+// Owner and team admins edit it on the account owner row; members
+// can view it. Null or blank clears it and hides savings again.
+async function handleUpdateSavings(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to change savings.' });
+  if (!canEditSavings(user)) {
+    return sendJson(res, 403, {
+      error: 'Only the owner and team admins can change the ' +
+        'average refund/replacement cost.',
+    });
+  }
+  const body = await readBody(req);
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      !('avgReplacementCost' in body)) {
+    return sendJson(res, 400, { error: 'Send avgReplacementCost.' });
+  }
+  const raw = body.avgReplacementCost;
+  let cents = null;
+  if (raw !== null && !(typeof raw === 'string' && !raw.trim())) {
+    if (typeof raw !== 'number' && typeof raw !== 'string') {
+      return sendJson(res, 400, {
+        error: 'Average refund/replacement cost must be a dollar amount.',
+      });
+    }
+    const value = typeof raw === 'string'
+      ? Number(raw.trim().replace(/^\$/, '').replace(/,/g, ''))
+      : raw;
+    if (!Number.isFinite(value) || value < 1 || value > 100000) {
+      return sendJson(res, 400, {
+        error: 'Average refund/replacement cost must be between ' +
+          '$1 and $100,000. Leave it blank to hide savings.',
+      });
+    }
+    cents = Math.round(value * 100);
+  }
+  const account = accountOf(user);
+  const updated = await store.updateAvgReplacementCost(account.id, cents);
+  if (!updated) return sendJson(res, 404, { error: 'Account not found.' });
+  console.log('[nautilus] savings cost updated:', account.email,
+    cents == null ? 'cleared' : money(cents));
+  const fresh = await withAccount(await store.getUserById(user.id));
+  sendJson(res, 200, {
+    ok: true,
+    user: publicUser(fresh || user),
+    savings: await savingsFor(fresh || user),
+  });
+}
+
 // Company logo: owner and team admins upload/replace/remove it on
 // the account owner row, so the whole team sees the same logo in
 // the sidebar. Members can view it (it is their company row too)
@@ -1847,19 +1946,21 @@ async function handleAdminUpdateNotifications(req, res) {
 async function handleDashboard(req, res) {
   const user = await currentUser(req);
   if (!user) return sendJson(res, 401, { error: 'Log in to see your dashboard.' });
-  const [usage, checks, historyTotal, pricing] = await Promise.all([
+  const [usage, checks, historyTotal, pricing, savings] = await Promise.all([
     usageFor(user),
     store.listChecks(user.id, 50),
     store.countTeamChecks(user.id),
     stripe.getPricing(store),
+    savingsFor(user),
   ]);
   sendJson(res, 200, {
     ok: true,
     user: publicUser(user),
     usage,
     pricing,
-    checks,
+    checks: annotateEstimatedSaved(user, checks),
     historyTotal,
+    savings,
     checkerConfigured: checkerConfigured(),
     billingConfigured: stripe.billingConfigured(),
     ...emailLib.publicEmailConfig(),
@@ -1890,6 +1991,7 @@ async function handleListChecks(req, res, url) {
   filters.limit = Math.max(1, Math.min(100,
     Number.parseInt(filters.limit, 10) || 25));
   const result = await store.searchChecks(user.id, filters);
+  annotateEstimatedSaved(user, result.checks);
   sendJson(res, 200, { ok: true, ...result });
 }
 
@@ -1898,6 +2000,7 @@ async function handleCheckDetail(req, res, checkId) {
   if (!user) return sendJson(res, 401, { error: 'Log in to see this check.' });
   const check = await store.getCheckDetail(user.id, checkId);
   if (!check) return sendJson(res, 404, { error: 'Check not found.' });
+  annotateEstimatedSaved(user, [check]);
   sendJson(res, 200, { ok: true, check });
 }
 
@@ -1919,15 +2022,22 @@ async function handleChecksExport(req, res, url) {
   filters.limit = 10000;
   filters.offset = 0;
   const { checks, total } = await store.searchChecks(user.id, filters);
+  // The estimated_saved column only exists once the customer has
+  // set their average cost; unset keeps the original export shape.
+  const showSaved = avgReplacementCostCents(user) != null;
+  annotateEstimatedSaved(user, checks);
   const lines = [[
     'date', 'verdict', 'risk_score', 'claim', 'source', 'ticket_id',
-    'checked_by',
+    'checked_by', ...(showSaved ? ['estimated_saved'] : []),
   ].join(',')];
   for (const c of checks) {
     lines.push([
       c.createdAt || '', c.verdict || '',
       c.risk == null ? '' : c.risk, c.claimContext || '',
       c.source || '', c.ticketId || '', c.checkedByEmail || '',
+      ...(showSaved
+        ? [c.estimatedSaved == null ? '' : c.estimatedSaved.toFixed(2)]
+        : []),
     ].map(csvCell).join(','));
   }
   res.writeHead(200, {
@@ -2567,6 +2677,12 @@ async function handleAnalyze(req, res) {
     source: user ? 'dashboard' : 'demo',
   });
   const payload = { ok: true, result, check };
+  if (user) {
+    annotateEstimatedSaved(user, [check]);
+    if (check.estimatedSaved != null) {
+      payload.estimatedSaved = check.estimatedSaved;
+    }
+  }
   if (demoCap) payload.demo = demoCap;
   if (user) {
     payload.usage = await usageFor(user);
@@ -3144,7 +3260,7 @@ function cleanEvidence(result) {
 
 // Shape an analyzer result for API/Gorgias consumers: flat fields that map
 // cleanly onto an internal note + tag in a helpdesk.
-function apiCheckResponse(result, { check, usage, ticketId, source }) {
+function apiCheckResponse(result, { check, usage, ticketId, source, user }) {
   const risk = Number.isFinite(result.riskScore)
     ? Math.max(0, Math.min(100, Math.round(result.riskScore))) : null;
   const evidence = cleanEvidence(result);
@@ -3163,6 +3279,13 @@ function apiCheckResponse(result, { check, usage, ticketId, source }) {
   if (result.recommendedNextStep) {
     noteLines.push('', 'Next: ' + String(result.recommendedNextStep).trim().slice(0, 220));
   }
+  const estimatedSaved = user
+    ? estimatedSavedFor(user, result.verdict) : null;
+  if (estimatedSaved != null) {
+    noteLines.push('', 'Estimated saved if this claim is stopped: ' +
+      money(Math.round(estimatedSaved * 100)) +
+      ' (your average refund/replacement cost).');
+  }
   if (result.customerReply) {
     noteLines.push('', 'Reply draft:', String(result.customerReply).trim().slice(0, 1500));
   }
@@ -3180,6 +3303,7 @@ function apiCheckResponse(result, { check, usage, ticketId, source }) {
     evidence,
     recommendedAction: result.recommendedNextStep || '',
     customerReply: result.customerReply || '',
+    ...(estimatedSaved != null ? { estimatedSaved } : {}),
     noteText,
     tag,
     ticketId: ticketId || null,
@@ -3539,6 +3663,7 @@ async function executeApiCheck(job) {
     input.ticketId ? 'ticket ' + input.ticketId : '');
   const payload = apiCheckResponse(result, {
     check, usage: await usageFor(user), ticketId: input.ticketId, source,
+    user,
   });
   queueUsageNotification(user, payload.usage, job.appUrl);
   if (source === 'gorgias') {
@@ -5619,6 +5744,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/auth/me') return await handleMe(req, res);
     if (req.method === 'GET' && url.pathname === '/api/dashboard') return await handleDashboard(req, res);
     if (req.method === 'POST' && url.pathname === '/api/account/profile') return await handleUpdateProfile(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/account/savings') return await handleUpdateSavings(req, res);
     if (req.method === 'POST' && url.pathname === '/api/account/company-logo') return await handleUpdateCompanyLogo(req, res);
     if (req.method === 'DELETE' && url.pathname === '/api/account/company-logo') return await handleRemoveCompanyLogo(req, res);
     if (req.method === 'GET' && url.pathname === '/api/account/company-logo') return await handleGetCompanyLogo(req, res);
