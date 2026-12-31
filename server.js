@@ -351,6 +351,14 @@ function publicUser(user) {
       seatLimit: seatLimitForAccount(account),
     },
     emailVerified: Boolean(user.emailVerified),
+    pendingEmail: user.pendingEmail &&
+      user.pendingEmailExpiresAt &&
+      new Date(user.pendingEmailExpiresAt) > new Date()
+      ? user.pendingEmail : null,
+    pendingEmailExpiresAt: user.pendingEmail &&
+      user.pendingEmailExpiresAt &&
+      new Date(user.pendingEmailExpiresAt) > new Date()
+      ? user.pendingEmailExpiresAt : null,
     twoFactorEnabled: Boolean(user.twoFactorEnabled),
     totpEnabled: Boolean(user.totpEnabled),
     emailTwoFactorEnabled: Boolean(user.emailTwoFactorEnabled),
@@ -513,6 +521,7 @@ const isMarketingHost = (req) =>
 const ACCOUNT_PAGES = new Set([
   '/login', '/signup', '/dashboard', '/admin', '/two-factor-setup',
   '/forgot-password', '/reset-password', '/verify-email',
+  '/confirm-email',
   '/accept-invite', '/magic-login',
 ]);
 // Origin for anything a customer clicks to reach their account:
@@ -934,25 +943,32 @@ async function handleLogin(req, res) {
   return finishLogin(req, res, user);
 }
 
-// Shared tail of password and magic-link login. The first factor
-// (password or emailed link) never starts a full session by itself
-// when two-factor is on: a short-lived challenge cookie ties the
-// code step to this login. Email-only accounts get a code right
-// away; accounts with both methods ask for the authenticator first
-// and can request an email code from the challenge step instead.
-// With no method on, startSession issues the setup-only session and
-// the router gate holds the account on the setup page.
-async function finishLogin(req, res, user) {
+// Shared tail of password and magic-link login. A short-lived
+// challenge cookie ties any code step to this login. Password
+// login is unchanged: email-only accounts get a code right away;
+// accounts with both methods ask for the authenticator first and
+// can request an email code from the challenge step instead.
+// A consumed magic link already proves control of the inbox, so
+// it satisfies email-code two-factor by itself (no second email
+// code). It never satisfies an authenticator: when one is set,
+// the challenge is authenticator/recovery only and email codes
+// are refused for that challenge. With no method on,
+// startSession issues the setup-only session and the router gate
+// holds the account on the setup page.
+async function finishLogin(req, res, user, { emailProved = false } = {}) {
   if (user.isSuspended || !(await withAccount(user))) {
     return sendJson(res, 403, { error: 'This account is suspended. Contact support to restore access.' });
   }
   const state = await store.getTwoFactorState(user.id);
-  if (state && (state.enabled || state.emailEnabled)) {
+  const authenticator = Boolean(state && state.enabled);
+  const email = Boolean(state && state.emailEnabled);
+  if (authenticator || (email && !emailProved)) {
     const challengeToken = auth.newSessionToken();
     await store.createTotpChallenge(auth.hashToken(challengeToken), user.id,
-      new Date(Date.now() + auth.CHALLENGE_MINUTES * 60 * 1000));
+      new Date(Date.now() + auth.CHALLENGE_MINUTES * 60 * 1000),
+      { authenticatorOnly: emailProved && authenticator });
     let emailCodeSent = false;
-    if (state.emailEnabled && !state.enabled) {
+    if (email && !authenticator) {
       const issued = await issueEmailTwoFactorCode(req, user, 'login');
       emailCodeSent = issued.ok;
     }
@@ -960,8 +976,11 @@ async function finishLogin(req, res, user) {
       ok: true,
       twoFactorRequired: true,
       twoFactorMethods: {
-        authenticator: Boolean(state.enabled),
-        email: Boolean(state.emailEnabled),
+        authenticator,
+        // After a magic link the inbox is already proved, so an
+        // email code is not offered as a way around the
+        // authenticator.
+        email: email && !emailProved,
       },
       emailCodeSent,
     }, { 'Set-Cookie': auth.challengeCookie(req, challengeToken) });
@@ -969,8 +988,10 @@ async function finishLogin(req, res, user) {
   return startSession(req, res, user);
 }
 
-// Magic sign-in link: replaces the password step only, never the
-// second factor. The response is identical whether or not the
+// Magic sign-in link: replaces the password step and, because
+// consuming it proves the inbox, satisfies email-code
+// two-factor. An authenticator, when set, is still required.
+// The response is identical whether or not the
 // account exists, and rate limits and the resend cooldown answer
 // the same generic way, so the endpoint cannot probe emails. One
 // live link per account: a fresh request after the cooldown
@@ -1028,9 +1049,11 @@ async function handleMagicLinkRequest(req, res) {
 
 // Consuming the link is a POST from the landing page, never the
 // email click itself, so inbox link scanners that prefetch URLs
-// cannot burn the single use. Success lands exactly where password
-// login lands: two-factor challenge, setup-only session, or full
-// session. Suspended and deleted accounts cannot use a link.
+// cannot burn the single use. Success lands in a full session
+// for email-code-only accounts, an authenticator/recovery
+// challenge when an authenticator is set, or the setup-only
+// session when no method is on. Suspended and deleted accounts
+// cannot use a link.
 async function handleMagicLinkConsume(req, res) {
   const body = await readBody(req);
   const token = String(body.token || '');
@@ -1054,7 +1077,7 @@ async function handleMagicLinkConsume(req, res) {
     });
   }
   console.log('[nautilus] sign-in link used:', user.email);
-  return finishLogin(req, res, user);
+  return finishLogin(req, res, user, { emailProved: true });
 }
 
 // Account security notice for two-factor changes. Awaited so the
@@ -1142,7 +1165,8 @@ async function verifyEmailTwoFactorCode(user, code, purpose) {
 // single-use recovery code. Successful authenticator use records the
 // counter so the same code cannot be replayed; email and recovery
 // codes are consumed.
-async function verifySecondFactor(user, code, purpose = 'login') {
+async function verifySecondFactor(user, code, purpose = 'login',
+    { allowEmail = true } = {}) {
   const state = await store.getTwoFactorState(user.id);
   if (!state || (!state.enabled && !state.emailEnabled)) {
     return { ok: false };
@@ -1158,7 +1182,7 @@ async function verifySecondFactor(user, code, purpose = 'login') {
         return { ok: true, method: 'totp' };
       }
     }
-    if (state.emailEnabled &&
+    if (allowEmail && state.emailEnabled &&
         await verifyEmailTwoFactorCode(user, clean, purpose)) {
       return { ok: true, method: 'email' };
     }
@@ -1193,7 +1217,8 @@ async function handleLoginTwoFactor(req, res) {
     return sendJson(res, 403, { error: 'This account is suspended. Contact support to restore access.' },
       { 'Set-Cookie': auth.clearChallengeCookie(req) });
   }
-  const result = await verifySecondFactor(user, code, 'login');
+  const result = await verifySecondFactor(user, code, 'login',
+    { allowEmail: !challenge.authenticatorOnly });
   if (!result.ok) {
     const attempts = await store.bumpTotpChallengeAttempts(auth.hashToken(token));
     if (attempts != null && attempts >= 5) {
@@ -1235,6 +1260,12 @@ async function handleLoginTwoFactorEmail(req, res) {
     await store.deleteTotpChallenge(auth.hashToken(token));
     return sendJson(res, 403, { error: 'This account is suspended. Contact support to restore access.' },
       { 'Set-Cookie': auth.clearChallengeCookie(req) });
+  }
+  if (challenge.authenticatorOnly) {
+    return sendJson(res, 400, {
+      error: 'Use your authenticator app or a recovery code for this sign-in.',
+      code: 'authenticator_required',
+    });
   }
   const state = await store.getTwoFactorState(user.id);
   if (!state || !state.emailEnabled) {
@@ -1722,6 +1753,223 @@ async function handleUpdateProfile(req, res) {
   if (!updated) return sendJson(res, 404, { error: 'Account not found.' });
   console.log('[nautilus] profile updated:', updated.email);
   sendJson(res, 200, { ok: true, user: publicUser(updated) });
+}
+
+
+// Self-serve login email change. Step one (signed in): confirm the
+// password, plus a current second factor when one is on (always,
+// since two-factor is required), then park the new work email as
+// pending and email a confirmation link to the new inbox plus a
+// notice to the current one. The current email keeps working
+// until step two. Team seats change only their own login; the
+// account owner's billing email follows only when the owner
+// changes theirs. Work-email rule applies to the new address,
+// like signup and invites; existing personal-email accounts keep
+// logging in until they change.
+const EMAIL_CHANGE_HOURS = 24;
+const EMAIL_CHANGE_COOLDOWN_MS = 60 * 1000;
+async function handleRequestEmailChange(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to change your email.' });
+  const body = await readBody(req);
+  if (rateLimited('email-change|' + user.id, LOGIN_LIMIT, LOGIN_WINDOW_MS) ||
+      rateLimited('email-change-ip|' + clientIp(req),
+        LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
+    return sendJson(res, 429, {
+      error: 'Too many attempts. Try again in a few minutes.',
+    });
+  }
+  const newEmail = normEmail(body.newEmail || body.email);
+  if (newEmail.length > EMAIL_MAX || !EMAIL_RE.test(newEmail)) {
+    return sendJson(res, 400, { error: 'Enter a valid work email.' });
+  }
+  if (isPersonalEmail(newEmail)) {
+    return sendJson(res, 400, {
+      error: WORK_EMAIL_ERROR, code: 'work_email_required',
+    });
+  }
+  if (newEmail === normEmail(user.email)) {
+    return sendJson(res, 400, {
+      error: 'That is already your login email.',
+    });
+  }
+  if (isAdmin(user) && !adminEmails().includes(newEmail)) {
+    return sendJson(res, 400, {
+      error: 'That email would remove admin access. ' +
+        'Update ADMIN_EMAILS first.',
+    });
+  }
+  const existing = await store.getUserByEmail(newEmail);
+  if (existing && String(existing.id) !== String(user.id)) {
+    return sendJson(res, 409, {
+      error: 'Another account already uses that email.',
+    });
+  }
+  if (!(await confirmPassword(user, body.password))) {
+    return sendJson(res, 401, { error: 'That password does not match.' });
+  }
+  // Resend cooldown for the same pending address: keep the live
+  // link valid, send nothing, and do not burn the second factor.
+  const pending = await store.getEmailChangeState(user.id);
+  if (pending && normEmail(pending.pendingEmail) === newEmail &&
+      pending.lastSentAt &&
+      Date.now() - new Date(pending.lastSentAt).getTime() <
+        EMAIL_CHANGE_COOLDOWN_MS &&
+      pending.expiresAt && new Date(pending.expiresAt) > new Date()) {
+    return sendJson(res, 200, {
+      ok: true,
+      pendingEmail: newEmail,
+      alreadySent: true,
+      retryAfterSeconds: Math.ceil((EMAIL_CHANGE_COOLDOWN_MS -
+        (Date.now() - new Date(pending.lastSentAt).getTime())) / 1000),
+      expiresAt: pending.expiresAt,
+      message: 'Confirmation email already sent to ' + newEmail + '.',
+    });
+  }
+  if (hasTwoFactor(user)) {
+    const result = await verifySecondFactor(user, body.code, 'change');
+    if (!result.ok) {
+      return sendJson(res, 401, {
+        error: 'That code does not match. Enter a current ' +
+          'authenticator or email code, or a recovery code.',
+        code: 'two_factor_code_required',
+      });
+    }
+  }
+  const token = auth.newSessionToken();
+  const expiresAt = new Date(
+    Date.now() + EMAIL_CHANGE_HOURS * 60 * 60 * 1000);
+  const saved = await store.createEmailChange(
+    user.id, newEmail, auth.hashToken(token), expiresAt);
+  if (!saved) return sendJson(res, 404, { error: 'Account not found.' });
+  if (saved.duplicateEmail) {
+    return sendJson(res, 409, {
+      error: 'Another account already uses that email.',
+    });
+  }
+  const confirmUrl = accountOrigin(req) + '/confirm-email?token=' +
+    encodeURIComponent(token);
+  const [newResult, oldResult] = await Promise.all([
+    sendTemplateEmail('emailChangeVerify', newEmail, {
+      name: user.name, oldEmail: user.email, newEmail, confirmUrl,
+    }),
+    sendTemplateEmail('emailChangeRequested', user.email, {
+      name: user.name, oldEmail: user.email, newEmail,
+      appUrl: accountOrigin(req),
+    }),
+  ]);
+  if (!newResult.ok) {
+    // Nothing reached the new inbox: do not leave a live link
+    // behind or block the retry with the cooldown.
+    await store.deleteEmailChange(user.id);
+    return sendJson(res, 502, {
+      error: 'We could not send the confirmation email. ' +
+        'Check the new email and try again.',
+      configured: emailService.configured,
+    });
+  }
+  console.log('[nautilus] email change requested:', user.email,
+    '->', newEmail);
+  const fresh = await withAccount(await store.getUserById(user.id));
+  sendJson(res, 200, {
+    ok: true,
+    user: publicUser(fresh || saved),
+    pendingEmail: newEmail,
+    alreadySent: false,
+    sentToNewEmail: true,
+    sentToOldEmail: oldResult.ok,
+    configured: emailService.configured,
+    expiresAt: expiresAt.toISOString(),
+    message: 'Confirmation email sent to ' + newEmail +
+      '. Your login email changes only after you confirm it there.',
+  });
+}
+
+async function handleCancelEmailChange(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to change your email.' });
+  await readBody(req).catch(() => ({}));
+  const cancelled = await store.deleteEmailChange(user.id);
+  const fresh = await withAccount(await store.getUserById(user.id));
+  sendJson(res, 200, {
+    ok: true, cancelled,
+    user: publicUser(fresh || user),
+  });
+}
+
+// Step two: the new inbox confirms. POST only, so inbox scanners
+// cannot burn the single use. Flipping revokes every other
+// session, old reset/magic links, and live email codes; email
+// two-factor then sends to the new address because codes always
+// go to the account email. Stripe customer email follows when
+// this login owns the billing account. Both inboxes get a notice.
+async function handleConfirmEmailChange(req, res) {
+  const body = await readBody(req);
+  const token = String(body.token || '');
+  if (rateLimited('email-change-confirm|' + clientIp(req),
+      LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
+    return sendJson(res, 429, {
+      error: 'Too many attempts. Try again in a few minutes.',
+    });
+  }
+  if (!token) {
+    return sendJson(res, 400, {
+      error: 'This confirmation link is invalid or has expired.',
+      code: 'email_change_invalid',
+    });
+  }
+  const sessionToken = auth.parseCookies(req)[auth.SESSION_COOKIE];
+  const result = await store.consumeEmailChange(
+    auth.hashToken(token),
+    sessionToken ? auth.hashToken(sessionToken) : null);
+  if (!result) {
+    return sendJson(res, 400, {
+      error: 'This confirmation link is invalid, expired, or ' +
+        'already used. Request the change again from Profile.',
+      code: 'email_change_invalid',
+    });
+  }
+  if (result.duplicateEmail) {
+    return sendJson(res, 409, {
+      error: 'Another account already uses that email. ' +
+        'Your login email did not change.',
+      code: 'duplicate_email',
+    });
+  }
+  const user = result.user;
+  console.log('[nautilus] email changed:', result.oldEmail,
+    '->', result.newEmail);
+  let stripeEmailUpdated = false;
+  if (user.stripeCustomerId && stripe.billingConfigured()) {
+    try {
+      await stripe.updateCustomerEmail(
+        user.stripeCustomerId, result.newEmail);
+      stripeEmailUpdated = true;
+    } catch (err) {
+      console.error('[nautilus] stripe email update failed:',
+        err.message);
+    }
+  }
+  const [oldResult, newResult] = await Promise.all([
+    sendTemplateEmail('emailChanged', result.oldEmail, {
+      name: user.name, oldEmail: result.oldEmail,
+      newEmail: result.newEmail, appUrl: accountOrigin(req),
+      recipient: 'old',
+    }),
+    sendTemplateEmail('emailChanged', result.newEmail, {
+      name: user.name, oldEmail: result.oldEmail,
+      newEmail: result.newEmail, appUrl: accountOrigin(req),
+      recipient: 'new', verified: true,
+    }),
+  ]);
+  sendJson(res, 200, {
+    ok: true,
+    email: result.newEmail,
+    emailVerified: true,
+    stripeEmailUpdated,
+    sentToOldEmail: oldResult.ok,
+    sentToNewEmail: newResult.ok,
+  });
 }
 
 // Average refund/replacement cost for the money-saved estimate.
@@ -5568,6 +5816,7 @@ const PAGES = {
   '/reset-password': 'reset-password.html',
   '/forgot-password': 'forgot-password.html',
   '/verify-email': 'verify-email.html',
+  '/confirm-email': 'confirm-email.html',
   '/accept-invite': 'accept-invite.html',
   '/magic-login': 'magic-login.html',
   '/two-factor-setup': 'two-factor-setup.html',
@@ -5608,6 +5857,7 @@ const SETUP_ONLY_ALLOWED = new Set([
   'POST /api/auth/magic-link/consume',
   'POST /api/auth/reset-password',
   'POST /api/auth/verify-email',
+  'POST /api/account/email-change/confirm',
   'GET /api/team/invite',
   'POST /api/team/accept',
 ]);
@@ -5744,6 +5994,9 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/auth/me') return await handleMe(req, res);
     if (req.method === 'GET' && url.pathname === '/api/dashboard') return await handleDashboard(req, res);
     if (req.method === 'POST' && url.pathname === '/api/account/profile') return await handleUpdateProfile(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/account/email-change') return await handleRequestEmailChange(req, res);
+    if (req.method === 'DELETE' && url.pathname === '/api/account/email-change') return await handleCancelEmailChange(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/account/email-change/confirm') return await handleConfirmEmailChange(req, res);
     if (req.method === 'POST' && url.pathname === '/api/account/savings') return await handleUpdateSavings(req, res);
     if (req.method === 'POST' && url.pathname === '/api/account/company-logo') return await handleUpdateCompanyLogo(req, res);
     if (req.method === 'DELETE' && url.pathname === '/api/account/company-logo') return await handleRemoveCompanyLogo(req, res);
