@@ -35,8 +35,13 @@ test('landing pricing cards: new limits, honest feature lists', () => {
     'API for your own system',
     'Priority support',
   ]) assert.ok(html.includes(line), line);
+  // Team seats are built, with per-plan limits on the cards.
+  for (const line of ['3 team seats', '10 team seats', '25 team seats',
+    '100 team seats']) {
+    assert.ok(html.includes(line), line);
+  }
   // Unbuilt features carry a coming soon label.
-  for (const line of ['Duplicate photo detection', 'Team seats', 'Custom rules for your team']) {
+  for (const line of ['Duplicate photo detection', 'Custom rules for your team']) {
     const at = html.indexOf(line);
     assert.ok(at > -1, line);
     assert.ok(html.slice(at, at + 120).includes('Coming soon'), line + ' labelled coming soon');
