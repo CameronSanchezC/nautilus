@@ -30,6 +30,13 @@ function fakeStore(users = []) {
       }
       return n;
     },
+    async raisePlanChecksLimit(plan, to) {
+      let n = 0;
+      for (const u of users) {
+        if (u.plan === plan && u.checks_limit < to) { u.checks_limit = to; n++; }
+      }
+      return n;
+    },
   };
 }
 
@@ -40,7 +47,7 @@ function startStripeMock() {
   const calls = [];
   const prices = new Map();
   let seq = 0;
-  const state = { failPriceChecks: null };
+  const state = { failPriceChecks: null, subscriptions: [], failSubscriptionUpdate: false };
   const server = http.createServer((req, res) => {
     let raw = '';
     req.on('data', (c) => { raw += c; });
@@ -89,6 +96,23 @@ function startStripeMock() {
       }
       if (req.method === 'POST' && req.url === '/v1/checkout/sessions') {
         return json(200, { id: 'cs_' + (++seq), url: 'https://checkout.example/session' });
+      }
+      if (req.method === 'GET' && req.url.startsWith('/v1/subscriptions?')) {
+        const q = new URLSearchParams(req.url.split('?')[1]);
+        const after = q.get('starting_after');
+        let list = state.subscriptions;
+        if (after) list = list.slice(list.findIndex((x) => x.id === after) + 1);
+        const page = list.slice(0, 2); // tiny pages, to prove pagination
+        return json(200, { data: page, has_more: list.length > page.length });
+      }
+      if (req.method === 'POST' && /^\/v1\/subscriptions\/.+/.test(req.url)) {
+        if (state.failSubscriptionUpdate) {
+          return json(402, { error: { message: 'Subscription update declined by mock' } });
+        }
+        const sub = state.subscriptions.find((x) => x.id === req.url.split('/').pop());
+        const item = sub && sub.items.data.find((i) => i.id === params['items[0][id]']);
+        if (item) item.price = prices.get(params['items[0][price]']) || { id: params['items[0][price]'] };
+        return json(200, sub || { id: req.url.split('/').pop() });
       }
       if (req.method === 'GET' && /^\/v1\/subscriptions\/.+/.test(req.url)) {
         return json(200, { id: req.url.split('/').pop(), status: 'active', metadata: {} });
@@ -157,7 +181,7 @@ test('validatePricingInput: bounds and shape', () => {
   }
 });
 
-test('updatePricing: creates new monthly Stripe price, moves standard limits, keeps history', async (t) => {
+test('updatePricing: price rise keeps existing price, checks rise raises existing limits', async (t) => {
   const mock = await startStripeMock();
   withStripeEnv(t, mock);
   const users = [
@@ -178,9 +202,10 @@ test('updatePricing: creates new monthly Stripe price, moves standard limits, ke
   });
   assert.deepEqual(result.changed, ['starter'], 'unchanged Growth is untouched');
   assert.equal(result.pricing.starter.amountCents, 5900);
-  assert.equal(result.updatedUsers.starter, 1);
-  assert.equal(users[0].checks_limit, 1200, 'standard limit moves');
-  assert.equal(users[1].checks_limit, 777, 'custom limit stays');
+  assert.equal(result.updatedUsers.starter, 2, 'both existing Starter customers raised');
+  assert.equal(result.migratedSubscriptions.starter, 0, 'nobody moved up to a dearer price');
+  assert.equal(users[0].checks_limit, 1200, 'existing subscriber gets the higher checks');
+  assert.equal(users[1].checks_limit, 1200, 'below-standard limit raised to the new standard');
   assert.equal(users[2].checks_limit, 5000);
 
   const priceCreates = mock.calls.filter((c) => c.method === 'POST' && c.path === '/v1/prices');
@@ -285,8 +310,8 @@ test('admin, landing, dashboard pricing surfaces are wired and dynamic', () => {
     assert.ok(admin.includes('id="' + id + '"'), id);
   }
   assert.ok(admin.includes('/api/admin/pricing'));
-  assert.ok(admin.includes('keep the price they signed up on'),
-    'existing-subscriber behavior is stated in the UI');
+  assert.ok(admin.includes('Existing subscribers never get a worse deal'),
+    'never-worsen rule is stated in the UI');
   assert.ok(!admin.includes('\u2014'), 'admin has no em dash');
 
   const index = read('public/index.html');
@@ -398,19 +423,19 @@ test('admin pricing end to end over mock Stripe', async (t) => {
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.deepEqual(r.data.changed, ['starter']);
   assert.equal(r.data.pricing.starter.amountCents, 5900);
-  assert.equal(r.data.updatedUsers.starter, 1);
+  assert.equal(r.data.updatedUsers.starter, 1, 'existing customer raised to the new checks');
   const newPriceId = r.data.newStripePriceIds.starter;
   assert.ok(newPriceId);
   const priceCreate = mock.calls.find((c) => c.method === 'POST' && c.path === '/v1/prices');
   assert.equal(priceCreate.params.unit_amount, '5900');
   assert.equal(priceCreate.params['recurring[interval]'], 'month');
 
-  // Public pricing, member limit, and dashboard payload all moved.
+  // Public pricing moved; the existing member got the higher checks.
   r = await call('GET', '/api/pricing');
   assert.equal(r.data.pricing.starter.amountCents, 5900);
   assert.equal(r.data.pricing.starter.checksLimit, 1200);
   r = await call('GET', '/api/dashboard', { cookie: member.cookie });
-  assert.equal(r.data.user.checksLimit, 1200, 'existing Starter customer moved to new limit');
+  assert.equal(r.data.user.checksLimit, 1200, 'existing Starter customer raised to the new checks');
   assert.equal(r.data.pricing.starter.amountCents, 5900, 'dashboard carries live pricing');
 
   // A free user checking out Starter gets the new Stripe price.
@@ -454,5 +479,103 @@ test('admin pricing end to end over mock Stripe', async (t) => {
   r = await call('GET', '/api/dashboard', { cookie: member.cookie });
   assert.equal(r.data.user.plan, 'starter');
   assert.equal(r.data.user.checksLimit, 1500,
-    'webhook on the replaced price keeps Starter at the live limit');
+    'second checks rise raised the member, webhook on replaced price does not cut it');
+
+  // A subscription on a price whose metadata carries its checks limit
+  // gets exactly that limit (the deal attached to that price), even
+  // though live Starter pricing has since moved to 1500.
+  const event2 = JSON.stringify({
+    type: 'customer.subscription.updated',
+    data: { object: {
+      id: 'sub_mock', status: 'active', customer: 'cus_mock',
+      metadata: { user_id: String(member.data.user.id) },
+      items: { data: [{ price: { id: newPriceId, metadata: { plan: 'starter', checks_limit: '1200' } } }] },
+    } },
+  });
+  const ts2 = Math.floor(Date.now() / 1000);
+  const sig2 = crypto.createHmac('sha256', 'whsec_mock')
+    .update(ts2 + '.' + event2).digest('hex');
+  r = await call('POST', '/api/stripe/webhook', {
+    raw: event2,
+    headers: { 'stripe-signature': 't=' + ts2 + ',v1=' + sig2 },
+  });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  r = await call('GET', '/api/dashboard', { cookie: member.cookie });
+  assert.equal(r.data.user.checksLimit, 1500,
+    'subscribed price metadata below current limit never cuts checks');
+});
+
+
+test('updatePricing: price drop migrates existing subs down, checks cut never cuts', async (t) => {
+  const mock = await startStripeMock();
+  withStripeEnv(t, mock);
+  const users = [{ plan: 'starter', checks_limit: 1000 }];
+  const store = fakeStore(users);
+  await store.setSetting('stripe_price_starter', 'price_old_starter');
+  mock.prices.set('price_old_starter', {
+    id: 'price_old_starter', active: true, unit_amount: 4900,
+    currency: 'usd', recurring: { interval: 'month' },
+    metadata: { plan: 'starter', checks_limit: '1000' },
+  });
+  // Three subs across two mock pages: one on the old price, one already
+  // cheaper than the new price, one canceled.
+  mock.state.subscriptions = [
+    { id: 'sub_old', status: 'active', items: { data: [{ id: 'si_1', price: mock.prices.get('price_old_starter') }] } },
+    { id: 'sub_cheap', status: 'active', items: { data: [{ id: 'si_2', price: { id: 'price_cheap', unit_amount: 2900, metadata: { plan: 'starter' } } }] } },
+    { id: 'sub_gone', status: 'canceled', items: { data: [{ id: 'si_3', price: mock.prices.get('price_old_starter') }] } },
+  ];
+  const result = await stripe.updatePricing(store, {
+    starter: { amountCents: 3900, checksLimit: 800 },
+    growth: { amountCents: 14900, checksLimit: 5000 },
+  });
+  assert.equal(result.migratedSubscriptions.starter, 1, 'only the dearer active sub moved');
+  assert.equal(mock.state.subscriptions[0].items.data[0].price.id, result.stripePriceIds.starter);
+  assert.equal(mock.state.subscriptions[1].items.data[0].price.id, 'price_cheap',
+    'already-cheaper subscriber is never moved up');
+  assert.equal(users[0].checks_limit, 1000, 'checks cut does not cut existing subscribers');
+  assert.equal(result.updatedUsers.starter, 0);
+  const update = mock.calls.find((c) => c.method === 'POST' && c.path === '/v1/subscriptions/sub_old');
+  assert.equal(update.params['items[0][id]'], 'si_1');
+  assert.equal(update.params['items[0][price]'], result.stripePriceIds.starter);
+  assert.equal(update.params.proration_behavior, 'none', 'lower price from next renewal');
+});
+
+test('updatePricing: historical dearer price migrates even when live price rises', async (t) => {
+  const mock = await startStripeMock();
+  withStripeEnv(t, mock);
+  const store = fakeStore([{ plan: 'starter', checks_limit: 1000 }]);
+  mock.state.subscriptions = [
+    { id: 'sub_hist', status: 'trialing', items: { data: [{ id: 'si_h', price: { id: 'price_hist', unit_amount: 6900, metadata: { plan: 'starter', checks_limit: '1000' } } }] } },
+  ];
+  const result = await stripe.updatePricing(store, {
+    starter: { amountCents: 5900, checksLimit: 1200 },
+    growth: { amountCents: 14900, checksLimit: 5000 },
+  });
+  assert.equal(result.migratedSubscriptions.starter, 1,
+    'subscriber paying 6900 moves down to 5900 even though live rose from 4900');
+  assert.equal(store.users[0].checks_limit, 1200);
+});
+
+test('updatePricing: subscription migration failure saves no settings', async (t) => {
+  const mock = await startStripeMock();
+  withStripeEnv(t, mock);
+  mock.state.failSubscriptionUpdate = true;
+  const store = fakeStore([{ plan: 'starter', checks_limit: 1000 }]);
+  await store.setSetting('stripe_price_starter', 'price_old_starter');
+  mock.prices.set('price_old_starter', {
+    id: 'price_old_starter', active: true, unit_amount: 4900,
+    currency: 'usd', recurring: { interval: 'month' }, metadata: { plan: 'starter' },
+  });
+  mock.state.subscriptions = [
+    { id: 'sub_old', status: 'active', items: { data: [{ id: 'si_1', price: mock.prices.get('price_old_starter') }] } },
+  ];
+  await assert.rejects(
+    stripe.updatePricing(store, {
+      starter: { amountCents: 3900, checksLimit: 1200 },
+      growth: { amountCents: 14900, checksLimit: 5000 },
+    }),
+    /Subscription update declined by mock/);
+  assert.equal(await store.getSetting('pricing_starter_amount_cents'), null,
+    'settings untouched, so retrying the save retries the migration');
+  assert.equal(store.users[0].checks_limit, 1000, 'checks not raised before migration succeeds');
 });
