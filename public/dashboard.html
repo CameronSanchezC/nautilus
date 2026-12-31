@@ -1009,23 +1009,143 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
 }
 
 /* ---------- mobile Settings list (Dec 31 2026) ----------
-   No pills, no top strip. Settings opens a full list of rows with
-   chevrons; tapping one opens that page only, with a back link to
-   the list. Desktop keeps the beige left bar. */
-.settings-chev,.settings-list-back{display:none}
+   No pills, no top strip, no beige strip or cards. The list matches
+   the main sidebar exactly: same background, padding, row height,
+   font, icons, and subtle highlight as Home / Run a check / History.
+   Tapping a row opens that page only, with a back row to the list.
+   Desktop keeps the beige left bar, icons and chevrons hidden. */
+.settings-nav-icon,.settings-chev,.settings-list-back{display:none}
 @media(max-width:900px){
  body.settings-open.settings-list main>.section.active{display:none}
  body.settings-open.settings-detail .settings-nav{display:none}
- body.settings-open .settings-nav{padding:18px 16px 24px;background:transparent;border-bottom:0}
- html[data-theme="dark"] body.settings-open .settings-nav{background:transparent}
- body.settings-open .settings-back{width:auto;margin:0 0 14px;padding:6px 2px;font-size:14px}
- body.settings-open .settings-nav-title{margin:0 2px 14px;font-size:24px}
- body.settings-open .settings-nav-list{display:grid;gap:0;border-top:1px solid var(--line)}
- body.settings-open .settings-nav-item{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:56px;padding:16px 4px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;font-size:16px;font-weight:550;color:var(--ink);text-align:left}
- body.settings-open .settings-nav-item.active{background:transparent;font-weight:550}
- body.settings-open .settings-chev{display:block;flex:none;color:var(--muted);font-size:22px;line-height:1}
- body.settings-open.settings-detail .settings-list-back{display:block;margin:14px 16px 0;padding:6px 2px;background:transparent;border:0;cursor:pointer;font-family:var(--sans);font-size:14px;font-weight:600;color:var(--text-2)}
+ body.settings-open .settings-nav{padding:16px 12px 14px;background:var(--bg);border:0}
+ html[data-theme="dark"] body.settings-open .settings-nav{background:var(--bg)}
+ body.settings-open .settings-back,body.settings-open .settings-nav-item,body.settings-open.settings-detail .settings-list-back{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:7px 10px;border:0;border-radius:9px;background:transparent;cursor:pointer;font-family:var(--sans);font-size:15px;font-weight:500;line-height:1.25;color:var(--text-2);text-align:left}
+ body.settings-open .settings-back{margin:0}
+ body.settings-open .settings-back:hover,body.settings-open .settings-nav-item:hover,body.settings-open.settings-detail .settings-list-back:hover{background:var(--hover-2);color:var(--ink)}
+ body.settings-open .settings-nav-title{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted);padding:16px 10px 5px;margin:0}
+ body.settings-open .settings-nav-list{display:grid;gap:2px;border:0;background:transparent}
+ body.settings-open .settings-nav-icon{display:block;width:18px;height:18px;flex:none}
+ body.settings-open .settings-nav-text{flex:1;min-width:0}
+ body.settings-open .settings-nav-item.active{background:#e6eae7;color:var(--ink);font-weight:650}
+ body.settings-open .settings-nav-item.active .settings-nav-icon{color:var(--teal-deep)}
+ html[data-theme="dark"] body.settings-open .settings-nav-item.active{background:rgba(255,255,255,.13);color:#fff}
+ html[data-theme="dark"] body.settings-open .settings-nav-item.active .settings-nav-icon{color:#fff}
+ body.settings-open .settings-chev{display:block;flex:none;color:var(--muted);font-size:18px;line-height:1}
+ body.settings-open.settings-detail .settings-list-back{width:calc(100% - 24px);margin:12px 12px 0}
  body.settings-open.settings-detail main>.section.active{padding-top:12px}
+}
+
+/* ---------- mobile Settings cohesion (Dec 31 2026) ----------
+   One pattern on every Settings page, matching the sidebar and
+   dashboard: 24px heading, 16px cards with 16px/14px padding,
+   11px rows, 13px labels, 15px values, 40px buttons, 44px inputs,
+   one pill size, one note size. No page invents its own scale. */
+@media(max-width:900px){
+ body.settings-open.settings-detail main>.section.active{padding:14px 14px 56px}
+ body.settings-open .section-head{margin:0 0 12px}
+ body.settings-open .section-head h1{font-size:24px;font-weight:650;letter-spacing:-.02em;line-height:1.2}
+ body.settings-open .account-grid .card,body.settings-open [data-section="billing"] .panel,body.settings-open [data-section="team"] .panel,body.settings-open [data-section="integrations"] .panel{padding:16px 14px;border:1px solid var(--line);border-radius:16px;box-shadow:none}
+ body.settings-open .account-grid{gap:12px}
+ body.settings-open .settings-page-status{font-size:14.5px;font-weight:650;line-height:1.45;margin:0 0 10px;overflow-wrap:anywhere}
+ body.settings-open .settings-subhead,body.settings-open h3.settings-subhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 8px;font-size:15px;font-weight:650;line-height:1.3;color:var(--ink)}
+ body.settings-open .settings-subhead:first-of-type{margin-top:12px}
+ body.settings-open .settings-subhead h3{font-size:15px;font-weight:650;line-height:1.3;margin:0;min-width:0}
+ body.settings-open .note{font-size:13.5px;line-height:1.5;color:var(--text-3);margin:0;overflow-wrap:anywhere}
+ body.settings-open .note+.note{margin-top:8px}
+ body.settings-open p.note:empty{display:none}
+ body.settings-open label{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted);margin:0 0 6px}
+ body.settings-open .field{margin:12px 0;min-width:0}
+ body.settings-open input,body.settings-open select,body.settings-open textarea{width:100%;max-width:100%;min-width:0;min-height:44px;padding:10px 12px;border:1px solid var(--border-strong);border-radius:12px;background:var(--surface-2);color:var(--ink);font-size:16px;line-height:1.35;box-sizing:border-box}
+ body.settings-open textarea{min-height:0;padding:11px 12px;resize:vertical}
+ body.settings-open select{padding-right:38px}
+ body.settings-open .btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 16px;border-radius:999px;font-size:14px;font-weight:650;line-height:1.25;text-align:center;white-space:normal}
+ body.settings-open .billing-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+ body.settings-open .billing-actions .btn{flex:1 1 auto;max-width:100%}
+ body.settings-open .status-pill,body.settings-open .verified-pill,body.settings-open .int-status{display:inline-flex;align-items:center;flex:none;min-height:24px;padding:2px 10px;border-radius:999px;font-size:11.5px;font-weight:700;line-height:1.3;letter-spacing:0;text-transform:none;white-space:nowrap;word-break:normal}
+ body.settings-open .verified-pill{margin-left:0}
+ body.settings-open .empty{padding:8px 0;font-size:14px;line-height:1.5}
+ /* Profile */
+ body.settings-open .profile-head{margin:0 0 4px}
+ body.settings-open #profile-card>.field{margin:8px 0 4px}
+ body.settings-open .logo-row{gap:12px;margin:6px 0 10px;align-items:center}
+ body.settings-open .logo-preview{width:48px;height:48px;border-radius:12px;font-size:14px}
+ body.settings-open .logo-actions{gap:8px}
+ body.settings-open .logo-note{display:block;font-size:12.5px;line-height:1.45;margin-top:6px;color:var(--muted)}
+ body.settings-open .profile-rows .field{grid-template-columns:92px minmax(0,1fr);align-items:center;gap:12px;padding:11px 0;margin:0}
+ body.settings-open .profile-rows label{margin:0}
+ body.settings-open .account .field .profile-value{font-size:15px;font-weight:600;line-height:1.35;padding:0;text-align:right;min-width:0;overflow-wrap:anywhere}
+ body.settings-open .profile-static{grid-template-columns:minmax(0,1fr);gap:4px;padding:11px 0}
+ body.settings-open .profile-static dt{font-size:13px;font-weight:600;color:var(--muted)}
+ body.settings-open .profile-static dd.break-any{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0;font-size:15px;font-weight:600;text-align:left;word-break:normal;overflow-wrap:normal}
+ body.settings-open .profile-static dd #acc-email{flex:0 1 auto;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:normal;overflow-wrap:normal}
+ body.settings-open .danger-zone{margin-top:16px;padding:16px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+ body.settings-open .danger-zone h2{font-family:var(--sans);font-size:15px;font-weight:650;margin:0 0 4px}
+ /* Security */
+ body.settings-open #two-factor-qr{width:min(220px,100%)!important;margin:12px 0!important;border-radius:16px}
+ body.settings-open .mono{font-size:13px;line-height:1.6;overflow-wrap:anywhere;word-break:normal}
+ /* Notifications */
+ body.settings-open .notify-row{gap:14px;padding:11px 0;align-items:center}
+ body.settings-open .notify-copy{min-width:0}
+ body.settings-open .notify-copy strong{font-size:15px;font-weight:650;line-height:1.35}
+ body.settings-open .notify-copy span{font-size:13px;line-height:1.45;margin-top:2px}
+ body.settings-open .notify-switch{flex:none}
+ /* Reply drafts */
+ body.settings-open .reply-settings .field{margin:12px 0}
+ body.settings-open .reply-settings textarea{padding:11px 12px}
+ /* Billing */
+ body.settings-open .billing-rows{grid-template-columns:104px minmax(0,1fr);font-size:14px}
+ body.settings-open .billing-rows dt,body.settings-open .billing-rows dd{padding:11px 0;line-height:1.4}
+ body.settings-open .billing-rows dt{font-size:13px;font-weight:600;color:var(--muted);padding-right:12px}
+ body.settings-open .billing-rows dd{font-size:15px;font-weight:600;min-width:0;text-align:right;word-break:normal;overflow-wrap:anywhere}
+ body.settings-open .billing-invoices{margin-top:16px;padding-top:4px}
+ body.settings-open .billing-invoices h3{font-size:15px;font-weight:650;margin:0 0 4px}
+ body.settings-open .invoice-row{gap:6px 10px;padding:11px 0;font-size:14px;align-items:center}
+ body.settings-open .invoice-main{flex:1 1 140px;min-width:0;overflow-wrap:anywhere}
+ body.settings-open .invoice-main strong{font-size:14.5px}
+ body.settings-open .invoice-main span{font-size:12.5px}
+ body.settings-open .invoice-links{flex-wrap:wrap;gap:10px}
+ /* Team */
+ body.settings-open [data-section="team"] .panel>.note{margin:0 0 12px!important}
+ body.settings-open [data-section="team"] .team-row{gap:8px;padding:11px 0;align-items:center}
+ body.settings-open .team-who{flex:1 1 160px;min-width:0;word-break:normal;overflow-wrap:anywhere}
+ body.settings-open .team-who strong{font-size:15px;font-weight:650;line-height:1.35}
+ body.settings-open .team-who span{font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+ body.settings-open .team-controls{flex:1 1 100%;gap:8px}
+ body.settings-open .team-controls select,body.settings-open #team-invite-role{flex:1 1 120px;min-width:0;min-height:44px;padding:10px 38px 10px 12px;border-radius:12px;font-size:15px;font-weight:600}
+ body.settings-open .team-controls .btn{flex:1 1 auto}
+ body.settings-open #team-invite-email{flex:1 1 100%!important;min-width:0!important}
+ body.settings-open #team-invite-link{word-break:normal;overflow-wrap:anywhere}
+ /* Integrations */
+ body.settings-open [data-section="integrations"] .panel>.note{margin:0 0 14px!important}
+ body.settings-open .locked-banner{padding:14px;border-radius:16px;margin:0 0 14px}
+ body.settings-open .locked-banner p{font-size:14px;line-height:1.55;margin:0 0 12px}
+ body.settings-open .reveal{padding:14px;border-radius:16px;margin:12px 0}
+ body.settings-open [data-section="integrations"] .int-list{gap:10px;margin-top:10px}
+ body.settings-open [data-section="integrations"] .int-item{border:1px solid var(--line);border-radius:16px;box-shadow:none;overflow:hidden}
+ body.settings-open [data-section="integrations"] .int-head{min-height:64px;padding:12px 14px;gap:12px;align-items:center}
+ body.settings-open [data-section="integrations"] .int-mark{width:36px;height:36px;border-radius:12px;font-size:15px}
+ body.settings-open [data-section="integrations"] .int-head-text{min-width:0}
+ body.settings-open [data-section="integrations"] .int-head-text h3{font-size:15px;font-weight:650;line-height:1.3}
+ body.settings-open [data-section="integrations"] .int-head-text p{font-size:13px;line-height:1.45;margin-top:2px}
+ body.settings-open [data-section="integrations"] .int-chev{width:18px;height:18px;flex:none;color:var(--muted)}
+ body.settings-open [data-section="integrations"] .int-body{padding:0 14px 14px}
+ body.settings-open [data-section="integrations"] .int-body ol{margin:10px 0 10px 18px;font-size:13.5px;line-height:1.55;color:var(--text-2)}
+ body.settings-open [data-section="integrations"] .int-body li{margin-bottom:6px;overflow-wrap:anywhere}
+ body.settings-open .gorgias-form{gap:10px;margin:12px 0}
+ body.settings-open .gorgias-form .field{margin:0}
+ body.settings-open [data-section="integrations"] .key-row{gap:6px 10px;padding:11px 0;font-size:14px;align-items:center}
+ body.settings-open [data-section="integrations"] .key-row strong{min-width:0;font-size:14.5px;overflow-wrap:anywhere}
+ body.settings-open [data-section="integrations"] .key-row .meta{font-size:12.5px}
+ body.settings-open [data-section="integrations"] .key-row .spacer{margin-left:auto}
+ body.settings-open #key-name{flex:1 1 100%;min-width:0}
+ body.settings-open .code{padding:12px;border-radius:12px;font-size:12px;line-height:1.6;max-width:100%;overflow-x:auto}
+}
+@media(max-width:380px){
+ body.settings-open .profile-rows .field{grid-template-columns:84px minmax(0,1fr);gap:10px}
+ body.settings-open .billing-rows{grid-template-columns:96px minmax(0,1fr)}
+ body.settings-open .billing-actions .btn{flex:1 1 100%}
+ body.settings-open .int-status{display:none}
 }
 </style>
 </head>
@@ -1143,19 +1263,19 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
 
 </section>
 <aside class="settings-nav" id="settings-nav" aria-label="Settings">
-  <button class="settings-back" type="button" data-nav="overview">&larr; Back to dashboard</button>
+  <button class="settings-back" type="button" data-nav="overview"><svg class="settings-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span class="settings-nav-text">Back to dashboard</span></button>
   <div class="settings-nav-title">Settings</div>
   <nav class="settings-nav-list">
-    <button class="settings-nav-item" type="button" data-nav="account" data-settings-page="profile" data-scroll="profile-card"><span>Profile</span><span class="settings-chev" aria-hidden="true">&rsaquo;</span></button>
-    <button class="settings-nav-item" type="button" data-nav="account" data-settings-page="security" data-scroll="two-factor-card"><span>Security</span><span class="settings-chev" aria-hidden="true">&rsaquo;</span></button>
-    <button class="settings-nav-item" type="button" data-nav="account" data-settings-page="notifications" data-scroll="notifications-card"><span>Notifications</span><span class="settings-chev" aria-hidden="true">&rsaquo;</span></button>
-    <button class="settings-nav-item" type="button" data-nav="account" data-settings-page="reply" data-scroll="reply-settings-card"><span>Reply drafts</span><span class="settings-chev" aria-hidden="true">&rsaquo;</span></button>
-    <button class="settings-nav-item" type="button" data-nav="billing" data-settings-page="billing"><span>Billing</span><span class="settings-chev" aria-hidden="true">&rsaquo;</span></button>
-    <button class="settings-nav-item" type="button" data-nav="team" data-settings-page="team"><span>Team</span><span class="settings-chev" aria-hidden="true">&rsaquo;</span></button>
-    <button class="settings-nav-item" id="settings-integrations-row" style="display:none" type="button" data-nav="integrations" data-settings-page="integrations"><span>Integrations</span><span class="settings-chev" aria-hidden="true">&rsaquo;</span></button>
+    <button class="settings-nav-item" type="button" data-nav="account" data-settings-page="profile" data-scroll="profile-card"><svg class="settings-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg><span class="settings-nav-text">Profile</span><span class="settings-chev" aria-hidden="true">&rsaquo;</span></button>
+    <button class="settings-nav-item" type="button" data-nav="account" data-settings-page="security" data-scroll="two-factor-card"><svg class="settings-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/></svg><span class="settings-nav-text">Security</span><span class="settings-chev" aria-hidden="true">&rsaquo;</span></button>
+    <button class="settings-nav-item" type="button" data-nav="account" data-settings-page="notifications" data-scroll="notifications-card"><svg class="settings-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="settings-nav-text">Notifications</span><span class="settings-chev" aria-hidden="true">&rsaquo;</span></button>
+    <button class="settings-nav-item" type="button" data-nav="account" data-settings-page="reply" data-scroll="reply-settings-card"><svg class="settings-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/></svg><span class="settings-nav-text">Reply drafts</span><span class="settings-chev" aria-hidden="true">&rsaquo;</span></button>
+    <button class="settings-nav-item" type="button" data-nav="billing" data-settings-page="billing"><svg class="settings-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/></svg><span class="settings-nav-text">Billing</span><span class="settings-chev" aria-hidden="true">&rsaquo;</span></button>
+    <button class="settings-nav-item" type="button" data-nav="team" data-settings-page="team"><svg class="settings-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-5.5 6.5-5.5s6.5 1.9 6.5 5.5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.1M18.5 14.9c1.9.8 3 2.4 3 5.1"/></svg><span class="settings-nav-text">Team</span><span class="settings-chev" aria-hidden="true">&rsaquo;</span></button>
+    <button class="settings-nav-item" id="settings-integrations-row" style="display:none" type="button" data-nav="integrations" data-settings-page="integrations"><svg class="settings-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v5"/></svg><span class="settings-nav-text">Integrations</span><span class="settings-chev" aria-hidden="true">&rsaquo;</span></button>
   </nav>
 </aside>
-<button class="settings-list-back" type="button" id="settings-list-back">&larr; Settings</button>
+<button class="settings-list-back" type="button" id="settings-list-back"><svg class="settings-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span class="settings-nav-text">Settings</span></button>
 <section class="section" data-section="billing">
   <div class="section-head"><h1>Billing</h1></div>
   <div class="panel" id="billing">
