@@ -260,9 +260,7 @@ body.modal-open{overflow:hidden}
 .crm-row.crm-live{background:linear-gradient(180deg,#f4faf5,#eef6f0);border-color:#bcd8c6}
 .crm-row.crm-live:hover{background:linear-gradient(180deg,#eef7f0,#e6f2e9);border-color:#a8cbb5}
 .gorgias-logo{height:38px;width:auto;max-width:190px;display:block}
-.zendesk-logo{width:96px;height:auto;display:block}
-.kustomer-logo{width:176px;height:auto;max-width:100%;display:block}
-@media(max-width:640px){.gorgias-logo{height:34px}.kustomer-logo{width:150px}}
+@media(max-width:640px){.gorgias-logo{height:34px}}
 
 /* example walkthrough */
 .walk{margin-top:14px;display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:0;overflow:hidden;border:1px solid rgba(255,255,255,.22);border-radius:24px;background:rgba(255,255,255,.065)}
@@ -817,8 +815,7 @@ body:has(header.menu-open){overflow:hidden}
     </div>
     <div class="crm-list">
       <div class="crm-row crm-live reveal"><h3><img class="gorgias-logo" src="/assets/gorgias-logo.svg" alt="Gorgias" width="176" height="48" loading="lazy"></h3><span class="soon live">Available</span><p>Connect from your dashboard. Each checked photo adds a private note and tag. <strong>Only damage claims checked. No wasted checks, no customer photos touched otherwise.</strong></p></div>
-      <div class="crm-row reveal"><h3><img class="zendesk-logo" src="/assets/zendesk-logo.svg" alt="Zendesk" width="78" height="56" loading="lazy"></h3><span class="soon">Coming soon</span><p>Verdict and evidence in the sidebar.</p></div>
-      <div class="crm-row reveal"><h3><img class="kustomer-logo" src="/assets/kustomer-logo.png" alt="Kustomer" width="2214" height="401" loading="lazy"></h3><span class="soon">Coming soon</span><p>Verdict and evidence on the conversation.</p></div>
+      <div class="crm-row crm-live reveal"><h3>API</h3><span class="soon live">Available</span><p>Send a claim photo from your own system. Get the verdict, risk score, evidence, and reply draft back.</p></div>
     </div>
   </div>
 </section>
@@ -912,8 +909,8 @@ body:has(header.menu-open){overflow:hidden}
         <p>For checking every claim photo.</p>
         <ul>
           <li>Everything in Starter</li>
-          <li>Reply drafts you can send as is</li>
           <li>25 team seats</li>
+          <li>Email support</li>
         </ul>
         <button class="btn plan-btn" type="button" data-plan="growth">Start with Growth</button>
       </div>
@@ -972,7 +969,7 @@ body:has(header.menu-open){overflow:hidden}
       <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">Do you check every customer photo?<span class="chev">+</span></button>
         <div class="faq-a">No. Only damage claims checked. No wasted checks, no customer photos touched otherwise. In Gorgias, non-damage photos are skipped and use no check.</div></div>
       <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">Which help desks do you work with?<span class="chev">+</span></button>
-        <div class="faq-a">Gorgias and API are available. Zendesk and Kustomer are coming soon.</div></div>
+        <div class="faq-a">Gorgias and API are available on paid plans.</div></div>
       <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">What does it cost?<span class="chev">+</span></button>
         <div class="faq-a">Free: 20 dashboard checks a month, no card. Starter: <span data-price="starter">$49</span> a month for <span data-checks="starter">1,000</span> checks with Gorgias and API. Growth: <span data-price="growth">$149</span> for <span data-checks="growth">5,000</span> checks.</div></div>
     </div>
