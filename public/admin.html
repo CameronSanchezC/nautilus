@@ -753,13 +753,13 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
    Compact rows, small section labels, bottom group anchored.
    Light theme stays light; night mode uses the dark variables. */
 .sidebar{width:232px;padding:14px 12px 12px;gap:2px}
-.sidebar>.side-item,.sidebar>.side-label,.sidebar>.side-search{flex:none}
+.sidebar>.side-item,.sidebar>.side-label{flex:none}
 .side-label{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted);padding:16px 10px 5px}
 .side-item{min-height:38px;padding:7px 10px;gap:10px;border-radius:9px;font-size:15px;font-weight:500;line-height:1.25}
 .side-item svg{width:18px;height:18px}
 .side-item.active{font-weight:600}
 .side-item .badge{font-size:12px;font-weight:600;padding:1px 8px;line-height:18px}
-.sidebar-collapse{min-height:32px;justify-content:flex-end;padding:4px 8px;color:var(--muted)}
+.sidebar-collapse{min-height:32px;justify-content:flex-start;padding:4px 10px;color:var(--muted)}
 .sidebar-collapse:hover{background:none;color:var(--ink)}
 .theme-toggle{margin-top:0}
 .side-spacer{flex:1 1 auto;min-height:16px;border-bottom:none;margin-bottom:6px}
@@ -770,7 +770,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 }
 @media(min-width:901px){
  html.sidebar-collapsed .sidebar{width:64px;padding-left:10px;padding-right:10px}
- html.sidebar-collapsed .sidebar-collapse{justify-content:center;padding-left:0;padding-right:0}
+ html.sidebar-collapsed .sidebar-collapse{justify-content:flex-start;padding-left:10px;padding-right:0}
 }
 </style>
 </head>

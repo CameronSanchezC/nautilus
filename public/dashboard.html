@@ -653,13 +653,13 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
    Compact rows, small section labels, bottom group anchored.
    Light theme stays light; night mode uses the dark variables. */
 .sidebar{width:232px;padding:14px 12px 12px;gap:2px}
-.sidebar>.side-item,.sidebar>.side-label,.sidebar>.side-search{flex:none}
+.sidebar>.side-item,.sidebar>.side-label{flex:none}
 .side-label{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted);padding:16px 10px 5px}
 .side-item{min-height:38px;padding:7px 10px;gap:10px;border-radius:9px;font-size:15px;font-weight:500;line-height:1.25}
 .side-item svg{width:18px;height:18px}
 .side-item.active{font-weight:600}
 .side-item .badge{font-size:12px;font-weight:600;padding:1px 8px;line-height:18px}
-.sidebar-collapse{min-height:32px;justify-content:flex-end;padding:4px 8px;color:var(--muted)}
+.sidebar-collapse{min-height:32px;justify-content:flex-start;padding:4px 10px;color:var(--muted)}
 .sidebar-collapse:hover{background:none;color:var(--ink)}
 .theme-toggle{margin-top:0}
 .side-spacer{flex:1 1 auto;min-height:16px;border-bottom:none;margin-bottom:6px}
@@ -670,26 +670,16 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 }
 @media(min-width:901px){
  html.sidebar-collapsed .sidebar{width:64px;padding-left:10px;padding-right:10px}
- html.sidebar-collapsed .sidebar-collapse{justify-content:center;padding-left:0;padding-right:0}
+ html.sidebar-collapsed .sidebar-collapse{justify-content:flex-start;padding-left:10px;padding-right:0}
 }
 
-.side-search{display:flex;align-items:center;gap:8px;min-height:38px;margin:2px 0 10px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--hover-2);color:var(--muted)}
-.side-search:focus-within{border-color:var(--border-strong);color:var(--ink)}
-.side-search button{display:flex;align-items:center;justify-content:center;flex:none;width:22px;height:30px;padding:0;border:none;background:none;color:inherit;cursor:pointer}
-.side-search button svg{width:17px;height:17px}
-.side-search input{flex:1;min-width:0;border:none;outline:none;background:none;color:var(--ink);font:500 15px var(--sans);padding:0}
-.side-search input::placeholder{color:var(--muted)}
-.side-search kbd{flex:none;font:600 11px var(--sans);color:var(--muted)}
 .side-company{gap:9px;font-weight:600}
 .side-company .side-text{flex:1}
 .side-company-gear{display:flex;flex:none;margin-left:auto;color:var(--muted)}
 .side-company-gear svg{width:16px;height:16px}
 .side-company.active .side-company-gear{color:inherit;opacity:.75}
 .company-tile{width:28px;height:28px;border-radius:8px;font-size:10px}
-@media(max-width:900px){.side-search{min-height:44px}.side-search kbd{display:none}}
 @media(min-width:901px){
- html.sidebar-collapsed .side-search{justify-content:center;padding:0}
- html.sidebar-collapsed .side-search input,html.sidebar-collapsed .side-search kbd{display:none}
  html.sidebar-collapsed .side-company{justify-content:center}
  html.sidebar-collapsed .side-company-gear{display:none}
 }
@@ -700,6 +690,49 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 .settings-row-end{display:flex;align-items:center;gap:8px;flex:none;color:var(--text-2)}
 .settings-row-end svg{width:18px;height:18px}
 .settings-row .theme-state{margin-left:0}
+
+/* Company logo replaces the initials tile when uploaded. */
+.company-tile{overflow:hidden}
+.company-tile img{width:100%;height:100%;object-fit:cover;display:block}
+.logo-row{display:flex;align-items:center;gap:14px;margin:4px 0 18px}
+.logo-preview{width:56px;height:56px;flex:none;border-radius:14px;display:flex;align-items:center;justify-content:center;background:#1f6f5b;color:#fff;font-size:16px;font-weight:800;letter-spacing:.04em;overflow:hidden}
+.logo-preview img{width:100%;height:100%;object-fit:cover;display:block}
+.logo-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.logo-note{font-size:13px;color:var(--muted);margin-top:6px}
+/* Company popup menu above the company row, Shopify style. */
+.sidebar{position:sticky}
+.company-menu{position:absolute;left:12px;right:12px;bottom:64px;z-index:96;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 44px rgba(8,19,26,.20);padding:6px;display:none}
+.company-menu.open{display:block}
+.company-menu-head{padding:10px 10px 8px;border-bottom:1px solid var(--line);margin-bottom:6px;min-width:0}
+.company-menu-head strong{display:block;font-size:15px;font-weight:650;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.company-menu-head span{display:block;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.company-menu-item{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:7px 10px;border:none;border-radius:9px;background:none;color:var(--text-2);font:500 15px var(--sans);text-align:left;cursor:pointer}
+.company-menu-item svg{width:18px;height:18px;flex:none}
+.company-menu-item:hover,.company-menu-item:focus-visible{background:var(--hover-2);color:var(--ink);outline:none}
+.company-menu-item .menu-state{margin-left:auto;font-size:13px;color:var(--muted)}
+.company-menu-sep{border-top:1px solid var(--line);margin:6px 0}
+@media(min-width:901px){
+ html.sidebar-collapsed .company-menu{left:10px;right:auto;width:232px;bottom:64px}
+}
+@media(max-width:900px){
+ .company-menu{bottom:76px}
+ .company-menu-item{min-height:44px}
+}
+/* Billing overview rows and invoices, compact. */
+.billing-rows{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 26px;font-size:15px;margin-top:6px}
+.billing-rows dt{color:var(--muted)}
+.billing-rows dd{font-weight:600;color:var(--ink);min-width:0;overflow-wrap:anywhere}
+.billing-invoices{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+.billing-invoices h3{font-size:16px;font-weight:650;margin:0 0 10px;color:var(--ink)}
+.invoice-row{display:flex;align-items:center;gap:14px;padding:10px 2px;border-top:1px solid var(--line);font-size:14.5px;flex-wrap:wrap}
+.invoice-row:first-of-type{border-top:none}
+.invoice-main{flex:1;min-width:150px}
+.invoice-main strong{display:block;color:var(--ink);font-weight:650}
+.invoice-main span{color:var(--muted);font-size:13px}
+.invoice-amount{font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
+.invoice-status{font-size:12.5px;font-weight:650;color:var(--muted);text-transform:capitalize}
+.invoice-links{display:flex;gap:12px}
+.invoice-links a{font-weight:600;font-size:13.5px}
 </style>
 </head>
 <body>
@@ -716,7 +749,6 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 <div class="layout">
 <nav class="sidebar" id="sidebar" aria-label="Dashboard">
   <button class="side-item sidebar-collapse" id="sidebar-collapse" type="button" aria-label="Collapse sidebar" aria-expanded="true" aria-controls="sidebar" title="Collapse sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6l-6 6 6 6M18 6l-6 6 6 6"/></svg></button>
-  <div class="side-search"><button type="button" id="side-search-btn" aria-label="Search history" title="Search history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button><input id="side-search" type="search" placeholder="Search" aria-label="Search history by claim or ticket ID" autocomplete="off"><kbd aria-hidden="true">&#8984;K</kbd></div>
   <button aria-label="Overview" title="Overview" class="side-item" type="button" data-nav="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg><span class="side-text">Overview</span></button>
   <button aria-label="Run a check" title="Run a check" class="side-item" type="button" data-nav="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span class="side-text">Run a check</span></button>
   <button aria-label="History" title="History" class="side-item" type="button" data-nav="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="side-text">History</span><span class="badge" id="nav-history-count" style="display:none"></span></button>
@@ -724,7 +756,16 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   <div class="side-label" id="side-connect-label" style="display:none">Connect</div>
   <button aria-label="Integrations" title="Integrations" class="side-item" id="side-integrations" type="button" data-nav="integrations" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v5"/></svg><span class="side-text">Integrations</span></button>
   <div class="side-spacer" aria-hidden="true"></div>
-  <button aria-label="Settings" title="Settings" class="side-item side-company" id="side-company" type="button" data-nav="settings" style="display:none"><span class="company-tile" id="company-tile" aria-hidden="true"></span><span class="side-text" id="side-company-name"></span><span class="side-company-gear" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55h.01a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></span></button>
+  <button aria-label="Settings" title="Settings" class="side-item side-company" id="side-company" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="company-menu" style="display:none"><span class="company-tile" id="company-tile" aria-hidden="true"></span><span class="side-text" id="side-company-name"></span><span class="side-company-gear" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55h.01a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></span></button>
+  <div class="company-menu" id="company-menu" role="menu" aria-label="Company menu">
+    <div class="company-menu-head"><strong id="company-menu-name"></strong><span id="company-menu-email"></span></div>
+    <button class="company-menu-item" type="button" role="menuitem" data-nav="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1 0 0 0 1.87.34h.01a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1 0 0 0 1 1.55h.01a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1 0 0 0-.34 1.87v.01a1.7 1 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>Settings</button>
+    <button class="company-menu-item" type="button" role="menuitem" data-nav="account" data-scroll="profile-card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>Profile</button>
+    <button class="company-menu-item" type="button" role="menuitem" data-nav="billing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/></svg>Billing</button>
+    <div class="company-menu-sep" aria-hidden="true"></div>
+    <button class="company-menu-item" type="button" role="menuitem" id="company-menu-theme" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg>Night mode<span class="menu-state" id="company-menu-theme-state">Off</span></button>
+    <button class="company-menu-item" type="button" role="menuitem" id="company-menu-logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>Log out</button>
+  </div>
 </nav>
 <main>
 <section class="section" data-section="overview">
@@ -826,8 +867,13 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   <div class="section-head"><h1>Billing</h1></div>
   <div class="panel" id="billing">
     <p class="note" id="billing-summary" style="margin-top:10px">Loading your plan…</p>
+    <dl class="billing-rows" id="billing-rows" style="display:none"></dl>
     <div class="billing-actions" id="billing-actions"></div>
     <p class="note" id="billing-note" style="margin-top:12px"></p>
+    <div class="billing-invoices" id="billing-invoices" style="display:none">
+      <h3>Invoices</h3>
+      <div id="billing-invoice-list"></div>
+    </div>
     <div class="billing-actions"><button class="btn btn-ghost btn-sm" type="button" id="billing-detail-btn">View plan details</button><a class="btn btn-ghost btn-sm" href="/plans">Compare plans</a></div>
   </div>
 
@@ -976,6 +1022,21 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       <div class="profile-head">
         <div class="kicker">Account</div>
         <button class="btn btn-ghost btn-xs" type="button" id="acc-edit-profile">Edit profile</button>
+      </div>
+      <div class="field">
+        <label>Company logo</label>
+        <div class="logo-row">
+          <span class="logo-preview" id="logo-preview" aria-hidden="true"></span>
+          <span>
+            <span class="logo-actions" id="logo-actions">
+              <button class="btn btn-ghost btn-xs" type="button" id="logo-upload-btn">Upload logo</button>
+              <button class="btn btn-ghost btn-xs" type="button" id="logo-remove-btn" style="display:none">Remove</button>
+            </span>
+            <span class="logo-note" id="logo-note">PNG, JPG, or WebP. Square works best; it shows in the sidebar for your whole team.</span>
+          </span>
+        </div>
+        <input id="logo-file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+        <p class="note" id="logo-status" role="status" aria-live="polite"></p>
       </div>
       <div class="field">
         <label for="acc-name-input">Name</label>
@@ -1247,6 +1308,8 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     document.querySelectorAll(".side-item[data-nav]").forEach(function(b){
       b.classList.toggle("active", b.getAttribute("data-nav") === navName);
     });
+    $("side-company").classList.toggle("active", navName === "settings");
+    if (name === "billing") loadBillingOverview();
     if (push !== false && location.hash !== "#" + name) {
       try { history.replaceState(null, "", "#" + name); } catch (e) {}
     }
@@ -1262,6 +1325,82 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         if (el) el.scrollIntoView({ block: "start" });
       }
     });
+  });
+
+  // Company row popup: Settings, Profile, Billing, Night mode, and
+  // Log out in a small menu above the row instead of a whole page.
+  var companyMenu = $("company-menu");
+  var companyRow = $("side-company");
+  function syncCompanyMenuTheme(){
+    var state = $("theme-state") ? $("theme-state").textContent : "Off";
+    $("company-menu-theme-state").textContent = state;
+    $("company-menu-theme").setAttribute("aria-pressed",
+      state === "On" ? "true" : "false");
+  }
+  function closeCompanyMenu(refocus){
+    if (!companyMenu.classList.contains("open")) return;
+    companyMenu.classList.remove("open");
+    companyRow.setAttribute("aria-expanded", "false");
+    if (refocus) companyRow.focus();
+  }
+  function openCompanyMenu(){
+    syncCompanyMenuTheme();
+    companyMenu.classList.add("open");
+    companyRow.setAttribute("aria-expanded", "true");
+    var first = companyMenu.querySelector(".company-menu-item");
+    if (first) first.focus();
+  }
+  companyRow.addEventListener("click", function(){
+    if (companyMenu.classList.contains("open")) closeCompanyMenu(false);
+    else openCompanyMenu();
+  });
+  companyMenu.querySelectorAll("[data-nav]").forEach(function(item){
+    item.addEventListener("click", function(){ closeCompanyMenu(false); });
+  });
+  $("company-menu-theme").addEventListener("click", function(){
+    // Same toggle as Settings, so theme state stays in one place.
+    $("theme-toggle").click();
+    syncCompanyMenuTheme();
+  });
+  $("company-menu-logout").addEventListener("click", function(){
+    closeCompanyMenu(false);
+    $("logout").click();
+  });
+  document.addEventListener("click", function(e){
+    if (!companyMenu.classList.contains("open")) return;
+    if (companyMenu.contains(e.target) || companyRow.contains(e.target)) return;
+    closeCompanyMenu(false);
+  });
+  companyMenu.addEventListener("keydown", function(e){
+    var items = Array.prototype.slice.call(
+      companyMenu.querySelectorAll(".company-menu-item"));
+    var index = items.indexOf(document.activeElement);
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeCompanyMenu(true);
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      var next = e.key === "ArrowDown"
+        ? items[(index + 1) % items.length]
+        : items[(index - 1 + items.length) % items.length];
+      if (next) next.focus();
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      if (items[0]) items[0].focus();
+    } else if (e.key === "End") {
+      e.preventDefault();
+      if (items.length) items[items.length - 1].focus();
+    } else if (e.key === "Tab") {
+      closeCompanyMenu(false);
+    }
+  });
+  companyRow.addEventListener("keydown", function(e){
+    if (e.key === "ArrowUp" && !companyMenu.classList.contains("open")) {
+      e.preventDefault();
+      openCompanyMenu();
+      var items = companyMenu.querySelectorAll(".company-menu-item");
+      if (items.length) items[items.length - 1].focus();
+    }
   });
   window.addEventListener("hashchange", function(){
     showSection(location.hash.replace("#", ""), false);
@@ -1717,7 +1856,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       $(id).addEventListener("change", function(){ loadHistory(true); });
     });
   $("history-clear").addEventListener("click", function(){
-    ["history-q", "side-search", "history-verdict", "history-source",
+    ["history-q", "history-verdict", "history-source",
      "history-checked-by", "history-from", "history-to"].forEach(function(id){
       $(id).value = "";
     });
@@ -1730,48 +1869,6 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   });
   $("history-more").addEventListener("click", function(){
     loadHistory(false);
-  });
-
-  // Sidebar search jumps to History with the search applied.
-  function applySideSearch(tries){
-    $("history-q").value = $("side-search").value;
-    showSection("history");
-    if (historyLoading && (tries || 0) < 10) {
-      setTimeout(function(){ applySideSearch((tries || 0) + 1); }, 350);
-      return;
-    }
-    loadHistory(true);
-  }
-  $("side-search").addEventListener("keydown", function(e){
-    if (e.key === "Enter") { e.preventDefault(); applySideSearch(0); }
-    if (e.key === "Escape") { $("side-search").value = ""; $("side-search").blur(); }
-  });
-  $("side-search-btn").addEventListener("click", function(){
-    if (document.documentElement.classList.contains("sidebar-collapsed")) {
-      document.documentElement.classList.remove("sidebar-collapsed");
-      try { localStorage.setItem("nautilus-sidebar-collapsed", "0"); } catch (e) {}
-      var cbtn = $("sidebar-collapse");
-      cbtn.setAttribute("aria-expanded", "true");
-      cbtn.setAttribute("aria-label", "Collapse sidebar");
-      cbtn.title = "Collapse sidebar";
-      $("side-search").focus();
-      return;
-    }
-    applySideSearch(0);
-  });
-  $("history-q").addEventListener("input", function(){
-    $("side-search").value = $("history-q").value;
-  });
-  document.addEventListener("keydown", function(e){
-    if ((e.metaKey || e.ctrlKey) && String(e.key).toLowerCase() === "k") {
-      e.preventDefault();
-      if (document.documentElement.classList.contains("sidebar-collapsed")) {
-        $("side-search-btn").click();
-      } else {
-        $("side-search").focus();
-        $("side-search").select();
-      }
-    }
   });
 
   // Overview + badge come from the dashboard payload. The history
@@ -1819,6 +1916,108 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
           { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
     return price + "/mo, " + cfg.checksLimit.toLocaleString("en-US") + " checks";
   };
+  function moneyLabel(cents, currency){
+    if (cents == null) return "Custom";
+    var dollars = cents / 100;
+    var symbol = !currency || currency === "usd" ? "$" : "";
+    var amount = Number.isInteger(dollars)
+      ? dollars.toLocaleString("en-US")
+      : dollars.toLocaleString("en-US",
+          { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return symbol + amount + (symbol ? "" : " " + currency.toUpperCase());
+  }
+  function billingDateLabel(iso){
+    if (!iso) return "";
+    return new Date(iso).toLocaleDateString("en-US",
+      { month:"short", day:"numeric", year:"numeric" });
+  }
+  // Rows + invoices from GET /api/billing/overview. Member seats
+  // never call it (the endpoint locks them out too); admins can
+  // view, only the owner gets Manage billing / upgrade buttons.
+  var billingOverviewLoaded = false;
+  var billingOverviewLoading = false;
+  function loadBillingOverview(){
+    if (billingOverviewLoaded || billingOverviewLoading) return;
+    var billingSection = document.querySelector('[data-section="billing"]');
+    if (!billingSection || !billingSection.classList.contains("active")) return;
+    if (!lastDash || !lastDash.user) return;
+    if (lastDash.user.team && lastDash.user.team.role === "member") return;
+    billingOverviewLoading = true;
+    fetch("/api/billing/overview").then(function(r){
+      return r.json().then(function(d){ return { ok:r.ok, d:d }; });
+    }).then(function(res){
+      if (!res.ok || !res.d.billing) {
+        throw new Error(res.d.error || "billing");
+      }
+      billingOverviewLoaded = true;
+      renderBillingOverview(res.d.billing);
+    }).catch(function(){
+      $("billing-note").textContent =
+        "Could not load billing details right now. Manage billing still works.";
+    }).finally(function(){ billingOverviewLoading = false; });
+  }
+  function renderBillingOverview(b){
+    var rows = [];
+    rows.push(["Plan", b.planName + " · " +
+      b.checksLimit.toLocaleString("en-US") + " checks/month"]);
+    rows.push(["Price", b.plan === "free"
+      ? "$0/month" : moneyLabel(b.amountCents, "usd") + "/month"]);
+    if (b.nextBilling && b.nextBilling.date) {
+      rows.push(["Next billing", billingDateLabel(b.nextBilling.date) +
+        " · " + moneyLabel(b.nextBilling.amountCents,
+          b.nextBilling.currency)]);
+    } else if (b.cancelAtPeriodEnd && b.currentPeriodEnd) {
+      rows.push(["Ends", billingDateLabel(b.currentPeriodEnd) +
+        " · no next charge"]);
+    } else if (b.plan !== "free" && b.currentPeriodEnd) {
+      rows.push(["Renews", billingDateLabel(b.currentPeriodEnd)]);
+    }
+    if (b.paymentMethod) {
+      rows.push(["Payment method",
+        cap(b.paymentMethod.brand) + " ending " + b.paymentMethod.last4 +
+        (b.paymentMethod.expMonth && b.paymentMethod.expYear
+          ? " · expires " + b.paymentMethod.expMonth + "/" +
+            String(b.paymentMethod.expYear).slice(-2) : "")]);
+    }
+    rows.push(["Status", cap(String(b.status || "").replace(/_/g, " "))]);
+    var dl = $("billing-rows");
+    dl.innerHTML = rows.map(function(row){
+      return "<dt>" + esc(row[0]) + "</dt><dd>" + esc(row[1]) + "</dd>";
+    }).join("");
+    dl.style.display = "";
+    if (b.stripeError) $("billing-note").textContent = b.stripeError;
+    var wrap = $("billing-invoices");
+    var list = $("billing-invoice-list");
+    wrap.style.display = "";
+    if (!b.invoices || !b.invoices.length) {
+      list.innerHTML = '<p class="empty">' + (b.plan === "free"
+        ? "No invoices yet. Free plan, nothing to pay."
+        : "No invoices yet.") + "</p>";
+      return;
+    }
+    list.innerHTML = b.invoices.map(function(inv){
+      var amount = inv.status === "paid" && inv.amountPaidCents != null
+        ? inv.amountPaidCents
+        : (inv.totalCents != null ? inv.totalCents : inv.amountDueCents);
+      var links = "";
+      if (inv.hostedInvoiceUrl) {
+        links += '<a href="' + esc(inv.hostedInvoiceUrl) +
+          '" target="_blank" rel="noopener">View</a>';
+      }
+      if (inv.invoicePdfUrl) {
+        links += '<a href="' + esc(inv.invoicePdfUrl) +
+          '" target="_blank" rel="noopener">PDF</a>';
+      }
+      return '<div class="invoice-row"><span class="invoice-main"><strong>' +
+        esc(inv.number || "Invoice") + "</strong><span>" +
+        esc(billingDateLabel(inv.createdAt)) + "</span></span>" +
+        '<span class="invoice-amount">' +
+        esc(moneyLabel(amount, inv.currency)) + "</span>" +
+        '<span class="invoice-status">' + esc(inv.status) + "</span>" +
+        (links ? '<span class="invoice-links">' + links + "</span>" : "") +
+        "</div>";
+    }).join("");
+  }
   function renderBilling(d){
     var u = d.user;
     var status = u.subscriptionStatus
@@ -1831,12 +2030,14 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     $("acc-status").textContent = cap(status);
     var box = $("billing-actions");
     box.innerHTML = "";
-    if (u.team && u.team.role !== "owner") {
+    var role = u.team ? u.team.role : "owner";
+    if (role === "member") {
       $("billing-summary").textContent = "Your team is on the " + cap(u.plan) +
         " plan (" + d.usage.limit.toLocaleString("en-US") +
         " checks/month, shared by the whole team).";
       $("billing-note").textContent =
-        "Only the account owner (" + u.team.ownerEmail + ") can change the plan or billing.";
+        "Billing is only visible to the account owner (" +
+        u.team.ownerEmail + ") and team admins.";
       return;
     }
     var planName = cap(u.plan);
@@ -1848,6 +2049,14 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     $("billing-summary").textContent = "You are on the " + planName + " plan (" +
       d.usage.limit.toLocaleString("en-US") + " checks/month" + scalePrice + "). " +
       cap(status) + ".";
+    if (role !== "owner") {
+      // Team admins can view billing; only the owner changes it.
+      $("billing-note").textContent =
+        "Only the account owner (" + u.team.ownerEmail +
+        ") can change the plan or billing.";
+      loadBillingOverview();
+      return;
+    }
     if (u.plan === "scale") {
       // Scale is custom and assigned by us: no self-serve plan buttons,
       // which would start a second subscription or a downgrade.
@@ -1862,6 +2071,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       }
       $("billing-note").textContent =
         "Contact us to change your Scale price or checks.";
+      loadBillingOverview();
       return;
     }
     if (!d.billingConfigured) {
@@ -1871,6 +2081,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         box.appendChild(b);
       });
       $("billing-note").textContent = "Checkout is unavailable right now. Your free checks still work. Contact support@nautiluscx.com for help.";
+      loadBillingOverview();
       return;
     }
     var subscribed = u.plan === "starter" || u.plan === "growth";
@@ -1891,6 +2102,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
           box.appendChild(b);
         });
     }
+    loadBillingOverview();
   }
 
   (function(){
@@ -1927,9 +2139,9 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     $("acc-cancel-profile").style.display = editing ? "" : "none";
     $("acc-save-profile").style.display = editing ? "" : "none";
   }
-  // Sidebar bottom company row opens Settings: tile with initials,
-  // company name, and a small gear. Falls back to account name,
-  // then login email, and stays hidden until one is known.
+  // Sidebar bottom company row opens the company popup: logo or
+  // initials tile, company name, and a small gear. Falls back to
+  // account name, then login email, hidden until one is known.
   function companyInitials(label){
     var words = label.trim().split(/\s+/).filter(Boolean);
     var letters = words.length > 1
@@ -1943,7 +2155,6 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     var row = $("side-company");
     if (!label) { row.style.display = "none"; return; }
     var tile = $("company-tile");
-    tile.textContent = companyInitials(label);
     var colors = ["#1f6f5b", "#14532d", "#7c3f21", "#1e3a5f",
       "#5b2a6e", "#8a5a12", "#0f4c5c", "#6d213c"];
     var hash = 0;
@@ -1951,7 +2162,15 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       hash = (hash * 31 + label.charCodeAt(i)) >>> 0;
     }
     tile.style.background = colors[hash % colors.length];
+    if (u.companyLogoUrl) {
+      tile.innerHTML = '<img alt="" src="' + esc(u.companyLogoUrl) + '">';
+    } else {
+      tile.textContent = companyInitials(label);
+    }
     $("side-company-name").textContent = label;
+    $("company-menu-name").textContent = label;
+    $("company-menu-email").textContent =
+      (u.team && u.team.ownerEmail) || u.email || "";
     row.title = label + " Settings";
     row.setAttribute("aria-label", label + ", Settings");
     row.style.display = "";
@@ -1969,7 +2188,114 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       $("acc-name-input").value = savedProfile.name;
       $("acc-company-input").value = savedProfile.company;
     }
+    applyCompanyLogo(u);
   }
+  function applyCompanyLogo(u){
+    var label = (u.company || "").trim() || (u.name || "").trim() ||
+      (u.email || "").trim();
+    var preview = $("logo-preview");
+    if (u.companyLogoUrl) {
+      preview.innerHTML = '<img alt="" src="' + esc(u.companyLogoUrl) + '">';
+      preview.style.background = "transparent";
+    } else {
+      preview.textContent = label ? companyInitials(label) : "?";
+      preview.style.background = "";
+    }
+    var canEdit = !u.team || u.team.role !== "member";
+    $("logo-actions").style.display = canEdit ? "" : "none";
+    $("logo-upload-btn").textContent =
+      u.companyLogoUrl ? "Replace logo" : "Upload logo";
+    $("logo-remove-btn").style.display = u.companyLogoUrl ? "" : "none";
+    $("logo-note").textContent = canEdit
+      ? "PNG, JPG, or WebP. Square works best; it shows in the sidebar for your whole team."
+      : "Only the owner and team admins can change the company logo.";
+  }
+  // Crop center-square and resize to at most 256px in the browser,
+  // then send a data URL. The server validates type, size, and
+  // dimensions again before storing.
+  function logoFileToDataUrl(file){
+    return new Promise(function(resolve, reject){
+      if (["image/png", "image/jpeg", "image/webp"].indexOf(file.type) === -1) {
+        reject(new Error("Upload a PNG, JPG, or WebP logo."));
+        return;
+      }
+      if (file.size > 8 * 1024 * 1024) {
+        reject(new Error("That logo is too large. Use a smaller image."));
+        return;
+      }
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function(){
+        try {
+          var side = Math.min(img.naturalWidth, img.naturalHeight);
+          var size = Math.min(256, side);
+          var canvas = document.createElement("canvas");
+          canvas.width = size;
+          canvas.height = size;
+          var ctx = canvas.getContext("2d");
+          ctx.drawImage(img,
+            (img.naturalWidth - side) / 2,
+            (img.naturalHeight - side) / 2, side, side,
+            0, 0, size, size);
+          URL.revokeObjectURL(url);
+          // PNG keeps transparency and text edges clean at 256px.
+          resolve(canvas.toDataURL("image/png"));
+        } catch (e) {
+          URL.revokeObjectURL(url);
+          reject(new Error("That logo could not be read. Try another image."));
+        }
+      };
+      img.onerror = function(){
+        URL.revokeObjectURL(url);
+        reject(new Error("That logo could not be read. Try another image."));
+      };
+      img.src = url;
+    });
+  }
+  $("logo-upload-btn").addEventListener("click", function(){
+    $("logo-file").click();
+  });
+  $("logo-file").addEventListener("change", function(){
+    var file = $("logo-file").files && $("logo-file").files[0];
+    $("logo-file").value = "";
+    if (!file) return;
+    var btn = $("logo-upload-btn");
+    var status = $("logo-status");
+    btn.disabled = true;
+    status.textContent = "Uploading logo…";
+    logoFileToDataUrl(file).then(function(image){
+      return fetch("/api/account/company-logo", { method:"POST",
+        headers:{ "Content-Type":"application/json" },
+        body: JSON.stringify({ image: image }) });
+    }).then(function(r){
+      return r.json().then(function(d){ return { ok:r.ok, d:d }; });
+    }).then(function(res){
+      if (!res.ok) throw new Error(res.d.error || "Could not upload that logo.");
+      if (lastDash) lastDash.user = res.d.user;
+      applyProfile(res.d.user);
+      status.textContent = "Logo saved.";
+    }).catch(function(e){
+      status.textContent = e.message || "Could not upload that logo.";
+    }).finally(function(){ btn.disabled = false; });
+  });
+  $("logo-remove-btn").addEventListener("click", function(){
+    var btn = $("logo-remove-btn");
+    var status = $("logo-status");
+    btn.disabled = true;
+    status.textContent = "Removing logo…";
+    fetch("/api/account/company-logo", { method:"DELETE",
+      headers:{ "Content-Type":"application/json" }, body:"{}" })
+      .then(function(r){
+        return r.json().then(function(d){ return { ok:r.ok, d:d }; });
+      }).then(function(res){
+        if (!res.ok) throw new Error(res.d.error || "Could not remove the logo.");
+        if (lastDash) lastDash.user = res.d.user;
+        applyProfile(res.d.user);
+        status.textContent = "Logo removed. Initials are back.";
+      }).catch(function(e){
+        status.textContent = e.message || "Could not remove the logo.";
+      }).finally(function(){ btn.disabled = false; });
+  });
   ["acc-name-input", "acc-company-input"].forEach(function(id){
     $(id).addEventListener("input", function(){
       profileDirty = true;
