@@ -1,4 +1,4 @@
-// Editable profile tests: name and company only, email read-only.
+// Editable profile tests: owners edit name/company; admins also edit email.
 // Run: node --test tests/profile.test.js
 // Admin drawer edits a customer; the owner edits their own account.
 const test = require('node:test');
@@ -11,28 +11,50 @@ const { spawn } = require('child_process');
 const root = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 
-test('admin drawer and dashboard expose name/company profile forms', () => {
+test('admin drawer edits email; dashboard email stays read-only', () => {
   const admin = read('public/admin.html');
   for (const line of [
     'id="detail-name"',
     'id="detail-company"',
+    'id="detail-email"',
+    'type="email"',
+    'maxlength="254"',
+    'Changing this changes the login email. Existing sessions stay signed in.',
+    'id="detail-edit-profile"',
+    'Edit profile',
+    'id="detail-cancel-profile"',
     'id="detail-save-profile"',
     'Save profile',
+    '<input id="detail-name" readonly',
+    '<input id="detail-company" readonly',
+    '<input id="detail-email" readonly',
+    'function setProfileEditing(editing)',
+    '$("detail-cancel-profile").addEventListener("click"',
+    '$("detail-email").value = c.email || "";',
     '"/api/admin/users/" + encodeURIComponent(id) + "/profile"',
     'maxlength="120"',
   ]) assert.ok(admin.includes(line), 'admin: ' + line);
-  assert.ok(!admin.includes('id="detail-email"'),
-    'admin: email is not an editable input');
+  assert.ok(admin.includes('{ name: name, company: company, email: email }'),
+    'admin: save sends email');
   assert.ok(!admin.includes('—'), 'admin: no em dash');
 
   const dash = read('public/dashboard.html');
   for (const line of [
     'id="acc-name-input"',
     'id="acc-company-input"',
+    'id="acc-edit-profile"',
+    'Edit profile',
+    'id="acc-cancel-profile"',
     'id="acc-save-profile"',
     'Save profile',
+    '<input id="acc-name-input" readonly',
+    '<input id="acc-company-input" readonly',
+    'function setProfileEditing(editing)',
+    '$("acc-cancel-profile").addEventListener("click"',
+    '$("acc-name-input").value = savedProfile.name;',
+    'setProfileEditing(false);',
     'fetch("/api/account/profile"',
-    'Email is your login and cannot be changed here.',
+    'Email is your login and cannot be changed here. Contact <a href="mailto:support@nautiluscx.com">support@nautiluscx.com</a> to change it.',
     'maxlength="120"',
   ]) assert.ok(dash.includes(line), 'dashboard: ' + line);
   assert.ok(!dash.includes('id="acc-email-input"'),
@@ -47,7 +69,7 @@ test('admin drawer and dashboard expose name/company profile forms', () => {
   assert.ok(!read('README.md').includes('—'), 'readme: no em dash');
 });
 
-test('profile edits: owner, admin, validation, email never changes', async (t) => {
+test('profile edits: owner limits, admin email, sessions, uniqueness', async (t) => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nautilus-profile-'));
   const appPort = 27000 + Math.floor(Math.random() * 2000);
   const app = spawn(process.execPath, ['server.js'], {
@@ -153,49 +175,99 @@ test('profile edits: owner, admin, validation, email never changes', async (t) =
   assert.strictEqual(maxed.status, 200);
   assert.strictEqual(maxed.data.user.company.length, 120);
 
-  // A non-admin cannot use the admin endpoint on anyone.
+  // A non-admin cannot use the admin endpoint on anyone, including
+  // to change an email. Unauthenticated is rejected too.
   assert.strictEqual((await call(
     'POST', '/api/admin/users/' + userId + '/profile', {
-      cookie: other.cookie, body: { name: 'Hijack' },
+      cookie: other.cookie, body: { email: 'hijack@example.com' },
     })).status, 403);
   assert.strictEqual((await call(
     'POST', '/api/admin/users/' + userId + '/profile', {
-      body: { name: 'Hijack' },
+      body: { email: 'hijack@example.com' },
     })).status, 401);
 
-  // Admin edits the customer from the drawer endpoint; email in the
-  // body is ignored there too.
+  // Admin edits name/company and may resave the customer's own email
+  // in another case; uniqueness excludes the target account.
   const byAdmin = await call(
     'POST', '/api/admin/users/' + userId + '/profile', {
       cookie: admin.cookie,
       body: { name: 'Cam Sanchez', company: 'Ghost Lifestyle',
-        email: 'attacker@example.com' },
+        email: ' USER@example.com ' },
     });
   assert.strictEqual(byAdmin.status, 200);
   assert.strictEqual(byAdmin.data.user.name, 'Cam Sanchez');
   assert.strictEqual(byAdmin.data.user.company, 'Ghost Lifestyle');
   assert.strictEqual(byAdmin.data.user.email, 'user@example.com');
 
-  // Admin detail and overview search see the new profile.
+  // Another account's email is a case-insensitive duplicate, and
+  // invalid/non-text emails are rejected without changing anything.
+  const duplicate = await call(
+    'POST', '/api/admin/users/' + userId + '/profile', {
+      cookie: admin.cookie, body: { email: 'OTHER@example.com' },
+    });
+  assert.strictEqual(duplicate.status, 409);
+  assert.match(duplicate.data.error, /already uses that email/);
+  for (const [body, label] of [
+    [{ email: 'not-an-email' }, 'invalid email'],
+    [{ email: '' }, 'blank email'],
+    [{ email: 42 }, 'non-text email'],
+    [{ email: 'a'.repeat(243) + '@example.com' }, 'overlong email'],
+  ]) {
+    const bad = await call(
+      'POST', '/api/admin/users/' + userId + '/profile',
+      { cookie: admin.cookie, body });
+    assert.strictEqual(bad.status, 400, label);
+    assert.ok(bad.data.error, label);
+  }
+
+  // Admin changes the login email; it is normalized to lowercase.
+  const emailChanged = await call(
+    'POST', '/api/admin/users/' + userId + '/profile', {
+      cookie: admin.cookie, body: { email: ' New.User@Example.COM ' },
+    });
+  assert.strictEqual(emailChanged.status, 200);
+  assert.strictEqual(emailChanged.data.user.email, 'new.user@example.com');
+  assert.strictEqual(emailChanged.data.user.name, 'Cam Sanchez');
+  assert.strictEqual(emailChanged.data.user.company, 'Ghost Lifestyle');
+
+  // Admin detail and overview search see the new profile/email.
   const detail = await call('GET', '/api/admin/users/' + userId,
     { cookie: admin.cookie });
   assert.strictEqual(detail.data.customer.name, 'Cam Sanchez');
   assert.strictEqual(detail.data.customer.company, 'Ghost Lifestyle');
+  assert.strictEqual(detail.data.customer.email, 'new.user@example.com');
   const overview = await call('GET',
-    '/api/admin/overview?q=' + encodeURIComponent('Ghost Lifestyle'),
+    '/api/admin/overview?q=' + encodeURIComponent('new.user@example.com'),
     { cookie: admin.cookie });
   assert.ok(overview.data.users.some(
-    (u) => String(u.id) === String(userId)), 'search finds new company');
+    (u) => String(u.id) === String(userId)), 'search finds new email');
 
-  // Owner session still works and sees the admin edit; login email
-  // is unchanged.
+  // The pre-change session is preserved and sees the new email.
   const me = await call('GET', '/api/auth/me', { cookie: user.cookie });
+  assert.strictEqual(me.status, 200);
   assert.strictEqual(me.data.user.name, 'Cam Sanchez');
-  assert.strictEqual(me.data.user.email, 'user@example.com');
-  const login = await call('POST', '/api/auth/login', {
+  assert.strictEqual(me.data.user.email, 'new.user@example.com');
+
+  // Future logins use the new email with the same password; the old
+  // email no longer logs in.
+  const oldLogin = await call('POST', '/api/auth/login', {
     body: { email: 'user@example.com', password: 'password123' },
   });
+  assert.strictEqual(oldLogin.status, 401);
+  const login = await call('POST', '/api/auth/login', {
+    body: { email: 'new.user@example.com', password: 'password123' },
+  });
   assert.strictEqual(login.status, 200);
+  assert.strictEqual(login.data.user.email, 'new.user@example.com');
+
+  // Changing an admin account away from ADMIN_EMAILS is blocked so
+  // the admin cannot lock themself out by accident.
+  const adminLockout = await call(
+    'POST', '/api/admin/users/' + admin.data.user.id + '/profile', {
+      cookie: admin.cookie, body: { email: 'admin-new@example.com' },
+    });
+  assert.strictEqual(adminLockout.status, 400);
+  assert.match(adminLockout.data.error, /remove admin access/);
 
   // Admin validation and missing user.
   assert.strictEqual((await call(
@@ -204,6 +276,6 @@ test('profile edits: owner, admin, validation, email never changes', async (t) =
     })).status, 400);
   assert.strictEqual((await call(
     'POST', '/api/admin/users/nope/profile', {
-      cookie: admin.cookie, body: { name: 'Ghost' },
+      cookie: admin.cookie, body: { email: 'ghost@example.com' },
     })).status, 404);
 });
