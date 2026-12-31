@@ -1476,7 +1476,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 
   function renderUsers(users){
     var rows = users.map(function(u){
-      var options = ["free","starter","growth"].concat(u.plan === "scale" ? ["scale"] : []).map(function(p){
+      var options = ["free","starter","growth","scale"].map(function(p){
         return '<option value="' + p + '"' + (p === u.plan ? " selected" : "") + ">" + cap(p) + "</option>";
       }).join("");
       var pct = u.checksLimit ? Math.min(100, u.usageThisMonth / u.checksLimit * 100) : 0;
@@ -1503,6 +1503,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       btn.addEventListener("click", function(){
         var id = btn.getAttribute("data-plan-for");
         var plan = $("plan-" + id).value;
+        if (plan === "scale") { openCustomer(id, true); return; }
         btn.disabled = true;
         fetch("/api/admin/users/" + encodeURIComponent(id) + "/plan", {
           method: "POST", headers: { "Content-Type": "application/json" },
@@ -1515,6 +1516,12 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
             load();
           })
           .catch(function(){ notice("warn", "Could not reach the server."); btn.disabled = false; });
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-plan-for]"), function(btn){
+      var sel = $("plan-" + btn.getAttribute("data-plan-for"));
+      if (sel) sel.addEventListener("change", function(){
+        if (sel.value === "scale") openCustomer(btn.getAttribute("data-plan-for"), true);
       });
     });
     Array.prototype.forEach.call(document.querySelectorAll("[data-user]"), function(btn){
@@ -1569,6 +1576,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       '<option value="free">Free: 20 checks/mo</option>' +
       '<option value="starter">Starter: ' + ((typeof adminPricing !== "undefined" && adminPricing) ? adminPricing.starter.checksLimit.toLocaleString("en-US") : "1,000") + ' checks/mo</option>' +
       '<option value="growth">Growth: ' + ((typeof adminPricing !== "undefined" && adminPricing) ? adminPricing.growth.checksLimit.toLocaleString("en-US") : "5,000") + ' checks/mo</option>' +
+      '<option value="scale">Scale: custom price and checks</option>' +
       "</select></div>" +
       '<div class="field"><label for="add-password">Password (optional)</label>' +
       '<div class="pw-row"><input id="add-password" type="text" autocomplete="off" ' +
@@ -1604,13 +1612,14 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         return;
       }
       var submit = $("add-submit");
+      var wantsScale = $("add-plan").value === "scale";
       submit.disabled = true;
       submit.textContent = "Creating…";
       post("/api/admin/users", {
         name: $("add-name").value.trim(),
         email: email,
         company: $("add-company").value.trim(),
-        plan: $("add-plan").value,
+        plan: wantsScale ? "free" : $("add-plan").value,
         password: password || undefined
       }).then(function(res){
         if (!res.ok) {
@@ -1624,10 +1633,12 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         if (shownPassword) {
           pendingTempPassword = { userId: String(res.d.user.id), password: shownPassword };
         }
-        notice("ok", "Created " + res.d.user.email + " on " + cap(res.d.user.plan) +
-          " (" + res.d.user.checksLimit + " checks/mo).");
+        notice("ok", wantsScale
+          ? "Created " + res.d.user.email + ". Set their Scale terms below."
+          : "Created " + res.d.user.email + " on " + cap(res.d.user.plan) +
+            " (" + res.d.user.checksLimit + " checks/mo).");
         load($("user-search").value.trim());
-        openCustomer(res.d.user.id);
+        openCustomer(res.d.user.id, wantsScale);
       }).catch(function(){
         errBox.textContent = "Could not reach the server.";
         errBox.className = "form-error show";
@@ -1637,7 +1648,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     });
   }
 
-  function openCustomer(id){
+  function openCustomer(id, openScale){
     currentCustomerId = id;
     openDrawer("Customer");
     $("customer-detail").innerHTML = '<p class="empty">Loading customer…</p>';
@@ -1645,15 +1656,15 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       return r.json().then(function(d){ return { ok:r.ok, d:d }; });
     }).then(function(res){
       if (!res.ok) { $("customer-detail").innerHTML = '<p class="empty">' + esc(res.d.error || "Could not load that customer.") + "</p>"; return; }
-      renderCustomer(res.d.customer);
+      renderCustomer(res.d.customer, openScale);
     }).catch(function(){
       $("customer-detail").innerHTML = '<p class="empty">Could not reach the server.</p>';
     });
   }
 
-  function renderCustomer(c){
+  function renderCustomer(c, openScale){
     $("drawer-title").textContent = c.name || c.email;
-    var planOptions = ["free","starter","growth"].concat(c.plan === "scale" ? ["scale"] : []).map(function(p){
+    var planOptions = ["free","starter","growth","scale"].map(function(p){
       return '<option value="' + p + '"' + (p === c.plan ? " selected" : "") + ">" + cap(p) + "</option>";
     }).join("");
     var checks = c.recentChecks.length ? table(
@@ -1866,8 +1877,18 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
           btn.disabled = false; btn.textContent = "Save profile"; $("detail-cancel-profile").disabled = false;
         });
     });
+    function openScaleAssign(){
+      setScaleEditing(true);
+      var scaleSection = $("manage-scale-heading");
+      if (scaleSection && scaleSection.scrollIntoView) scaleSection.scrollIntoView({ behavior: "smooth", block: "start" });
+      $("detail-scale-price").focus();
+    }
+    $("detail-plan").addEventListener("change", function(){
+      if ($("detail-plan").value === "scale") openScaleAssign();
+    });
     $("detail-set-plan").addEventListener("click", function(){
       var plan = $("detail-plan").value;
+      if (plan === "scale") { openScaleAssign(); return; }
       post("/api/admin/users/" + encodeURIComponent(id) + "/plan", { plan: plan })
         .then(function(res){
           if (!res.ok) { notice("warn", res.d.error || "Could not change that plan."); return; }
@@ -1961,6 +1982,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         $("detail-cancel-scale").disabled = false;
       });
     });
+    if (openScale) openScaleAssign();
     $("detail-reset-usage").addEventListener("click", function(){
       if (!confirm("Reset " + c.email + "'s usage for this month back to zero?")) return;
       post("/api/admin/users/" + encodeURIComponent(id) + "/reset-usage")
