@@ -127,3 +127,23 @@ test('admin sidebar compact, bottom controls kept accessible', () => {
   assert.ok(!adminSidebar.slice(adminSidebar.indexOf('id="logout"'))
     .includes('side-item"'), 'log out last in admin');
 });
+
+test('sidebar hugs left edge of window, no centered gutter', () => {
+  for (const [page, src] of [['dashboard', dash], ['admin', admin]]) {
+    assert.ok(!src.includes('max-width:1360px'), page + ' no centered wrapper');
+    assert.ok(src.includes(
+      '.layout{display:flex;align-items:flex-start;width:100%;' +
+      'max-width:none;margin:0}'), page + ' layout full width left');
+    assert.ok(src.includes(
+      '.header-in{max-width:none;margin:0;padding:0 22px;'),
+      page + ' logo same left edge as sidebar items');
+    assert.ok(src.includes('main{flex:1;min-width:0;max-width:1120px;margin:0'),
+      page + ' main starts right after sidebar, not centered');
+    assert.ok(src.includes('.sidebar{width:232px;padding:14px 12px 12px'),
+      page + ' 232px sidebar, 12px padding');
+    assert.ok(src.includes('html.sidebar-collapsed .sidebar{width:64px;padding-left:10px'),
+      page + ' collapsed rail left aligned');
+    assert.ok(src.includes('.sidebar{width:min(280px,86vw);padding:16px 12px 14px}'),
+      page + ' mobile drawer left aligned');
+  }
+});
