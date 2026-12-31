@@ -1055,15 +1055,17 @@ body:has(header.menu-open){overflow:hidden}
   var drop = $("drop"), fileInput = $("photo-input"), analyzeBtn = $("analyze-btn");
   var imageDataUrl = "";
   // When the demo cap is hit, the Check button swaps for a Start free
-  // signup link in the same spot. Switching email restores Check,
+  // signup link in the same spot. The server reports how many demo
+  // checks remain, so the swap happens as soon as the last check
+  // finishes, with no extra click. Switching email restores Check,
   // since a different email may still have demo checks left.
   var demoLimitHit = false;
-  function showDemoLimitSignup(){
+  function showDemoLimitSignup(focusSignup){
     demoLimitHit = true;
     analyzeBtn.hidden = true;
     var signup = $("analyze-signup");
     signup.hidden = false;
-    signup.focus();
+    if (focusSignup !== false) signup.focus();
   }
   function resetDemoLimitSignup(){
     demoLimitHit = false;
@@ -1283,11 +1285,20 @@ body:has(header.menu-open){overflow:hidden}
           showDemoLimitSignup();
           return;
         }
-        if (!res.ok) throw new Error(res.d.error || "The check failed. Try again.");
+        if (!res.ok) {
+          // A failed check still consumed a demo hit; if it was the
+          // last one, swap to Start free right away too.
+          if (res.d.demo && res.d.demo.remaining === 0) showDemoLimitSignup(false);
+          throw new Error(res.d.error || "The check failed. Try again.");
+        }
         completeScan(box, function(){
-          analyzeBtn.disabled = !imageDataUrl;
-          analyzeBtn.innerHTML = 'Check this photo <span class="btn-arrow" aria-hidden="true">&rarr;</span>';
           renderVerdict(res.d.result || {});
+          if (res.d.demo && res.d.demo.remaining === 0) {
+            showDemoLimitSignup(false);
+          } else {
+            analyzeBtn.disabled = !imageDataUrl;
+            analyzeBtn.innerHTML = 'Check this photo <span class="btn-arrow" aria-hidden="true">&rarr;</span>';
+          }
         });
       })
       .catch(function(e){
