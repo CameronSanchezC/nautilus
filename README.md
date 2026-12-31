@@ -1,7 +1,7 @@
-# Nautilus: AI Photo Check for CX Teams
+# Nautilus: AI Photo Scan for CX Teams
 
 Standalone Nautilus site for Render: landing page, email-gated live demo,
-customer accounts (signup/login), a dashboard with usage + check history,
+customer accounts (signup/login), a dashboard with usage + scan history,
 and Stripe subscription billing.
 One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 
@@ -32,19 +32,19 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 - `public/login.html`, `public/signup.html`, `public/dashboard.html`,
   `public/forgot-password.html`, `public/verify-email.html`,
   `public/reset-password.html`: customer accounts and dashboard.
-- `render.yaml`: Render Blueprint: Starter web service, health check `/api/health` (readiness: migrations complete and database answering).
+- `render.yaml`: Render Blueprint: Starter web service, health scan `/api/health` (readiness: migrations complete and database answering).
 - `package.json`: `npm start` runs `node server.js`.
 
 ## Accounts & dashboard
 
-- `GET /signup` / `POST /api/auth/signup` `{ name, company, email, password }`: creates an account on the Free plan (20 checks/month) and logs in.
+- `GET /signup` / `POST /api/auth/signup` `{ name, company, email, password }`: creates an account on the Free plan (20 scans/month) and logs in.
   Work email only: personal domains (Gmail, Yahoo, Outlook, iCloud,
   and similar) are rejected for signup, demo unlock, and team
   invites; existing accounts can still log in. Copy offers a
   small-business exception: contact support@nautiluscx.com for
   manual setup.
-  Paid plans: Starter $49/mo (1,000 checks), Growth $149/mo (5,000 checks),
-  Scale is custom per customer, assigned by the admin (see Billing). Free is dashboard checks only: API keys, the
+  Paid plans: Starter $49/mo (1,000 scans), Growth $149/mo (5,000 scans),
+  Scale is custom per customer, assigned by the admin (see Billing). Free is dashboard scans only: API keys, the
   Gorgias connection, and `/api/v1/*` return 403 `upgrade_required` on
   Free, including the site admin's own account. Revoking a
   key and disconnecting Gorgias stay allowed on Free for cleanup.
@@ -52,7 +52,7 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   /api/account/reply-settings` `{ voice, policy, signOff }` saves the
   account's voice (300 chars), policy (1,000), and sign-off (200) on
   the owner row, shared by the team and editable by owner/admins.
-  Paid checks (dashboard, API, Gorgias) shape `customerReply` with
+  Paid scans (dashboard, API, Gorgias) shape `customerReply` with
   them, with the sign-off appended if the model leaves it out; Free
   and demo keep the standard draft, and saved settings stop applying
   on downgrade. Settings never move the verdict or evidence, and
@@ -63,7 +63,7 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   owner/admins edit, members view, stored on the owner row). No
   default: until it is set, no savings figure shows anywhere. Once
   set, Home shows estimated saved this month and all time
-  (flagged likely AI-edited/AI-generated team checks times the
+  (flagged likely AI-edited/AI-generated team scans times the
   average, training excluded), flagged history detail and CSV
   carry `estimatedSaved` / `estimated_saved`, and API/Gorgias
   notes add an estimated-saved line. It is an estimate; the team
@@ -164,31 +164,31 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   cancellation, payment failure, and successful invoice payment send a
   billing notice. Checkout and subscription-created events for the same
   purchase are deduped in memory.
-- Demo result email: a finished anonymous demo check queues a verdict
+- Demo result email: a finished anonymous demo scan queues a verdict
   email to the unlocked address with the risk score, summary, evidence,
-  suggested next step, and a free signup nudge (20 checks a month). It
-  is rate limited separately from demo checks: 2 verdict emails per
+  suggested next step, and a free signup nudge (20 scans a month). It
+  is rate limited separately from demo scans: 2 verdict emails per
   recipient per rolling 24 hours and 50 globally by default
   (`DEMO_EMAIL_DAILY_LIMIT` / `DEMO_EMAIL_GLOBAL_DAILY_LIMIT`), so
-  rotating IPs cannot spam one inbox. Like the demo check cap, these
-  hits are persisted in the store, so a deploy does not reset them. Logged-in dashboard checks do
+  rotating IPs cannot spam one inbox. Like the demo scan cap, these
+  hits are persisted in the store, so a deploy does not reset them. Logged-in dashboard scans do
   not get this email. The analyze response carries `demoEmail`
   (`queued`, `rateLimited`, `configured`) for anonymous calls.
-- Notification alerts: customers control usage and check-failure
+- Notification alerts: customers control usage and scan-failure
   email toggles in the dashboard Settings
   (`POST /api/account/notifications` `{ usageEmail?, failureEmail? }`,
   booleans only). Admins have a separate pair in Admin, then
   Notifications (`POST /api/admin/notifications`, admin only): customer
-  usage alerts and check failure alerts. The two sets are stored
+  usage alerts and scan failure alerts. The two sets are stored
   separately, so an admin account can silence one without the other.
   Usage alerts email once at 80% and once at 100% of the monthly
   limit per counting period (an admin usage reset starts a fresh set).
-  Failure alerts cover server-side dashboard, API, and Gorgias check
+  Failure alerts cover server-side dashboard, API, and Gorgias scan
   failures (never a bad photo or bad request) and throttle to once an
   hour per source; the admin copy is one per source per hour across
   all customers. Alert claims are persisted (`notification_events` in
   Postgres, `notificationEvents` in the file store), so deploys cannot
-  re-send them, and sending never blocks or fails a check. Account
+  re-send them, and sending never blocks or fails a scan. Account
   and billing emails always send and are not covered by these toggles.
 - Every transactional send is recorded in an email log (`email_logs`
   in Postgres, `emailLogs` in the file store, newest 1,000 kept) with
@@ -199,10 +199,10 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   Team section. Free is owner only, with no team seats, including
   for the site admin's own account. A seat is its own login (own email, password, 2FA, and
   notification toggles) with a role on the account: owner (billing,
-  plan, roles, team, integrations, checks), admin (invites and member
-  removal, integrations, checks), or member (checks and shared
-  history). The whole team shares the owner's plan, monthly check
-  limit and usage pool, check history, API keys, and Gorgias
+  plan, roles, team, integrations, scans), admin (invites and member
+  removal, integrations, scans), or member (scans and shared
+  history). The whole team shares the owner's plan, monthly scan
+  limit and usage pool, scan history, API keys, and Gorgias
   connection; usage alerts go to the owner. Seat limits count the
   owner plus seats plus live pending invites: Free 1 (owner only),
   Starter 10,
@@ -289,7 +289,7 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   return links use `https://app.nautiluscx.com`. Everyone signs in
   once on the new host; old marketing-host cookies do not carry over.
 - Logged-in `POST /api/analyze` counts toward the monthly limit, is saved to
-  check history, and returns `usage`. Over the limit it returns 429 with a
+  scan history, and returns `usage`. Over the limit it returns 429 with a
   clear message. The anonymous email-gated demo flow is unchanged.
 - Dashboard navigation labels the landing section Home (the internal
   overview route and hash are unchanged). Settings opens with a
@@ -297,9 +297,9 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   rows with live status for Profile, Security, Notifications, Reply
   drafts, Billing, Team, and Integrations. Every customer Settings
   page uses the same compact grouped layout; Account no longer repeats
-  plan, support, or checks blocks, and team seats get a quiet Leave
+  plan, support, or scans blocks, and team seats get a quiet Leave
   team danger zone at the bottom.
-- Billing: Settings > Billing shows plan, price, checks, next
+- Billing: Settings > Billing shows plan, price, scans, next
   billing date and amount, payment method brand and last4, status,
   and past invoices with View/PDF links, plus upgrade buttons
   (Starter/Growth) and Manage billing (Stripe portal) once subscribed.
@@ -343,13 +343,13 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 ## Admin view
 
 - `GET /admin` + `GET /api/admin/overview`: totals (users, paid users,
-  waitlist, demo unlocks, checks this month/all time, estimated MRR,
-  checker/billing configured), recent users with usage, waitlist, demo
-  unlocks, and recent checks. The overview also carries `analytics`:
-  a zero-filled 30-day timeseries (signups/waitlist/demo unlocks/checks,
+  waitlist, demo unlocks, scans this month/all time, estimated MRR,
+  scanner/billing configured), recent users with usage, waitlist, demo
+  unlocks, and recent scans. The overview also carries `analytics`:
+  a zero-filled 30-day timeseries (signups/waitlist/demo unlocks/scans,
   UTC days), funnel totals, verdict breakdown, plan mix, top 5 customers
   by this month's usage, a merged 15-event activity feed, and a health
-  block (checker/billing/storage/server time; `dbExpiresAt` from the
+  block (scanner/billing/storage/server time; `dbExpiresAt` from the
   `DB_EXPIRES_AT` env var, `lastWebhookAt` null until webhook tracking
   exists). The admin Overview renders these as charts, a funnel, and a
   health strip.
@@ -368,7 +368,7 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   (name/company/email profile in left-label, right-value rows aligned
   with the signed-up/plan/status rows below, shown as plain text until
   Edit profile reveals the inputs in the same right column, with
-  Cancel/Save, plan/status/renewal, usage, recent checks, Stripe IDs,
+  Cancel/Save, plan/status/renewal, usage, recent scans, Stripe IDs,
   editable admin notes). Actions, all admin-only
   and console-logged:
   `GET /api/admin/users/:id`, `POST .../profile`
@@ -393,7 +393,7 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   `emailConfigured`; `POST /api/auth/reset-password`
   `{ token, newPassword }` consumes it and invalidates all sessions),
   and `POST .../delete` (hard-deletes the user,
-  their sessions and checks; waitlist/unlock rows stay; admins and self
+  their sessions and scans; waitlist/unlock rows stay; admins and self
   cannot be deleted).
 - Email section: config status (provider, from/reply-to, SMTP host,
   port, TLS mode, and whether the SMTP user/password and Resend key
@@ -434,9 +434,20 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   admin's own email; invalid template or recipient is a 400, an
   unconfigured provider returns `skipped: true`, and a provider
   failure is a 502 with the log entry).
+- Admin scan: admins can run the full scanner from the Scan photo
+  section, outside Training. No label, optional claim, photo scanned
+  in memory only and shown only with the result, never stored. The
+  run is recorded with source `admin` and shows in the admin Scans
+  list; it is excluded from plan usage, customer history, Customer
+  feedback, Training, and money-saved counts. The result shows
+  verdict, risk, evidence, reply draft, and the estimated-saved
+  amount when the admin account has an average cost set. API,
+  admin-only: `POST /api/admin/check`
+  `{ imageBase64, mimeType, claimContext }`, rate limited to 60 per
+  admin per hour.
 - Training upload: admins can upload their own photo in the Training
   section, label it `real`, `ai_generated`, or `ai_edited`, add an
-  optional claim and note, and run the checker. The photo is checked
+  optional claim and note, and run the scanner. The photo is scanned
   in memory only and never stored. The run is recorded with source
   `training`, the ground truth is kept in result metadata, and
   feedback is auto-labeled `correct` only when the verdict exactly
@@ -445,13 +456,13 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   Training runs are counted separately in training stats
   (`trainingChecks`, `sourceTotals`, `bySource.training`) and are
   excluded from plan usage counting, so they never consume monthly
-  checks. API, admin-only:
+  scans. API, admin-only:
   `POST /api/admin/training/upload`
   `{ imageBase64, mimeType, groundTruth, claimContext, note }`,
   rate limited to 60 uploads per admin per hour. The response shows
   the result, ground truth, expected verdict, outcome, unchanged plan
   usage, and updated stats.
-- Check history: full detail drawer (summary, evidence, next step,
+- Scan history: full detail drawer (summary, evidence, next step,
   reply draft, Copy reply / Copy evidence), search by claim or ticket
   ID, verdict/source/teammate/date filters, server-side pagination
   with Load more, and CSV export of the filtered view (formula
@@ -460,28 +471,28 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   `GET /api/checks?q&verdict&source&checkedBy&from&to&limit&offset`,
   `GET /api/checks/:checkId`, `GET /api/checks/export.csv` (same
   filters, 10,000 row cap). Sidebar badge is the real team total.
-- User verdict feedback: on the dashboard result and in check history
+- User verdict feedback: on the dashboard result and in scan history
   detail, the account owner can mark their own verdict `correct` or
   `wrong` (report an error), with an optional note, and can change or
   clear it. API: `POST /api/checks/:checkId/feedback` `{ label, note }`
-  (label also accepts `clear`), logged-in and own checks only, training
+  (label also accepts `clear`), logged-in and own scans only, training
   uploads excluded, rate limited to 60 per user per hour. Reports are
   stored separately from admin labels (`user_check_feedback` in
   Postgres, `userCheckFeedback` in the file store), show on the admin
   Customer feedback card with who reported and their note, and no
   email is sent. Customer feedback stats and exports use the admin
-  label when present, otherwise the user report, so a check is never
+  label when present, otherwise the user report, so a scan is never
   counted twice; exports include the user report label/note but omit
   who reported it.
 - Training and Customer feedback are separate admin sections with
   separate lists, stats, filters, labels, and exports, so customer
   activity cannot skew Cameron's training benchmark. Training holds
   only the signed-in admin's own training-source uploads. Customer
-  feedback holds user reports plus every non-training check
+  feedback holds user reports plus every customer scan (not training or admin)
   (dashboard, demo, API, and Gorgias), where admins mark each verdict
   `correct`, `wrong`, or `unsure` with an optional reviewer note.
   Training uploads can also be relabeled or cleared there. One
-  current admin label is stored per check (`check_feedback` in
+  current admin label is stored per scan (`check_feedback` in
   Postgres, `checkFeedback` in the file store). Each section reports
   its own labeled/unlabeled counts, accuracy over decisive labels
   (correct + wrong; unsure excluded), false positives (wrong AI
@@ -490,24 +501,24 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   `reported_wrong` for user reports. APIs, all admin-only:
   `GET /api/admin/training?limit=100&filter=all|unlabeled|labeled|correct|wrong|unsure`,
   `POST /api/admin/training/:checkId/feedback` `{ label, note }`
-  (own training checks only, label also accepts `clear`),
+  (own training scans only, label also accepts `clear`),
   `POST /api/admin/training/clear-my-training-checks` `{ confirm: true }`,
   `GET /api/admin/training/export?format=json|csv`,
   `GET /api/admin/customer-feedback?limit=100&filter=reported_wrong|reported|unlabeled|all|labeled|correct|wrong|unsure`,
   `POST /api/admin/customer-feedback/:checkId/feedback` `{ label, note }`
-  (non-training checks only, label also accepts `clear`), and
+  (non-training scans only, label also accepts `clear`), and
   `GET /api/admin/customer-feedback/export?format=json|csv`.
-  Labeling a check through the wrong section returns 404. Clear my
-  training checks deletes only the signed-in admin's own
-  training-source checks and the feedback on them. His dashboard,
-  demo, API, and Gorgias checks stay. Other customers' checks and
+  Labeling a scan through the wrong section returns 404. Clear my
+  training scans deletes only the signed-in admin's own
+  training-source scans and the feedback on them. His dashboard,
+  demo, API, and Gorgias scans stay. Other customers' scans and
   feedback, plus all accounts, plans, keys, and integrations, stay
   untouched. The admin button asks for confirmation before calling
-  it. When a customer check has a Gorgias ticket id and the account
+  it. When a customer scan has a Gorgias ticket id and the account
   has a saved Gorgias subdomain, the card links to
   `https://<subdomain>.gorgias.com/app/tickets/<id>` so the reviewer
   can view the photo in the ticket; Nautilus stores no copy. Exports
-  contain check/claim/evidence/ground-truth/label metadata only
+  contain scan/claim/evidence/ground-truth/label metadata only
   (including that ticket link), with no account email and no photo,
   because photos are never stored.
 - Access is limited to logged-in users whose email is in `ADMIN_EMAILS`
@@ -519,7 +530,7 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 ## Billing (Stripe)
 
 - `GET /api/billing/overview` (auth, owner/team admin): current
-  plan/amount/checks, next billing date and amount, payment method
+  plan/amount/scans, next billing date and amount, payment method
   brand/last4, and the last 12 invoices (date, amount, status,
   hosted/PDF links, Stripe https URLs only) from the Stripe
   subscription, customer, and invoices. Members get 403. The Stripe
@@ -539,10 +550,10 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   `invoice.payment_succeeded` / `invoice.paid`, keeping `plan`, `checks_limit`,
   `subscription_status`, and `current_period_end` in sync. Active/trialing
   (and past_due while Stripe retries) keep the paid plan; canceled/unpaid
-  drop to Free (20 checks/mo) so the product stays usable.
-- Prices: defaults are Starter $49/mo (1,000 checks) and Growth $149/mo
-  (5,000 checks). Edit them in **Admin > Pricing**
-  (`GET/POST /api/admin/pricing`): saving stores the new price and checks
+  drop to Free (20 scans/mo) so the product stays usable.
+- Prices: defaults are Starter $49/mo (1,000 scans) and Growth $149/mo
+  (5,000 scans). Edit them in **Admin > Pricing**
+  (`GET/POST /api/admin/pricing`): saving stores the new price and scans
   in `settings` (`pricing_<plan>_amount_cents` / `_checks_limit`), creates
   a new Stripe monthly Price for each changed plan (and for any unchanged
   plan missing a usable Stripe Price, so a no-change save provisions it),
@@ -550,15 +561,15 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   `GET /api/pricing`. Existing subscribers never get a worse deal: a save moves each
   subscription down to the new price only when that is cheaper than the
   price it is on (from the next renewal, no proration), and raises
-  anyone below the new checks limit up to it. A price rise or a checks
-  cut only applies to new subscribers and plan changes. The checks
+  anyone below the new scans limit up to it. A price rise or a scans
+  cut only applies to new subscribers and plan changes. The scans
   limit also rides in the Stripe Price metadata, and webhooks keep the
   higher of the current and subscribed limits on the same plan, so a
-  renewal can never cut checks. Replaced Price IDs are kept in
+  renewal can never cut scans. Replaced Price IDs are kept in
   `stripe_price_history_<plan>` so their webhooks still map to the plan. If billing is not configured, the save
   still stores the pricing and clears the cached Price ID so the first
   checkout creates a price at the new amount.
-- Scale is the highest tier: custom price and checks per customer, no
+- Scale is the highest tier: custom price and scans per customer, no
   global price and no self-serve checkout. Assign it in **Admin >
   Customers > customer > Scale** (read-only terms with an Edit button,
   like the profile), or see every Scale customer's terms in **Admin >
@@ -566,10 +577,10 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   `{ amountCents, checksLimit }` (Stripe only, no other payment
   route): a live
   Stripe subscription moves to a new per-customer Scale Price (new price
-  from the next renewal, no proration, new checks right away), or, with
+  from the next renewal, no proration, new scans right away), or, with
   no live subscription, a Stripe Checkout payment link is created to
   send the customer and Scale starts when they pay (webhook applies the
-  exact terms in the price metadata; an agreed checks cut applies,
+  exact terms in the price metadata; an agreed scans cut applies,
   unlike the standard-plan never-worsen rule). Terms live on the user
   row (`scale_amount_cents`, `scale_checks_limit`, `scale_status`
   pending/active, Scale price/product IDs, payment link and its
@@ -636,19 +647,19 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 - `POST /api/v1/gorgias/check`: same auth, plus tolerant input
   shapes (`image_url`, `attachment_url`, `url`, nested `ticket.id`,
   `attachments[0].url`, …). Gorgias HTTP integrations time out after
-  about 5 seconds and a check takes longer, so this endpoint is async:
+  about 5 seconds and a scan takes longer, so this endpoint is async:
   it validates auth and the saved connection, answers `202 {}` (empty
   JSON body, deliberately: Gorgias stores integration responses as
   back-office data and a populated response appears to break the
   Gorgias AI Agent on the same ticket) right away, then pulls the
   photo (with only `ticket_id`, using the owner's saved connection),
-  checks it, and posts the verdict back as a private internal note
-  plus tag in the background. Retries, duplicates, and already-checked
+  scans it, and posts the verdict back as a private internal note
+  plus tag in the background. Retries, duplicates, and already-scanned
   photos get the same empty `202 {}`. The note post is delayed by
   `GORGIAS_NOTE_DELAY_MS` (default 60000, 0 = immediate) so the AI
   Agent can finish the customer message first.
   Validation errors (401/400/429/503) still return synchronously.
-  Checks are recorded with `source` = `api`/`gorgias` and the ticket ID,
+  Scans are recorded with `source` = `api`/`gorgias` and the ticket ID,
   and count toward the owner's monthly plan limit; queued jobs hold a
   slot against the limit. The direct `POST /api/v1/check` stays
   synchronous with the verdict in the response.
@@ -667,7 +678,7 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   403 suspended account, 400 no/invalid/blocked image, 413 image too
   large, 429 monthly limit reached (`usage_limit_reached`, includes
   `usage`) or per-key rate limit (300/hour), 502 image fetch/analyzer
-  failure, 503 checker not configured (no `OPENAI_API_KEY`; no usage
+  failure, 503 scanner not configured (no `OPENAI_API_KEY`; no usage
   counted).
 
 ### Gorgias setup (pull mode)
@@ -675,11 +686,11 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 Gorgias HTTP integrations cannot pass a ticket attachment URL variable, so
 Nautilus pulls the photo itself: Gorgias sends the ticket id, Nautilus
 reads the ticket messages through the Gorgias REST API, downloads the
-newest customer photo, checks it, and posts the verdict back as a private
+newest customer photo, scans it, and posts the verdict back as a private
 internal note plus a tag. The endpoint answers `202 {}` (empty body)
 immediately because Gorgias only waits about 5 seconds and because a
 populated response appears to disturb the Gorgias AI Agent; the verdict
-note lands on the ticket after the check plus the note delay
+note lands on the ticket after the scan plus the note delay
 (`GORGIAS_NOTE_DELAY_MS`, default 60 seconds). Tickets with no photo are
 skipped in the background with no usage counted. Pull mode is also
 damage-only: the ticket subject or a customer message must mention
@@ -688,10 +699,10 @@ defective, refund, replacement, and similar words in
 `lib/gorgias.js`), otherwise the ticket is skipped with reason
 `not_damage_claim`, no note, and no usage. A skipped photo is not
 claimed, so a later customer message with damage words can still
-trigger its check. Direct dashboard and API checks are not filtered.
+trigger its scan. Direct dashboard and API scans are not filtered.
 Each attachment is
-checked once per ticket, so retries and the verdict note cannot retrigger
-a second check or double-count usage. If a check fails, no note is
+scanned once per ticket, so retries and the verdict note cannot retrigger
+a second scan or double-count usage. If a scan fails, no note is
 posted and that photo is held off for 15 minutes so it cannot loop.
 
 1. In Gorgias: **Settings -> REST API**, create or copy the API key.
@@ -728,7 +739,7 @@ Not yet verified against a live Gorgias account.
 
 ## Other APIs
 
-- `GET /api/health`: readiness check Render gates deploys on.
+- `GET /api/health`: readiness scan Render gates deploys on.
   200 with `{ ok, ready, migrations: "complete", database: "ok",
   service, checkerConfigured, billingConfigured, storage }` only
   when migrations are done and the database answers (ping cached
@@ -750,11 +761,11 @@ Not yet verified against a live Gorgias account.
   XMP digital source type, EXIF software fields, and PNG generator text;
   no external call, no rate limit, and plain camera EXIF or a camera-signed
   C2PA manifest never counts). Only when the local reader finds nothing
-  does the OpenAI provenance check run as backup for SynthID-style
+  does the OpenAI provenance scan run as backup for SynthID-style
   watermarks. A detected stamp overrides real/uncertain at risk 90+;
   not_detected changes nothing. Images capped at ~8MB; anonymous demo
-  capped at 2 checks per email+IP per rolling 24 hours, plus a global
-  cap of 50 demo checks per rolling 24 hours to protect the OpenAI
+  capped at 2 scans per email+IP per rolling 24 hours, plus a global
+  cap of 50 demo scans per rolling 24 hours to protect the OpenAI
   credit (tune with `DEMO_DAILY_LIMIT` / `DEMO_GLOBAL_DAILY_LIMIT`).
   Cap hits are persisted in the store (`demo_cap_hits` in Postgres,
   `demoCapHits` in the file store) as hashed buckets with no raw
@@ -762,21 +773,21 @@ Not yet verified against a live Gorgias account.
   not reset either cap. If the cap store errors, the demo fails
   closed with a 503 instead of running uncapped. Demo responses
   include `demo.remaining` (the tighter of the personal and global
-  caps), and the landing page swaps Check this photo for Start free
-  as soon as a finished check reports zero remaining.
+  caps), and the landing page swaps Scan this photo for Start free
+  as soon as a finished scan reports zero remaining.
   A finished anonymous demo also queues the demo result email above.
-  Logged-in dashboard checks are not demo-capped and get no demo
+  Logged-in dashboard scans are not demo-capped and get no demo
   email. Without `OPENAI_API_KEY` it returns a clear 503 and no usage
   is counted.
 
 ## Environment variables
 
 - `DATABASE_URL`: Render Postgres internal connection string. When set, all
-  data (users, sessions, checks, unlocks, waitlist) lives in Postgres and
+  data (users, sessions, scans, unlocks, waitlist) lives in Postgres and
   tables are created on boot. When absent, the JSON file store is used.
-- `OPENAI_API_KEY` (required for the checker): set in Render, never
+- `OPENAI_API_KEY` (required for the scanner): set in Render, never
   committed. `render.yaml` declares it with `sync: false`. Currently unset on
-  purpose: the checker stays unconfigured and everything stays free.
+  purpose: the scanner stays unconfigured and everything stays free.
 - `OPENAI_MODEL`: defaults to `gpt-6-luna`. The live Render
   environment variable must also be set to `gpt-6-luna`; it overrides
   the code default.
@@ -809,7 +820,7 @@ Not yet verified against a live Gorgias account.
   `Nautilus <support@nautiluscx.com>`. `EMAIL_REPLY_TO` defaults to
   `support@nautiluscx.com`. `EMAIL_TIMEOUT_MS` defaults to 8000.
 - `DEMO_DAILY_LIMIT` / `DEMO_GLOBAL_DAILY_LIMIT`: anonymous demo
-  checks per email+IP and globally per rolling 24 hours (defaults 2
+  scans per email+IP and globally per rolling 24 hours (defaults 2
   and 50), persisted in the store across deploys.
   `DEMO_EMAIL_DAILY_LIMIT` / `DEMO_EMAIL_GLOBAL_DAILY_LIMIT`: demo
   verdict emails per recipient and globally per rolling 24 hours
@@ -839,7 +850,7 @@ Production uses Render's free Postgres via `DATABASE_URL`.
 **The free Render Postgres expires on 2027-01-29.** Before then, either
 upgrade it to a paid instance or migrate (dump/restore) to another Postgres
 (Neon/Supabase free tiers work, just swap `DATABASE_URL`). If it lapses,
-accounts, sessions, checks, unlocks, waitlist, and cached Stripe price IDs
+accounts, sessions, scans, unlocks, waitlist, and cached Stripe price IDs
 are lost.
 
 Without `DATABASE_URL`, data goes to `$DATA_DIR/store.json`. On Render's free
@@ -864,13 +875,13 @@ customers can feel.
    answering. If health never passes, Render cancels the deploy
    and the old instance keeps serving.
 4. Verify in the Render Dashboard (service Settings, Health
-   Checks) that the health check path is `/api/health`, the
+   Scans) that the health scan path is `/api/health`, the
    instance type is Starter (paid), and no persistent disk is
    attached. A disk or a free instance disables zero-downtime
    deploys. Blueprint and dashboard settings can drift if the
-   service was created by hand, so check the dashboard, not just
+   service was created by hand, so scan the dashboard, not just
    `render.yaml`.
-5. After the deploy shows live in Render, run the smoke check
+5. After the deploy shows live in Render, run the smoke scan
    before calling it live:
 
    ```bash
@@ -886,7 +897,7 @@ customers can feel.
 Frontend safety net: dashboard, admin, login, and setup pages
 load `public/assets/reliability.js`. Safe reads retry with
 backoff behind a Reconnecting banner during deploy windows.
-Writes (checks, payments, sends) are never auto-retried.
+Writes (scans, payments, sends) are never auto-retried.
 
 ## Run locally
 
@@ -905,5 +916,5 @@ DATABASE_URL=postgres://… OPENAI_API_KEY=sk-... npm start
 real payments: fill the visible placeholders (`[Legal entity name]`,
 `[State]`, `[contact email]`) and have a lawyer review them. The privacy
 policy's image claim matches the code: submitted photos are processed for a
-verdict and not stored; only check metadata (verdict, risk, evidence summary,
+verdict and not stored; only scan metadata (verdict, risk, evidence summary,
 claim context, source, ticket ID) is retained.
