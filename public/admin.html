@@ -46,7 +46,6 @@ header{position:sticky;top:0;background:var(--header-bg);backdrop-filter:blur(14
 .side-item.active svg{color:#e8a58c}
 .side-item .badge{margin-left:auto;background:var(--sky-soft);color:var(--sky);border-radius:999px;font-size:11.5px;font-weight:700;padding:1px 9px}
 .side-item.active .badge{background:rgba(255,255,255,.18);color:#fff}
-.side-foot{margin-top:auto;padding:16px 14px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
 main{flex:1;min-width:0;max-width:1120px;margin:0 auto;padding:36px 28px 90px}
 .section{display:none}
 .section.active{display:block;animation:fadeUp .28s ease}
@@ -414,8 +413,6 @@ html[data-theme="dark"] .side-item.active svg{color:var(--teal-deep)}
 html[data-theme="dark"] .side-item .badge{background:var(--sand);color:#e8c37c}
 .side-item.active .badge{background:rgba(255,255,255,.18);color:#fff}
 html[data-theme="dark"] .side-item.active .badge{background:rgba(5,9,11,.12);color:var(--black)}
-.side-foot{color:var(--sage-dark)}
-html[data-theme="dark"] .side-foot{color:var(--sage)}
 /* hero: warm black + teal/sage, huge light type */
 .hero{background:radial-gradient(720px 420px at 100% -20%,rgba(46,90,94,.55),transparent 62%),radial-gradient(560px 360px at -8% 112%,rgba(157,184,176,.20),transparent 62%),linear-gradient(145deg,#0c2226,#05090b 58%,#0a2428);color:#fff;border:1px solid rgba(255,255,255,.12);border-radius:28px;padding:48px;box-shadow:0 36px 90px rgba(3,12,14,.28)}
 html[data-theme="dark"] .hero{background:radial-gradient(720px 420px at 100% -20%,rgba(46,90,94,.38),transparent 62%),linear-gradient(145deg,#0a0a0a,#050505 58%,#07181a);border-color:rgba(255,255,255,.09)}
@@ -705,7 +702,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   .sidebar{transition:width .25s ease,padding .25s ease,background-color .25s ease}
   html.sidebar-collapsed .sidebar{width:78px;padding-left:14px;padding-right:14px;overflow-x:hidden}
   html.sidebar-collapsed .sidebar .side-item{justify-content:center;padding-left:0;padding-right:0;position:relative}
-  html.sidebar-collapsed .sidebar .side-text,html.sidebar-collapsed .sidebar .side-label,html.sidebar-collapsed .sidebar .side-foot,html.sidebar-collapsed .sidebar .theme-state,html.sidebar-collapsed .sidebar .party-state{display:none}
+  html.sidebar-collapsed .sidebar .side-text,html.sidebar-collapsed .sidebar .side-label,html.sidebar-collapsed .sidebar .theme-state,html.sidebar-collapsed .sidebar .party-state{display:none}
   html.sidebar-collapsed .sidebar .badge{position:absolute;top:4px;right:4px;margin:0;padding:0 5px;font-size:10px;line-height:16px}
   html.sidebar-collapsed .sidebar-collapse svg{transform:rotate(180deg)}
 }
@@ -744,7 +741,6 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   <button title="Night mode" class="side-item theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false"><svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4L19 19M19 5l-1.6 1.6M6.6 17.4L5 19"/></svg><span class="side-text">Night mode</span><span class="theme-state" id="theme-state">Off</span></button>
   <button title="Party mode" class="side-item party-toggle" id="party-toggle" type="button" aria-label="Turn party mode on" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="2.4"/></svg><span class="side-text">Party mode</span><span class="party-state" id="party-state">Off</span></button>
   <button aria-label="Log out" title="Log out" class="side-item" id="logout" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="M16 17l5-5-5-5M21 12H9"/></svg><span class="side-text">Log out</span></button>
-  <div class="side-foot">Nautilus admin.<br>Only your email gets in here.</div>
 </nav>
 <main>
   <div class="notice" id="notice" role="status"></div>
