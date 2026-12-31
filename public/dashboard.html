@@ -823,10 +823,15 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       <p class="note" id="acc-profile-status" role="status" aria-live="polite" style="margin-top:10px"></p>
       <dl style="margin-top:18px">
         <dt>Email</dt><dd class="break-any" id="acc-email">-</dd>
+        <dt>Verified</dt><dd id="acc-email-verified">-</dd>
         <dt>Plan</dt><dd id="acc-plan">-</dd>
         <dt>Status</dt><dd id="acc-status">-</dd>
       </dl>
       <p class="note" style="margin-top:10px">Email is your login and cannot be changed here. Contact <a href="mailto:support@nautiluscx.com">support@nautiluscx.com</a> to change it.</p>
+      <div class="billing-actions" id="acc-verify-actions" style="display:none">
+        <button class="btn btn-ghost btn-sm" type="button" id="acc-resend-verification">Resend verification email</button>
+      </div>
+      <p class="note" id="acc-verify-status" role="status" aria-live="polite" style="margin-top:10px"></p>
     </div>
     <div class="card">
       <div class="kicker">Your checks</div>
@@ -1311,6 +1316,27 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       .finally(function(){ btn.disabled = false; btn.textContent = "Save profile"; $("acc-cancel-profile").disabled = false; });
   });
 
+  $("acc-resend-verification").addEventListener("click", function(){
+    var btn = $("acc-resend-verification");
+    var status = $("acc-verify-status");
+    btn.disabled = true; btn.textContent = "Sending...";
+    fetch("/api/auth/resend-verification", { method:"POST",
+      headers:{"Content-Type":"application/json"}, body:"{}" })
+      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
+      .then(function(res){
+        if (!res.ok) throw new Error(res.d.error || "Could not send the verification email.");
+        status.textContent = res.d.alreadyVerified
+          ? "Your email is already verified."
+          : (res.d.message || "Verification email sent.");
+        if (res.d.alreadyVerified) {
+          $("acc-email-verified").textContent = "Yes";
+          $("acc-verify-actions").style.display = "none";
+        }
+      })
+      .catch(function(e){ status.textContent = e.message; })
+      .finally(function(){ btn.disabled = false; btn.textContent = "Resend verification email"; });
+  });
+
   function load(){
     fetch("/api/dashboard").then(function(r){
       if (r.status === 401) { location.href = "/login"; return null; }
@@ -1325,6 +1351,8 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       applyProfile(u);
       $("hero-plan").textContent = cap(u.plan) + " plan · " + u.checksLimit + " checks/mo";
       $("acc-email").textContent = u.email;
+      $("acc-email-verified").textContent = u.emailVerified ? "Yes" : "Not yet";
+      $("acc-verify-actions").style.display = u.emailVerified ? "none" : "";
       $("acc-plan").textContent = cap(u.plan) + ": " + u.checksLimit + " checks/mo";
       $("stat-plan").textContent = cap(u.plan);
       $("stat-plan-sub").textContent = u.checksLimit + " checks/month";
