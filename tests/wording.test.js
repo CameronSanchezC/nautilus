@@ -13,8 +13,23 @@ test('hero eyebrow says e-commerce fraud protection', () => {
     '<div class="eyebrow">E-commerce fraud protection</div>'));
 });
 
+test('marketing says verify, product wording stays scan', () => {
+  for (const text of [
+    'content="Verify damage photos before you refund. ' +
+      'Nautilus scans them for AI fakes and edits',
+    '<p class="sub">Verify damage photos before you refund. ' +
+      'Nautilus scans each one for AI fakes and edits',
+    '<h2>Verify damage photos <em>before</em> you refund.</h2>',
+    'Run a free scan', 'Scan this photo', '20 scans included',
+  ]) assert.ok(html.includes(text), text);
+  for (const gone of [
+    'Checking\\u2026', 'Customer photo to check', 'Ready to check',
+    'Checking the words', 'Checking progress',
+  ]) assert.ok(!html.includes(gone), gone);
+});
+
 test('how it works intro is short, no repeated show-work line', () => {
-  assert.ok(html.includes('Three checks. One clear verdict.'));
+  assert.ok(html.includes('Three scans. One clear verdict.'));
   assert.ok(!html.includes('shows its work'));
   assert.ok(!html.includes('We show our work, then you decide'));
 });
@@ -27,19 +42,19 @@ test('footer tagline is short, copyright keeps category', () => {
 });
 
 test('damage-only line in Gorgias section and FAQ', () => {
-  const line = 'Only damage claims checked. No wasted checks, ' +
+  const line = 'Only damage claims scanned. No wasted scans, ' +
     'no customer photos touched otherwise.';
   const crm = html.slice(html.indexOf('id="crm"'), html.indexOf('id="economics"'));
   const faq = html.slice(html.indexOf('id="faq"'));
   assert.ok(crm.includes(line));
-  assert.ok(faq.includes('Do you check every customer photo?'));
+  assert.ok(faq.includes('Do you scan every customer photo?'));
   assert.ok(faq.includes(line));
 });
 
 test('title, pricing, and wordmark preserved, no em dashes', () => {
   assert.ok(html.includes('<title>Nautilus | Fraud Prevention</title>'));
-  assert.ok(html.includes('>1,000</span> checks'));
-  assert.ok(html.includes('>5,000</span> checks'));
+  assert.ok(html.includes('>1,000</span> scans'));
+  assert.ok(html.includes('>5,000</span> scans'));
   assert.ok(html.includes('<span class="brand-name">Nautilus</span>'));
   assert.ok(!html.includes('\u2014'));
 });
@@ -108,8 +123,8 @@ test('claim examples span apparel, CPG, toys, and pet', () => {
 
 test('pricing facts preserved', () => {
   for (const fact of [
-    '$0', '$49', '$149', '20 checks included',
-    '>1,000</span> checks included', '>5,000</span> checks included',
+    '$0', '$49', '$149', '20 scans included',
+    '>1,000</span> scans included', '>5,000</span> scans included',
     '<h2>Pricing</h2>',
     '25 team seats', 'API access',
   ]) assert.ok(html.includes(fact), fact);
@@ -120,28 +135,28 @@ test('admin copy is trimmed, key facts kept', () => {
     path.join(__dirname, '..', 'public', 'admin.html'), 'utf8');
   for (const gone of [
     'plus helping customers when someone needs a hand',
-    'The latest signups, demo emails, and checks.',
+    'The latest signups, demo emails, and scans.',
     'Thirty days of activity, demo to paid',
-    'All checks, by result.', 'Every step, all time.',
+    'All scans, by result.', 'Every step, all time.',
     'Where accounts sit today.',
     'Search, click a name to see the detail',
     'Teams who asked for access',
     'Work emails people gave to try the live demo.',
-    'The latest checks across the demo',
+    'The latest scans across the demo',
     'cannot skew this benchmark',
     'with no email sent',
     'Sent through Gmail or Resend, managed here.',
     'separate from your own customer alerts',
     'Customers control their own alerts',
-    'Highest tier. Custom price and checks for this customer only.',
+    'Highest tier. Custom price and scans for this customer only.',
     'Secrets stay in the server environment.',
     'the donut fills in with the first verdict',
   ]) assert.ok(!admin.includes(gone), gone);
   for (const kept of [
     'Existing subscribers never get a worse deal.',
-    'Free stays 20 checks a month.',
-    'Daily checks (bars) and signups (line).',
-    'Most checks this month, closest to their limit first.',
+    'Free stays 20 scans a month.',
+    'Daily scans (bars) and signups (line).',
+    'Most scans this month, closest to their limit first.',
     'Your uploads only, scored on their own. Photos are not stored.',
     'For Gorgias, open the ticket to see the photo.',
     'Email when a customer hits 80% and 100%',
@@ -156,7 +171,7 @@ test('customer dashboard copy is trimmed, key facts kept', () => {
   for (const gone of [
     'hero-sub', 'keep an eye on this month',
     'evidence behind the call',
-    'Your plan, how many checks you get',
+    'Your plan, how many scans you get',
     'Pick a platform to see how to connect it',
     'Connect Gorgias once below',
     'skipped quietly', 'Tell us you need Zendesk',
@@ -171,8 +186,8 @@ test('customer dashboard copy is trimmed, key facts kept', () => {
     'do not count toward your limit',
     'The customer never sees it.',
     'stored encrypted and never shown again',
-    'Each damage-claim photo is checked once',
-    'Checks from a connection count toward your monthly limit.',
+    'Each damage-claim photo is scanned once',
+    'Scans from a connection count toward your monthly limit.',
     'Account and billing emails always send.',
     'Usage resets on the 1st',
     'Only the owner can change billing or roles.',
@@ -247,7 +262,7 @@ test('landing has no numbered section eyebrow pills', () => {
     '<h2>Photos used to prove it. Now anyone can fake one.</h2>',
     '<h2>We show our work. Then you decide.</h2>',
     '<h2>Pricing</h2>',
-    '<h2>Checked. Not kept.</h2>',
+    '<h2>Scanned. Not kept.</h2>',
     '<h2>Straight answers.</h2>',
     '<span class="stamp">Likely AI-edited</span>',
     '<span class="soon live">Available</span>',
