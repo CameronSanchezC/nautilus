@@ -44,10 +44,14 @@ test('company row opens popup, replacing Billing, Account, Team rows', () => {
 test('settings left nav reaches every existing feature', () => {
   assert.ok(dash.includes('class="settings-nav" id="settings-nav"'));
   assert.ok(!dash.includes('data-section="settings"'), 'no hub page, nav plus content');
-  assert.ok(dash.includes('body.settings-open main{display:grid;grid-template-columns:224px minmax(0,880px)'));
-  assert.ok(dash.includes('.settings-nav-item.active{background:#e6eae7'));
+  assert.ok(dash.includes('body.settings-open .sidebar{display:none}'), 'Settings replaces main sidebar');
+  assert.ok(dash.includes('body.settings-open main{display:grid;grid-template-columns:240px minmax(0,1fr)'));
+  assert.ok(dash.includes('background:#ece9e2'), 'beige settings bar');
+  assert.ok(dash.includes('class="settings-back" type="button" data-nav="overview"'), 'back to dashboard');
+  assert.ok(dash.includes('Back to dashboard'));
+  assert.ok(dash.includes('.settings-nav-item.active{background:#e0ddd4'));
   assert.ok(dash.includes('if (name === "settings") { name = "account"; settingsPage = "profile"; }'), 'Settings defaults to Profile');
-  assert.ok(dash.includes('@media(max-width:900px){\n body.settings-open main{display:block}'), 'mobile pills on top');
+  assert.ok(dash.includes('body.settings-open main{display:block;min-height:0}'), 'mobile pills on top');
   for (const [nav, scroll] of [
     ['account', 'profile-card'],
     ['account', 'two-factor-card'],
@@ -63,10 +67,9 @@ test('settings left nav reaches every existing feature', () => {
   }
   for (const label of ['Profile', 'Security', 'Notifications',
     'Reply drafts', 'Billing', 'Team', 'Integrations']) {
-    assert.ok(dash.includes('<strong>' + label + '</strong>'), label);
+    assert.ok(dash.includes('>' + label + '</button>'), label);
   }
-  // No back buttons; the left nav stays visible.
-  assert.ok(!dash.includes('settings-back" type="button"'));
+  // Back link returns to the dashboard sidebar.
   for (const page of ['profile','security','notifications','reply','billing','team','integrations']) {
     assert.ok(dash.includes('data-settings-page="' + page + '"'), page);
   }
@@ -102,29 +105,19 @@ test('plan and permission visibility unchanged', () => {
 });
 
 
-test('settings nav summary, status text, and Home rename', () => {
+test('no summary card or status text in settings nav, Home rename', () => {
   assert.ok(dash.includes('aria-label="Home" title="Home"'));
   assert.ok(dash.includes('<span class="side-text">Home</span>'));
   assert.ok(!dash.includes('<span class="side-text">Overview</span>'));
   assert.ok(dash.includes('data-nav="overview"'),
     'internal overview route/hash unchanged');
-  for (const id of ['settings-summary-tile', 'settings-summary-company',
-    'settings-summary-email', 'settings-summary-plan',
-    'settings-profile-status', 'settings-security-status',
-    'settings-notifications-status', 'settings-reply-status',
-    'settings-billing-status', 'settings-team-status',
-    'settings-integrations-status']) {
-    assert.ok(dash.includes('id="' + id + '"'), id);
-  }
-  for (const line of [
-    'setSettingsStatus("settings-security-status"',
-    'setSettingsStatus("settings-notifications-status"',
-    'setSettingsStatus("settings-reply-status"',
-    'setSettingsStatus("settings-billing-status"',
-    'setSettingsStatus("settings-team-status"',
-    'updateIntegrationsStatus()',
-    'class="settings-row-status"',
-  ]) assert.ok(dash.includes(line), line);
+  const nav = dash.slice(dash.indexOf('<aside class="settings-nav"'),
+    dash.indexOf('</aside>'));
+  assert.ok(!nav.includes('settings-summary'), 'no summary card');
+  assert.ok(!nav.includes('settings-row-status'), 'no status text');
+  assert.ok(nav.includes('Back to dashboard'));
+  assert.ok(dash.includes('class="verified-pill" id="acc-email-verified"'));
+  assert.ok(!dash.includes('<dt>Email verified</dt>'), 'no split email row');
 });
 
 test('every customer settings page uses the compact pattern', () => {
@@ -141,12 +134,14 @@ test('every customer settings page uses the compact pattern', () => {
     assert.ok(!account.includes(gone), 'trimmed: ' + gone);
   }
   // Security, Notifications, Reply: one heading, status first/pills.
-  for (const line of ['<h2 style="margin:0 0 6px">Security</h2>',
-    'id="authenticator-status-pill"', 'id="email-two-factor-status-pill"',
-    '<h2 style="margin:0 0 6px">Notifications</h2>',
-    '<h2 style="margin:0 0 6px">Reply drafts</h2>']) {
+  for (const line of ['id="authenticator-status-pill"',
+    'id="email-two-factor-status-pill"']) {
     assert.ok(account.includes(line), line);
   }
+  assert.ok(!account.includes('<div class="kicker">Profile</div>'), 'no duplicate card title');
+  assert.ok(!account.includes('<h2 style="margin:0 0 6px">Security</h2>'), 'one heading only');
+  assert.ok(!account.includes('<h2 style="margin:0 0 6px">Notifications</h2>'));
+  assert.ok(!account.includes('<h2 style="margin:0 0 6px">Reply drafts</h2>'));
   assert.ok(!account.includes('<div class="kicker">Security</div>'));
   assert.ok(!account.includes('<div class="kicker">Notifications</div>'));
   assert.ok(!account.includes('<div class="kicker">Reply drafts</div>'));

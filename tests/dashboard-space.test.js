@@ -39,9 +39,12 @@ test('history toolbar and table full width', () => {
   assert.ok(dash.includes('table{width:100%}'));
 });
 
-test('settings left nav plus content capped 880, no split cards', () => {
+test('settings bar replaces sidebar, content capped 760, no split cards', () => {
   assert.ok(dash.includes('.settings-wrap,.account-wrap{max-width:880px;width:100%}'));
-  assert.ok(dash.includes('body.settings-open main{display:grid;grid-template-columns:224px minmax(0,880px)'));
+  assert.ok(dash.includes('body.settings-open .sidebar{display:none}'), 'main sidebar hidden in Settings');
+  assert.ok(dash.includes('body.settings-open main{display:grid;grid-template-columns:240px minmax(0,1fr)'));
+  assert.ok(dash.includes('max-width:760px;width:100%}'));
+  assert.ok(dash.includes('class="settings-back" type="button" data-nav="overview"'));
   assert.ok(!dash.includes('class="settings-list"'));
   assert.ok(dash.includes('.account-grid{grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}'));
   assert.ok(dash.includes('[data-section="billing"] .panel,[data-section="team"] .panel,[data-section="integrations"] .panel{max-width:880px;width:100%}'));
