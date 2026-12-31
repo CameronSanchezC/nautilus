@@ -120,7 +120,9 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 - Signed-in users do not see the marketing site: `/` and `/index.html`
   redirect customers to `/dashboard` and admins to `/admin` (302,
   no-store). Anonymous visitors still get the marketing page, and the
-  legal pages stay reachable while signed in.
+  legal pages stay reachable while signed in. To view the marketing
+  page while signed in, use `/preview` (or `/?preview=1`); the admin
+  sidebar has a View website link to it.
 - Logged-in `POST /api/analyze` counts toward the monthly limit, is saved to
   check history, and returns `usage`. Over the limit it returns 429 with a
   clear message. The anonymous email-gated demo flow is unchanged.

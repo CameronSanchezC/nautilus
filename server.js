@@ -3434,6 +3434,9 @@ async function handleAdminCustomerFeedbackExport(req, res, url) {
 const PAGES = {
   '/': 'index.html',
   '/index.html': 'index.html',
+  // Marketing page for signed-in users, who are redirected away
+  // from / (see below). Same page, no redirect.
+  '/preview': 'index.html',
   '/login': 'login.html',
   '/signup': 'signup.html',
   '/dashboard': 'dashboard.html',
@@ -3567,8 +3570,11 @@ const server = http.createServer(async (req, res) => {
     // sends customers to their dashboard and admins to the admin
     // dashboard; anonymous visitors still get the marketing page.
     // 302 (not 301) because the destination depends on auth state.
+    // /preview (and ?preview=1 here) is the deliberate exception:
+    // signed-in users can view the marketing page there.
     if (req.method === 'GET' &&
-        (url.pathname === '/' || url.pathname === '/index.html')) {
+        (url.pathname === '/' || url.pathname === '/index.html') &&
+        url.searchParams.get('preview') !== '1') {
       const user = await currentUser(req);
       if (user) {
         res.writeHead(302, {
@@ -3593,7 +3599,8 @@ const server = http.createServer(async (req, res) => {
       const headers = { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': html.length };
       // The homepage response depends on the session cookie (marketing
       // page vs redirect), so it must never be served from cache.
-      if (url.pathname === '/' || url.pathname === '/index.html') {
+      if (url.pathname === '/' || url.pathname === '/index.html' ||
+          url.pathname === '/preview') {
         headers['Cache-Control'] = 'no-store';
         headers.Vary = 'Cookie';
       }
