@@ -704,13 +704,13 @@ body:has(header.menu-open){overflow:hidden}
           <span><span class="check"><svg viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span>Your team makes the call</span>
         </div>
         <div class="verdict-card reveal" aria-label="Example Nautilus verdict">
-          <div class="vc-top"><span class="stamp">Likely AI-edited</span><span class="vc-risk"><strong>85</strong>review priority / 100</span></div>
+          <div class="vc-top"><span class="stamp">Likely AI-edited</span><span class="vc-risk"><strong>85</strong>risk score / 100</span></div>
           <p><strong>Seal text is backwards.</strong> Product real, damage painted in.</p>
         </div>
       </div>
     </div>
     <div class="stats" aria-label="Nautilus at a glance">
-      <div class="stat stat-risk"><span class="tag">Example verdict</span><div class="n">85<i>.</i><small>/ 100</small></div><div class="motif"><div class="risk-meter" aria-hidden="true"><div class="risk-track"><div class="risk-fill"></div></div><div class="risk-scale"><span>Review later</span><span>Review first</span></div></div></div><p>Review priority, not a chance of fraud.</p></div>
+      <div class="stat stat-risk"><span class="tag">Example verdict</span><div class="n">85<i>.</i><small>/ 100</small></div><div class="motif"><div class="risk-meter" aria-hidden="true"><div class="risk-track"><div class="risk-fill"></div></div><div class="risk-scale"><span>Low risk</span><span>High risk</span></div></div></div><p>Risk score for a photo that looked real.</p></div>
       <div class="stat stat-free"><span class="tag">Free</span><div class="n">20<small>checks</small></div><div class="motif"><div class="free-dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></div><p>Every month. No card.</p></div>
       <div class="stat stat-price"><span class="tag">Starter</span><div class="n"><span data-price="starter">$49</span><small>/ month</small></div><div class="motif"><span class="price-chip"><svg width="13" height="13" viewBox="0 0 12 12" fill="none" stroke="#9fe0bb" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 6.5 4.8 9 10 3"/></svg>Gorgias and API included</span></div><p><span data-checks="starter">1,000</span> checks a month. <a class="u-link" href="#pricing">See pricing</a></p></div>
       <div class="stat stat-zero"><span class="tag"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>Privacy</span><div class="n">0</div><div class="motif"><div class="zero-line" aria-hidden="true">photos kept</div></div><p>Only the verdict and evidence are kept.</p></div>
@@ -758,8 +758,8 @@ body:has(header.menu-open){overflow:hidden}
         <div class="signal"><span>AI-made signs</span><span class="bar"><i style="width:18%"></i></span><b>Low</b></div>
         <div class="signal hot"><span>Edited signs</span><span class="bar"><i style="width:85%"></i></span><b>High</b></div>
         <div class="signal"><span>Duplicate or web</span><span class="bar"><i style="width:4%"></i></span><b>No match</b></div>
-        <div class="signal hot"><span>Review priority</span><span class="bar"><i style="width:85%"></i></span><b>85 / 100</b></div>
-        <p class="walk-note">85 means review this first. It is not an 85% chance the customer committed fraud.</p>
+        <div class="signal hot"><span>Risk score</span><span class="bar"><i style="width:85%"></i></span><b>85 / 100</b></div>
+        <p class="walk-note">85 is a risk score, not proof of fraud.</p>
         <ul class="walk-evidence">
           <li>The tear has no loose threads and cuts across the fabric pattern.</li>
           <li>Light on the tear does not match light on the hoodie.</li>
@@ -1159,7 +1159,7 @@ body:has(header.menu-open){overflow:hidden}
     return '<div class="placeholder">' +
       '<span class="placeholder-mark" aria-hidden="true">N</span>' +
       '<div><strong>Your verdict will appear here.</strong>' +
-      'Verdict, review priority, and evidence.</div>' +
+      'Verdict, risk score, and evidence.</div>' +
       '<ul class="placeholder-list">' +
       '<li><span class="tick">' + TICK + '</span>Real, AI-made, or edited</li>' +
       '<li><span class="tick">' + TICK + '</span>Evidence you can show your team</li>' +
@@ -1415,10 +1415,10 @@ body:has(header.menu-open){overflow:hidden}
     if (typeof r.riskScore === "number") {
       var score = Math.max(0, Math.min(100, Math.round(r.riskScore)));
       html += '<div class="risk"><span class="num">' + score + '</span>' +
-        '<span class="lbl">Review priority / 100</span></div>' +
+        '<span class="lbl">Risk score / 100</span></div>' +
         '<div class="verdict-meter"><div class="risk-track"><div class="risk-fill" style="width:' + score + '%"></div></div>' +
-        '<div class="risk-scale"><span>Review later</span><span>Review first</span></div></div>' +
-        '<p class="walk-note">Priority for review, not a chance of fraud.</p>';
+        '<div class="risk-scale"><span>Low risk</span><span>High risk</span></div></div>' +
+        '<p class="walk-note">Risk score, not proof of fraud.</p>';
     }
     if (r.summary) html += '<p class="summary">' + esc(r.summary) + '</p>';
     var findings = (r.textFindings || []).filter(function(t){ return t && t.text; });

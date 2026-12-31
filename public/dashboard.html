@@ -1200,7 +1200,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       '<div class="kicker">The call</div>' +
       '<p style="margin:0 0 14px"><span class="pill ' + pillClass(c.verdict) + '">' +
         esc(VERDICTS[c.verdict] || c.verdict || "-") + "</span></p>" +
-      "<dl><dt>Review priority</dt><dd>" + (c.risk == null ? "-" : esc(c.risk) + " / 100") + "</dd>" +
+      "<dl><dt>Risk score</dt><dd>" + (c.risk == null ? "-" : esc(c.risk) + " / 100") + "</dd>" +
       "<dt>When</dt><dd>" + esc(date) + "</dd>" +
       "<dt>Source</dt><dd>" + esc(c.source || "dashboard") + (c.ticketId ? " · ticket #" + esc(c.ticketId) : "") + "</dd>" +
       (c.photoSource ? "<dt>Photo source</dt><dd>" +
@@ -2052,7 +2052,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 
   function renderVerdict(r, check){
     var html = '<div class="verdict-label">' + esc(VERDICTS[r.verdict] || "Uncertain") + "</div>";
-    if (r.riskScore != null) html += "<p><strong>Review priority:</strong> " + esc(r.riskScore) + " / 100</p>";
+    if (r.riskScore != null) html += "<p><strong>Risk score:</strong> " + esc(r.riskScore) + " / 100</p>";
     if (r.summary) html += "<p>" + esc(r.summary) + "</p>";
     if (r.evidenceSignals && r.evidenceSignals.length) {
       html += "<p><strong>Evidence</strong></p><ul>" +
