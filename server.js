@@ -21,9 +21,10 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024; // ~8MB decoded
 const MAX_BODY_BYTES = 12 * 1024 * 1024; // base64 overhead + JSON
 const ANALYZE_WINDOW_MS = 60 * 60 * 1000; // API key rate window
-// Anonymous demo caps, rolling 24 hours. The global cap protects the
-// OpenAI credit even if someone rotates emails. Env can tune both,
-// but defaults are the product rule: 2 per person, 50 total.
+// Anonymous demo caps, rolling 24 hours, persisted in the store so
+// deploys do not reset them. The global cap protects the OpenAI
+// credit even if someone rotates emails. Env can tune both, but
+// defaults are the product rule: 2 per person, 50 total.
 const positiveIntEnv = (name, fallback) => {
   const n = Number.parseInt(process.env[name], 10);
   return Number.isFinite(n) && n > 0 ? n : fallback;
@@ -66,29 +67,29 @@ function rateLimited(key, limit, windowMs = ANALYZE_WINDOW_MS) {
   return false;
 }
 // Demo gate: check both caps before consuming either, so a global-cap
-// block does not burn the visitor's own 2, and vice versa.
+// block does not burn the visitor's own 2, and vice versa. Hits are
+// persisted in the store (demo_cap_hits / demoCapHits, hashed
+// buckets), so a deploy or restart does not reset the caps.
 // Returns 'personal', 'global', or null when the check may run.
 function demoCapBlock(email, ip) {
-  const personal = rateHits('demo|' + email + '|' + ip, DEMO_WINDOW_MS);
-  if (personal.length >= DEMO_DAILY_LIMIT) return 'personal';
-  const global = rateHits('demo|global', DEMO_WINDOW_MS);
-  if (global.length >= DEMO_GLOBAL_DAILY_LIMIT) return 'global';
-  const now = Date.now();
-  personal.push(now);
-  global.push(now);
-  return null;
+  return store.consumeDemoCap({
+    namespace: 'demo',
+    personalKey: email + '|' + ip,
+    personalLimit: DEMO_DAILY_LIMIT,
+    globalLimit: DEMO_GLOBAL_DAILY_LIMIT,
+    windowMs: DEMO_WINDOW_MS,
+  });
 }
-// Same check-before-consume shape for demo verdict emails. The
-// personal bucket is the recipient alone, with no IP in the key.
+// Same persisted check-before-consume shape for demo verdict emails.
+// The personal bucket is the recipient alone, with no IP in the key.
 function demoEmailCapBlock(email) {
-  const personal = rateHits('demo-email|' + email, DEMO_WINDOW_MS);
-  if (personal.length >= DEMO_EMAIL_DAILY_LIMIT) return 'personal';
-  const global = rateHits('demo-email|global', DEMO_WINDOW_MS);
-  if (global.length >= DEMO_EMAIL_GLOBAL_DAILY_LIMIT) return 'global';
-  const now = Date.now();
-  personal.push(now);
-  global.push(now);
-  return null;
+  return store.consumeDemoCap({
+    namespace: 'demo-email',
+    personalKey: email,
+    personalLimit: DEMO_EMAIL_DAILY_LIMIT,
+    globalLimit: DEMO_EMAIL_GLOBAL_DAILY_LIMIT,
+    windowMs: DEMO_WINDOW_MS,
+  });
 }
 
 function sendJson(res, status, obj, extraHeaders) {
@@ -1362,7 +1363,19 @@ async function handleAnalyze(req, res) {
   }
   body.imageBase64 = null; // free the duplicate multi-MB string
   if (!user) {
-    const block = demoCapBlock(email, clientIp(req));
+    let block;
+    try {
+      block = await demoCapBlock(email, clientIp(req));
+    } catch (err) {
+      // Fail closed: without the persisted cap the demo could spend
+      // OpenAI credit uncapped, so no check runs on a store error.
+      console.error('[nautilus] demo cap check failed:', err.message);
+      return sendJson(res, 503, {
+        error: 'The demo is unavailable right now. ' +
+          'Sign up free for 20 checks a month, or try again in a few minutes.',
+        code: 'demo_unavailable',
+      });
+    }
     if (block === 'personal') {
       return sendJson(res, 429, {
         error: 'You have used your ' + DEMO_DAILY_LIMIT + ' free demo checks for today. ' +
@@ -1405,10 +1418,18 @@ async function handleAnalyze(req, res) {
     // Anonymous demo only: email the verdict and a free signup nudge.
     // Queue it so SMTP latency never delays the on-screen verdict.
     // The recipient cap is separate from the demo check cap.
-    const block = demoEmailCapBlock(email);
+    let block;
+    try {
+      block = await demoEmailCapBlock(email);
+    } catch (err) {
+      // Skip the email rather than send it uncapped; the verdict
+      // above already reached the visitor on screen.
+      console.error('[nautilus] demo email cap check failed:', err.message);
+      block = 'error';
+    }
     if (block) {
       payload.demoEmail = {
-        queued: false, sent: false, rateLimited: true,
+        queued: false, sent: false, rateLimited: block !== 'error',
         configured: emailService.configured,
       };
       recordEmailLog({
@@ -1419,7 +1440,9 @@ async function handleAnalyze(req, res) {
         status: 'skipped',
         error: block === 'global'
           ? 'Demo email global daily limit reached.'
-          : 'Demo email daily limit reached for this recipient.',
+          : block === 'error'
+            ? 'Demo email cap check failed.'
+            : 'Demo email daily limit reached for this recipient.',
       }).catch(() => {});
     } else {
       payload.demoEmail = {

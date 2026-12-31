@@ -91,7 +91,8 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   is rate limited separately from demo checks: 2 verdict emails per
   recipient per rolling 24 hours and 50 globally by default
   (`DEMO_EMAIL_DAILY_LIMIT` / `DEMO_EMAIL_GLOBAL_DAILY_LIMIT`), so
-  rotating IPs cannot spam one inbox. Logged-in dashboard checks do
+  rotating IPs cannot spam one inbox. Like the demo check cap, these
+  hits are persisted in the store, so a deploy does not reset them. Logged-in dashboard checks do
   not get this email. The analyze response carries `demoEmail`
   (`queued`, `rateLimited`, `configured`) for anonymous calls.
 - Every transactional send is recorded in an email log (`email_logs`
@@ -446,6 +447,11 @@ Not yet verified against a live Gorgias account.
   capped at 2 checks per email+IP per rolling 24 hours, plus a global
   cap of 50 demo checks per rolling 24 hours to protect the OpenAI
   credit (tune with `DEMO_DAILY_LIMIT` / `DEMO_GLOBAL_DAILY_LIMIT`).
+  Cap hits are persisted in the store (`demo_cap_hits` in Postgres,
+  `demoCapHits` in the file store) as hashed buckets with no raw
+  email or IP, pruned after the window, so deploys and restarts do
+  not reset either cap. If the cap store errors, the demo fails
+  closed with a 503 instead of running uncapped.
   A finished anonymous demo also queues the demo result email above.
   Logged-in dashboard checks are not demo-capped and get no demo
   email. Without `OPENAI_API_KEY` it returns a clear 503 and no usage
@@ -489,9 +495,10 @@ Not yet verified against a live Gorgias account.
   `support@nautiluscx.com`. `EMAIL_TIMEOUT_MS` defaults to 8000.
 - `DEMO_DAILY_LIMIT` / `DEMO_GLOBAL_DAILY_LIMIT`: anonymous demo
   checks per email+IP and globally per rolling 24 hours (defaults 2
-  and 50). `DEMO_EMAIL_DAILY_LIMIT` /
-  `DEMO_EMAIL_GLOBAL_DAILY_LIMIT`: demo verdict emails per recipient
-  and globally per rolling 24 hours (defaults 2 and 50).
+  and 50), persisted in the store across deploys.
+  `DEMO_EMAIL_DAILY_LIMIT` / `DEMO_EMAIL_GLOBAL_DAILY_LIMIT`: demo
+  verdict emails per recipient and globally per rolling 24 hours
+  (defaults 2 and 50), persisted the same way.
 - `APP_URL`: public origin for email links and Stripe return URLs;
   set it to `https://nautiluscx.com` in production. Defaults to the
   request host.
