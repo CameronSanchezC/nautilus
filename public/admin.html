@@ -778,6 +778,21 @@ html[data-theme="dark"] .side-item.active .badge{background:rgba(255,255,255,.16
  html.sidebar-collapsed .sidebar{width:64px;padding-left:10px;padding-right:10px}
  html.sidebar-collapsed .sidebar-collapse{justify-content:flex-start;padding-left:10px;padding-right:0}
 }
+/* Seamless mobile header + drawer (Dec 31 2026, matching dashboard):
+   solid full-width header, drawer flush under it (72px + 1px border),
+   scrim only below the header, hamburger stays tappable to close,
+   full-bleed page background with content padding only. */
+@media(max-width:900px){
+ html,body{width:100%;margin:0;background:var(--bg)}
+ header{width:100%;margin:0;border-radius:0;background:var(--bg);box-shadow:none;border-bottom:1px solid var(--line);z-index:96}
+ .header-in{width:100%;max-width:none;margin:0}
+ .layout,main{width:100%;max-width:none;margin:0;border:0;border-radius:0;background:transparent}
+ main>.section.active{margin:0;border:0;border-radius:0;background:transparent}
+ .sidebar{top:73px;left:0;margin:0;border-radius:0;height:calc(100dvh - 73px);box-shadow:24px 0 60px rgba(8,19,26,.22)}
+ .drawer-scrim{top:73px;left:0;right:0;bottom:0}
+ .drawer{top:73px;height:calc(100dvh - 73px);border-radius:0}
+ body:has(.sidebar.open) header{z-index:96}
+}
 </style>
 </head>
 <body>

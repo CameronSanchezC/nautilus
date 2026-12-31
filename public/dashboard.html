@@ -1158,8 +1158,27 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
 @media(max-width:900px){
  body.settings-open .sidebar{display:flex}
  body.settings-open .sidebar.open{transform:none;z-index:95}
- .sidebar{top:72px;height:calc(100dvh - 72px)}
+ /* Seamless header + drawer (Dec 31 2026 screenshot): no grey
+    scrim framing the header, no inset or rounded outer card.
+    Header is solid and full width; drawer and scrim start flush
+    under its 72px bar + 1px border, scrim only beside/below it. */
+ html,body{width:100%;margin:0;background:var(--bg)}
+ header{width:100%;margin:0;border-radius:0;background:var(--bg);box-shadow:none;border-bottom:1px solid var(--line);z-index:96}
+ .header-in{width:100%;max-width:none;margin:0}
+ .layout,main{width:100%;max-width:none;margin:0;border:0;border-radius:0;background:transparent}
+ .sidebar{top:73px;left:0;margin:0;border-radius:0;height:calc(100dvh - 73px);box-shadow:24px 0 60px rgba(8,19,26,.22)}
+ .drawer-scrim{top:73px;left:0;right:0;bottom:0}
+ .drawer{top:73px;height:calc(100dvh - 73px);border-radius:0}
  body:has(.sidebar.open) header{z-index:96}
+ /* Settings list/detail and Home/Run/History: full-bleed page
+    background to every edge, content padding only, no outer
+    bordered rounded card or white inset below. Inner cards keep
+    their own borders. */
+ body.settings-open main,body.settings-open .settings-nav,body.settings-open main>.section.active{width:100%;max-width:none;margin:0;border:0;border-radius:0;background:var(--bg)}
+ body.settings-open main{min-height:calc(100dvh - 73px)}
+ body.settings-open.settings-list .settings-nav{min-height:calc(100dvh - 73px)}
+ body.settings-open.settings-detail main>.section.active{min-height:calc(100dvh - 73px)}
+ main>.section.active{margin:0;border:0;border-radius:0;background:transparent}
 }
 </style>
 </head>
@@ -1454,7 +1473,7 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
         <div class="logo-row">
           <span class="logo-preview" id="logo-preview" aria-hidden="true"></span>
           <span>
-            <span class="logo-actions" id="logo-actions">
+            <span class="logo-actions" id="logo-actions" style="display:none">
               <button class="btn btn-ghost btn-xs" type="button" id="logo-upload-btn">Upload logo</button>
               <button class="btn btn-ghost btn-xs" type="button" id="logo-remove-btn" style="display:none">Remove</button>
             </span>
@@ -2630,6 +2649,13 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
   // values and Save locks them back to plain text.
   var profileDirty = false;
   var profileEditing = false;
+  // Replace/Remove logo buttons live under Edit profile: read-only
+  // Profile shows the logo and note only. Members never get them.
+  var logoCanEdit = false;
+  function syncLogoActions(){
+    $("logo-actions").style.display =
+      logoCanEdit && profileEditing ? "" : "none";
+  }
   var savedProfile = { name: "", company: "" };
   function setProfileEditing(editing){
     profileEditing = editing;
@@ -2645,6 +2671,7 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
     $("acc-profile-actions").style.display = editing ? "" : "none";
     $("acc-cancel-profile").style.display = editing ? "" : "none";
     $("acc-save-profile").style.display = editing ? "" : "none";
+    syncLogoActions();
   }
   // Sidebar bottom company row opens the company popup: logo or
   // initials tile, company name, and a small gear. Falls back to
@@ -2709,7 +2736,8 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
       preview.style.background = "";
     }
     var canEdit = !u.team || u.team.role !== "member";
-    $("logo-actions").style.display = canEdit ? "" : "none";
+    logoCanEdit = canEdit;
+    syncLogoActions();
     $("logo-upload-btn").textContent =
       u.companyLogoUrl ? "Replace logo" : "Upload logo";
     $("logo-remove-btn").style.display = u.companyLogoUrl ? "" : "none";
