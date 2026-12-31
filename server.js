@@ -248,6 +248,47 @@ const appOrigin = (req) =>
   (process.env.APP_URL || '').replace(/\/$/, '') ||
   ((req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim() + '://' + req.headers.host);
 
+// Two hosts, one app: nautiluscx.com is the marketing site,
+// app.nautiluscx.com is login + dashboard + admin. The session
+// cookie is host-only (lib/auth.js sets no Domain), so signing in on
+// the app host never signs anyone in on the marketing host, and
+// the marketing page stays viewable while signed in.
+// APP_SUBDOMAIN_LIVE gates the marketing -> app redirects
+// and account links in email/Stripe returns: flip it to 1 only after
+// DNS + the Render custom domain serve https://app.nautiluscx.com,
+// so deploying this code first cannot strand anyone on a dead login.
+// The app host itself always behaves as the app host, so it
+// can be verified before the flip. Unknown hosts (localhost, the
+// onrender URL) keep the legacy single-host behavior as a fallback.
+const APP_HOST = 'app.nautiluscx.com';
+const MARKETING_HOST = 'nautiluscx.com';
+const appSubdomainLive = () =>
+  ['1', 'true', 'yes'].includes(
+    String(process.env.APP_SUBDOMAIN_LIVE || '').trim().toLowerCase());
+const requestHost = (req) =>
+  String(req.headers.host || '').toLowerCase().split(':')[0];
+const isAppHost = (req) => requestHost(req) === APP_HOST;
+const isMarketingHost = (req) =>
+  appSubdomainLive() && requestHost(req) === MARKETING_HOST;
+// Pages that live on the app host.
+const ACCOUNT_PAGES = new Set([
+  '/login', '/signup', '/dashboard', '/admin',
+  '/forgot-password', '/reset-password', '/verify-email',
+]);
+// Origin for anything a customer clicks to reach their account:
+// email verify/reset links, welcome/billing dashboard links, Stripe
+// checkout and portal returns. Before the flip it stays the current
+// origin, so no email or checkout points at a host that is not live.
+const accountOrigin = (req) => {
+  if (process.env.ACCOUNT_URL) {
+    return process.env.ACCOUNT_URL.replace(/\/$/, '');
+  }
+  if (appSubdomainLive() || isAppHost(req)) {
+    return 'https://' + APP_HOST;
+  }
+  return appOrigin(req);
+};
+
 // ---------- transactional email ----------
 // Sends never throw: lib/email logs and returns { ok:false, skipped }
 // when unconfigured or when the provider fails, so account and billing
@@ -298,7 +339,7 @@ async function issueEmailVerification(req, user) {
   return {
     user: updated || user,
     expiresAt,
-    url: appOrigin(req) + '/verify-email?token=' + encodeURIComponent(token),
+    url: accountOrigin(req) + '/verify-email?token=' + encodeURIComponent(token),
   };
 }
 
@@ -311,7 +352,7 @@ async function issuePasswordReset(req, user) {
   return {
     user: updated,
     expiresAt,
-    url: appOrigin(req) + '/reset-password?token=' + encodeURIComponent(token),
+    url: accountOrigin(req) + '/reset-password?token=' + encodeURIComponent(token),
   };
 }
 
@@ -319,7 +360,7 @@ async function sendWelcomeEmail(req, user, options = {}) {
   const verification = await issueEmailVerification(req, user);
   const result = await sendTemplateEmail('welcome', user.email, {
     name: user.name,
-    appUrl: appOrigin(req),
+    appUrl: accountOrigin(req),
     verifyUrl: verification.url,
     planName: options.planName ||
       (stripe.PLANS[user.plan] ? stripe.PLANS[user.plan].name : 'Free'),
@@ -1485,7 +1526,7 @@ async function handleAnalyze(req, res) {
         evidenceSignals: result.evidenceSignals,
         claimContext,
         recommendedNextStep: result.recommendedNextStep,
-        appUrl: appOrigin(req),
+        appUrl: accountOrigin(req),
       }).catch((err) => {
         console.error('[nautilus] demo email failed:', err.message);
       });
@@ -2173,7 +2214,7 @@ async function handleBillingCheckout(req, res) {
     await store.updateUserBilling(user.id, { stripeCustomerId: customerId });
   }
   const priceId = await stripe.ensurePriceId(store, plan);
-  const origin = appOrigin(req);
+  const origin = accountOrigin(req);
   const session = await stripe.stripeRequest('POST', '/v1/checkout/sessions', {
     mode: 'subscription',
     customer: customerId,
@@ -2197,7 +2238,7 @@ async function handleBillingPortal(req, res) {
   }
   const session = await stripe.stripeRequest('POST', '/v1/billing_portal/sessions', {
     customer: user.stripeCustomerId,
-    return_url: appOrigin(req) + '/dashboard',
+    return_url: accountOrigin(req) + '/dashboard',
   });
   sendJson(res, 200, { ok: true, url: session.url });
 }
@@ -2332,7 +2373,7 @@ async function sendBillingEmail(req, user, kind, extra = {}, dedupeKey) {
     amountCents: extra.amountCents,
     currency: extra.currency,
     currentPeriodEnd: extra.currentPeriodEnd || user.currentPeriodEnd,
-    appUrl: appOrigin(req),
+    appUrl: accountOrigin(req),
     invoiceUrl: extra.invoiceUrl,
   });
 }
@@ -2533,7 +2574,7 @@ async function handleAdminEmail(req, res, url) {
 
 async function handleAdminEmailPreview(req, res, templateId) {
   if (!(await requireAdmin(req, res))) return;
-  const preview = emailLib.previewEmailTemplate(templateId, appOrigin(req));
+  const preview = emailLib.previewEmailTemplate(templateId, accountOrigin(req));
   if (!preview) return sendJson(res, 404, { error: 'Email template not found.' });
   sendJson(res, 200, { ok: true, preview });
 }
@@ -2544,7 +2585,7 @@ async function handleAdminEmailTest(req, res) {
   const body = await readBody(req);
   const templateId = String(body.template || '').trim();
   const to = normEmail(body.to || admin.email);
-  const preview = emailLib.previewEmailTemplate(templateId, appOrigin(req));
+  const preview = emailLib.previewEmailTemplate(templateId, accountOrigin(req));
   if (!preview) return sendJson(res, 400, { error: 'Choose an email template to test.' });
   if (!EMAIL_RE.test(to)) return sendJson(res, 400, { error: 'Enter a valid test recipient email.' });
   if (rateLimited('admin-email-test|' + admin.id + '|' + clientIp(req), 10, ANALYZE_WINDOW_MS)) {
@@ -2904,7 +2945,7 @@ async function handleAdminScale(req, res, userId) {
       return sendJson(res, err.status || 502, { error: err.message });
     }
   }
-  const origin = appOrigin(req);
+  const origin = accountOrigin(req);
   const expiresAtSec = Math.floor(Date.now() / 1000) + 23 * 60 * 60;
   const scaleMeta = {
     user_id: String(user.id), plan: 'scale',
@@ -3071,14 +3112,14 @@ async function handleAdminUpdateProfile(req, res, userId) {
         name: user.name,
         oldEmail: target.email,
         newEmail: user.email,
-        appUrl: appOrigin(req),
+        appUrl: accountOrigin(req),
         recipient: 'old',
       }),
       sendTemplateEmail('emailChanged', user.email, {
         name: user.name,
         oldEmail: target.email,
         newEmail: user.email,
-        appUrl: appOrigin(req),
+        appUrl: accountOrigin(req),
         verifyUrl: verification.url,
         recipient: 'new',
       }),
@@ -3459,6 +3500,33 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(301, { Location: 'https://nautiluscx.com' + req.url });
       return res.end();
     }
+    if (requestHost(req) === 'www.' + APP_HOST) {
+      res.writeHead(301, { Location: 'https://' + APP_HOST + req.url });
+      return res.end();
+    }
+    // Host split for pages. APIs stay reachable on both hosts (Stripe
+    // webhook, Gorgias, and the public API are configured against the
+    // marketing/onrender origin and must not break); the host-only
+    // session cookie is what keeps accounts on the app host.
+    if (req.method === 'GET' && isMarketingHost(req) &&
+        ACCOUNT_PAGES.has(url.pathname)) {
+      res.writeHead(302, {
+        Location: 'https://' + APP_HOST + req.url,
+        'Cache-Control': 'no-store',
+      });
+      return res.end();
+    }
+    if (req.method === 'GET' && isAppHost(req) &&
+        (url.pathname === '/' || url.pathname === '/index.html' ||
+         url.pathname === '/preview')) {
+      const user = await currentUser(req);
+      res.writeHead(302, {
+        Location: user ? (isAdmin(user) ? '/admin' : '/dashboard') : '/login',
+        'Cache-Control': 'no-store',
+        Vary: 'Cookie',
+      });
+      return res.end();
+    }
     if (req.method === 'GET' &&
         (url.pathname === '/api/auth/me' || url.pathname === '/api/dashboard' ||
          url.pathname.startsWith('/api/admin/') || PAGES[url.pathname])) {
@@ -3472,6 +3540,7 @@ const server = http.createServer(async (req, res) => {
         billingConfigured: stripe.billingConfigured(),
         ...emailLib.publicEmailConfig(),
         storage: process.env.DATABASE_URL ? 'postgres' : 'file',
+        appSubdomainLive: appSubdomainLive(),
       });
     }
     if (req.method === 'POST' && url.pathname === '/api/unlock') return await handleUnlock(req, res);
@@ -3572,7 +3641,7 @@ const server = http.createServer(async (req, res) => {
     // 302 (not 301) because the destination depends on auth state.
     // /preview (and ?preview=1 here) is the deliberate exception:
     // signed-in users can view the marketing page there.
-    if (req.method === 'GET' &&
+    if (req.method === 'GET' && !isMarketingHost(req) &&
         (url.pathname === '/' || url.pathname === '/index.html') &&
         url.searchParams.get('preview') !== '1') {
       const user = await currentUser(req);

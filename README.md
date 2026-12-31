@@ -117,12 +117,28 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   120 characters is a 400. Unauthenticated is a 401.
 - Sessions are opaque tokens in an httpOnly, SameSite=Lax cookie (Secure on
   HTTPS), stored server-side as SHA-256 hashes, 30-day sliding expiry (activity renews it, like Shopify; only 30 days of inactivity logs you out).
-- Signed-in users do not see the marketing site: `/` and `/index.html`
-  redirect customers to `/dashboard` and admins to `/admin` (302,
-  no-store). Anonymous visitors still get the marketing page, and the
-  legal pages stay reachable while signed in. To view the marketing
-  page while signed in, use `/preview` (or `/?preview=1`); the admin
-  sidebar has a View website link to it.
+- Two hosts, one app: `nautiluscx.com` is the marketing site and
+  `app.nautiluscx.com` is login, signup, dashboard, and admin. The
+  session cookie is host-only (no `Domain`), so signing in on the app
+  host does not sign you in on the marketing host, and the marketing
+  page stays viewable while signed in (admin sidebar: View website).
+  On the app host, `/` sends signed-in users to their dashboard (admins
+  to `/admin`) and everyone else to `/login`. APIs stay reachable on
+  both hosts, so the Stripe webhook, Gorgias, and public API origins
+  do not change. Unknown hosts (localhost, the onrender URL) keep the
+  legacy single-host behavior, including the signed-in homepage
+  redirect and `/preview`.
+  Cutover order: (1) add `app.nautiluscx.com` as a custom domain on the
+  Render service, (2) add the GoDaddy CNAME `app` ->
+  `nautilus-quqo.onrender.com`, (3) wait for the certificate and verify
+  `https://app.nautiluscx.com/login` loads, (4) set
+  `APP_SUBDOMAIN_LIVE=1` on Render. Until step 4, marketing-host
+  account pages keep working and email/Stripe links keep pointing at
+  `APP_URL`, so deploying the code first cannot strand anyone. After
+  the flip, `nautiluscx.com/login` (and signup, dashboard, admin,
+  forgot/reset/verify) redirect to the app host, and email and Stripe
+  return links use `https://app.nautiluscx.com`. Everyone signs in
+  once on the new host; old marketing-host cookies do not carry over.
 - Logged-in `POST /api/analyze` counts toward the monthly limit, is saved to
   check history, and returns `usage`. Over the limit it returns 429 with a
   clear message. The anonymous email-gated demo flow is unchanged.
@@ -547,9 +563,16 @@ Not yet verified against a live Gorgias account.
   `DEMO_EMAIL_DAILY_LIMIT` / `DEMO_EMAIL_GLOBAL_DAILY_LIMIT`: demo
   verdict emails per recipient and globally per rolling 24 hours
   (defaults 2 and 50), persisted the same way.
-- `APP_URL`: public origin for email links and Stripe return URLs;
-  set it to `https://nautiluscx.com` in production. Defaults to the
-  request host.
+- `APP_URL`: marketing origin; set it to `https://nautiluscx.com` in
+  production. Defaults to the request host.
+- `APP_SUBDOMAIN_LIVE`: set to `1` only after `app.nautiluscx.com`
+  serves HTTPS (Render custom domain + GoDaddy CNAME `app` ->
+  `nautilus-quqo.onrender.com`). Gates the marketing -> app redirects
+  and app-host email/Stripe links. `/api/health` reports it as
+  `appSubdomainLive`.
+- `ACCOUNT_URL`: optional override for the account origin used in
+  email and Stripe return links; defaults to
+  `https://app.nautiluscx.com` once live.
 - `ADMIN_EMAILS`: comma-separated emails allowed into `/admin`;
   defaults to `cameronsanchezc@gmail.com` when unset.
 - `DB_EXPIRES_AT`: optional ISO date the database expires (free-tier
