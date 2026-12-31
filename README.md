@@ -202,10 +202,22 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   vs plan limit, and the last 50 checks (verdict, risk, claim, date).
 - `POST /api/account/profile` `{ name?, company? }`: the signed-in owner
   edits their own name and company from the dashboard Settings.
-  The company name also sits at the sidebar bottom (initials tile
-  plus name, below Settings, Log out still last); clicking it opens
-  Settings > Profile. Empty company falls back to account name, then
-  login email.
+  The company name also sits at the sidebar bottom (logo or initials
+  tile plus name and a gear); clicking it opens a small popup with
+  Settings, Profile, Billing, Night mode, and Log out. Empty company
+  falls back to account name, then login email.
+- `POST /api/account/company-logo` `{ image }` and
+  `DELETE /api/account/company-logo`: owner and team admins upload,
+  replace, or remove the company logo from Settings > Profile. The
+  browser center-crops and resizes to at most 256px; the server
+  re-validates raster only (PNG/JPEG/WebP, no SVG), magic bytes,
+  square, at most 256px and 256KB, then stores the data URL on the
+  owner row (`company_logo`) so the whole team sees it in the
+  sidebar and profile. Members can view but not change it (403).
+  `GET /api/account/company-logo` serves it to anyone signed in on
+  the account; dashboard payloads carry only a versioned
+  `companyLogoUrl`, never the image data. No logo means the
+  initials tile.
   Profile fields show as plain text until Edit profile reveals the
   inputs; Cancel restores the saved values and Save locks them back
   to plain text.
@@ -252,8 +264,14 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 - Logged-in `POST /api/analyze` counts toward the monthly limit, is saved to
   check history, and returns `usage`. Over the limit it returns 429 with a
   clear message. The anonymous email-gated demo flow is unchanged.
-- Billing: dashboard shows plan + subscription status, upgrade buttons
-  (Starter/Growth), and Manage billing (Stripe portal) once subscribed.
+- Billing: Settings > Billing shows plan, price, checks, next
+  billing date and amount, payment method brand and last4, status,
+  and past invoices with View/PDF links, plus upgrade buttons
+  (Starter/Growth) and Manage billing (Stripe portal) once subscribed.
+  Owner and team admins can view it; members are locked out and only
+  the owner can change billing. Free shows a plain no-invoices state;
+  Stripe failures degrade to a plain note while Manage billing still
+  works.
   Pricing-section buttons go to Stripe Checkout when logged in, `/signup`
   when logged out. Without `STRIPE_SECRET_KEY`, billing endpoints return a
   clear 503 and the UI says paid plans are not open yet.
@@ -456,6 +474,14 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 
 ## Billing (Stripe)
 
+- `GET /api/billing/overview` (auth, owner/team admin): current
+  plan/amount/checks, next billing date and amount, payment method
+  brand/last4, and the last 12 invoices (date, amount, status,
+  hosted/PDF links, Stripe https URLs only) from the Stripe
+  subscription, customer, and invoices. Members get 403. The Stripe
+  side is cached for a minute per account and cleared by subscription
+  webhooks; Stripe errors return 200 with a plain `stripeError` note
+  and the local plan facts, so the page never breaks.
 - `POST /api/billing/checkout` `{ plan: "starter" | "growth" }` (auth):
   creates/reuses the Stripe customer and a subscription Checkout Session;
   returns `{ url }`. Success/cancel return to
