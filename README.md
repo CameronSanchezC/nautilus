@@ -45,7 +45,7 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   Paid plans: Starter $49/mo (1,000 checks), Growth $149/mo (5,000 checks),
   Scale is custom per customer, assigned by the admin (see Billing). Free is dashboard checks only: API keys, the
   Gorgias connection, and `/api/v1/*` return 403 `upgrade_required` on
-  Free. Admins (ADMIN_EMAILS) bypass the gate on any plan. Revoking a
+  Free, including the site admin's own account. Revoking a
   key and disconnecting Gorgias stay allowed on Free for cleanup.
   Passwords are hashed with scrypt; minimum 8 characters.
 - `GET /login` / `POST /api/auth/login` `{ email, password }`: generic error
@@ -122,8 +122,8 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   (sent/skipped/failed), provider id, and error. Bodies and links are
   never logged, so reset and verification tokens stay out of the log.
 - Team seats: paid accounts can invite teammates from the dashboard
-  Team section. Free is owner only, with no team seats (the site
-  admin keeps seat access on Free, like integrations). A seat is its own login (own email, password, 2FA, and
+  Team section. Free is owner only, with no team seats, including
+  for the site admin's own account. A seat is its own login (own email, password, 2FA, and
   notification toggles) with a role on the account: owner (billing,
   plan, roles, team, integrations, checks), admin (invites and member
   removal, integrations, checks), or member (checks and shared

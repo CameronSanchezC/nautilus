@@ -147,13 +147,12 @@ const isAdmin = (user) => Boolean(user) && adminEmails().includes(normEmail(user
 // themself); plan and billing always read from the account, never
 // from a seat's own row.
 // Free is owner only: no team seats. Paid plans include seats.
-// The site admin keeps seat access on Free, like integrations, so
-// Cameron's own account can still run a team.
+// The site admin gets no dashboard exception: their own account
+// follows its plan like any regular customer account.
 const SEAT_LIMITS = { free: 1, starter: 10, growth: 25, scale: 100 };
 const seatLimitFor = (plan) =>
   SEAT_LIMITS[String(plan || 'free').toLowerCase()] || SEAT_LIMITS.free;
-const seatLimitForAccount = (account) => account && isAdmin(account)
-  ? SEAT_LIMITS.scale : seatLimitFor(account && account.plan);
+const seatLimitForAccount = (account) => seatLimitFor(account && account.plan);
 const canInviteToTeam = (account) => seatLimitForAccount(account) > 1;
 const teamRoleOf = (user) => !user ? null
   : user.teamOwnerId
@@ -175,14 +174,12 @@ async function withAccount(user) {
 }
 
 // Integrations (API keys, Gorgias, direct API) are a paid-plan feature.
-// The Free plan is dashboard checks only. Admins always have access, so
-// Cameron's own Free account keeps its live Gorgias connection working.
-// Team members never manage integrations; owners and team admins do,
-// on the account's plan.
+// The Free plan is dashboard checks only, including for the site
+// admin's own account. Team members never manage integrations;
+// owners and team admins do, on the account's plan.
 const hasIntegrationAccess = (user) => Boolean(user) &&
   teamRoleOf(user) !== 'member' &&
-  (isAdmin(user) ||
-   String(accountOf(user).plan || 'free').toLowerCase() !== 'free');
+  String(accountOf(user).plan || 'free').toLowerCase() !== 'free';
 const INTEGRATION_UPGRADE_ERROR =
   'Integrations are on paid plans. Upgrade to Starter or Growth to ' +
   'connect Gorgias or use the API. Your free dashboard checks still work.';
