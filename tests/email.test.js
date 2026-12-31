@@ -137,6 +137,47 @@ test('email templates: all flows, escaped, no em dashes', () => {
   assert.match(demo.text, /decision support, not proof/i);
   assert.ok(demo.html.includes('&lt;script&gt;'), 'evidence is escaped');
   assert.ok(!demo.html.includes('<script>alert'), 'no raw evidence HTML');
+  assert.ok(!demo.text.includes('Powder coats unnaturally'),
+    'only the top evidence mails');
+  assert.ok(!demo.text.includes('arrived leaking'), 'claim is not repeated');
+  assert.ok(!demo.text.includes('seal text is garbled'),
+    'summary is not repeated');
+
+  // A raw stamp dump from the checker mails as one plain line: no
+  // model name, no generated timestamp, no extra evidence bullets.
+  const stamped = emailLib.demoResultEmail({
+    verdict: 'likely_ai_edited', riskScore: 90,
+    summary: 'Likely AI-edited. AI stamp found in this file: OpenAI ' +
+      'content credentials say OpenAI tools processed it. ' +
+      'Model: ChatGPT / gpt-image. Generated: 2026-12-30T06:27:12.945963Z.',
+    evidenceSignals: [
+      'Visible damage on the box consistent with physical handling.',
+      'AI stamp found in this file: OpenAI content credentials say ' +
+        'OpenAI tools processed it. Model: ChatGPT / gpt-image. ' +
+        'Generated: 2026-12-30T06:27:12.945963Z.',
+      'No garbled or reversed text present.',
+      'Lighting and shadows appear natural.',
+    ],
+    claimContext: 'Customer says the box arrived crushed.',
+    recommendedNextStep:
+      'Ask the customer for another photo of the item and packaging before deciding.',
+    appUrl,
+  });
+  for (const body of [stamped.text, stamped.html]) {
+    assert.match(body, /Likely AI-edited/);
+    assert.match(body, /90 \/ 100/);
+    assert.match(body, /another photo of the item and packaging/);
+    assert.match(body,
+      /AI stamp found in this file: AI tools processed this photo\./);
+    assert.ok(!body.includes('gpt-image'), 'no model dump');
+    assert.ok(!body.includes('ChatGPT'), 'no model dump');
+    assert.ok(!body.includes('2026-12-30T'), 'no timestamp dump');
+    assert.ok(!body.includes('content credentials'), 'no credential jargon');
+    assert.ok(!body.includes('Visible damage'), 'only top evidence');
+    assert.ok(!body.includes('No garbled'), 'only top evidence');
+    assert.ok(!body.includes('Lighting and shadows'), 'only top evidence');
+    assert.ok(!body.includes('arrived crushed'), 'claim is not repeated');
+  }
 
   const catalog = emailLib.listEmailTemplates();
   assert.deepStrictEqual(catalog.map((t) => t.id), [
