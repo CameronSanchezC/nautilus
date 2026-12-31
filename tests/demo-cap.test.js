@@ -97,18 +97,33 @@ test('demo capped at 2 per email+IP per day, global cap, logged-in unaffected', 
     assert.strictEqual((await post('/api/unlock', { email })).status, 200);
   }
 
-  // Personal cap: 2 pass, 3rd blocked with a plain message.
-  assert.strictEqual((await demoCheck('a@example.com')).status, 200);
-  assert.strictEqual((await demoCheck('a@example.com')).status, 200);
+  // Personal cap: 2 pass, 3rd blocked with a plain message. Each
+  // success reports remaining checks so the page can swap Check for
+  // Start free the moment the 2nd check finishes.
+  const first = await demoCheck('a@example.com');
+  assert.strictEqual(first.status, 200);
+  assert.strictEqual((await first.json()).demo.remaining, 1);
+  const second = await demoCheck('a@example.com');
+  assert.strictEqual(second.status, 200);
+  const secondBody = await second.json();
+  assert.strictEqual(secondBody.demo.remaining, 0);
+  assert.strictEqual(secondBody.demo.personalRemaining, 0);
   const third = await demoCheck('a@example.com');
   assert.strictEqual(third.status, 429);
   const thirdBody = await third.json();
   assert.strictEqual(thirdBody.code, 'demo_limit_reached');
+  assert.strictEqual(thirdBody.demo.remaining, 0);
   assert.match(thirdBody.error, /2 free demo checks for today/);
 
   // Global cap: b's first check is the 3rd demo check overall and
-  // passes; b's second hits the global cap, not the personal one.
-  assert.strictEqual((await demoCheck('b@example.com')).status, 200);
+  // passes with zero remaining (global cap reached), even though b
+  // personally has one left; b's second hits the global cap.
+  const bFirst = await demoCheck('b@example.com');
+  assert.strictEqual(bFirst.status, 200);
+  const bFirstBody = await bFirst.json();
+  assert.strictEqual(bFirstBody.demo.personalRemaining, 1);
+  assert.strictEqual(bFirstBody.demo.globalRemaining, 0);
+  assert.strictEqual(bFirstBody.demo.remaining, 0);
   const globalBlocked = await demoCheck('b@example.com');
   assert.strictEqual(globalBlocked.status, 429);
   const globalBody = await globalBlocked.json();
@@ -184,6 +199,10 @@ test('demo limit swaps Check button for Start free signup link', () => {
   assert.ok(html.includes('res.d.code === "demo_global_limit_reached"'));
   assert.ok(html.includes('showDemoLimitSignup();'));
   assert.ok(html.includes('resetDemoLimitSignup();'));
+  // No extra click: a finished check reporting zero remaining swaps
+  // to Start free immediately (without stealing focus from verdict).
+  assert.ok(html.includes('res.d.demo.remaining === 0'));
+  assert.ok(html.includes('showDemoLimitSignup(false);'));
 });
 
 test('persisted cap store: expiry prunes, namespaces independent', async () => {
@@ -200,25 +219,31 @@ test('persisted cap store: expiry prunes, namespaces independent', async () => {
     personalLimit: 2, globalLimit: 3, windowMs: day,
   });
 
-  assert.strictEqual(await demo('a@example.com|127.0.0.1'), null);
-  assert.strictEqual(await demo('a@example.com|127.0.0.1'), null);
-  assert.strictEqual(await demo('a@example.com|127.0.0.1'), 'personal');
-  // The personal block consumed no global hit: b is the 3rd overall.
-  assert.strictEqual(await demo('b@example.com|127.0.0.1'), null);
-  assert.strictEqual(await demo('c@example.com|127.0.0.1'), 'global');
+  assert.strictEqual((await demo('a@example.com|127.0.0.1')).remaining, 1);
+  const lastA = await demo('a@example.com|127.0.0.1');
+  assert.strictEqual(lastA.block, null);
+  assert.strictEqual(lastA.remaining, 0);
+  assert.strictEqual((await demo('a@example.com|127.0.0.1')).block, 'personal');
+  // The personal block consumed no global hit: b is the 3rd overall,
+  // which reaches the global cap, so remaining is 0 for b too.
+  const bHit = await demo('b@example.com|127.0.0.1');
+  assert.strictEqual(bHit.block, null);
+  assert.strictEqual(bHit.personalRemaining, 1);
+  assert.strictEqual(bHit.remaining, 0);
+  assert.strictEqual((await demo('c@example.com|127.0.0.1')).block, 'global');
 
   // Demo verdict emails have their own namespace and counters.
-  assert.strictEqual(await store.consumeDemoCap({
+  assert.strictEqual((await store.consumeDemoCap({
     namespace: 'demo-email', personalKey: 'a@example.com',
     personalLimit: 2, globalLimit: 50, windowMs: day,
-  }), null);
+  })).block, null);
 
   // Hits older than the window stop counting and are pruned for the
   // namespace being consumed; the other namespace is left alone.
   const old = new Date(Date.now() - day - 60 * 1000).toISOString();
   for (const hit of store.data.demoCapHits) hit.created_at = old;
   store.save();
-  assert.strictEqual(await demo('a@example.com|127.0.0.1'), null);
+  assert.strictEqual((await demo('a@example.com|127.0.0.1')).block, null);
   assert.strictEqual(store.data.demoCapHits.filter(
     (h) => h.bucket.startsWith('demo:')).length, 2);
   assert.strictEqual(store.data.demoCapHits.filter(
