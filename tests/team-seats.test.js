@@ -151,6 +151,23 @@ test('invites, roles, shared usage, limits, removal', async (t) => {
   assert.strictEqual(freeInvite.status, 403);
   assert.strictEqual(freeInvite.data.code, 'upgrade_required');
 
+  // The site admin's own Free account gets no seat exception either.
+  const freeSiteAdmin = await login('admin@example.com');
+  assert.strictEqual(freeSiteAdmin.data.user.isAdmin, true);
+  assert.strictEqual(freeSiteAdmin.data.user.plan, 'free');
+  assert.strictEqual(freeSiteAdmin.data.user.team.seatLimit, 1);
+  const siteAdminTeam = await call('GET', '/api/team', {
+    cookie: freeSiteAdmin.cookie,
+  });
+  assert.strictEqual(siteAdminTeam.data.seatLimit, 1);
+  assert.strictEqual(siteAdminTeam.data.canInvite, false);
+  const siteAdminInvite = await call('POST', '/api/team/invites', {
+    cookie: freeSiteAdmin.cookie,
+    body: { email: 'teammate@example.com', role: 'member' },
+  });
+  assert.strictEqual(siteAdminInvite.status, 403);
+  assert.strictEqual(siteAdminInvite.data.code, 'upgrade_required');
+
   // Work emails only: personal domains blocked for invite, demo, signup.
   const personalInvite = await call('POST', '/api/team/invites', {
     cookie: owner.cookie,

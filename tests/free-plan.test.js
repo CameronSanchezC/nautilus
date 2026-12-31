@@ -1,6 +1,7 @@
 // Free plan gate tests. Run: node --test tests/free-plan.test.js
 // Free = 20 dashboard checks, no API keys / Gorgias / direct API.
-// Paid plans and admins (any plan) keep integration access.
+// Paid plans keep integration access. The site admin's own account
+// follows its plan like a regular customer account.
 // Everything is mocked locally: no live OpenAI or Gorgias calls.
 const test = require('node:test');
 const assert = require('node:assert');
@@ -36,7 +37,7 @@ test('landing shows a Free card in a responsive 4-card grid', () => {
   assert.ok(!html.includes('\u2014'), 'no em dash');
 });
 
-test('dashboard locks integrations for free non-admin users', () => {
+test('dashboard locks integrations for free users', () => {
   const html = read('public/dashboard.html');
   assert.ok(html.includes('id="integrations-locked"'));
   assert.ok(html.includes('Integrations are on paid plans.'));
@@ -57,7 +58,7 @@ const readJson = (req) => new Promise((resolve) => {
   req.on('end', () => { try { resolve(text ? JSON.parse(text) : {}); } catch { resolve({}); } });
 });
 
-test('server enforces the gate, admin and paid bypass, dashboard still works', async (t) => {
+test('server enforces the gate for free and admin accounts, paid access works', async (t) => {
   const jpeg = fs.readFileSync(path.join(root, 'hero-options', 'A-dark-courier.jpg'));
   const imageBase64 = jpeg.toString('base64');
 
@@ -155,21 +156,33 @@ test('server enforces the gate, admin and paid bypass, dashboard still works', a
   assert.strictEqual(dash.data.usage.plan, 'free');
   assert.strictEqual(dash.data.usage.limit, 20);
 
-  // --- Admin on Free plan: full bypass (Cameron's account) ---
+  // --- Site admin on Free: regular customer limits in the dashboard ---
   const admin = await signup('admin@example.com');
   assert.strictEqual(admin.data.user.plan, 'free');
   assert.strictEqual(admin.data.user.isAdmin, true);
-  assert.strictEqual(admin.data.user.integrationsAccess, true);
+  assert.strictEqual(admin.data.user.integrationsAccess, false);
+  assert.strictEqual(admin.data.user.team.seatLimit, 1);
   const ac = admin.cookie;
-  const adminKey = await call('POST', '/api/keys', { cookie: ac, body: { name: 'Gorgias' } });
-  assert.strictEqual(adminKey.status, 201, 'admin free can create keys');
-  const saveGorgias = await call('POST', '/api/integrations/gorgias', {
+  expectUpgrade(await call('GET', '/api/keys', { cookie: ac }),
+    'admin free list keys');
+  expectUpgrade(await call('POST', '/api/keys', {
+    cookie: ac, body: { name: 'Gorgias' },
+  }), 'admin free create key');
+  expectUpgrade(await call('GET', '/api/integrations/gorgias', { cookie: ac }),
+    'admin free get gorgias');
+  expectUpgrade(await call('POST', '/api/integrations/gorgias', {
     cookie: ac,
     body: { subdomain: 'yourstore', email: 'a@b.com', apiKey: 'gorgias-key-1234' },
+  }), 'admin free save gorgias');
+  const adminTeam = await call('GET', '/api/team', { cookie: ac });
+  assert.strictEqual(adminTeam.status, 200);
+  assert.strictEqual(adminTeam.data.seatLimit, 1);
+  assert.strictEqual(adminTeam.data.canInvite, false);
+  const adminInvite = await call('POST', '/api/team/invites', {
+    cookie: ac, body: { email: 'teammate@example.com', role: 'member' },
   });
-  assert.strictEqual(saveGorgias.status, 200, 'admin free can connect Gorgias');
-  assert.strictEqual((await call('GET', '/api/integrations/gorgias',
-    { cookie: ac })).status, 200);
+  assert.strictEqual(adminInvite.status, 403);
+  assert.strictEqual(adminInvite.data.code, 'upgrade_required');
 
   // --- Paid user: access, then downgrade locks the live key ---
   const created = await call('POST', '/api/admin/users', {

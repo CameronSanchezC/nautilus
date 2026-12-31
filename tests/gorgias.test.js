@@ -265,8 +265,8 @@ test('gorgias POST answers 202 fast, checks in background, dedupes', async (t) =
       INTEGRATION_SECRET_KEY: 'test-integration-secret',
       GORGIAS_NOTE_DELAY_MS: '800',
       GORGIAS_API_BASE_URL: 'http://127.0.0.1:' + mockPort,
-      // Free plan has no integrations; the test owner is an admin, which
-      // bypasses the gate (same as Cameron's own Free account).
+      // The test owner is the site admin, but dashboard integrations
+      // still follow the account plan, so the test upgrades it below.
       ADMIN_EMAILS: 'owner@example.com',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -284,11 +284,15 @@ test('gorgias POST answers 202 fast, checks in background, dedupes', async (t) =
       name: 'Owner', company: 'Store' }),
   });
   assert.strictEqual(signup.status, 201);
+  const signupData = await signup.json();
   const cookie = signup.headers.get('set-cookie').split(';')[0];
   const authed = (method, apiPath, body) => fetch(base + apiPath, {
     method, headers: { 'Content-Type': 'application/json', Cookie: cookie },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+  const upgrade = await authed('POST',
+    '/api/admin/users/' + signupData.user.id + '/plan', { plan: 'starter' });
+  assert.strictEqual(upgrade.status, 200, 'test account is on a paid plan');
 
   // Save connection: response masked, plain key nowhere in the store file.
   const save = await authed('POST', '/api/integrations/gorgias', {

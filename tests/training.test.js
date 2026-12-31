@@ -230,6 +230,12 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
 
   const admin = await signup('admin@example.com');
   const ac = admin.cookie;
+  // Dashboard integrations follow the plan even for the site admin,
+  // so this test account needs a paid plan for the Gorgias/API part.
+  const adminUpgrade = await call(
+    'POST', '/api/admin/users/' + admin.data.user.id + '/plan',
+    { cookie: ac, body: { plan: 'starter' } });
+  assert.strictEqual(adminUpgrade.status, 200);
   const cases = [
     'case-real-correct',
     'case-edited-wrong',
