@@ -751,6 +751,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       <h1>The business, at a glance.</h1>
       <div class="hero-meta">
         <span class="status-pill off" id="hero-checker"><span class="dot"></span><span>Photo checker …</span></span>
+        <span class="status-pill off" id="hero-webmatch"><span class="dot"></span><span>Web match …</span></span>
         <span class="status-pill off" id="hero-billing"><span class="dot"></span><span>Payments …</span></span>
       </div>
       <div class="hero-stats">
@@ -1240,9 +1241,11 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     countUp($("hero-mrr"), t.estimatedMrr, "$");
     countUp($("hero-waitlist"), t.waitlist);
     countUp($("hero-checks"), t.checksThisMonth);
-    var hc = $("hero-checker"), hb = $("hero-billing");
+    var hc = $("hero-checker"), hb = $("hero-billing"), hw = $("hero-webmatch");
     hc.className = "status-pill" + (t.checkerConfigured ? "" : " off");
     hc.innerHTML = '<span class="dot"></span><span>Photo checker ' + (t.checkerConfigured ? "on" : "off") + "</span>";
+    hw.className = "status-pill" + (t.webMatchConfigured ? "" : " off");
+    hw.innerHTML = '<span class="dot"></span><span>Web match ' + (t.webMatchConfigured ? "on" : "off") + "</span>";
     hb.className = "status-pill" + (t.billingConfigured ? "" : " off");
     hb.innerHTML = '<span class="dot"></span><span>Payments ' + (t.billingConfigured ? "on" : "off") + "</span>";
     setBadge("nav-customers-count", t.users);
@@ -1522,6 +1525,8 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     el.innerHTML = '<span class="h-label">Is it working?</span>' +
       pill("Photo checker " + (health.checkerConfigured ? "on" : "off"),
         health.checkerConfigured ? "" : "off") +
+      pill("Web match " + (health.webMatchConfigured ? "on" : "off"),
+        health.webMatchConfigured ? "" : "off") +
       pill("Payments " + (health.billingConfigured ? "on" : "off"),
         health.billingConfigured ? "" : "off") +
       pill("Storage: " + (health.storage === "postgres" ? "Postgres" : "File"), "") +
@@ -2163,6 +2168,15 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       trainingStat(stats.labeled + " / " + stats.totalChecks, "Labeled", labeledSub);
   }
   function renderTrainingStats(stats){ renderReviewStats("training", stats); }
+  function webMatchLinks(matches){
+    if (!matches || !matches.length) return "";
+    return '<p class="training-summary">Web matches: ' +
+      matches.map(function(m){
+        return '<a href="' + esc(m.url) + '" target="_blank" ' +
+          'rel="noopener noreferrer">' +
+          esc(m.title || m.domain || "Web match") + "</a>";
+      }).join(" · ") + "</p>";
+  }
   function sourceLabel(source){
     return { demo: "Demo", dashboard: "Dashboard", api: "API", gorgias: "Gorgias", training: "Training upload" }[source] ||
       cap(source || "dashboard");
@@ -2218,6 +2232,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         '<span class="training-meta">' + esc(date(c.createdAt)) + "</span></div>" +
       '<p class="training-claim">' + esc(c.claimContext || "No claim text saved.") + "</p>" +
       (c.summary ? '<p class="training-summary">' + esc(c.summary) + "</p>" : "") +
+      webMatchLinks(c.photoSource && c.photoSource.webMatches) +
       evidence + userReport +
       '<label class="training-meta" for="' + esc(noteId) +
         '" style="display:block;margin-top:18px">Reviewer note</label>' +
@@ -2374,6 +2389,8 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
           (result.summary ? '<p class="training-summary">' + esc(result.summary) + "</p>" : "") +
           (result.photoSource && result.photoSource.summary
             ? '<p class="training-summary">' + esc(result.photoSource.summary) + "</p>" : "") +
+          webMatchLinks(result.photoSource && result.photoSource.web &&
+            result.photoSource.web.matches) +
           evidence +
           '<p class="training-empty-note">Photo not stored. Plan usage unchanged (' +
           esc(d.usage ? d.usage.used + " / " + d.usage.limit : "-") + ").</p></div>";
