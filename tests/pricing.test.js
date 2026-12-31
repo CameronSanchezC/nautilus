@@ -20,8 +20,10 @@ test('plan limits and prices', () => {
 
 test('landing pricing cards: new limits, honest feature lists', () => {
   const html = read('public/index.html');
-  assert.ok(html.includes('1,000 checks included'));
-  assert.ok(html.includes('5,000 checks included'));
+  // Defaults in the HTML; live values come from GET /api/pricing
+  // (Admin > Pricing), covered in tests/admin-pricing.test.js.
+  assert.ok(html.includes('>1,000</span> checks included'));
+  assert.ok(html.includes('>5,000</span> checks included'));
   assert.ok(!html.includes('200 checks'), 'old Starter limit must be gone');
   for (const line of [
     'Verdict notes inside your Gorgias tickets',
@@ -43,8 +45,15 @@ test('no stale limits in dashboard, admin, terms, README', () => {
   for (const p of ['public/dashboard.html', 'public/admin.html', 'public/terms.html', 'README.md']) {
     const text = read(p);
     assert.ok(!/200 checks|starter 200/i.test(text), p);
-    assert.ok(text.includes('1,000'), p);
-    assert.ok(text.includes('5,000'), p);
+    // Dashboard renders live pricing with numeric fallbacks; the rest
+    // carry the formatted defaults.
+    if (p === 'public/dashboard.html') {
+      assert.ok(text.includes('checksLimit: 1000'), p);
+      assert.ok(text.includes('checksLimit: 5000'), p);
+    } else {
+      assert.ok(text.includes('1,000'), p);
+      assert.ok(text.includes('5,000'), p);
+    }
     assert.ok(!text.includes('\u2014'), p + ' has no em dash');
   }
   assert.ok(!read('public/index.html').includes('\u2014'), 'landing has no em dash');

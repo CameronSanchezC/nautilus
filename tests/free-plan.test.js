@@ -25,8 +25,8 @@ test('landing shows a Free card in a responsive 4-card grid', () => {
     'Dashboard photo checks',
     'No integrations or API',
     'id="free-plan-btn" href="/signup">Start free</a>',
-    '1,000 checks included',
-    '5,000 checks included',
+    '>1,000</span> checks included',
+    '>5,000</span> checks included',
   ]) assert.ok(grid.includes(line), line);
   assert.ok(grid.indexOf('>Free</div>') < grid.indexOf('>Starter</div>'),
     'Free card first');

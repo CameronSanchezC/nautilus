@@ -1,0 +1,458 @@
+// Admin Pricing tests: editable Starter/Growth price and checks, saved to
+// settings, new Stripe monthly price on save, dynamic landing/dashboard
+// figures, old Price IDs still mapping for existing subscriptions.
+// Run: node --test tests/admin-pricing.test.js
+const test = require('node:test');
+const assert = require('node:assert');
+const crypto = require('crypto');
+const fs = require('fs');
+const http = require('http');
+const os = require('os');
+const path = require('path');
+const { spawn } = require('child_process');
+
+const root = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+const stripe = require('../lib/stripe');
+
+// In-memory store with the settings + plan-limit surface pricing uses.
+function fakeStore(users = []) {
+  const settings = {};
+  return {
+    settings,
+    users,
+    async getSetting(k) { return settings[k] == null ? null : settings[k]; },
+    async setSetting(k, v) { settings[k] = String(v); },
+    async updatePlanChecksLimit(plan, from, to) {
+      let n = 0;
+      for (const u of users) {
+        if (u.plan === plan && u.checks_limit === from) { u.checks_limit = to; n++; }
+      }
+      return n;
+    },
+  };
+}
+
+// Minimal Stripe mock: products, prices, customers, checkout, subscriptions.
+// Records every call; failPriceFor makes price creation fail for a product
+// whose description mentions that many checks.
+function startStripeMock() {
+  const calls = [];
+  const prices = new Map();
+  let seq = 0;
+  const state = { failPriceChecks: null };
+  const server = http.createServer((req, res) => {
+    let raw = '';
+    req.on('data', (c) => { raw += c; });
+    req.on('end', () => {
+      const params = Object.fromEntries(new URLSearchParams(raw));
+      calls.push({ method: req.method, path: req.url, params });
+      const json = (status, obj) => {
+        res.writeHead(status, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(obj));
+      };
+      const priceMatch = req.url.match(/^\/v1\/prices\/(.+)$/);
+      if (req.method === 'GET' && priceMatch) {
+        const price = prices.get(decodeURIComponent(priceMatch[1]));
+        if (!price) return json(404, { error: { message: 'No such price: ' + priceMatch[1] } });
+        return json(200, price);
+      }
+      if (req.method === 'POST' && priceMatch) { // archive
+        const price = prices.get(decodeURIComponent(priceMatch[1]));
+        if (price) price.active = params.active !== 'false';
+        return json(200, price || { id: priceMatch[1], active: false });
+      }
+      if (req.method === 'POST' && req.url === '/v1/products') {
+        return json(200, { id: 'prod_' + (++seq), ...params });
+      }
+      if (req.method === 'POST' && /^\/v1\/products\/.+/.test(req.url)) {
+        return json(200, { id: req.url.split('/').pop(), ...params });
+      }
+      if (req.method === 'POST' && req.url === '/v1/prices') {
+        if (state.failPriceChecks &&
+            params['metadata[checks_limit]'] === String(state.failPriceChecks)) {
+          return json(402, { error: { message: 'Card declined by mock' } });
+        }
+        const price = {
+          id: 'price_' + (++seq),
+          active: true,
+          unit_amount: Number(params.unit_amount),
+          currency: params.currency,
+          recurring: { interval: params['recurring[interval]'] },
+          product: params.product,
+        };
+        prices.set(price.id, price);
+        return json(200, price);
+      }
+      if (req.method === 'POST' && req.url === '/v1/customers') {
+        return json(200, { id: 'cus_' + (++seq) });
+      }
+      if (req.method === 'POST' && req.url === '/v1/checkout/sessions') {
+        return json(200, { id: 'cs_' + (++seq), url: 'https://checkout.example/session' });
+      }
+      if (req.method === 'GET' && /^\/v1\/subscriptions\/.+/.test(req.url)) {
+        return json(200, { id: req.url.split('/').pop(), status: 'active', metadata: {} });
+      }
+      return json(404, { error: { message: 'mock: unhandled ' + req.method + ' ' + req.url } });
+    });
+  });
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => resolve({
+      server, calls, prices, state,
+      base: 'http://127.0.0.1:' + server.address().port,
+    }));
+  });
+}
+
+function withStripeEnv(t, mock) {
+  const saved = { ...process.env };
+  process.env.STRIPE_API_BASE = mock.base;
+  process.env.STRIPE_SECRET_KEY = 'sk_test_mock';
+  delete process.env.STRIPE_PRICE_STARTER;
+  delete process.env.STRIPE_PRICE_GROWTH;
+  t.after(() => {
+    for (const k of ['STRIPE_API_BASE', 'STRIPE_SECRET_KEY',
+      'STRIPE_PRICE_STARTER', 'STRIPE_PRICE_GROWTH']) {
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    }
+    mock.server.close();
+  });
+}
+
+test('getPricing: defaults, stored values win, corrupt values fall back', async () => {
+  const store = fakeStore();
+  let pricing = await stripe.getPricing(store);
+  assert.deepEqual(pricing.starter, { name: 'Starter', amountCents: 4900, checksLimit: 1000 });
+  assert.deepEqual(pricing.growth, { name: 'Growth', amountCents: 14900, checksLimit: 5000 });
+  assert.deepEqual(pricing.free, { name: 'Free', amountCents: 0, checksLimit: 20 });
+
+  await store.setSetting('pricing_starter_amount_cents', '5900');
+  await store.setSetting('pricing_starter_checks_limit', '1200');
+  await store.setSetting('pricing_growth_amount_cents', 'not-a-number');
+  await store.setSetting('pricing_growth_checks_limit', '0');
+  pricing = await stripe.getPricing(store);
+  assert.deepEqual(pricing.starter, { name: 'Starter', amountCents: 5900, checksLimit: 1200 });
+  assert.deepEqual(pricing.growth, { name: 'Growth', amountCents: 14900, checksLimit: 5000 },
+    'corrupt stored values fall back per field, never to zero');
+});
+
+test('validatePricingInput: bounds and shape', () => {
+  const ok = stripe.validatePricingInput({
+    starter: { amountCents: 100, checksLimit: 1 },
+    growth: { amountCents: 1000000, checksLimit: 1000000 },
+  });
+  assert.equal(ok.starter.amountCents, 100);
+  for (const bad of [
+    null,
+    { starter: { amountCents: 4900, checksLimit: 1000 } },
+    { starter: { amountCents: 99, checksLimit: 1000 }, growth: { amountCents: 14900, checksLimit: 5000 } },
+    { starter: { amountCents: 4900.5, checksLimit: 1000 }, growth: { amountCents: 14900, checksLimit: 5000 } },
+    { starter: { amountCents: 4900, checksLimit: 0 }, growth: { amountCents: 14900, checksLimit: 5000 } },
+    { starter: { amountCents: 4900, checksLimit: 1000.5 }, growth: { amountCents: 14900, checksLimit: 5000 } },
+    { starter: { amountCents: '4900', checksLimit: 1000 }, growth: { amountCents: 14900, checksLimit: 5000 } },
+  ]) {
+    assert.throws(() => stripe.validatePricingInput(bad),
+      (err) => err.status === 400, JSON.stringify(bad));
+  }
+});
+
+test('updatePricing: creates new monthly Stripe price, moves standard limits, keeps history', async (t) => {
+  const mock = await startStripeMock();
+  withStripeEnv(t, mock);
+  const users = [
+    { plan: 'starter', checks_limit: 1000 },
+    { plan: 'starter', checks_limit: 777 }, // custom, must stay
+    { plan: 'growth', checks_limit: 5000 },
+  ];
+  const store = fakeStore(users);
+  await store.setSetting('stripe_price_starter', 'price_old_starter');
+  mock.prices.set('price_old_starter', {
+    id: 'price_old_starter', active: true, unit_amount: 4900,
+    currency: 'usd', recurring: { interval: 'month' },
+  });
+
+  const result = await stripe.updatePricing(store, {
+    starter: { amountCents: 5900, checksLimit: 1200 },
+    growth: { amountCents: 14900, checksLimit: 5000 },
+  });
+  assert.deepEqual(result.changed, ['starter'], 'unchanged Growth is untouched');
+  assert.equal(result.pricing.starter.amountCents, 5900);
+  assert.equal(result.updatedUsers.starter, 1);
+  assert.equal(users[0].checks_limit, 1200, 'standard limit moves');
+  assert.equal(users[1].checks_limit, 777, 'custom limit stays');
+  assert.equal(users[2].checks_limit, 5000);
+
+  const priceCreates = mock.calls.filter((c) => c.method === 'POST' && c.path === '/v1/prices');
+  assert.equal(priceCreates.length, 1, 'one new Stripe price, for Starter only');
+  assert.equal(priceCreates[0].params.unit_amount, '5900');
+  assert.equal(priceCreates[0].params['recurring[interval]'], 'month');
+  assert.equal(priceCreates[0].params['metadata[plan]'], 'starter');
+  assert.equal(priceCreates[0].params['metadata[checks_limit]'], '1200');
+  const newId = result.stripePriceIds.starter;
+  assert.ok(newId);
+  assert.equal(await store.getSetting('stripe_price_starter'), newId);
+  assert.equal(await store.getSetting('pricing_starter_amount_cents'), '5900');
+
+  // Checkout resolution reuses the new price; the old one still maps.
+  assert.equal(await stripe.ensurePriceId(store, 'starter'), newId);
+  assert.equal(await stripe.planForPriceId(store, 'price_old_starter'), 'starter',
+    'existing subscriptions on the old price still map to Starter');
+  assert.equal(await stripe.planForPriceId(store, newId), 'starter');
+  assert.equal(await stripe.planForPriceId(store, 'price_nope'), null);
+
+  // Saving the same values again changes nothing and creates no price.
+  const again = await stripe.updatePricing(store, {
+    starter: { amountCents: 5900, checksLimit: 1200 },
+    growth: { amountCents: 14900, checksLimit: 5000 },
+  });
+  assert.deepEqual(again.changed, []);
+  assert.equal(mock.calls.filter((c) => c.path === '/v1/prices' && c.method === 'POST').length, 1);
+});
+
+test('updatePricing: Stripe failure saves nothing and archives the orphan price', async (t) => {
+  const mock = await startStripeMock();
+  withStripeEnv(t, mock);
+  mock.state.failPriceChecks = 6000; // Growth price creation fails
+  const store = fakeStore([{ plan: 'starter', checks_limit: 1000 }]);
+  await assert.rejects(
+    stripe.updatePricing(store, {
+      starter: { amountCents: 5900, checksLimit: 1200 },
+      growth: { amountCents: 17900, checksLimit: 6000 },
+    }),
+    /Card declined by mock/);
+  assert.equal(await store.getSetting('pricing_starter_amount_cents'), null,
+    'settings untouched on failure');
+  assert.equal(store.users[0].checks_limit, 1000, 'user limits untouched on failure');
+  const archived = [...mock.prices.values()].filter((p) => p.active === false);
+  assert.equal(archived.length, 1, 'the Starter price created before the failure is archived');
+  assert.equal(archived[0].unit_amount, 5900);
+});
+
+test('updatePricing: env price override refuses the save', async (t) => {
+  const mock = await startStripeMock();
+  withStripeEnv(t, mock);
+  process.env.STRIPE_PRICE_STARTER = 'price_env';
+  const store = fakeStore();
+  await assert.rejects(
+    stripe.updatePricing(store, {
+      starter: { amountCents: 5900, checksLimit: 1000 },
+      growth: { amountCents: 14900, checksLimit: 5000 },
+    }),
+    (err) => err.status === 409 && /STRIPE_PRICE_STARTER/.test(err.message));
+  assert.equal(mock.calls.length, 0, 'no Stripe call made');
+});
+
+test('updatePricing without billing: saves settings, clears cached price', async (t) => {
+  const saved = process.env.STRIPE_SECRET_KEY;
+  delete process.env.STRIPE_SECRET_KEY;
+  t.after(() => { if (saved !== undefined) process.env.STRIPE_SECRET_KEY = saved; });
+  const store = fakeStore();
+  await store.setSetting('stripe_price_starter', 'price_old');
+  const result = await stripe.updatePricing(store, {
+    starter: { amountCents: 3900, checksLimit: 800 },
+    growth: { amountCents: 14900, checksLimit: 5000 },
+  });
+  assert.equal(result.billingConfigured, false);
+  assert.equal(result.pricing.starter.amountCents, 3900);
+  assert.equal(await store.getSetting('stripe_price_starter'), '',
+    'cached price cleared so first checkout mints the new amount');
+  assert.equal(await stripe.planForPriceId(store, 'price_old'), 'starter');
+});
+
+test('ensurePriceId: stale cached amount mints a correct price', async (t) => {
+  const mock = await startStripeMock();
+  withStripeEnv(t, mock);
+  const store = fakeStore();
+  await store.setSetting('pricing_starter_amount_cents', '5900');
+  await store.setSetting('stripe_price_starter', 'price_stale');
+  mock.prices.set('price_stale', {
+    id: 'price_stale', active: true, unit_amount: 4900,
+    currency: 'usd', recurring: { interval: 'month' },
+  });
+  const id = await stripe.ensurePriceId(store, 'starter');
+  assert.notEqual(id, 'price_stale');
+  assert.equal(mock.prices.get(id).unit_amount, 5900);
+  assert.equal(await stripe.planForPriceId(store, 'price_stale'), 'starter');
+});
+
+test('admin, landing, dashboard pricing surfaces are wired and dynamic', () => {
+  const admin = read('public/admin.html');
+  assert.ok(admin.includes('data-nav="pricing"'), 'Pricing in admin nav');
+  assert.ok(admin.includes('data-section="pricing"'), 'Pricing section');
+  for (const id of ['pricing-starter-price', 'pricing-starter-checks',
+    'pricing-growth-price', 'pricing-growth-checks', 'pricing-save']) {
+    assert.ok(admin.includes('id="' + id + '"'), id);
+  }
+  assert.ok(admin.includes('/api/admin/pricing'));
+  assert.ok(admin.includes('keep the price they signed up on'),
+    'existing-subscriber behavior is stated in the UI');
+  assert.ok(!admin.includes('\u2014'), 'admin has no em dash');
+
+  const index = read('public/index.html');
+  assert.ok(index.includes('data-price="starter"') && index.includes('data-price="growth"'));
+  assert.ok(index.includes('data-checks="starter"') && index.includes('data-checks="growth"'));
+  assert.ok(index.includes('/api/pricing'), 'landing reads live pricing');
+  assert.ok(index.includes('>$49</span>') && index.includes('>1,000</span> checks included'),
+    'static defaults remain as the no-fetch fallback');
+
+  const dashboard = read('public/dashboard.html');
+  assert.ok(dashboard.includes('planPriceLabel(d.pricing, "starter")'));
+  assert.ok(dashboard.includes('planPriceLabel(lastDash.pricing, "growth")'));
+  assert.ok(!dashboard.includes('\u2014'), 'dashboard has no em dash');
+});
+
+async function spawnApp(t, extraEnv) {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nautilus-pricing-'));
+  const appPort = 31000 + Math.floor(Math.random() * 2000);
+  const app = spawn(process.execPath, ['server.js'], {
+    cwd: root,
+    env: {
+      ...process.env,
+      NODE_ENV: 'test',
+      PORT: String(appPort),
+      DATA_DIR: dataDir,
+      DATABASE_URL: '',
+      OPENAI_API_KEY: '',
+      ADMIN_EMAILS: 'admin@example.com',
+      APP_URL: 'http://127.0.0.1:' + appPort,
+      EMAIL_PROVIDER: 'none',
+      STRIPE_PRICE_STARTER: '',
+      STRIPE_PRICE_GROWTH: '',
+      ...extraEnv,
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  t.after(() => { app.kill(); fs.rmSync(dataDir, { recursive: true, force: true }); });
+  const base = 'http://127.0.0.1:' + appPort;
+  for (let i = 0; i < 50; i++) {
+    try { if ((await fetch(base + '/api/health')).ok) break; } catch { /* booting */ }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  const call = async (method, apiPath, { cookie, body, raw, headers } = {}) => {
+    const res = await fetch(base + apiPath, {
+      method,
+      headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}), ...(headers || {}) },
+      body: raw !== undefined ? raw : (body === undefined ? undefined : JSON.stringify(body)),
+    });
+    const setCookie = res.headers.get('set-cookie');
+    return {
+      status: res.status,
+      data: await res.json().catch(() => ({})),
+      cookie: setCookie ? setCookie.split(';')[0] : cookie,
+    };
+  };
+  return { base, call };
+}
+
+test('admin pricing end to end over mock Stripe', async (t) => {
+  const mock = await startStripeMock();
+  t.after(() => mock.server.close());
+  const { call } = await spawnApp(t, {
+    STRIPE_API_BASE: mock.base,
+    STRIPE_SECRET_KEY: 'sk_test_mock',
+    STRIPE_WEBHOOK_SECRET: 'whsec_mock',
+  });
+  const signup = async (email, name) => {
+    const r = await call('POST', '/api/auth/signup', {
+      body: { email, password: 'password123', name, company: 'Co' },
+    });
+    assert.equal(r.status, 201, email);
+    return r;
+  };
+  const admin = await signup('admin@example.com', 'Admin');
+  const member = await signup('member@example.com', 'Member');
+  const free = await signup('free@example.com', 'Free');
+
+  // Public pricing shows defaults; admin endpoints are gated.
+  let r = await call('GET', '/api/pricing');
+  assert.equal(r.data.pricing.starter.amountCents, 4900);
+  assert.equal(r.data.pricing.growth.checksLimit, 5000);
+  r = await call('GET', '/api/admin/pricing');
+  assert.equal(r.status, 401);
+  r = await call('POST', '/api/admin/pricing', {
+    cookie: member.cookie,
+    body: { starter: { amountCents: 5900, checksLimit: 1200 }, growth: { amountCents: 14900, checksLimit: 5000 } },
+  });
+  assert.equal(r.status, 403, 'non-admin cannot save pricing');
+
+  // Put the member on Starter at the standard limit.
+  r = await call('POST', '/api/admin/users/' + member.data.user.id + '/plan', {
+    cookie: admin.cookie, body: { plan: 'starter' },
+  });
+  assert.equal(r.data.user.checksLimit, 1000);
+
+  // Invalid save is a plain 400 and changes nothing.
+  r = await call('POST', '/api/admin/pricing', {
+    cookie: admin.cookie,
+    body: { starter: { amountCents: 50, checksLimit: 1200 }, growth: { amountCents: 14900, checksLimit: 5000 } },
+  });
+  assert.equal(r.status, 400);
+  assert.match(r.data.error, /Starter price/);
+
+  // Save new Starter pricing. Growth unchanged.
+  r = await call('POST', '/api/admin/pricing', {
+    cookie: admin.cookie,
+    body: { starter: { amountCents: 5900, checksLimit: 1200 }, growth: { amountCents: 14900, checksLimit: 5000 } },
+  });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.deepEqual(r.data.changed, ['starter']);
+  assert.equal(r.data.pricing.starter.amountCents, 5900);
+  assert.equal(r.data.updatedUsers.starter, 1);
+  const newPriceId = r.data.newStripePriceIds.starter;
+  assert.ok(newPriceId);
+  const priceCreate = mock.calls.find((c) => c.method === 'POST' && c.path === '/v1/prices');
+  assert.equal(priceCreate.params.unit_amount, '5900');
+  assert.equal(priceCreate.params['recurring[interval]'], 'month');
+
+  // Public pricing, member limit, and dashboard payload all moved.
+  r = await call('GET', '/api/pricing');
+  assert.equal(r.data.pricing.starter.amountCents, 5900);
+  assert.equal(r.data.pricing.starter.checksLimit, 1200);
+  r = await call('GET', '/api/dashboard', { cookie: member.cookie });
+  assert.equal(r.data.user.checksLimit, 1200, 'existing Starter customer moved to new limit');
+  assert.equal(r.data.pricing.starter.amountCents, 5900, 'dashboard carries live pricing');
+
+  // A free user checking out Starter gets the new Stripe price.
+  r = await call('POST', '/api/billing/checkout', {
+    cookie: free.cookie, body: { plan: 'starter' },
+  });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  const checkout = mock.calls.find((c) => c.path === '/v1/checkout/sessions');
+  assert.equal(checkout.params['line_items[0][price]'], newPriceId);
+
+  // Admin pricing read-back shows the live Stripe price ID.
+  r = await call('GET', '/api/admin/pricing', { cookie: admin.cookie });
+  assert.equal(r.data.stripePriceIds.starter, newPriceId);
+  assert.equal(r.data.billingConfigured, true);
+  assert.equal(r.data.envOverrides.starter, false);
+
+  // Webhook for a subscription on a replaced price still resolves the plan
+  // (metadata carries no plan, so the price history has to do it). First
+  // save again to replace the price, then fire the webhook with the old ID.
+  r = await call('POST', '/api/admin/pricing', {
+    cookie: admin.cookie,
+    body: { starter: { amountCents: 6900, checksLimit: 1500 }, growth: { amountCents: 14900, checksLimit: 5000 } },
+  });
+  assert.equal(r.status, 200);
+  const event = JSON.stringify({
+    type: 'customer.subscription.updated',
+    data: { object: {
+      id: 'sub_mock', status: 'active', customer: 'cus_mock',
+      metadata: { user_id: String(member.data.user.id) },
+      items: { data: [{ price: { id: newPriceId } }] },
+    } },
+  });
+  const ts = Math.floor(Date.now() / 1000);
+  const sig = crypto.createHmac('sha256', 'whsec_mock')
+    .update(ts + '.' + event).digest('hex');
+  r = await call('POST', '/api/stripe/webhook', {
+    raw: event,
+    headers: { 'stripe-signature': 't=' + ts + ',v1=' + sig },
+  });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  r = await call('GET', '/api/dashboard', { cookie: member.cookie });
+  assert.equal(r.data.user.plan, 'starter');
+  assert.equal(r.data.user.checksLimit, 1500,
+    'webhook on the replaced price keeps Starter at the live limit');
+});

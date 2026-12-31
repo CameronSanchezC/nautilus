@@ -38,8 +38,8 @@ test('damage-only line in Gorgias section and FAQ', () => {
 
 test('title, pricing, and wordmark preserved, no em dashes', () => {
   assert.ok(html.includes('<title>Nautilus | Fraud Prevention</title>'));
-  assert.ok(html.includes('1,000 checks'));
-  assert.ok(html.includes('5,000 checks'));
+  assert.ok(html.includes('>1,000</span> checks'));
+  assert.ok(html.includes('>5,000</span> checks'));
   assert.ok(html.includes('<span class="brand-name">Nautilus</span>'));
   assert.ok(!html.includes('\u2014'));
 });
@@ -61,7 +61,7 @@ test('no filler or repeated sales lines', () => {
 test('pricing facts preserved', () => {
   for (const fact of [
     '$0', '$49', '$149', '20 checks included',
-    '1,000 checks included', '5,000 checks included',
+    '>1,000</span> checks included', '>5,000</span> checks included',
     'Every account gets 20 free checks a month, no card. ' +
       'Paid plans are founding prices: early teams lock them in ' +
       'and help decide what we build next.',

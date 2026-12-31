@@ -58,8 +58,8 @@ test('menu closes on link click, Esc, and resize to desktop', () => {
 
 test('title, pricing, and no em dashes preserved', () => {
   assert.ok(html.includes('<title>Nautilus | Fraud Prevention</title>'));
-  assert.ok(html.includes('1,000 checks'));
-  assert.ok(html.includes('5,000 checks'));
+  assert.ok(html.includes('>1,000</span> checks'));
+  assert.ok(html.includes('>5,000</span> checks'));
   assert.ok(!html.includes('\u2014'));
 });
 
