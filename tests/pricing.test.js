@@ -36,14 +36,11 @@ test('landing pricing cards: new limits, honest feature lists', () => {
     'Priority support',
   ]) assert.ok(html.includes(line), line);
   // Team seats are built, with per-plan limits on the cards.
-  for (const line of ['3 team seats', '10 team seats', '25 team seats',
+  for (const line of ['No team seats', '10 team seats', '25 team seats',
     '100 team seats']) {
     assert.ok(html.includes(line), line);
   }
-  // Duplicate and web photo detection is built. Unavailable features
-  // are not sold on the pricing cards.
-  assert.ok(!html.slice(html.indexOf('Duplicate and web photo detection'),
-    html.indexOf('Duplicate and web photo detection') + 120).includes('Coming soon'));
+  // Unavailable features are not sold on the pricing cards.
   assert.ok(!html.includes('Custom rules for your team'));
 });
 

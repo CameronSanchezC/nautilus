@@ -111,8 +111,7 @@ test('pricing facts preserved', () => {
     '$0', '$49', '$149', '20 checks included',
     '>1,000</span> checks included', '>5,000</span> checks included',
     '<h2>Pricing</h2>',
-    'Duplicate and web photo detection', '25 team seats',
-    'API access', 'photo source checks',
+    '25 team seats', 'API access',
   ]) assert.ok(html.includes(fact), fact);
 });
 

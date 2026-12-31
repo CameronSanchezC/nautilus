@@ -35,27 +35,19 @@ test('comparison page is short and shows every plan', () => {
     'Checks / month',
     'Team seats',
     'AI photo check',
-    'Photo source checks',
-    'Web photo match',
     'Gorgias',
     '>API</th>',
     'Support',
   ]) assert.ok(html.includes(line), line);
 
-  // Quick to scan: one header row plus seven feature rows, no hero,
+  // Quick to scan: one header row plus six feature rows, no hero,
   // notes cards, or final call to action.
-  assert.strictEqual((html.match(/<tr>/g) || []).length, 8);
+  assert.strictEqual((html.match(/<tr>/g) || []).length, 7);
   for (const gone of [
     'class="hero"', 'class="notes"', 'class="final"',
     'Compare every plan.', 'Why Growth?',
-    'What photo source cannot prove', 'founding',
+    'founding',
   ]) assert.ok(!html.toLowerCase().includes(gone.toLowerCase()), gone);
-
-  // Photo source is Growth and Scale only.
-  const source = rowCells(html, 'Photo source checks');
-  assert.strictEqual((source.match(/aria-label="Not included"/g) || []).length, 2);
-  assert.strictEqual((source.match(/aria-label="Included"/g) || []).length, 2);
-  assert.ok(source.indexOf('Not included') < source.indexOf('Included'));
 
   // AI check is on all four plans.
   const ai = rowCells(html, 'AI photo check');
@@ -122,6 +114,6 @@ test('comparison routes serve the page', async (t) => {
     assert.strictEqual(res.status, 200, route);
     const html = await res.text();
     assert.match(html, /<h1>Compare plans<\/h1>/, route);
-    assert.match(html, /Photo source checks/, route);
+    assert.match(html, /AI photo check/, route);
   }
 });

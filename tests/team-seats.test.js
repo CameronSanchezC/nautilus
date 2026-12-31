@@ -19,6 +19,7 @@ test('team UI, landing seats, invite email, no em dashes', () => {
     'data-section="team"',
     'id="team-invite-email"',
     'id="team-invite-role"',
+    '#team-invite-role,[data-team-role]{min-height:52px',
     'id="team-leave"',
     'fetch("/api/team")',
     '"/api/team/invites"',
@@ -33,7 +34,7 @@ test('team UI, landing seats, invite email, no em dashes', () => {
   assert.ok(!accept.includes('—'), 'accept page: no em dash');
 
   const landing = read('public/index.html');
-  for (const line of ['3 team seats', '10 team seats', '25 team seats',
+  for (const line of ['No team seats', '10 team seats', '25 team seats',
     '100 team seats']) {
     assert.ok(landing.includes(line), 'landing: ' + line);
   }
@@ -81,7 +82,9 @@ test('invites, roles, shared usage, limits, removal', async (t) => {
     demoCapHits: [], notificationEvents: [], teamInvites: [], settings: {},
     users: [
       mkUser('admin-1', 'admin@example.com', 'Site Admin'),
-      mkUser('owner-1', 'owner@example.com', 'Olivia Owner'),
+      mkUser('owner-1', 'owner@example.com', 'Olivia Owner',
+        { plan: 'starter' }),
+      mkUser('free-1', 'free@example.com', 'Fred Free'),
       mkUser('solo-1', 'solo@example.com', 'Solo User', { company: 'Solo Co' }),
     ],
   }));
@@ -134,9 +137,40 @@ test('invites, roles, shared usage, limits, removal', async (t) => {
 
   const owner = await login('owner@example.com');
   assert.strictEqual(owner.data.user.team.role, 'owner');
-  assert.strictEqual(owner.data.user.team.seatLimit, 3);
+  assert.strictEqual(owner.data.user.team.seatLimit, 10);
 
-  // Invite a member and an admin: Free allows 3 seats total.
+  // Free is owner only: no team seats, invite form hidden server-side.
+  const freeUser = await login('free@example.com');
+  assert.strictEqual(freeUser.data.user.team.seatLimit, 1);
+  const freeTeam = await call('GET', '/api/team', { cookie: freeUser.cookie });
+  assert.strictEqual(freeTeam.data.canInvite, false);
+  const freeInvite = await call('POST', '/api/team/invites', {
+    cookie: freeUser.cookie,
+    body: { email: 'teammate@example.com', role: 'member' },
+  });
+  assert.strictEqual(freeInvite.status, 403);
+  assert.strictEqual(freeInvite.data.code, 'upgrade_required');
+
+  // Work emails only: personal domains blocked for invite, demo, signup.
+  const personalInvite = await call('POST', '/api/team/invites', {
+    cookie: owner.cookie,
+    body: { email: 'someone@gmail.com', role: 'member' },
+  });
+  assert.strictEqual(personalInvite.status, 400);
+  assert.strictEqual(personalInvite.data.code, 'work_email_required');
+  const personalDemo = await call('POST', '/api/unlock', {
+    body: { email: 'someone@yahoo.com' },
+  });
+  assert.strictEqual(personalDemo.status, 400);
+  assert.strictEqual(personalDemo.data.code, 'work_email_required');
+  const personalSignup = await call('POST', '/api/auth/signup', {
+    body: { name: 'Pat', company: 'Pat Co',
+      email: 'pat@outlook.com', password: 'password123' },
+  });
+  assert.strictEqual(personalSignup.status, 400);
+  assert.strictEqual(personalSignup.data.code, 'work_email_required');
+
+  // Invite a member and an admin on Starter (10 seats total).
   const inviteMember = await call('POST', '/api/team/invites', {
     cookie: owner.cookie,
     body: { email: 'member@example.com', role: 'member' },
@@ -158,7 +192,7 @@ test('invites, roles, shared usage, limits, removal', async (t) => {
   });
   assert.strictEqual(member.status, 201, JSON.stringify(member.data));
   assert.strictEqual(member.data.user.team.role, 'member');
-  assert.strictEqual(member.data.user.plan, 'free');
+  assert.strictEqual(member.data.user.plan, 'starter');
   assert.strictEqual(member.data.user.company, 'Example Co');
   assert.strictEqual(member.data.user.emailVerified, true);
 
@@ -200,15 +234,22 @@ test('invites, roles, shared usage, limits, removal', async (t) => {
   assert.deepStrictEqual(memberTeam.data.invites, []);
   assert.strictEqual(memberTeam.data.canManage, false);
 
-  // Invite an admin (third seat), then the Free limit bites.
+  // Invite an admin (third seat), fill the rest, then the limit bites.
   const inviteAdmin = await call('POST', '/api/team/invites', {
     cookie: owner.cookie,
     body: { email: 'teammate-admin@example.com', role: 'admin' },
   });
   assert.strictEqual(inviteAdmin.status, 201);
+  for (let i = 0; i < 7; i++) {
+    const fill = await call('POST', '/api/team/invites', {
+      cookie: owner.cookie,
+      body: { email: 'fill' + i + '@example.com', role: 'member' },
+    });
+    assert.strictEqual(fill.status, 201, 'fill seat ' + i);
+  }
   const overLimit = await call('POST', '/api/team/invites', {
     cookie: owner.cookie,
-    body: { email: 'fourth@example.com', role: 'member' },
+    body: { email: 'eleventh@example.com', role: 'member' },
   });
   assert.strictEqual(overLimit.status, 409);
   assert.strictEqual(overLimit.data.code, 'seat_limit_reached');
@@ -305,16 +346,16 @@ test('invites, roles, shared usage, limits, removal', async (t) => {
     '/api/team/invites/' + inviteTemp.data.invite.id,
     { cookie: owner.cookie });
   assert.strictEqual(revoked.status, 200);
-  assert.strictEqual(revoked.data.team.invites.length, 0);
+  assert.strictEqual(revoked.data.team.invites.length, 7);
 
   // Admin overview counts customers, not seats: site admin, owner,
-  // and the two detached seats (member, solo) are owners now (4),
+  // free user, and the two detached seats (member, solo) are owners (5),
   // while the team admin seat is not a customer.
   const siteAdmin = await login('admin@example.com');
   const overview = await call('GET', '/api/admin/overview',
     { cookie: siteAdmin.cookie });
   assert.strictEqual(overview.status, 200);
-  assert.strictEqual(overview.data.totals.users, 4,
+  assert.strictEqual(overview.data.totals.users, 5,
     JSON.stringify(overview.data.totals));
   assert.ok(!overview.data.users.some(
     (u) => u.email === 'teammate-admin@example.com'));

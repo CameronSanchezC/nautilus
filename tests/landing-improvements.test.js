@@ -9,7 +9,7 @@ const html = read('public/index.html');
 test('walkthrough shows claim, signals, evidence, reply', () => {
   for (const text of [
     'Example Nautilus result', 'Hoodie arrived with a torn seam',
-    'AI-made signs', 'Edited signs', 'Duplicate or web',
+    'AI-made signs', 'Edited signs',
     'Risk score', '85 / 100', 'Reply draft',
     '85 is a risk score, not proof of fraud.',
   ]) assert.ok(html.includes(text), text);
@@ -54,7 +54,7 @@ test('privacy has its own section before FAQ', () => {
     html.indexOf('id="faq"'));
   for (const text of ['07 - PRIVACY', 'Checked. Not kept.',
     'No photos stored', 'Only damage claims',
-    'Fingerprints, not images', 'Google Cloud Vision',
+    'Evidence, not proof', 'Named processors',
     'href="/privacy"']) assert.ok(privacy.includes(text), text);
   assert.ok(html.includes('08 - FAQ'));
   assert.ok(!html.includes('\u2014'));
