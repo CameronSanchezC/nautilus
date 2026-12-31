@@ -743,13 +743,6 @@ html[data-theme="dark"] .side-item.active .badge{background:rgba(255,255,255,.16
 /* Account cleanup: Shopify-style summary, compact status rows, one
    calm account column. Status sits right; descriptions stay short. */
 .settings-wrap,.account-wrap{max-width:820px}
-.settings-summary{display:flex;align-items:center;gap:14px;padding:16px 18px;margin-bottom:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;min-width:0}
-.settings-summary-tile{width:48px;height:48px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#1f6f5b;color:#fff;font-size:14px;font-weight:800;letter-spacing:.04em;overflow:hidden}
-.settings-summary-tile img{width:100%;height:100%;object-fit:cover;display:block}
-.settings-summary-copy{flex:1;min-width:0}
-.settings-summary-copy strong{display:block;font-size:17px;line-height:1.25;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.settings-summary-copy span{display:block;font-size:13.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.settings-plan-pill{flex:none;border:1px solid var(--line);border-radius:999px;padding:4px 11px;background:var(--surface-2);color:var(--ink);font-size:12.5px;font-weight:700;white-space:nowrap}
 .settings-list{gap:0;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .settings-row{border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;padding:14px 16px;min-height:58px}
 .settings-row:first-child{border-top:0}
@@ -776,8 +769,6 @@ html[data-theme="dark"] .side-item.active .badge{background:rgba(255,255,255,.16
 .danger-zone h2{font-size:15px;font-weight:650;color:var(--ink);margin:0 0 4px}
 .danger-zone .note{font-size:13.5px}
 @media(max-width:640px){
- .settings-summary{padding:14px}
- .settings-plan-pill{display:none}
  .settings-row{padding:13px 14px;gap:12px}
  .settings-row-status{max-width:38%;font-size:12.5px}
  .account-grid .card{padding:18px 16px}
@@ -840,7 +831,6 @@ main{max-width:1440px;width:100%;padding:28px 32px 72px}
 .table-wrap{width:100%}
 table{width:100%}
 .settings-wrap,.account-wrap{max-width:880px;width:100%}
-.settings-summary{width:100%}
 .settings-list{display:grid;grid-template-columns:minmax(0,1fr);gap:0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 18px}
 .settings-row{border-top:1px solid var(--line);padding:14px 2px}
 .settings-row:first-child{border-top:0}
@@ -865,37 +855,38 @@ table{width:100%}
  .settings-list{padding:2px 14px}
 }
 
-/* Settings shell: secondary left nav, content right. Mobile pills on top. */
+/* Settings replaces the main sidebar (Gorgias style): beige bar at
+   the far left, content right. Mobile pills on top. */
 .settings-nav{display:none}
-body.settings-open main{display:grid;grid-template-columns:224px minmax(0,880px);column-gap:32px;align-items:start}
-body.settings-open .settings-nav{display:block;grid-column:1;position:sticky;top:24px;min-width:0}
-body.settings-open main>.section.active{grid-column:2;min-width:0}
-.settings-nav-title{font-size:20px;font-weight:700;color:var(--ink);margin:2px 10px 14px}
-.settings-nav .settings-summary{padding:12px;margin-bottom:12px;gap:10px}
-.settings-nav .settings-summary-tile{width:38px;height:38px;border-radius:10px;font-size:12px}
-.settings-nav .settings-summary-copy strong{font-size:14.5px}
-.settings-nav .settings-summary-copy span{font-size:12.5px}
-.settings-nav .settings-plan-pill{display:inline-block;margin-top:5px;padding:2px 8px;font-size:11.5px}
+body.settings-open .sidebar{display:none}
+body.settings-open main{display:grid;grid-template-columns:240px minmax(0,1fr);column-gap:0;align-items:start;max-width:none;width:100%;padding:0;min-height:calc(100vh - 72px)}
+body.settings-open .settings-nav{display:block;grid-column:1;position:sticky;top:72px;height:calc(100vh - 72px);overflow-y:auto;background:#ece9e2;border-right:1px solid var(--line);padding:20px 14px;min-width:0}
+html[data-theme="dark"] body.settings-open .settings-nav{background:#171717}
+body.settings-open main>.section.active{grid-column:2;min-width:0;padding:32px 40px 72px}
+body.settings-open .section-head,body.settings-open .account-wrap,body.settings-open [data-section="billing"] .panel,body.settings-open [data-section="team"] .panel,body.settings-open [data-section="integrations"] .panel{max-width:760px;width:100%}
+.settings-back{display:block;width:100%;text-align:left;background:transparent;border:0;padding:6px 10px;margin-bottom:14px;cursor:pointer;font-family:var(--sans);font-size:14px;font-weight:600;color:var(--text-2)}
+.settings-back:hover{color:var(--ink)}
+.settings-nav-title{font-size:17px;font-weight:700;color:var(--ink);margin:0 10px 12px}
 .settings-nav-list{display:grid;gap:2px}
-.settings-nav-item{display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:10px;padding:9px 10px;cursor:pointer;font-family:var(--sans);color:var(--text-2)}
-.settings-nav-item strong{display:block;font-size:14.5px;font-weight:600;line-height:1.3}
-.settings-nav-item .settings-row-status{display:block;max-width:none;text-align:left;font-size:12px;font-weight:500;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.settings-nav-item:hover{background:var(--hover-2);color:var(--ink)}
-.settings-nav-item.active{background:#e6eae7;color:var(--ink)}
-.settings-nav-item.active strong{font-weight:700}
+.settings-nav-item{display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:8px 10px;cursor:pointer;font-family:var(--sans);font-size:14.5px;font-weight:500;color:var(--text-2)}
+.settings-nav-item:hover{background:rgba(8,19,26,.06);color:var(--ink)}
+.settings-nav-item.active{background:#e0ddd4;color:var(--ink);font-weight:700}
+html[data-theme="dark"] .settings-nav-item:hover{background:rgba(255,255,255,.08);color:#fff}
 html[data-theme="dark"] .settings-nav-item.active{background:rgba(255,255,255,.13);color:#fff}
+.profile-head{justify-content:flex-end}
+.verified-pill{display:inline-block;margin-left:10px;border-radius:999px;padding:2px 10px;background:var(--green-soft);color:var(--green);font-size:12px;font-weight:700;vertical-align:middle}
 main[data-settings-page="profile"] #two-factor-card,main[data-settings-page="profile"] #notifications-card,main[data-settings-page="profile"] #reply-settings-card,
 main[data-settings-page="security"] #profile-card,main[data-settings-page="security"] #notifications-card,main[data-settings-page="security"] #reply-settings-card,
 main[data-settings-page="notifications"] #profile-card,main[data-settings-page="notifications"] #two-factor-card,main[data-settings-page="notifications"] #reply-settings-card,
 main[data-settings-page="reply"] #profile-card,main[data-settings-page="reply"] #two-factor-card,main[data-settings-page="reply"] #notifications-card{display:none}
 main:not([data-settings-page="profile"]) #account-danger-zone{display:none!important}
 @media(max-width:900px){
- body.settings-open main{display:block}
- body.settings-open .settings-nav{position:static;margin-bottom:18px}
- .settings-nav .settings-summary{display:none}
+ body.settings-open main{display:block;min-height:0}
+ body.settings-open .settings-nav{position:static;height:auto;overflow:visible;padding:16px 18px 12px;border-right:0;border-bottom:1px solid var(--line)}
+ body.settings-open main>.section.active{padding:24px 18px 64px}
+ .settings-back{margin-bottom:8px}
  .settings-nav-list{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
  .settings-nav-item{flex:none;width:auto;border:1px solid var(--line);border-radius:999px;padding:8px 14px;background:var(--card)}
- .settings-nav-item .settings-row-status{display:none}
 }
 </style>
 </head>
@@ -1013,19 +1004,16 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
 
 </section>
 <aside class="settings-nav" id="settings-nav" aria-label="Settings">
+  <button class="settings-back" type="button" data-nav="overview">&larr; Back to dashboard</button>
   <div class="settings-nav-title">Settings</div>
-  <div class="settings-summary">
-    <span class="settings-summary-tile" id="settings-summary-tile" aria-hidden="true"></span>
-    <span class="settings-summary-copy"><strong id="settings-summary-company">Your company</strong><span id="settings-summary-email"></span><span class="settings-plan-pill" id="settings-summary-plan">Free plan</span></span>
-  </div>
   <nav class="settings-nav-list">
-    <button class="settings-nav-item" type="button" data-nav="account" data-settings-page="profile" data-scroll="profile-card"><strong>Profile</strong><span class="settings-row-status" id="settings-profile-status"></span></button>
-    <button class="settings-nav-item" type="button" data-nav="account" data-settings-page="security" data-scroll="two-factor-card"><strong>Security</strong><span class="settings-row-status" id="settings-security-status"></span></button>
-    <button class="settings-nav-item" type="button" data-nav="account" data-settings-page="notifications" data-scroll="notifications-card"><strong>Notifications</strong><span class="settings-row-status" id="settings-notifications-status"></span></button>
-    <button class="settings-nav-item" type="button" data-nav="account" data-settings-page="reply" data-scroll="reply-settings-card"><strong>Reply drafts</strong><span class="settings-row-status" id="settings-reply-status"></span></button>
-    <button class="settings-nav-item" type="button" data-nav="billing" data-settings-page="billing"><strong>Billing</strong><span class="settings-row-status" id="settings-billing-status"></span></button>
-    <button class="settings-nav-item" type="button" data-nav="team" data-settings-page="team"><strong>Team</strong><span class="settings-row-status" id="settings-team-status"></span></button>
-    <button class="settings-nav-item" id="settings-integrations-row" style="display:none" type="button" data-nav="integrations" data-settings-page="integrations"><strong>Integrations</strong><span class="settings-row-status" id="settings-integrations-status"></span></button>
+    <button class="settings-nav-item" type="button" data-nav="account" data-settings-page="profile" data-scroll="profile-card">Profile</button>
+    <button class="settings-nav-item" type="button" data-nav="account" data-settings-page="security" data-scroll="two-factor-card">Security</button>
+    <button class="settings-nav-item" type="button" data-nav="account" data-settings-page="notifications" data-scroll="notifications-card">Notifications</button>
+    <button class="settings-nav-item" type="button" data-nav="account" data-settings-page="reply" data-scroll="reply-settings-card">Reply drafts</button>
+    <button class="settings-nav-item" type="button" data-nav="billing" data-settings-page="billing">Billing</button>
+    <button class="settings-nav-item" type="button" data-nav="team" data-settings-page="team">Team</button>
+    <button class="settings-nav-item" id="settings-integrations-row" style="display:none" type="button" data-nav="integrations" data-settings-page="integrations">Integrations</button>
   </nav>
 </aside>
 <section class="section" data-section="billing">
@@ -1185,7 +1173,6 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
   <div class="grid account-grid">
     <div class="card account" id="profile-card">
       <div class="profile-head">
-        <div class="kicker">Profile</div>
         <button class="btn btn-ghost btn-xs" type="button" id="acc-edit-profile">Edit profile</button>
       </div>
       <div class="field">
@@ -1221,8 +1208,7 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
       </div>
       <p class="note" id="acc-profile-status" role="status" aria-live="polite" style="margin-top:10px"></p>
       <dl>
-        <div class="profile-static"><dt>Email</dt><dd class="break-any" id="acc-email">-</dd></div>
-        <div class="profile-static"><dt>Email verified</dt><dd id="acc-email-verified">-</dd></div>
+        <div class="profile-static"><dt>Email</dt><dd class="break-any"><span id="acc-email">-</span><span class="verified-pill" id="acc-email-verified"></span></dd></div>
       </dl>
       <p class="note" style="margin-top:10px">To change your login email, contact <a href="mailto:support@nautiluscx.com">support@nautiluscx.com</a>.</p>
       <div class="billing-actions" id="acc-verify-actions" style="display:none">
@@ -1231,7 +1217,6 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
       <p class="note" id="acc-verify-status" role="status" aria-live="polite" style="margin-top:10px"></p>
     </div>
     <div class="card" id="two-factor-card">
-      <h2 style="margin:0 0 6px">Security</h2>
       <p class="settings-page-status" id="two-factor-status">Loading…</p>
       <div class="settings-subhead"><h3>Authenticator app</h3><span class="status-pill" id="authenticator-status-pill">Off</span></div>
       <div id="authenticator-off" style="display:none">
@@ -1322,7 +1307,6 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
       <p class="note" id="two-factor-message" role="status" aria-live="polite" style="margin-top:12px"></p>
     </div>
     <div class="card" id="notifications-card">
-      <h2 style="margin:0 0 6px">Notifications</h2>
       <p class="note">Account and billing emails always send.</p>
       <div class="notify-row">
         <div class="notify-copy">
@@ -1347,7 +1331,6 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
       <p class="note" id="notify-status" role="status" aria-live="polite" style="margin-top:10px"></p>
     </div>
     <div class="card reply-settings" id="reply-settings-card">
-      <h2 style="margin:0 0 6px">Reply drafts</h2>
       <p class="note" id="reply-settings-note">Your voice, policy, and sign-off shape every reply draft.</p>
       <div id="reply-settings-locked" style="display:none">
         <p class="note">Custom reply drafts are on paid plans. Free checks keep the standard draft.</p>
@@ -2407,25 +2390,6 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
     $("greeting").textContent = u.name
       ? "Welcome, " + u.name.split(" ")[0] + "." : "Your checks.";
     applySideCompany(u);
-    var summaryLabel = (u.company || "").trim() || (u.name || "").trim() ||
-      (u.email || "").trim() || "Your company";
-    var summaryTile = $("settings-summary-tile");
-    if (u.companyLogoUrl) {
-      summaryTile.innerHTML = '<img alt="" src="' + esc(u.companyLogoUrl) + '">';
-      summaryTile.style.background = "transparent";
-    } else {
-      summaryTile.textContent = companyInitials(summaryLabel);
-      summaryTile.style.background = "";
-    }
-    $("settings-summary-company").textContent = summaryLabel;
-    $("settings-summary-email").textContent = u.email || "";
-    $("settings-summary-plan").textContent = cap(u.plan || "free") + " plan";
-    setSettingsStatus("settings-profile-status",
-      (u.company || "").trim() || (u.name || "").trim() || "");
-    setSettingsStatus("settings-team-status",
-      u.plan === "free" ? "Paid plans"
-        : u.team && u.team.seatLimit
-          ? "Up to " + fmt(u.team.seatLimit) + " seats" : "");
     savedProfile = { name: u.name || "", company: u.company || "" };
     $("acc-name-value").textContent = savedProfile.name || "Not set";
     $("acc-name-value").classList.toggle("is-empty", !savedProfile.name);
@@ -2604,7 +2568,7 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
           ? "Your email is already verified."
           : (res.d.message || "Verification email sent.");
         if (res.d.alreadyVerified) {
-          $("acc-email-verified").textContent = "Yes";
+          $("acc-email-verified").textContent = "Verified";
           $("acc-verify-actions").style.display = "none";
         }
       })
@@ -3065,7 +3029,7 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
       applyReplySettings(u);
       $("hero-plan").textContent = cap(u.plan) + " plan";
       $("acc-email").textContent = u.email;
-      $("acc-email-verified").textContent = u.emailVerified ? "Yes" : "Not yet";
+      $("acc-email-verified").textContent = u.emailVerified ? "Verified" : "Not verified";
       $("acc-verify-actions").style.display = u.emailVerified ? "none" : "";
       applyTwoFactor(u);
       $("stat-plan").textContent = cap(u.plan);
