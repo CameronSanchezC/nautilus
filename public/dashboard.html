@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dashboard | Nautilus</title>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<script src="/assets/reliability.js"></script>
 <script>
 /* Nautilus theme: stored choice wins, else system preference. Runs before paint. */
 (function(){try{var t=localStorage.getItem("nautilus-theme");if(t!=="dark"&&t!=="light"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";}document.documentElement.setAttribute("data-theme",t);}catch(e){document.documentElement.setAttribute("data-theme","light");}})();
@@ -98,9 +99,9 @@ h2{font-family:var(--serif);font-weight:500;font-size:28px;margin-bottom:18px}
 .ring-fill{fill:none;stroke:var(--teal);stroke-width:11;stroke-linecap:round;transition:stroke-dashoffset .7s ease,stroke .3s ease}
 .ring-fill.near{stroke:var(--amber)}
 .ring-fill.full{stroke:var(--coral)}
-.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 22px;box-sizing:border-box}
 .ring-center .pct{font-family:var(--serif);font-size:29px;line-height:1}
-.ring-center .of{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-top:3px}
+.ring-center .of{font-size:9.5px;letter-spacing:.08em;line-height:1.3;text-transform:uppercase;color:var(--muted);font-weight:700;margin-top:3px;max-width:76px}
 .usage-num{font-family:var(--serif);font-size:42px;line-height:1}
 .usage-num span{font-size:18px;color:var(--muted)}
 .bar{height:9px;border-radius:999px;background:var(--track);margin:16px 0 10px;overflow:hidden}
@@ -111,9 +112,9 @@ h2{font-family:var(--serif);font-weight:500;font-size:28px;margin-bottom:18px}
 .donut-wrap{position:relative;width:128px;height:128px;flex:none}
 .donut-wrap svg{width:128px;height:128px;transform:rotate(-90deg)}
 .donut-seg{fill:none;stroke-width:15;transition:stroke-dasharray .6s ease}
-.donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 26px;box-sizing:border-box}
 .donut-center .n{font-family:var(--serif);font-size:27px;line-height:1}
-.donut-center .l{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-top:3px}
+.donut-center .l{font-size:9.5px;letter-spacing:.08em;line-height:1.3;text-transform:uppercase;color:var(--muted);font-weight:700;margin-top:3px;max-width:72px}
 .legend{display:flex;flex-direction:column;gap:9px;font-size:14px;color:var(--text-2)}
 .legend .row{display:flex;align-items:center;gap:9px}
 .legend .sw{width:11px;height:11px;border-radius:3.5px;flex:none}
@@ -195,6 +196,20 @@ td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
 .risk .meter i{display:block;height:100%;border-radius:999px}
 .risk .num{font-weight:700;color:var(--ink);font-size:13.5px;white-space:nowrap}
 .src-chip{display:inline-block;border:1px solid transparent;border-radius:999px;padding:2px 11px;font-size:12.5px;font-weight:650;color:var(--sky);background:var(--sky-soft);white-space:nowrap}
+/* history search + filters */
+.history-controls{display:grid;grid-template-columns:2fr 1fr 1fr 1.4fr;gap:10px;margin-top:16px}
+.history-controls .field{margin:0}
+.history-controls input,.history-controls select{width:100%;min-height:44px}
+.history-dates{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.history-dates .field{margin:0}
+.history-dates input{width:100%;min-height:44px}
+.history-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.history-count{color:var(--muted);font-size:14px;font-weight:600;margin-right:auto}
+.history-more{display:flex;justify-content:center;margin-top:16px}
+.drawer-copy{white-space:pre-wrap;overflow-wrap:break-word}
+.drawer-evidence{margin:8px 0 14px;padding-left:20px;color:var(--text-2);font-size:15px;line-height:1.55}
+@media(max-width:760px){.history-controls{grid-template-columns:1fr 1fr}.history-controls .field:first-child{grid-column:1/-1}}
+@media(max-width:480px){.history-controls,.history-dates{grid-template-columns:1fr}}
 .empty{color:var(--muted);padding:8px 0}
 .empty-state{text-align:center;padding:34px 20px;color:var(--muted)}
 /* ---------- integrations ---------- */
@@ -249,6 +264,17 @@ input[type=text]:focus,input[type=email]:focus,input[type=password]:focus{outlin
 .side-item:hover{background:var(--hover-2);color:var(--ink)}
 .side-item.active{background:var(--side-active-bg);color:var(--side-active-text)}
 .side-item.active svg{color:#e8a58c}
+.settings-list{display:grid;gap:10px}
+.settings-row{display:flex;align-items:center;justify-content:space-between;gap:18px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px;cursor:pointer;font-family:var(--sans);color:var(--ink)}
+.settings-row:hover{background:var(--hover-2)}
+.settings-row strong{display:block;font-size:16px}
+.settings-row span{display:block;color:var(--text-2);font-size:14px;margin-top:2px}
+.settings-row .chev{flex:none;color:var(--text-2);font-size:20px}
+.settings-back{margin-bottom:14px}
+.side-spacer{flex:1;min-height:24px}
+.side-company{gap:10px}
+.company-tile{width:34px;height:34px;flex:none;border-radius:9px;display:flex;align-items:center;justify-content:center;background:#1f6f5b;color:#fff;font-size:11px;font-weight:800;letter-spacing:.04em;line-height:1}
+.side-company .side-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .side-item .badge{margin-left:auto;background:var(--sky-soft);color:var(--sky);border-radius:999px;font-size:11.5px;font-weight:700;padding:1px 9px}
 .side-item.active .badge{background:rgba(255,255,255,.18);color:#fff}
 main{flex:1;min-width:0;max-width:1120px;margin:0 auto}
@@ -622,13 +648,10 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   <button aria-label="Overview" title="Overview" class="side-item" type="button" data-nav="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg><span class="side-text">Overview</span></button>
   <button aria-label="Run a check" title="Run a check" class="side-item" type="button" data-nav="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span class="side-text">Run a check</span></button>
   <button aria-label="History" title="History" class="side-item" type="button" data-nav="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="side-text">History</span><span class="badge" id="nav-history-count" style="display:none"></span></button>
-  <div class="side-label" id="integrations-nav-label" style="display:none">Connect</div>
-  <button aria-label="Integrations" title="Integrations" class="side-item" id="integrations-nav" style="display:none" type="button" data-nav="integrations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0V7z"/><path d="M12 16v5"/></svg><span class="side-text">Integrations</span></button>
-  <div class="side-label">Settings</div>
-  <button aria-label="Billing" title="Billing" class="side-item" type="button" data-nav="billing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19"/></svg><span class="side-text">Billing</span></button>
-  <button aria-label="Account" title="Account" class="side-item" type="button" data-nav="account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-3.6 4.5-5.5 8-5.5s6.5 1.9 8 5.5"/></svg><span class="side-text">Account</span></button>
-  <button aria-label="Team" title="Team" class="side-item" type="button" data-nav="team"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 15.2c2.4.3 4.3 1.9 5 4.3"/></svg><span class="side-text">Team</span></button>
   <a aria-label="Admin" title="Admin" class="side-item" href="/admin" id="admin-nav" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/></svg><span class="side-text">Admin</span></a>
+  <div class="side-spacer" aria-hidden="true"></div>
+  <button aria-label="Settings" title="Settings" class="side-item" type="button" data-nav="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55h.01a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg><span class="side-text">Settings</span></button>
+  <button aria-label="Company profile" title="Company profile" class="side-item side-company" id="side-company" type="button" data-nav="account" data-scroll="profile-card" style="display:none"><span class="company-tile" id="company-tile" aria-hidden="true"></span><span class="side-text" id="side-company-name"></span></button>
   <button title="Night mode" class="side-item theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false"><svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4L19 19M19 5l-1.6 1.6M6.6 17.4L5 19"/></svg><span class="side-text">Night mode</span><span class="theme-state" id="theme-state">Off</span></button>
   <button aria-label="Log out" title="Log out" class="side-item" id="logout" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="M16 17l5-5-5-5M21 12H9"/></svg><span class="side-text">Log out</span></button>
 </nav>
@@ -639,7 +662,6 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     <h1 id="greeting">Your checks.</h1>
     <div class="hero-meta">
       <span class="plan-pill"><span class="dot"></span><span id="hero-plan">Free plan</span></span>
-      <span class="plan-pill" id="hero-company" style="display:none"></span>
     </div>
     <div class="hero-stats">
       <div class="hero-stat"><div class="n" id="hero-checks">-</div><div class="l">Checks this month</div></div>
@@ -674,7 +696,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       <div class="usage-flex">
         <div class="ring-wrap" aria-hidden="true">
           <svg viewBox="0 0 128 128"><circle class="ring-track" cx="64" cy="64" r="56"/><circle class="ring-fill" id="usage-ring" cx="64" cy="64" r="56" stroke-dasharray="351.86" stroke-dashoffset="351.86"/></svg>
-          <div class="ring-center"><span class="pct" id="usage-pct">0%</span><span class="of">of your limit</span></div>
+          <div class="ring-center"><span class="pct" id="usage-pct">0%</span><span class="of">of your<br>limit</span></div>
         </div>
         <div style="flex:1;min-width:180px">
           <div class="usage-num"><span id="used">-</span> <span id="of-limit"></span></div>
@@ -718,7 +740,20 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   </div>
 
 </section>
+<section class="section" data-section="settings">
+  <div class="section-head"><div class="eyebrow2">Settings</div><h1>Settings.</h1></div>
+  <div class="settings-list">
+    <button class="settings-row" type="button" data-nav="account" data-scroll="profile-card"><span><strong>Profile</strong><span>Name, company, email, and plan.</span></span><span class="chev" aria-hidden="true">&rsaquo;</span></button>
+    <button class="settings-row" type="button" data-nav="account" data-scroll="two-factor-card"><span><strong>Security</strong><span>Two-factor authentication and recovery codes.</span></span><span class="chev" aria-hidden="true">&rsaquo;</span></button>
+    <button class="settings-row" type="button" data-nav="account" data-scroll="notifications-card"><span><strong>Notifications</strong><span>Usage and check failure email alerts.</span></span><span class="chev" aria-hidden="true">&rsaquo;</span></button>
+    <button class="settings-row" type="button" data-nav="account" data-scroll="reply-settings-card"><span><strong>Reply drafts</strong><span>Your voice, policy, and sign-off.</span></span><span class="chev" aria-hidden="true">&rsaquo;</span></button>
+    <button class="settings-row" type="button" data-nav="billing"><span><strong>Billing</strong><span>Plan and payment.</span></span><span class="chev" aria-hidden="true">&rsaquo;</span></button>
+    <button class="settings-row" type="button" data-nav="team"><span><strong>Team</strong><span>Team seats and invites.</span></span><span class="chev" aria-hidden="true">&rsaquo;</span></button>
+    <button class="settings-row" id="settings-integrations-row" style="display:none" type="button" data-nav="integrations"><span><strong>Integrations</strong><span>API keys and Gorgias.</span></span><span class="chev" aria-hidden="true">&rsaquo;</span></button>
+  </div>
+</section>
 <section class="section" data-section="billing">
+  <button class="btn btn-ghost btn-sm settings-back" type="button" data-nav="settings">&lsaquo; Settings</button>
   <div class="section-head"><div class="eyebrow2">Billing</div><h1>Plan &amp; payment.</h1></div>
   <div class="panel" id="billing">
     <div class="kicker">Billing</div>
@@ -734,6 +769,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 
 </section>
 <section class="section" id="integrations-section" style="display:none" data-section="integrations">
+  <button class="btn btn-ghost btn-sm settings-back" type="button" data-nav="settings">&lsaquo; Settings</button>
   <div class="section-head"><div class="eyebrow2">Integrations</div><h1>Connect your helpdesk.</h1></div>
   <div class="panel" id="integrations">
     <div class="kicker">Integrations</div>
@@ -840,15 +876,52 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   <div class="panel">
     <div class="panel-head">
       <span class="ic ic-teal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
-      <h2>Recent checks</h2>
+      <h2>All checks</h2>
+    </div>
+    <div class="history-controls">
+      <div class="field"><label for="history-q">Search</label>
+        <input id="history-q" type="search" placeholder="Claim or ticket ID" autocomplete="off"></div>
+      <div class="field"><label for="history-verdict">Verdict</label>
+        <select id="history-verdict">
+          <option value="">All verdicts</option>
+          <option value="likely_real">Likely real</option>
+          <option value="likely_ai_edited">Likely AI-edited</option>
+          <option value="likely_ai_generated">Likely AI-generated</option>
+          <option value="uncertain">Uncertain</option>
+        </select></div>
+      <div class="field"><label for="history-source">Source</label>
+        <select id="history-source">
+          <option value="">All sources</option>
+          <option value="dashboard">Dashboard</option>
+          <option value="gorgias">Gorgias</option>
+          <option value="api">API</option>
+          <option value="training">Training</option>
+        </select></div>
+      <div class="field"><label for="history-checked-by">Teammate</label>
+        <input id="history-checked-by" type="email" placeholder="Teammate email" autocomplete="off"></div>
+    </div>
+    <div class="history-dates">
+      <div class="field"><label for="history-from">From</label>
+        <input id="history-from" type="date"></div>
+      <div class="field"><label for="history-to">To</label>
+        <input id="history-to" type="date"></div>
+    </div>
+    <div class="history-bar">
+      <span class="history-count" id="history-count" role="status"></span>
+      <button class="btn btn-ghost btn-sm" type="button" id="history-clear">Clear filters</button>
+      <button class="btn btn-ghost btn-sm" type="button" id="history-export">Export CSV</button>
     </div>
     <div id="history" style="margin-top:16px"><p class="empty">Loading…</p></div>
+    <div class="history-more">
+      <button class="btn btn-ghost btn-sm" type="button" id="history-more" style="display:none">Load more</button>
+    </div>
   </div>
 </section>
 <section class="section" data-section="account">
-  <div class="section-head"><div class="eyebrow2">Account</div><h1>Your account.</h1></div>
+  <button class="btn btn-ghost btn-sm settings-back" type="button" data-nav="settings">&lsaquo; Settings</button>
+  <div class="section-head"><div class="eyebrow2">Settings</div><h1>Your account.</h1></div>
   <div class="grid account-grid">
-    <div class="card account">
+    <div class="card account" id="profile-card">
       <div class="profile-head">
         <div class="kicker">Account</div>
         <button class="btn btn-ghost btn-xs" type="button" id="acc-edit-profile">Edit profile</button>
@@ -1040,6 +1113,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   </div>
 </section>
 <section class="section" data-section="team">
+  <button class="btn btn-ghost btn-sm settings-back" type="button" data-nav="settings">&lsaquo; Settings</button>
   <div class="section-head"><div class="eyebrow2">Team</div><h1>Team seats.</h1><p>Everyone shares the same plan, monthly checks, and history.</p></div>
   <div class="panel" id="team-panel">
     <div class="kicker">Team</div>
@@ -1105,9 +1179,14 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   var imageData = null, imageMime = "image/jpeg";
   var lastChecks = [], lastKeys = [], lastDash = null;
   var feedbackOverrides = {};
+  var historyChecks = [], historyTotal = 0, historyFilteredTotal = 0;
+  var historyLoaded = false, historyLoading = false;
 
   // ---------- sidebar nav + hash routing ----------
-  var SECTIONS = ["overview", "check", "history", "integrations", "billing", "team", "account"];
+  var SECTIONS = ["overview", "check", "history", "settings", "integrations", "billing", "team", "account"];
+  // Everything under Settings lights the one Settings nav item.
+  // Old hashes (#account, #billing, #team, #integrations) keep working.
+  var SETTINGS_SECTIONS = ["settings", "account", "billing", "team", "integrations"];
   // Hidden until the plan loads, and stays hidden on Free.
   var integrationsHidden = true;
   function showSection(name, push){
@@ -1117,8 +1196,9 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     document.querySelectorAll("[data-section]").forEach(function(s){
       s.classList.toggle("active", s.getAttribute("data-section") === name);
     });
+    var navName = SETTINGS_SECTIONS.indexOf(name) !== -1 ? "settings" : name;
     document.querySelectorAll(".side-item[data-nav]").forEach(function(b){
-      b.classList.toggle("active", b.getAttribute("data-nav") === name);
+      b.classList.toggle("active", b.getAttribute("data-nav") === navName);
     });
     if (push !== false && location.hash !== "#" + name) {
       try { history.replaceState(null, "", "#" + name); } catch (e) {}
@@ -1127,7 +1207,14 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     window.scrollTo(0, 0);
   }
   document.querySelectorAll("[data-nav]").forEach(function(b){
-    b.addEventListener("click", function(){ showSection(b.getAttribute("data-nav")); });
+    b.addEventListener("click", function(){
+      showSection(b.getAttribute("data-nav"));
+      var target = b.getAttribute("data-scroll");
+      if (target) {
+        var el = document.getElementById(target);
+        if (el) el.scrollIntoView({ block: "start" });
+      }
+    });
   });
   window.addEventListener("hashchange", function(){
     showSection(location.hash.replace("#", ""), false);
@@ -1224,7 +1311,10 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
           });
           box.outerHTML = feedbackHtml(updated);
           bindFeedback(container, updated);
-          if (lastChecks.length) renderHistory(lastChecks);
+          historyChecks.forEach(function(row){
+            if (String(row.id) === String(c.id)) row.feedback = c.feedback;
+          });
+          if (historyLoaded) renderHistoryRows();
         }).catch(function(err){
           buttons.forEach(function(b){ b.disabled = false; });
           if (status) {
@@ -1233,6 +1323,35 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         });
       });
     });
+  }
+
+  function copyToClipboard(text, btn, statusEl){
+    var done = function(){
+      if (statusEl) statusEl.textContent = "Copied.";
+      if (btn) {
+        var t = btn.textContent;
+        btn.textContent = "Copied";
+        setTimeout(function(){ btn.textContent = t; }, 1600);
+      }
+    };
+    var fallback = function(){
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        if (document.execCommand("copy")) done();
+        else if (statusEl) statusEl.textContent = "Copy failed. Select the text and copy it.";
+      } catch (e) {
+        if (statusEl) statusEl.textContent = "Copy failed. Select the text and copy it.";
+      }
+      ta.remove();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(fallback);
+    } else fallback();
   }
 
   function checkDrawer(c){
@@ -1245,16 +1364,77 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       "<dl><dt>Risk score</dt><dd>" + (c.risk == null ? "-" : esc(c.risk) + " / 100") + "</dd>" +
       "<dt>When</dt><dd>" + esc(date) + "</dd>" +
       "<dt>Source</dt><dd>" + esc(c.source || "dashboard") + (c.ticketId ? " · ticket #" + esc(c.ticketId) : "") + "</dd>" +
+      (c.checkedByEmail ? "<dt>Checked by</dt><dd>" + esc(c.checkedByEmail) + "</dd>" : "") +
       "</dl>" +
       '<div class="kicker">What the customer said</div><p>' + esc(c.claimContext || "They did not say.") + "</p>" +
+      '<div id="drawer-detail"><p class="empty">Loading evidence…</p></div>' +
       "<p>This helps you decide. It is not proof. Look at the evidence before you refund.</p>" +
       feedbackHtml(c) +
       '<div class="billing-actions"><button class="btn btn-sm" type="button" id="drawer-run-check">Run another check</button></div>');
     bindFeedback($("drawer-body"), c);
     $("drawer-run-check").addEventListener("click", function(){ closeDrawer(); showSection("check"); });
+    fetch("/api/checks/" + encodeURIComponent(c.id)).then(function(r){
+      return r.json().then(function(d){ return { ok: r.ok, d: d }; });
+    }).then(function(res){
+      var box = $("drawer-detail");
+      if (!box) return;
+      if (!res.ok || !res.d.ok) throw new Error("detail");
+      var d = res.d.check;
+      var evidence = Array.isArray(d.evidence) ? d.evidence : [];
+      var findings = Array.isArray(d.textFindings) ? d.textFindings : [];
+      var html = "";
+      if (d.summary) {
+        html += '<div class="kicker">Summary</div><p class="drawer-copy">' +
+          esc(d.summary) + "</p>";
+      }
+      if (evidence.length || findings.length) {
+        html += '<div class="kicker">Evidence</div><ul class="drawer-evidence">' +
+          evidence.map(function(e){ return "<li>" + esc(e) + "</li>"; }).join("") +
+          findings.map(function(f){
+            var text = typeof f === "string" ? f
+              : [f.text, f.location].filter(Boolean).join(" · ");
+            return text ? "<li>" + esc(text) + "</li>" : "";
+          }).join("") + "</ul>";
+        html += '<div class="billing-actions"><button class="btn btn-ghost btn-sm" ' +
+          'type="button" id="drawer-copy-evidence">Copy evidence</button></div>';
+      }
+      if (d.recommendedNextStep) {
+        html += '<div class="kicker">Next step</div><p class="drawer-copy">' +
+          esc(d.recommendedNextStep) + "</p>";
+      }
+      if (d.customerReply) {
+        html += '<div class="kicker">Reply draft</div><p class="drawer-copy">' +
+          esc(d.customerReply) + "</p>" +
+          '<div class="billing-actions"><button class="btn btn-ghost btn-sm" ' +
+          'type="button" id="drawer-copy-reply">Copy reply</button>' +
+          '<span class="feedback-status" id="drawer-copy-status" role="status"></span></div>';
+      }
+      box.innerHTML = html ||
+        '<p class="empty">No evidence was saved for this check.</p>';
+      var replyBtn = $("drawer-copy-reply");
+      if (replyBtn) replyBtn.addEventListener("click", function(){
+        copyToClipboard(d.customerReply, replyBtn, $("drawer-copy-status"));
+      });
+      var evBtn = $("drawer-copy-evidence");
+      if (evBtn) evBtn.addEventListener("click", function(){
+        var lines = evidence.slice();
+        findings.forEach(function(f){
+          var text = typeof f === "string" ? f
+            : [f.text, f.location].filter(Boolean).join(" · ");
+          if (text) lines.push(text);
+        });
+        copyToClipboard(lines.map(function(e){ return "- " + e; }).join("\n"),
+          evBtn, $("drawer-copy-status"));
+      });
+    }).catch(function(){
+      var box = $("drawer-detail");
+      if (box) box.innerHTML =
+        '<p class="empty">Could not load the evidence. Close this and try again.</p>';
+    });
   }
 
   function cap(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+  function fmt(n){ return Number(n || 0).toLocaleString("en-US"); }
 
   // Free plan is dashboard only: integrations do not show at all.
   // Paid plans keep full access (server sends integrationsAccess).
@@ -1265,7 +1445,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   function applyIntegrationLock(u){
     var isFree = !!(u && u.plan === "free");
     integrationsHidden = isFree;
-    ["integrations-nav-label", "integrations-nav",
+    ["settings-integrations-row",
      "account-integrations-btn", "integrations-section"].forEach(function(id){
       var el = $(id); if (el) el.style.display = isFree ? "none" : "";
     });
@@ -1302,8 +1482,8 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   }
 
   function renderUsage(u){
-    $("used").textContent = u.used;
-    $("of-limit").textContent = "of " + u.limit + " checks";
+    $("used").textContent = fmt(u.used);
+    $("of-limit").textContent = "of " + fmt(u.limit) + " checks";
     var pct = u.limit ? Math.min(100, u.used / u.limit * 100) : 0;
     var bar = $("bar");
     bar.style.width = pct + "%";
@@ -1313,12 +1493,12 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     ring.setAttribute("class", "ring-fill" + (pct >= 100 ? " full" : (pct >= 80 ? " near" : "")));
     $("usage-pct").textContent = Math.round(pct) + "%";
     $("usage-note").textContent = u.remaining > 0
-      ? u.remaining + " checks left on your " + u.plan + " plan this month."
+      ? fmt(u.remaining) + " checks left on your " + cap(u.plan) + " plan this month."
       : "You have used this month's checks. Your limit resets next month.";
-    $("hero-checks").textContent = u.used;
-    $("hero-remaining").textContent = u.remaining;
-    $("stat-checks").textContent = u.used;
-    $("stat-checks-sub").textContent = "of " + u.limit + " on your " + u.plan + " plan";
+    $("hero-checks").textContent = fmt(u.used);
+    $("hero-remaining").textContent = fmt(u.remaining);
+    $("stat-checks").textContent = fmt(u.used);
+    $("stat-checks-sub").textContent = "of " + fmt(u.limit) + " on your " + cap(u.plan) + " plan";
   }
 
   function verdictCounts(checks){
@@ -1335,7 +1515,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     $("hero-flagged").textContent = rate == null ? "-" : rate + "%";
     $("stat-flagged").textContent = rate == null ? "-" : rate + "%";
     $("stat-flagged-sub").textContent = total
-      ? flagged + " of " + total + " recent checks flagged"
+      ? fmt(flagged) + " of " + fmt(total) + " recent checks flagged"
       : "Looked AI-made or AI-edited";
     if (!total) {
       $("breakdown").innerHTML = '<div class="empty-state">' +
@@ -1359,7 +1539,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     $("breakdown").innerHTML =
       '<div class="donut-flex"><div class="donut-wrap" aria-hidden="true">' +
       '<svg viewBox="0 0 128 128"><circle class="donut-seg" cx="64" cy="64" r="52" style="stroke:var(--track)"/>' + segs + "</svg>" +
-      '<div class="donut-center"><span class="n">' + total + '</span><span class="l">recent checks</span></div></div>' +
+      '<div class="donut-center"><span class="n">' + total + '</span><span class="l">recent<br>checks</span></div></div>' +
       '<div class="legend" style="flex:1">' + legend + "</div></div>";
   }
 
@@ -1370,23 +1550,51 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       : v === "uncertain" ? "pill-unc" : "pill-ai";
   }
 
-  function renderHistory(checks){
-    checks.forEach(function(c){
+  function historyFilters(){
+    var from = $("history-from").value;
+    var to = $("history-to").value;
+    var params = new URLSearchParams();
+    var q = $("history-q").value.trim();
+    if (q) params.set("q", q);
+    if ($("history-verdict").value) params.set("verdict", $("history-verdict").value);
+    if ($("history-source").value) params.set("source", $("history-source").value);
+    var by = $("history-checked-by").value.trim();
+    if (by) params.set("checkedBy", by);
+    if (from) params.set("from", new Date(from + "T00:00:00").toISOString());
+    if (to) {
+      var end = new Date(to + "T00:00:00");
+      end.setDate(end.getDate() + 1);
+      params.set("to", end.toISOString());
+    }
+    return params;
+  }
+  function historyHasFilters(){
+    return historyFilters().toString().length > 0;
+  }
+  function renderHistoryRows(){
+    historyChecks.forEach(function(c){
       if (Object.prototype.hasOwnProperty.call(feedbackOverrides, String(c.id))) {
         c.feedback = feedbackOverrides[String(c.id)];
       }
     });
-    lastChecks = checks;
-    var badge = $("nav-history-count");
-    badge.textContent = checks.length;
-    badge.style.display = checks.length ? "" : "none";
-    renderBreakdown(checks);
-    if (!checks.length) {
-      $("history").innerHTML = '<div class="empty-state">' +
-        '<p>No checks yet.</p></div>';
+    var count = $("history-count");
+    count.textContent = historyFilteredTotal
+      ? "Showing " + fmt(historyChecks.length) + " of " +
+        fmt(historyFilteredTotal) + " checks"
+      : "";
+    var more = $("history-more");
+    more.style.display =
+      historyChecks.length < historyFilteredTotal ? "" : "none";
+    more.disabled = historyLoading;
+    more.textContent = historyLoading ? "Loading…" : "Load more";
+    if (!historyChecks.length) {
+      $("history").innerHTML = '<div class="empty-state"><p>' +
+        (historyHasFilters()
+          ? "No checks match those filters."
+          : "No checks yet.") + "</p></div>";
       return;
     }
-    var rows = checks.map(function(c, idx){
+    var rows = historyChecks.map(function(c, idx){
       var date = new Date(c.createdAt).toLocaleString("en-US",
         { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" });
       var riskCell = "-";
@@ -1411,10 +1619,86 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     }).join("");
     $("history").innerHTML = '<div class="table-wrap"><table><thead><tr><th>When</th><th>Verdict</th><th>Risk</th><th>Claim</th><th>Source</th><th>Feedback</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
     document.querySelectorAll("[data-check-idx]").forEach(function(row){
-      var open = function(){ checkDrawer(lastChecks[Number(row.getAttribute("data-check-idx"))]); };
+      var open = function(){ checkDrawer(historyChecks[Number(row.getAttribute("data-check-idx"))]); };
       row.addEventListener("click", open);
       row.addEventListener("keydown", function(e){ if (e.key === "Enter") open(); });
     });
+  }
+  function loadHistory(reset){
+    if (historyLoading) return;
+    historyLoading = true;
+    if (reset) { historyChecks = []; }
+    renderHistoryRows();
+    var params = historyFilters();
+    params.set("limit", "25");
+    params.set("offset", String(reset ? 0 : historyChecks.length));
+    fetch("/api/checks?" + params.toString()).then(function(r){
+      return r.json().then(function(d){ return { ok: r.ok, d: d }; });
+    }).then(function(res){
+      if (!res.ok || !res.d.ok) throw new Error("history");
+      historyChecks = reset
+        ? res.d.checks : historyChecks.concat(res.d.checks);
+      historyFilteredTotal = res.d.total;
+      historyLoaded = true;
+      if (!historyHasFilters()) {
+        historyTotal = res.d.total;
+        var badge = $("nav-history-count");
+        badge.textContent = fmt(historyTotal);
+        badge.style.display = historyTotal ? "" : "none";
+      }
+    }).catch(function(){
+      if (!historyChecks.length) {
+        $("history").innerHTML =
+          '<p class="empty">Could not load your history. Refresh to try again.</p>';
+      }
+    }).finally(function(){
+      historyLoading = false;
+      if (historyLoaded || historyChecks.length) renderHistoryRows();
+    });
+  }
+  var historySearchTimer = null;
+  function queueHistoryReload(){
+    clearTimeout(historySearchTimer);
+    historySearchTimer = setTimeout(function(){ loadHistory(true); }, 300);
+  }
+  ["history-q", "history-checked-by"].forEach(function(id){
+    $(id).addEventListener("input", queueHistoryReload);
+  });
+  ["history-verdict", "history-source", "history-from", "history-to"]
+    .forEach(function(id){
+      $(id).addEventListener("change", function(){ loadHistory(true); });
+    });
+  $("history-clear").addEventListener("click", function(){
+    ["history-q", "history-verdict", "history-source",
+     "history-checked-by", "history-from", "history-to"].forEach(function(id){
+      $(id).value = "";
+    });
+    loadHistory(true);
+  });
+  $("history-export").addEventListener("click", function(){
+    var params = historyFilters();
+    location.href = "/api/checks/export.csv" +
+      (params.toString() ? "?" + params.toString() : "");
+  });
+  $("history-more").addEventListener("click", function(){
+    loadHistory(false);
+  });
+
+  // Overview + badge come from the dashboard payload. The history
+  // list itself loads paginated from /api/checks.
+  function renderHistory(checks, total){
+    checks.forEach(function(c){
+      if (Object.prototype.hasOwnProperty.call(feedbackOverrides, String(c.id))) {
+        c.feedback = feedbackOverrides[String(c.id)];
+      }
+    });
+    lastChecks = checks;
+    historyTotal = typeof total === "number" ? total : checks.length;
+    var badge = $("nav-history-count");
+    badge.textContent = fmt(historyTotal);
+    badge.style.display = historyTotal ? "" : "none";
+    renderBreakdown(checks);
+    if (!historyLoading) loadHistory(true);
   }
 
   function billingPost(path, body, btn){
@@ -1553,17 +1837,39 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     $("acc-cancel-profile").style.display = editing ? "" : "none";
     $("acc-save-profile").style.display = editing ? "" : "none";
   }
+  // Sidebar bottom company row, like a store switcher: tile with
+  // initials plus the company name. Falls back to account name,
+  // then login email, and stays hidden until one is known.
+  function companyInitials(label){
+    var words = label.trim().split(/\s+/).filter(Boolean);
+    var letters = words.length > 1
+      ? words.slice(0, 3).map(function(w){ return w.charAt(0); }).join("")
+      : (words[0] || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 3);
+    return (letters || label.trim().charAt(0) || "?").toUpperCase();
+  }
+  function applySideCompany(u){
+    var label = (u.company || "").trim() || (u.name || "").trim() ||
+      (u.email || "").trim();
+    var row = $("side-company");
+    if (!label) { row.style.display = "none"; return; }
+    var tile = $("company-tile");
+    tile.textContent = companyInitials(label);
+    var colors = ["#1f6f5b", "#14532d", "#7c3f21", "#1e3a5f",
+      "#5b2a6e", "#8a5a12", "#0f4c5c", "#6d213c"];
+    var hash = 0;
+    for (var i = 0; i < label.length; i++) {
+      hash = (hash * 31 + label.charCodeAt(i)) >>> 0;
+    }
+    tile.style.background = colors[hash % colors.length];
+    $("side-company-name").textContent = label;
+    row.title = label;
+    row.setAttribute("aria-label", label + ", company profile");
+    row.style.display = "";
+  }
   function applyProfile(u){
     $("greeting").textContent = u.name
       ? "Welcome, " + u.name.split(" ")[0] + "." : "Your checks.";
-    var hc = $("hero-company");
-    if (u.company) {
-      hc.textContent = u.company;
-      hc.style.display = "";
-    } else {
-      hc.textContent = "";
-      hc.style.display = "none";
-    }
+    applySideCompany(u);
     savedProfile = { name: u.name || "", company: u.company || "" };
     $("acc-name-value").textContent = savedProfile.name || "Not set";
     $("acc-name-value").classList.toggle("is-empty", !savedProfile.name);
@@ -1924,7 +2230,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     var me = lastDash && lastDash.user;
     $("team-summary").textContent = team.seatLimit <= 1
       ? "Team seats are on paid plans. Upgrade to Starter or Growth to invite your team."
-      : team.seatsUsed + " of " + team.seatLimit + " seats used on the " +
+      : fmt(team.seatsUsed) + " of " + fmt(team.seatLimit) + " seats used on the " +
         cap(team.plan) + " plan. You are " +
         (team.role === "owner" ? "the owner" : "a " + team.role) + ".";
     $("team-members").innerHTML = team.members.map(function(m){
@@ -2070,16 +2376,16 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       applyProfile(u);
       applyNotifications(u);
       applyReplySettings(u);
-      $("hero-plan").textContent = cap(u.plan) + " plan · " + u.checksLimit + " checks/mo";
+      $("hero-plan").textContent = cap(u.plan) + " plan · " + fmt(u.checksLimit) + " checks/mo";
       $("acc-email").textContent = u.email;
       $("acc-email-verified").textContent = u.emailVerified ? "Yes" : "Not yet";
       $("acc-verify-actions").style.display = u.emailVerified ? "none" : "";
-      $("acc-plan").textContent = cap(u.plan) + ": " + u.checksLimit + " checks/mo";
+      $("acc-plan").textContent = cap(u.plan) + ": " + fmt(u.checksLimit) + " checks/mo";
       $("acc-support").innerHTML = (u.plan === "scale" ? "Priority: " : "Email: ") +
         '<a href="mailto:support@nautiluscx.com">support@nautiluscx.com</a>';
       applyTwoFactor(u);
       $("stat-plan").textContent = cap(u.plan);
-      $("stat-plan-sub").textContent = u.checksLimit + " checks/month";
+      $("stat-plan-sub").textContent = fmt(u.checksLimit) + " checks/month";
       if (u.currentPeriodEnd) {
         $("stat-since-label").textContent = "Renews";
         $("stat-since").textContent = new Date(u.currentPeriodEnd).toLocaleDateString("en-US",
@@ -2092,7 +2398,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       }
       renderUsage(d.usage);
       renderBilling(d);
-      renderHistory(d.checks);
+      renderHistory(d.checks, d.historyTotal);
       loadTeam();
     }).catch(function(){
       if (attempt < 3) {
@@ -2535,8 +2841,8 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     openDrawer("Plan details",
       '<div class="kicker">Current plan</div><dl>' +
       "<dt>Plan</dt><dd>" + esc(cap(u.plan)) + "</dd>" +
-      "<dt>Checks</dt><dd>" + esc(usage.used) + " of " + esc(usage.limit) + " used this month</dd>" +
-      "<dt>Remaining</dt><dd>" + esc(usage.remaining) + "</dd>" +
+      "<dt>Checks</dt><dd>" + esc(fmt(usage.used)) + " of " + esc(fmt(usage.limit)) + " used this month</dd>" +
+      "<dt>Remaining</dt><dd>" + esc(fmt(usage.remaining)) + "</dd>" +
       "<dt>Support</dt><dd>" + (u.plan === "scale" ? "Priority" : "Email") +
         ': <a href="mailto:support@nautiluscx.com">support@nautiluscx.com</a></dd>' +
       "<dt>Status</dt><dd>" + esc($("acc-status").textContent) + "</dd>" +

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Admin | Nautilus</title>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<script src="/assets/reliability.js"></script>
 <script>
 /* Nautilus theme: stored choice wins, else system preference. Runs before paint. */
 (function(){try{var t=localStorage.getItem("nautilus-theme");if(t!=="dark"&&t!=="light"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";}document.documentElement.setAttribute("data-theme",t);}catch(e){document.documentElement.setAttribute("data-theme","light");}})();
@@ -556,7 +557,15 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
 @media(max-width:420px){.pricing-rows .profile-row{grid-template-columns:112px minmax(0,1fr)}}
 .pricing-stripe{color:var(--muted);font-size:13px;margin-top:14px;overflow-wrap:anywhere}
 @media(max-width:1100px){.pricing-grid{grid-template-columns:minmax(0,1fr)}}
-.email-config{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px 22px;font-size:15px;margin-top:16px}
+.email-config{display:grid;grid-template-columns:132px minmax(0,1fr);gap:6px 18px;font-size:13.5px;margin-top:12px}
+.email-config-panel{padding-top:18px;padding-bottom:18px}
+.email-config-summary{color:var(--muted);font-size:13.5px;font-weight:600;white-space:nowrap}
+details.email-config-details{margin-top:4px}
+details.email-config-details>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;font-weight:650}
+details.email-config-details>summary::-webkit-details-marker{display:none}
+details.email-config-details>summary .email-config-chevron{margin-left:auto;font-size:12.5px}
+details.email-config-details[open]>summary .email-config-chevron::after{content:"Hide details"}
+details.email-config-details:not([open])>summary .email-config-chevron::after{content:"Show details"}
 .email-config dt{color:var(--muted)}
 .email-config dd{font-weight:600;color:var(--text-2);overflow-wrap:anywhere;min-width:0}
 .email-template-list{display:flex;flex-direction:column;gap:8px;margin-top:16px}
@@ -973,13 +982,17 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     <div id="email-stats" class="training-stats"><p class="empty">Loading…</p></div>
     <div class="email-grid">
       <div>
-        <div class="panel" style="margin-bottom:22px">
+        <div class="panel email-config-panel" style="margin-bottom:22px">
           <div class="panel-head">
             <span class="ic ic-sky" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg></span>
             <h2>Config status</h2>
+            <span class="email-config-summary" id="email-config-summary">Loading…</span>
             <button class="btn btn-ghost btn-sm" type="button" id="email-refresh">Refresh</button>
           </div>
-          <div id="email-config"><p class="empty">Loading…</p></div>
+          <details class="email-config-details" id="email-config-details">
+            <summary>Provider details<span class="email-config-chevron"></span></summary>
+            <div id="email-config"><p class="empty">Loading…</p></div>
+          </details>
         </div>
         <div class="panel">
           <div class="panel-head">
@@ -1850,7 +1863,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       '<button class="btn btn-xs" type="button" id="detail-save-profile" style="display:none">Save profile</button></div>' +
       "<dl>" +
       "<dt>Signed up</dt><dd>" + esc(date(c.createdAt)) + "</dd>" +
-      "<dt>Plan</dt><dd>" + esc(cap(c.plan)) + " · " + esc(c.checksLimit) + " checks/mo" +
+      "<dt>Plan</dt><dd>" + esc(cap(c.plan)) + " · " + esc(Number(c.checksLimit || 0).toLocaleString("en-US")) + " checks/mo" +
         (c.plan === "scale" && c.scaleAmountCents
           ? " · " + esc(money(c.scaleAmountCents)) + "/mo" : "") + "</dd>" +
       "<dt>Status</dt><dd>" + esc(c.subscriptionStatus ? c.subscriptionStatus.replace(/_/g, " ") : "-") + "</dd>" +
@@ -2580,6 +2593,9 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       ["SMTP password set", yesNo(smtp.passwordConfigured)],
       ["Resend key set", yesNo(resend.apiKeyConfigured)]
     ];
+    $("email-config-summary").textContent = config.configured
+      ? "Configured · " + (config.provider || "email")
+      : "Not configured";
     $("email-config").innerHTML =
       '<dl class="email-config">' + rows.map(function(r){
         return "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd>";
