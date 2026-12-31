@@ -61,7 +61,7 @@ test('editable profile stays in the drawer', () => {
   for (const line of [
     'id="detail-name"',
     'id="detail-company"',
-    'class="btn btn-sm" type="button" id="detail-save-profile"',
+    'class="btn btn-xs" type="button" id="detail-save-profile"',
     '"/api/admin/users/" + encodeURIComponent(id) + "/profile"',
   ]) assert.ok(admin.includes(line), line);
   assert.ok(!admin.includes('—'), 'no em dash');

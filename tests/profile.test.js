@@ -40,6 +40,13 @@ test('admin drawer edits email; dashboard email stays read-only', () => {
     '"/api/admin/users/" + encodeURIComponent(id) + "/profile"',
     'maxlength="120"',
     'class="profile-rows"',
+    '<div class="profile-head"><h3>Profile</h3>',
+    'class="btn btn-ghost btn-xs" type="button" id="detail-edit-profile">Edit profile</button></div>',
+    '.profile-head{display:flex;align-items:center;justify-content:space-between',
+    '.btn-xs{min-height:32px;padding:5px 14px;font-size:13px',
+    'class="btn btn-ghost btn-xs" type="button" id="detail-cancel-profile"',
+    'class="btn btn-xs" type="button" id="detail-save-profile"',
+    'id="detail-profile-actions" style="display:none"',
     'class="profile-row field"><label for="detail-name">Name</label>',
     'class="profile-row field"><label for="detail-company">Company</label>',
     'class="profile-row field"><label for="detail-email">Email (login)</label>',
@@ -47,6 +54,8 @@ test('admin drawer edits email; dashboard email stays read-only', () => {
     '.profile-row{display:grid;grid-template-columns:150px minmax(0,1fr)',
     '.drawer-body dl{grid-template-columns:150px minmax(0,1fr)}',
   ]) assert.ok(admin.includes(line), 'admin: ' + line);
+  assert.ok(admin.indexOf('id="detail-edit-profile"') < admin.indexOf('class="profile-rows"'),
+    'admin: edit button sits in the profile heading row');
   assert.ok(admin.includes('{ name: name, company: company, email: email }'),
     'admin: save sends email');
   assert.ok(!admin.includes('—'), 'admin: no em dash');
@@ -74,7 +83,16 @@ test('admin drawer edits email; dashboard email stays read-only', () => {
     'fetch("/api/account/profile"',
     'Email is your login and cannot be changed here. Contact <a href="mailto:support@nautiluscx.com">support@nautiluscx.com</a> to change it.',
     'maxlength="120"',
+    '<div class="profile-head">',
+    'class="btn btn-ghost btn-xs" type="button" id="acc-edit-profile">Edit profile</button>',
+    '.profile-head{display:flex;align-items:center;justify-content:space-between',
+    '.btn-xs,.billing-actions .btn-xs{min-height:32px;padding:5px 14px;font-size:13px',
+    'class="btn btn-ghost btn-xs" type="button" id="acc-cancel-profile"',
+    'class="btn btn-xs" type="button" id="acc-save-profile"',
+    'id="acc-profile-actions" style="margin-top:0;display:none"',
   ]) assert.ok(dash.includes(line), 'dashboard: ' + line);
+  assert.ok(dash.indexOf('id="acc-edit-profile"') < dash.indexOf('id="acc-name-input"'),
+    'dashboard: edit button sits in the account heading row');
   assert.ok(!dash.includes('id="acc-email-input"'),
     'dashboard: email is not an editable input');
   assert.ok(!dash.includes('—'), 'dashboard: no em dash');
