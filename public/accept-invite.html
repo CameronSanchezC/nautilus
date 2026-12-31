@@ -126,7 +126,7 @@ html[data-theme="dark"] .btn:hover{background:#fff;border-color:#fff;color:#0505
       if (invite.accepted) { $("sub").textContent = "This invite was already accepted. Log in to open your dashboard."; $("btn").disabled = true; return; }
       if (invite.expired) { $("sub").textContent = "This invite expired. Ask for a fresh invite."; $("btn").disabled = true; return; }
       if (invite.signedInAsInvitee) {
-        $("sub").textContent = "You are signed in as " + invite.email + ". Accept to join as " + invite.role + " and share the team plan, checks, and history.";
+        $("sub").textContent = "You are signed in as " + invite.email + ". Accept to join as " + invite.role + " and share the team plan, scans, and history.";
         $("name-field").style.display = "none"; $("name").required = false;
         $("password-field").style.display = "none"; $("password").required = false;
       } else if (invite.accountExists) {
@@ -135,7 +135,7 @@ html[data-theme="dark"] .btn:hover{background:#fff;border-color:#fff;color:#0505
         $("password-field").style.display = "none"; $("password").required = false;
         $("btn").textContent = "Log in";
       } else {
-        $("sub").textContent = "Accept to join as " + invite.role + ". Your seat shares the team plan, monthly checks, and check history.";
+        $("sub").textContent = "Accept to join as " + invite.role + ". Your seat shares the team plan, monthly scans, and scan history.";
       }
     })
     .catch(function(e){ $("sub").textContent = e.message; $("btn").disabled = true; });

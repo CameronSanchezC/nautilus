@@ -203,8 +203,8 @@ html[data-theme="dark"] .btn:hover{background:#fff;border-color:#fff;color:#0505
           throw new Error(res.d.error || "Could not send the code.");
         }
         status.textContent = res.d.alreadySent
-          ? "A code was already sent. Check your email, it works for 10 minutes."
-          : "Code sent. Check your email, it works for 10 minutes.";
+          ? "A code was already sent. Look in your email, it works for 10 minutes."
+          : "Code sent. Look in your email, it works for 10 minutes.";
         $("two-factor-code").focus();
         startEmailCooldown(res.d.retryAfterSeconds || 60);
       })
@@ -305,7 +305,7 @@ html[data-theme="dark"] .btn:hover{background:#fff;border-color:#fff;color:#0505
             ? "Two-factor authentication is on for this account. Enter the code from your authenticator app, or one recovery code."
             : "We emailed a 6-digit code to your account email. Enter it here, or use a recovery code.";
           $("two-factor-email-status").textContent = res.d.emailCodeSent
-            ? "Code sent. Check your email, it works for 10 minutes."
+            ? "Code sent. Look in your email, it works for 10 minutes."
             : (!methods.authenticator && methods.email
               ? "We could not send the code. Tap Resend code, or use a recovery code."
               : "");

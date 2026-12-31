@@ -1264,7 +1264,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
 <nav class="sidebar" id="sidebar" aria-label="Dashboard">
   <button class="side-item sidebar-collapse" id="sidebar-collapse" type="button" aria-label="Collapse sidebar" aria-expanded="true" aria-controls="sidebar" title="Collapse sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6l-6 6 6 6M18 6l-6 6 6 6"/></svg></button>
   <button aria-label="Home" title="Home" class="side-item" type="button" data-nav="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg><span class="side-text">Home</span></button>
-  <button aria-label="Run a check" title="Run a check" class="side-item" type="button" data-nav="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span class="side-text">Run a check</span></button>
+  <button aria-label="Run a scan" title="Run a scan" class="side-item" type="button" data-nav="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span class="side-text">Run a scan</span></button>
   <button aria-label="History" title="History" class="side-item" type="button" data-nav="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="side-text">History</span><span class="badge" id="nav-history-count" style="display:none"></span></button>
   <div class="side-label" id="side-connect-label" style="display:none">Connect</div>
   <button aria-label="Integrations" title="Integrations" class="side-item" id="side-integrations" type="button" data-nav="integrations" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v5"/></svg><span class="side-text">Integrations</span></button>
@@ -1284,14 +1284,14 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
 <main>
 <section class="section" data-section="overview">
   <section class="hero">
-    <h1 id="greeting">Your checks.</h1>
+    <h1 id="greeting">Your scans.</h1>
     <div class="hero-meta">
       <button class="plan-pill" id="hero-plan-pill" type="button" aria-label="View plan details" title="View plan details"><span class="dot"></span><span id="hero-plan">Free plan</span></button>
     </div>
     <div class="hero-stats">
-      <div class="hero-stat"><div class="n" id="hero-checks">-</div><div class="l">Checks this month</div></div>
+      <div class="hero-stat"><div class="n" id="hero-checks">-</div><div class="l">Scans this month</div></div>
       <div class="hero-stat"><div class="n" id="hero-flagged">-</div><div class="l">Share flagged</div></div>
-      <div class="hero-stat"><div class="n" id="hero-remaining">-</div><div class="l">Checks remaining</div></div>
+      <div class="hero-stat"><div class="n" id="hero-remaining">-</div><div class="l">Scans remaining</div></div>
       <div class="hero-stat" id="hero-savings" style="display:none"><div class="n" id="hero-saved">-</div><div class="l">Estimated saved this month</div><div class="s" id="hero-saved-sub"></div></div>
     </div>
   </section>
@@ -1300,7 +1300,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
   <div class="stats">
     <div class="card stat">
       <span class="ic ic-sky" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.6"/><path d="M21 16l-5-5-9 9"/></svg></span>
-      <div><div class="v" id="stat-checks">-</div><div class="l">Checks this month</div><div class="s" id="stat-checks-sub"></div></div>
+      <div><div class="v" id="stat-checks">-</div><div class="l">Scans this month</div><div class="s" id="stat-checks-sub"></div></div>
     </div>
     <div class="card stat">
       <span class="ic ic-coral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg></span>
@@ -1318,7 +1318,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
 
   <div class="grid">
     <div class="card">
-      <div class="kicker">Checks this month</div>
+      <div class="kicker">Scans this month</div>
       <div class="usage-flex">
         <div class="ring-wrap" aria-hidden="true">
           <svg viewBox="0 0 128 128"><circle class="ring-track" cx="64" cy="64" r="56"/><circle class="ring-fill" id="usage-ring" cx="64" cy="64" r="56" stroke-dasharray="351.86" stroke-dashoffset="351.86"/></svg>
@@ -1332,14 +1332,14 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
       </div>
     </div>
     <div class="card">
-      <div class="kicker">How checks came out</div>
+      <div class="kicker">How scans came out</div>
       <div id="breakdown"><p class="empty">Loading…</p></div>
     </div>
   </div>
 
 </section>
 <section class="section" data-section="check">
-  <div class="section-head"><h1>Run a check</h1></div>
+  <div class="section-head"><h1>Run a scan</h1></div>
   <div class="panel">
     <div class="demo-grid">
       <div>
@@ -1353,7 +1353,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
           <label for="claim">What is the customer claiming?</label>
           <textarea id="claim" rows="3" placeholder="e.g. Dog food bag arrived ripped, wants a refund"></textarea>
         </div>
-        <button class="btn" id="run" type="button" disabled>Check this photo</button>
+        <button class="btn" id="run" type="button" disabled>Scan this photo</button>
       </div>
       <div class="verdict-box" id="verdict-box">
         <p class="placeholder">Your result will appear here.</p>
@@ -1394,10 +1394,10 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
 <section class="section" id="integrations-section" style="display:none" data-section="integrations">
   <div class="section-head"><h1>Integrations</h1></div>
   <div class="panel" id="integrations">
-    <p class="settings-page-status" id="integrations-summary">Checking connections…</p>
-    <p class="note" style="margin:0 0 18px">Checks from a connection count toward your monthly limit.</p>
+    <p class="settings-page-status" id="integrations-summary">Scanning connections…</p>
+    <p class="note" style="margin:0 0 18px">Scans from a connection count toward your monthly limit.</p>
     <div class="locked-banner" id="integrations-locked" style="display:none">
-      <p><strong>Integrations are on paid plans.</strong> Your Free plan includes 20 dashboard checks a month. Upgrade to Starter or Growth to connect Gorgias or use the API.</p>
+      <p><strong>Integrations are on paid plans.</strong> Your Free plan includes 20 dashboard scans a month. Upgrade to Starter or Growth to connect Gorgias or use the API.</p>
       <button class="btn btn-sm" type="button" data-nav="billing">See paid plans</button>
     </div>
     <div class="settings-subhead"><h3>API keys</h3><span class="status-pill" id="keys-status-pill">Not loaded</span></div>
@@ -1425,7 +1425,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
         <div class="int-panel" id="int-panel-gorgias" role="region" aria-labelledby="int-head-gorgias" inert>
           <div class="int-panel-in"><div class="int-body">
             <p class="note">Verdicts post back as a private note with a tag. The customer never sees it.</p>
-            <p class="note"><strong>Damage claims only.</strong> Tickets mentioning damage or a refund (damaged, broken, cracked, leaking, spilled, defective, refund, or replacement) get checked. Others are skipped and do not count toward your limit. Dashboard and API checks always run.</p>
+            <p class="note"><strong>Damage claims only.</strong> Tickets mentioning damage or a refund (damaged, broken, cracked, leaking, spilled, defective, refund, or replacement) get scanned. Others are skipped and do not count toward your limit. Dashboard and API scans always run.</p>
             <p class="note" id="gorgias-status">Loading connection…</p>
             <div class="gorgias-form">
               <div class="field">
@@ -1454,7 +1454,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
               <li>In Gorgias, go to <strong>Settings &rarr; Integrations &rarr; HTTP</strong> and create a new integration. Trigger: ticket message created. Method: <strong>POST</strong>. URL: the endpoint below.</li>
               <li>Add two headers: <span class="mono">Authorization: Bearer &lt;your Nautilus API key&gt;</span> and <span class="mono">Content-Type: application/json</span></li>
               <li>Send the JSON body below. Only the ticket id and subject are needed.</li>
-              <li>Each damage-claim photo is checked once, even if the ticket gets more messages.</li>
+              <li>Each damage-claim photo is scanned once, even if the ticket gets more messages.</li>
             </ol>
             <p class="note"><strong>Endpoint</strong></p>
             <div class="code" id="gorgias-endpoint"></div>
@@ -1471,7 +1471,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
       <div class="int-item">
         <button class="int-head" type="button" id="int-head-generic-api" aria-expanded="false" aria-controls="int-panel-generic-api">
           <span class="int-mark" aria-hidden="true">{ }</span>
-          <span class="int-head-text"><h3>Your own system</h3><p>Check photos from any system that can send HTTPS.</p></span>
+          <span class="int-head-text"><h3>Your own system</h3><p>Scan photos from any system that can send HTTPS.</p></span>
           <span class="int-status avail">Available</span>
           <svg class="int-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </button>
@@ -1702,7 +1702,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
       <div class="notify-row">
         <div class="notify-copy">
           <strong>Usage alerts</strong>
-          <span>Email at 80% and 100% of your monthly check limit.</span>
+          <span>Email at 80% and 100% of your monthly scan limit.</span>
         </div>
         <label class="notify-switch">
           <input type="checkbox" id="notify-usage" aria-label="Usage alert emails">
@@ -1711,11 +1711,11 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
       </div>
       <div class="notify-row">
         <div class="notify-copy">
-          <strong>Check failure alerts</strong>
-          <span>Email when a check cannot finish. At most once an hour per source.</span>
+          <strong>Scan failure alerts</strong>
+          <span>Email when a scan cannot finish. At most once an hour per source.</span>
         </div>
         <label class="notify-switch">
-          <input type="checkbox" id="notify-failure" aria-label="Check failure alert emails">
+          <input type="checkbox" id="notify-failure" aria-label="Scan failure alert emails">
           <span class="track" aria-hidden="true"></span>
         </label>
       </div>
@@ -1724,7 +1724,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     <div class="card reply-settings" id="reply-settings-card">
       <p class="note" id="reply-settings-note">Your voice, policy, and sign-off shape every reply draft.</p>
       <div id="reply-settings-locked" style="display:none">
-        <p class="note">Custom reply drafts are on paid plans. Free checks keep the standard draft.</p>
+        <p class="note">Custom reply drafts are on paid plans. Free scans keep the standard draft.</p>
         <div class="billing-actions">
           <button class="btn btn-sm" type="button" data-nav="billing">See paid plans</button>
         </div>
@@ -1762,7 +1762,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
   <div class="section-head"><h1>Team</h1></div>
   <div class="panel" id="team-panel">
     <p class="settings-page-status" id="team-summary">Loading your team…</p>
-    <p class="note" style="margin:-8px 0 12px">Everyone shares the same plan, monthly checks, and history.</p>
+    <p class="note" style="margin:-8px 0 12px">Everyone shares the same plan, monthly scans, and history.</p>
     <div id="team-members"><p class="empty">Loading…</p></div>
     <div id="team-invites-wrap" style="display:none">
       <h3 class="settings-subhead">Pending invites</h3>
@@ -1770,7 +1770,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     </div>
     <div id="team-invite-form" style="display:none">
       <h3 class="settings-subhead">Invite a teammate</h3>
-      <p class="note">They get an email link and set their own password. Admins can invite people and manage integrations. Members can run checks and see history. Only the owner can change billing or roles. Work emails only.</p>
+      <p class="note">They get an email link and set their own password. Admins can invite people and manage integrations. Members can run scans and see history. Only the owner can change billing or roles. Work emails only.</p>
       <div class="billing-actions" style="align-items:center">
         <input type="email" id="team-invite-email" placeholder="teammate@yourstore.com" maxlength="254" aria-label="Teammate email" style="flex:1;min-width:220px">
         <select id="team-invite-role" aria-label="Teammate role">
@@ -2021,7 +2021,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     if (e.key === "Escape") { closeDrawer(); closeSidebar(); }
   });
   // ---------- verdict feedback ----------
-  // Correct / wrong (report an error) on your own checks. Saved for
+  // Correct / wrong (report an error) on your own scans. Saved for
   // the Nautilus team to review in admin Customer feedback. No email is sent.
   function feedbackHtml(c){
     if (!c || c.id == null || c.source === "training") return "";
@@ -2127,21 +2127,21 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
   function checkDrawer(c){
     var date = new Date(c.createdAt).toLocaleString("en-US",
       { month:"long", day:"numeric", year:"numeric", hour:"numeric", minute:"2-digit" });
-    openDrawer("Check detail",
+    openDrawer("Scan detail",
       '<div class="kicker">The call</div>' +
       '<p style="margin:0 0 14px"><span class="pill ' + pillClass(c.verdict) + '">' +
         esc(VERDICTS[c.verdict] || c.verdict || "-") + "</span></p>" +
       "<dl><dt>Risk score</dt><dd>" + (c.risk == null ? "-" : esc(c.risk) + " / 100") + "</dd>" +
       "<dt>When</dt><dd>" + esc(date) + "</dd>" +
       "<dt>Source</dt><dd>" + esc(c.source || "dashboard") + (c.ticketId ? " · ticket #" + esc(c.ticketId) : "") + "</dd>" +
-      (c.checkedByEmail ? "<dt>Checked by</dt><dd>" + esc(c.checkedByEmail) + "</dd>" : "") +
+      (c.checkedByEmail ? "<dt>Scanned by</dt><dd>" + esc(c.checkedByEmail) + "</dd>" : "") +
       (c.estimatedSaved != null ? "<dt>Estimated saved</dt><dd>" + esc(money(c.estimatedSaved)) + " if this claim is stopped</dd>" : "") +
       "</dl>" +
       '<div class="kicker">What the customer said</div><p>' + esc(c.claimContext || "They did not say.") + "</p>" +
       '<div id="drawer-detail"><p class="empty">Loading evidence…</p></div>' +
       "<p>This helps you decide. It is not proof. Look at the evidence before you refund.</p>" +
       feedbackHtml(c) +
-      '<div class="billing-actions"><button class="btn btn-sm" type="button" id="drawer-run-check">Run another check</button></div>');
+      '<div class="billing-actions"><button class="btn btn-sm" type="button" id="drawer-run-check">Run another scan</button></div>');
     bindFeedback($("drawer-body"), c);
     $("drawer-run-check").addEventListener("click", function(){ closeDrawer(); showSection("check"); });
     fetch("/api/checks/" + encodeURIComponent(c.id)).then(function(r){
@@ -2181,7 +2181,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
           '<span class="feedback-status" id="drawer-copy-status" role="status"></span></div>';
       }
       box.innerHTML = html ||
-        '<p class="empty">No evidence was saved for this check.</p>';
+        '<p class="empty">No evidence was saved for this scan.</p>';
       var replyBtn = $("drawer-copy-reply");
       if (replyBtn) replyBtn.addEventListener("click", function(){
         copyToClipboard(d.customerReply, replyBtn, $("drawer-copy-status"));
@@ -2293,7 +2293,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     if (u && u.team && u.team.role === "member") {
       $("integrations-locked").querySelector("p").innerHTML =
         "<strong>Integrations are managed by owners and admins.</strong> " +
-        "Your seat can run checks and see history. Ask an owner or admin to connect Gorgias or create API keys.";
+        "Your seat can run scans and see history. Ask an owner or admin to connect Gorgias or create API keys.";
     }
     $("integrations-locked").style.display = "";
     ["key-name", "key-create", "gorgias-subdomain", "gorgias-email",
@@ -2310,7 +2310,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
 
   function renderUsage(u){
     $("used").textContent = fmt(u.used);
-    $("of-limit").textContent = "of " + fmt(u.limit) + " checks";
+    $("of-limit").textContent = "of " + fmt(u.limit) + " scans";
     var pct = u.limit ? Math.min(100, u.used / u.limit * 100) : 0;
     var bar = $("bar");
     bar.style.width = pct + "%";
@@ -2320,8 +2320,8 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     ring.setAttribute("class", "ring-fill" + (pct >= 100 ? " full" : (pct >= 80 ? " near" : "")));
     $("usage-pct").textContent = Math.round(pct) + "%";
     $("usage-note").textContent = u.remaining > 0
-      ? fmt(u.remaining) + " checks left on your " + cap(u.plan) + " plan this month."
-      : "You have used this month's checks. Your limit resets next month.";
+      ? fmt(u.remaining) + " scans left on your " + cap(u.plan) + " plan this month."
+      : "You have used this month's scans. Your limit resets next month.";
     if (sideUsage) {
       sideUsage.style.display = "";
       sideBar.style.width = pct + "%";
@@ -2336,25 +2336,25 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     $("stat-checks-sub").textContent = "of " + fmt(u.limit) + " on your " + cap(u.plan) + " plan";
   }
 
-  function verdictCounts(checks){
+  function verdictCounts(scans){
     var counts = { likely_real:0, likely_ai_edited:0, likely_ai_generated:0, uncertain:0 };
-    checks.forEach(function(c){ if (counts.hasOwnProperty(c.verdict)) counts[c.verdict]++; });
+    scans.forEach(function(c){ if (counts.hasOwnProperty(c.verdict)) counts[c.verdict]++; });
     return counts;
   }
 
-  function renderBreakdown(checks){
-    var counts = verdictCounts(checks);
+  function renderBreakdown(scans){
+    var counts = verdictCounts(scans);
     var total = counts.likely_real + counts.likely_ai_edited + counts.likely_ai_generated + counts.uncertain;
     var flagged = counts.likely_ai_edited + counts.likely_ai_generated;
     var rate = total ? Math.round(flagged / total * 100) : null;
     $("hero-flagged").textContent = rate == null ? "-" : rate + "%";
     $("stat-flagged").textContent = rate == null ? "-" : rate + "%";
     $("stat-flagged-sub").textContent = total
-      ? fmt(flagged) + " of " + fmt(total) + " recent checks flagged"
+      ? fmt(flagged) + " of " + fmt(total) + " recent scans flagged"
       : "Looked AI-made or AI-edited";
     if (!total) {
       $("breakdown").innerHTML = '<div class="empty-state">' +
-        '<p>No checks yet.</p></div>';
+        '<p>No scans yet.</p></div>';
       return;
     }
     var order = ["likely_real", "likely_ai_edited", "likely_ai_generated", "uncertain"];
@@ -2374,7 +2374,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     $("breakdown").innerHTML =
       '<div class="donut-flex"><div class="donut-wrap" aria-hidden="true">' +
       '<svg viewBox="0 0 128 128"><circle class="donut-seg" cx="64" cy="64" r="52" style="stroke:var(--track)"/>' + segs + "</svg>" +
-      '<div class="donut-center"><span class="n">' + total + '</span><span class="l">recent<br>checks</span></div></div>' +
+      '<div class="donut-center"><span class="n">' + total + '</span><span class="l">recent<br>scans</span></div></div>' +
       '<div class="legend" style="flex:1">' + legend + "</div></div>";
   }
 
@@ -2415,7 +2415,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     var count = $("history-count");
     count.textContent = historyFilteredTotal
       ? "Showing " + fmt(historyChecks.length) + " of " +
-        fmt(historyFilteredTotal) + " checks"
+        fmt(historyFilteredTotal) + " scans"
       : "";
     var more = $("history-more");
     more.style.display =
@@ -2425,8 +2425,8 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     if (!historyChecks.length) {
       $("history").innerHTML = '<div class="empty-state"><p>' +
         (historyHasFilters()
-          ? "No checks match those filters."
-          : "No checks yet.") + "</p></div>";
+          ? "No scans match those filters."
+          : "No scans yet.") + "</p></div>";
       return;
     }
     var rows = historyChecks.map(function(c, idx){
@@ -2496,7 +2496,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     clearTimeout(historySearchTimer);
     historySearchTimer = setTimeout(function(){ loadHistory(true); }, 300);
   }
-  ["history-q", "history-checked-by"].forEach(function(id){
+  ["history-q", "history-scanned-by"].forEach(function(id){
     $(id).addEventListener("input", queueHistoryReload);
   });
   ["history-verdict", "history-source", "history-from", "history-to"]
@@ -2505,7 +2505,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     });
   $("history-clear").addEventListener("click", function(){
     ["history-q", "history-verdict", "history-source",
-     "history-checked-by", "history-from", "history-to"].forEach(function(id){
+     "history-scanned-by", "history-from", "history-to"].forEach(function(id){
       $(id).value = "";
     });
     loadHistory(true);
@@ -2521,18 +2521,18 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
 
   // Home + badge come from the dashboard payload. The history
   // list itself loads paginated from /api/checks.
-  function renderHistory(checks, total){
-    checks.forEach(function(c){
+  function renderHistory(scans, total){
+    scans.forEach(function(c){
       if (Object.prototype.hasOwnProperty.call(feedbackOverrides, String(c.id))) {
         c.feedback = feedbackOverrides[String(c.id)];
       }
     });
-    lastChecks = checks;
-    historyTotal = typeof total === "number" ? total : checks.length;
+    lastChecks = scans;
+    historyTotal = typeof total === "number" ? total : scans.length;
     var badge = $("nav-history-count");
     badge.textContent = fmt(historyTotal);
     badge.style.display = historyTotal ? "" : "none";
-    renderBreakdown(checks);
+    renderBreakdown(scans);
     if (!historyLoading) loadHistory(true);
   }
 
@@ -2562,7 +2562,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
       ? dollars.toLocaleString("en-US")
       : dollars.toLocaleString("en-US",
           { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-    return price + "/mo, " + cfg.checksLimit.toLocaleString("en-US") + " checks";
+    return price + "/mo, " + cfg.checksLimit.toLocaleString("en-US") + " scans";
   };
   function moneyLabel(cents, currency){
     if (cents == null) return "Custom";
@@ -2616,7 +2616,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
             : cap(b.plan) + " plan");
     var rows = [];
     rows.push(["Plan", b.planName + " · " +
-      b.checksLimit.toLocaleString("en-US") + " checks/month"]);
+      b.checksLimit.toLocaleString("en-US") + " scans/month"]);
     rows.push(["Price", b.plan === "free"
       ? "$0/month" : moneyLabel(b.amountCents, "usd") + "/month"]);
     if (b.nextBilling && b.nextBilling.date) {
@@ -2694,7 +2694,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     var role = u.team ? u.team.role : "owner";
     if (role === "member") {
       $("billing-summary").textContent = cap(u.plan) + " plan · " +
-        d.usage.limit.toLocaleString("en-US") + " checks/month, shared by the team.";
+        d.usage.limit.toLocaleString("en-US") + " scans/month, shared by the team.";
       $("billing-note").textContent =
         "Billing is only visible to the account owner (" +
         u.team.ownerEmail + ") and team admins.";
@@ -2707,7 +2707,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
           checksLimit: u.scaleChecksLimit || d.usage.limit } }, "scale").split(",")[0]
       : "";
     $("billing-summary").textContent = planName + " plan · " +
-      d.usage.limit.toLocaleString("en-US") + " checks/month" + scalePrice +
+      d.usage.limit.toLocaleString("en-US") + " scans/month" + scalePrice +
       " · " + cap(status) + ".";
     if (role !== "owner") {
       // Team admins can view billing; only the owner changes it.
@@ -2730,7 +2730,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
         box.appendChild(manageScale);
       }
       $("billing-note").textContent =
-        "Contact us to change your Scale price or checks.";
+        "Contact us to change your Scale price or scans.";
       loadBillingOverview();
       return;
     }
@@ -2740,7 +2740,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
         b.className = "btn btn-ghost btn-sm"; b.type = "button"; b.textContent = p[0]; b.disabled = true;
         box.appendChild(b);
       });
-      $("billing-note").textContent = "Checkout is unavailable right now. Your free checks still work. Contact support@nautiluscx.com for help.";
+      $("billing-note").textContent = "Checkout is unavailable right now. Your free scans still work. Contact support@nautiluscx.com for help.";
       loadBillingOverview();
       return;
     }
@@ -2863,7 +2863,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
   }
   function applyProfile(u){
     $("greeting").textContent = u.name
-      ? "Welcome, " + u.name.split(" ")[0] + "." : "Your checks.";
+      ? "Welcome, " + u.name.split(" ")[0] + "." : "Your scans.";
     applySideCompany(u);
     savedProfile = { name: u.name || "", company: u.company || "",
       avgReplacementCost: u.avgReplacementCost == null
@@ -3343,8 +3343,8 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
       .then(function(d){
         $("email-two-factor-setup-panel").style.display = "";
         msg.textContent = d.alreadySent
-          ? "A code was already sent. Check your email, it works for 10 minutes."
-          : "Code sent. Check your email, it works for 10 minutes.";
+          ? "A code was already sent. Look in your email, it works for 10 minutes."
+          : "Code sent. Look in your email, it works for 10 minutes.";
         $("email-two-factor-enable-code").focus();
       })
       .catch(function(e){ msg.textContent = e.message; })
@@ -3396,7 +3396,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
       { password: $("two-factor-change-password").value })
       .then(function(d){
         msg.textContent = d.alreadySent
-          ? "A change code was already sent. Check your email."
+          ? "A change code was already sent. Look in your email."
           : "Change code sent. Enter it above within 10 minutes.";
         $("two-factor-change-code").focus();
       })
@@ -3684,7 +3684,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
       $("acc-verify-actions").style.display = u.emailVerified ? "none" : "";
       applyTwoFactor(u);
       $("stat-plan").textContent = cap(u.plan);
-      $("stat-plan-sub").textContent = fmt(u.checksLimit) + " checks/month";
+      $("stat-plan-sub").textContent = fmt(u.checksLimit) + " scans/month";
       if (u.currentPeriodEnd) {
         $("stat-since-label").textContent = "Renews";
         $("stat-since").textContent = new Date(u.currentPeriodEnd).toLocaleDateString("en-US",
@@ -3706,7 +3706,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
         return;
       }
       $("history").innerHTML = '<p class="empty">Could not load your dashboard. Refresh to try again.</p>';
-      $("breakdown").innerHTML = '<p class="empty">Could not load your checks. Refresh to try again.</p>';
+      $("breakdown").innerHTML = '<p class="empty">Could not load your scans. Refresh to try again.</p>';
     });
   }
   load();
@@ -3727,7 +3727,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     drop.innerHTML = dropPrompt;
     var btn = $("run");
     btn.disabled = true;
-    btn.textContent = "Check this photo";
+    btn.textContent = "Scan this photo";
   }
   // The checked photo can sit beside its verdict for this view only.
   // It is moved within the page, never sent back, saved, or put in history.
@@ -3746,7 +3746,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     removeResultPhoto();
     var figure = document.createElement("figure");
     figure.className = "result-photo";
-    preview.alt = "Checked customer photo";
+    preview.alt = "Scanned customer photo";
     figure.appendChild(preview);
     var caption = document.createElement("figcaption");
     var note = document.createElement("span");
@@ -3859,14 +3859,14 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     stopScan();
     scanBusy = true;
     drop.classList.add("scanning");
-    var steps = ["Reading the photo", "Checking the words", "Looking for edits", "Verifying origin"];
-    box.innerHTML = '<div class="scan-head"><div class="verdict-label">Checking your photo</div>' +
+    var steps = ["Reading the photo", "Scanning the words", "Looking for edits", "Verifying origin"];
+    box.innerHTML = '<div class="scan-head"><div class="verdict-label">Scanning your photo</div>' +
       '<span class="scan-time" aria-hidden="true">0.0s</span></div>' +
       '<p class="scan-note">Give it a few seconds. We show our work, then you decide.</p>' +
-      '<ol class="scan-steps" role="status" aria-label="Checking progress">' + steps.map(function(step){
+      '<ol class="scan-steps" role="status" aria-label="Scanning progress">' + steps.map(function(step){
         return '<li><span class="scan-dot" aria-hidden="true"></span>' + step + '</li>';
       }).join("") + '</ol>' +
-      '<div class="scan-bar" role="progressbar" aria-label="Checking progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8"><i></i></div>';
+      '<div class="scan-bar" role="progressbar" aria-label="Scanning progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8"><i></i></div>';
     var items = box.querySelectorAll(".scan-steps li");
     var barWrap = box.querySelector(".scan-bar");
     var bar = box.querySelector(".scan-bar i");
@@ -3912,7 +3912,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
 
   $("run").addEventListener("click", function(){
     if (!imageData || scanBusy) return;
-    var btn = $("run"); btn.disabled = true; btn.textContent = "Checking…";
+    var btn = $("run"); btn.disabled = true; btn.textContent = "Scanning…";
     var box = $("verdict-box");
     startScan(box);
     fetch("/api/analyze", { method:"POST", headers:{"Content-Type":"application/json"},
@@ -3922,7 +3922,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
         var d = null;
         try { d = JSON.parse(t); } catch (e) { /* non-JSON, e.g. proxy 502 page */ }
         if (!d) throw new Error("The server returned " + r.status +
-          " without a verdict. Wait a few seconds and tap Check this photo again.");
+          " without a verdict. Wait a few seconds and tap Scan this photo again.");
         return { status:r.status, ok:r.ok, d:d };
       }); })
       .then(function(res){
@@ -3930,7 +3930,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
         if (!res.ok) {
           stopScan();
           box.innerHTML = '<div class="verdict-label">' +
-            (res.status === 503 ? "Check unavailable right now" : "Could not check that photo") + "</div>" +
+            (res.status === 503 ? "Scan unavailable right now" : "Could not scan that photo") + "</div>" +
             "<p>" + esc(res.d.error || "Something went wrong. Try again.") + "</p>";
           if (res.d.usage) renderUsage(res.d.usage);
           return;
@@ -3945,11 +3945,11 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
       })
       .catch(function(err){
         stopScan();
-        box.innerHTML = '<div class="verdict-label">Could not check that photo</div>' +
+        box.innerHTML = '<div class="verdict-label">Could not scan that photo</div>' +
           '<p>' + esc(err && err.message ? err.message :
-            "That check did not go through. Check your connection and tap Check this photo again.") + '</p>';
+            "That scan did not go through. Scan your connection and tap Scan this photo again.") + '</p>';
       })
-      .finally(function(){ if (!scanBusy && imageData) { btn.disabled = false; btn.textContent = "Check this photo"; } });
+      .finally(function(){ if (!scanBusy && imageData) { btn.disabled = false; btn.textContent = "Scan this photo"; } });
   });
   // ---------- integrations: accordion ----------
   document.querySelectorAll(".int-head").forEach(function(head){
@@ -4127,13 +4127,13 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
       .then(function(res){
         $("gorgias-note").textContent = res.ok
           ? (res.d.message || "Connected.")
-          : (res.d.error || "Test failed. Check the subdomain, email, and key.");
+          : (res.d.error || "Test failed. Scan the subdomain, email, and key.");
       })
       .catch(function(){ $("gorgias-note").textContent = "Could not reach the server. Try again."; })
       .finally(function(){ btn.disabled = false; });
   });
   $("gorgias-disconnect").addEventListener("click", function(){
-    if (!confirm("Disconnect Gorgias? Ticket photos will stop being checked until you reconnect.")) return;
+    if (!confirm("Disconnect Gorgias? Ticket photos will stop being scanned until you reconnect.")) return;
     fetch("/api/integrations/gorgias", { method:"DELETE",
       headers:{"Content-Type":"application/json"}, body:"{}" })
       .then(function(r){ return r.json(); })
@@ -4150,7 +4150,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     openDrawer("Plan details",
       '<div class="kicker">Current plan</div><dl>' +
       "<dt>Plan</dt><dd>" + esc(cap(u.plan)) + "</dd>" +
-      "<dt>Checks</dt><dd>" + esc(fmt(usage.used)) + " of " + esc(fmt(usage.limit)) + " used this month</dd>" +
+      "<dt>Scans</dt><dd>" + esc(fmt(usage.used)) + " of " + esc(fmt(usage.limit)) + " used this month</dd>" +
       "<dt>Remaining</dt><dd>" + esc(fmt(usage.remaining)) + "</dd>" +
       "<dt>Support</dt><dd>" + (u.plan === "scale" ? "Priority" : "Email") +
         ': <a href="mailto:support@nautiluscx.com">support@nautiluscx.com</a></dd>' +
@@ -4161,9 +4161,9 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
           (u.scaleAmountCents ? " (" + planPriceLabel({ scale: {
               amountCents: u.scaleAmountCents,
               checksLimit: u.scaleChecksLimit || usage.limit } }, "scale") + ")" : "") +
-          ". Contact us to change your price or checks."
+          ". Contact us to change your price or scans."
         : u.plan === "free"
-          ? "Your Free plan includes " + fmt(usage.limit) + " checks a month."
+          ? "Your Free plan includes " + fmt(usage.limit) + " scans a month."
           : "Your " + cap(u.plan) + " plan is " +
             planPriceLabel(lastDash.pricing, u.plan) + ".") +
       " Usage resets on the 1st" +
@@ -4179,7 +4179,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
       "<p>In Gorgias: <strong>Settings &rarr; Integrations &rarr; HTTP</strong>, create an integration, POST to the endpoint below with your API key as a Bearer header.</p>" +
       '<div class="kicker" style="margin-top:18px">Endpoint</div><div class="code">' + esc($("gorgias-endpoint").textContent) + "</div>" +
       '<div class="kicker" style="margin-top:18px">Request body</div><div class="code">' + esc($("gorgias-body").textContent) + "</div>" +
-      "<p>First save your Gorgias subdomain, agent email, and REST API key in the Gorgias panel. Damage and refund claims are checked and posted back as a private note with a tag. Other tickets are skipped and do not count toward your limit.</p>");
+      "<p>First save your Gorgias subdomain, agent email, and REST API key in the Gorgias panel. Damage and refund claims are scanned and posted back as a private note with a tag. Other tickets are skipped and do not count toward your limit.</p>");
   });
   showSection(location.hash.replace("#", ""), false);
 })();

@@ -283,6 +283,9 @@ html[data-theme="dark"] .training-actions .btn-ghost[aria-pressed="true"]{backgr
 .training-preview.show{display:block}
 .training-result{margin-top:18px;border:1px solid var(--line);border-radius:18px;padding:20px;background:var(--surface-2)}
 .training-result .training-evidence{margin-top:10px}
+.admin-check-photo{display:block;max-width:100%;max-height:360px;border-radius:16px;border:1px solid var(--line);object-fit:contain;background:var(--surface-2);margin-bottom:16px}
+.admin-check-reply{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--card)}
+.admin-check-reply p{margin:6px 0 0;color:var(--text-2);overflow-wrap:break-word;white-space:pre-wrap}
 @media(max-width:700px){.training-upload-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.training-stats{grid-template-columns:minmax(0,1fr)}.training-card{padding:20px}.training-toolbar .btn{flex:1 1 auto}}
 
@@ -1007,7 +1010,8 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
   <button aria-label="Growth" title="Growth" class="side-item" type="button" data-nav="analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="side-text">Growth</span></button>
   <button aria-label="Customers" title="Customers" class="side-item" type="button" data-nav="customers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1.2-3.2 3.7-5 6.5-5s5.3 1.8 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6M18.5 15.4c1.4.7 2.5 2 3 4.1"/></svg><span class="side-text">Customers</span><span class="badge" id="nav-customers-count" style="display:none"></span></button>
   <button aria-label="Demo emails" title="Demo emails" class="side-item" type="button" data-nav="unlocks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 7.8-1.3"/></svg><span class="side-text">Demo emails</span><span class="badge" id="nav-unlocks-count" style="display:none"></span></button>
-  <button aria-label="Checks" title="Checks" class="side-item" type="button" data-nav="checks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span class="side-text">Checks</span><span class="badge" id="nav-checks-count" style="display:none"></span></button>
+  <button aria-label="Scan photo" title="Scan photo" class="side-item" type="button" data-nav="check-photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg><span class="side-text">Scan photo</span></button>
+  <button aria-label="Scans" title="Scans" class="side-item" type="button" data-nav="checks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span class="side-text">Scans</span><span class="badge" id="nav-checks-count" style="display:none"></span></button>
   <button aria-label="Training" title="Training" class="side-item" type="button" data-nav="training"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 4.5-9 4.5-9-4.5L12 3z"/><path d="M7 10.2V16c0 1.7 2.2 3 5 3s5-1.3 5-3v-5.8"/><path d="M21 7.5V16"/></svg><span class="side-text">Training</span><span class="badge" id="nav-training-count" style="display:none"></span></button>
   <button aria-label="Customer feedback" title="Customer feedback" class="side-item" type="button" data-nav="customer-feedback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/><path d="M8.5 11h7M8.5 14.5h4"/></svg><span class="side-text">Customer feedback</span><span class="badge" id="nav-customer-feedback-count" style="display:none"></span></button>
   <div class="side-spacer" aria-hidden="true"></div>
@@ -1030,13 +1034,13 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
     <section class="hero">
       <h1>The business, at a glance.</h1>
       <div class="hero-meta">
-        <span class="status-pill off" id="hero-checker"><span class="dot"></span><span>Photo checker …</span></span>
+        <span class="status-pill off" id="hero-checker"><span class="dot"></span><span>Photo scanner …</span></span>
         <span class="status-pill off" id="hero-billing"><span class="dot"></span><span>Payments …</span></span>
       </div>
       <div class="hero-stats">
         <div class="hero-stat"><div class="n" id="hero-users">-</div><div class="l">Users</div></div>
         <div class="hero-stat"><div class="n" id="hero-mrr">-</div><div class="l">Money each month</div></div>
-        <div class="hero-stat"><div class="n" id="hero-checks">-</div><div class="l">Checks this month</div></div>
+        <div class="hero-stat"><div class="n" id="hero-checks">-</div><div class="l">Scans this month</div></div>
       </div>
     </section>
     <div class="stats" id="stats"></div>
@@ -1057,12 +1061,12 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
     <div class="analytics-grid">
       <div class="a-card a-chart">
         <div class="a-head"><span class="ic ic-sky" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
-        <div><h2>Last 30 days</h2><p>Daily checks (bars) and signups (line).</p></div></div>
+        <div><h2>Last 30 days</h2><p>Daily scans (bars) and signups (line).</p></div></div>
         <div id="analytics-chart"><p class="empty">Loading…</p></div>
       </div>
       <div class="a-card a-donut">
         <div class="a-head"><span class="ic ic-coral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg></span>
-        <div><h2>How checks came out</h2></div></div>
+        <div><h2>How scans came out</h2></div></div>
         <div id="analytics-donut"><p class="empty">Loading…</p></div>
       </div>
       <div class="a-card a-funnel">
@@ -1072,7 +1076,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
       </div>
       <div class="a-card a-top">
         <div class="a-head"><span class="ic ic-sand" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></svg></span>
-        <div><h2>Top customers</h2><p>Most checks this month, closest to their limit first.</p></div></div>
+        <div><h2>Top customers</h2><p>Most scans this month, closest to their limit first.</p></div></div>
         <div id="analytics-top"><p class="empty">Loading…</p></div>
       </div>
       <div class="a-card a-planmix">
@@ -1103,8 +1107,31 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
     </div>
   </section>
 
+  <section class="section" data-section="check-photo">
+    <div class="section-head"><h1>Scan a photo.</h1><p>Full scanner, just for you. Outside Training, no label needed. Photos are not stored and plan usage does not change.</p></div>
+    <div class="panel">
+      <div class="training-upload-grid" style="margin-top:0">
+        <div class="field">
+          <label for="admin-check-file">Photo</label>
+          <input type="file" id="admin-check-file" accept="image/jpeg,image/png,image/webp,image/gif">
+          <div class="hint" id="admin-check-file-hint">Original file, up to 8 MB.</div>
+        </div>
+        <div class="field">
+          <label for="admin-check-claim">Claim (optional)</label>
+          <input type="text" id="admin-check-claim" maxlength="500" placeholder="Example: customer says the candle arrived cracked">
+        </div>
+        <div class="wide"><img class="training-preview" id="admin-check-preview" alt="Photo preview"></div>
+      </div>
+      <div class="training-actions">
+        <button class="btn" type="button" id="admin-check-run">Scan this photo</button>
+        <span class="training-saved" id="admin-check-status" role="status"></span>
+      </div>
+      <div id="admin-check-result"></div>
+    </div>
+  </section>
+
   <section class="section" data-section="checks">
-    <div class="section-head"><h1>Recent checks</h1></div>
+    <div class="section-head"><h1>Recent scans</h1></div>
     <div class="panel">
       <div id="checks"><p class="empty">Loading…</p></div>
     </div>
@@ -1118,7 +1145,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
         <span class="ic ic-teal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 20h16"/></svg></span>
         <h2>Train with your own photo</h2>
       </div>
-      <p class="training-empty-note">Label a photo, run the checker. Does not use plan checks.</p>
+      <p class="training-empty-note">Label a photo, run the scanner. Does not use plan scans.</p>
       <div class="training-upload-grid">
         <div class="field">
           <label for="training-upload-file">Photo</label>
@@ -1144,7 +1171,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
         <div class="wide"><img class="training-preview" id="training-upload-preview" alt="Training photo preview"></div>
       </div>
       <div class="training-actions">
-        <button class="btn" type="button" id="training-upload-run">Run training check</button>
+        <button class="btn" type="button" id="training-upload-run">Run training scan</button>
         <span class="training-saved" id="training-upload-status" role="status"></span>
       </div>
       <div id="training-upload-result"></div>
@@ -1152,7 +1179,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
     <div class="panel">
       <div class="panel-head">
         <span class="ic ic-teal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 4.5-9 4.5-9-4.5L12 3z"/><path d="M7 10.2V16c0 1.7 2.2 3 5 3s5-1.3 5-3v-5.8"/><path d="M21 7.5V16"/></svg></span>
-        <h2>Your training checks</h2>
+        <h2>Your training scans</h2>
       </div>
       <div class="training-toolbar">
         <label class="training-meta" for="training-filter">Show</label>
@@ -1168,19 +1195,19 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
         <span class="spacer"></span>
         <a class="btn btn-ghost btn-sm" href="/api/admin/training/export?format=json">Export JSON</a>
         <a class="btn btn-ghost btn-sm" href="/api/admin/training/export?format=csv">Export CSV</a>
-        <button class="btn btn-ghost btn-sm" type="button" id="training-clear-my">Clear my training checks</button>
+        <button class="btn btn-ghost btn-sm" type="button" id="training-clear-my">Clear my training scans</button>
         <span class="training-saved" id="training-clear-status" role="status"></span>
       </div>
       <div id="training-list"><p class="empty">Loading…</p></div>
     </div>
   </section>
   <section class="section" data-section="customer-feedback">
-    <div class="section-head"><h1>What customers reported.</h1><p>Reports and regular checks. Photos are not stored. For Gorgias, open the ticket to see the photo.</p></div>
+    <div class="section-head"><h1>What customers reported.</h1><p>Reports and regular scans. Photos are not stored. For Gorgias, open the ticket to see the photo.</p></div>
     <div id="customer-feedback-stats" class="training-stats"><p class="empty">Loading…</p></div>
     <div class="panel">
       <div class="panel-head">
         <span class="ic ic-amber" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/><path d="M8.5 11h7M8.5 14.5h4"/></svg></span>
-        <h2>Review customer checks</h2>
+        <h2>Review customer scans</h2>
       </div>
       <div class="training-toolbar">
         <label class="training-meta" for="customer-feedback-filter">Show</label>
@@ -1321,10 +1348,10 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
             <div class="profile-cell"><div class="profile-value" id="pricing-starter-price-value">Loading…</div>
             <input type="number" id="pricing-starter-price" min="1" max="10000" step="0.01" inputmode="decimal" readonly style="display:none">
             <div class="hint" id="pricing-starter-price-hint" style="display:none">Dollars a month, $1 to $10,000.</div></div></div>
-          <div class="profile-row field"><label for="pricing-starter-checks">Checks</label>
+          <div class="profile-row field"><label for="pricing-starter-checks">Scans</label>
             <div class="profile-cell"><div class="profile-value" id="pricing-starter-checks-value">Loading…</div>
             <input type="number" id="pricing-starter-checks" min="1" max="1000000" step="1" inputmode="numeric" readonly style="display:none">
-            <div class="hint" id="pricing-starter-checks-hint" style="display:none">Checks a month. Whole number, 1 to 1,000,000.</div></div></div>
+            <div class="hint" id="pricing-starter-checks-hint" style="display:none">Scans a month. Whole number, 1 to 1,000,000.</div></div></div>
         </div>
         <p class="pricing-stripe" id="pricing-starter-stripe"></p>
       </div>
@@ -1335,10 +1362,10 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
             <div class="profile-cell"><div class="profile-value" id="pricing-growth-price-value">Loading…</div>
             <input type="number" id="pricing-growth-price" min="1" max="10000" step="0.01" inputmode="decimal" readonly style="display:none">
             <div class="hint" id="pricing-growth-price-hint" style="display:none">Dollars a month, $1 to $10,000.</div></div></div>
-          <div class="profile-row field"><label for="pricing-growth-checks">Checks</label>
+          <div class="profile-row field"><label for="pricing-growth-checks">Scans</label>
             <div class="profile-cell"><div class="profile-value" id="pricing-growth-checks-value">Loading…</div>
             <input type="number" id="pricing-growth-checks" min="1" max="1000000" step="1" inputmode="numeric" readonly style="display:none">
-            <div class="hint" id="pricing-growth-checks-hint" style="display:none">Checks a month. Whole number, 1 to 1,000,000.</div></div></div>
+            <div class="hint" id="pricing-growth-checks-hint" style="display:none">Scans a month. Whole number, 1 to 1,000,000.</div></div></div>
         </div>
         <p class="pricing-stripe" id="pricing-growth-stripe"></p>
       </div>
@@ -1347,7 +1374,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
         <div class="profile-rows pricing-rows">
           <div class="profile-row field"><label>Price</label>
             <div class="profile-cell"><div class="profile-value">Custom</div></div></div>
-          <div class="profile-row field"><label>Checks</label>
+          <div class="profile-row field"><label>Scans</label>
             <div class="profile-cell"><div class="profile-value">Custom</div></div></div>
           <div class="profile-row field"><label>Customers</label>
             <div class="profile-cell"><div class="profile-value" id="pricing-scale-count">-</div></div></div>
@@ -1355,7 +1382,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
             <div class="profile-cell"><div class="profile-value" id="pricing-scale-mrr">-</div></div></div>
           <div class="profile-row field"><label>Avg price</label>
             <div class="profile-cell"><div class="profile-value" id="pricing-scale-avg-price">-</div></div></div>
-          <div class="profile-row field"><label>Avg checks</label>
+          <div class="profile-row field"><label>Avg scans</label>
             <div class="profile-cell"><div class="profile-value" id="pricing-scale-avg-checks">-</div></div></div>
         </div>
         <div class="scale-customers" id="pricing-scale-customers"><p class="empty">Loading…</p></div>
@@ -1363,7 +1390,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
       </div>
     </div>
     <div class="panel" style="margin-top:22px">
-      <p class="pricing-current" id="pricing-note">Free stays 20 checks a month.</p>
+      <p class="pricing-current" id="pricing-note">Free stays 20 scans a month.</p>
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px">
         <button class="btn btn-ghost" type="button" id="pricing-cancel" style="display:none">Cancel</button>
         <button class="btn" type="button" id="pricing-save" style="display:none">Save pricing</button>
@@ -1378,7 +1405,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
       <div class="notify-row">
         <div class="notify-copy">
           <strong>Customer usage alerts</strong>
-          <span>Email when a customer hits 80% and 100% of their monthly check limit.</span>
+          <span>Email when a customer hits 80% and 100% of their monthly scan limit.</span>
         </div>
         <label class="notify-switch">
           <input type="checkbox" id="admin-notify-usage" aria-label="Admin customer usage alert emails">
@@ -1387,11 +1414,11 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
       </div>
       <div class="notify-row">
         <div class="notify-copy">
-          <strong>Check failure alerts</strong>
-          <span>Email when a dashboard, API, or Gorgias check fails. At most once an hour per source.</span>
+          <strong>Scan failure alerts</strong>
+          <span>Email when a dashboard, API, or Gorgias scan fails. At most once an hour per source.</span>
         </div>
         <label class="notify-switch">
-          <input type="checkbox" id="admin-notify-failure" aria-label="Admin check failure alert emails">
+          <input type="checkbox" id="admin-notify-failure" aria-label="Admin scan failure alert emails">
           <span class="track" aria-hidden="true"></span>
         </label>
       </div>
@@ -1472,7 +1499,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
 
   // ---------- sidebar nav + hash routing ----------
   var sidebar = $("sidebar");
-  var SECTIONS = ["overview", "analytics", "customers", "unlocks", "checks", "training", "customer-feedback", "settings", "email", "pricing", "notifications"];
+  var SECTIONS = ["overview", "analytics", "customers", "unlocks", "check-photo", "checks", "training", "customer-feedback", "settings", "email", "pricing", "notifications"];
   // Config lives in Settings (Email, Pricing, Notifications);
   // operational sections stay in the main nav. Old hashes
   // (#email, #pricing, #notifications) open Settings detail.
@@ -1654,8 +1681,8 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
   var ICONS = {
     users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1.2-3.2 3.7-5 6.5-5s5.3 1.8 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6M18.5 15.4c1.4.7 2.5 2 3 4.1"/></svg>',
     mrr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19"/></svg>',
-    checks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.6"/><path d="M21 16l-5-5-9 9"/></svg>',
-    checker: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>',
+    scans: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.6"/><path d="M21 16l-5-5-9 9"/></svg>',
+    scanner: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>',
     billing: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/></svg>'
   };
 
@@ -1665,7 +1692,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
     countUp($("hero-checks"), t.checksThisMonth);
     var hc = $("hero-checker"), hb = $("hero-billing");
     hc.className = "status-pill" + (t.checkerConfigured ? "" : " off");
-    hc.innerHTML = '<span class="dot"></span><span>Photo checker ' + (t.checkerConfigured ? "on" : "off") + "</span>";
+    hc.innerHTML = '<span class="dot"></span><span>Photo scanner ' + (t.checkerConfigured ? "on" : "off") + "</span>";
     hb.className = "status-pill" + (t.billingConfigured ? "" : " off");
     hb.innerHTML = '<span class="dot"></span><span>Payments ' + (t.billingConfigured ? "on" : "off") + "</span>";
     setBadge("nav-customers-count", t.users);
@@ -1679,8 +1706,8 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
     var cards = [
       [ICONS.users, "Users", '<span data-count="' + t.users + '">' + esc(t.users) + "</span>", t.paidUsers + " paid", sparkFor("signups"), "ic-sky"],
       [ICONS.mrr, "Money each month", '<span data-count="' + t.estimatedMrr + '" data-prefix="$">$' + esc(t.estimatedMrr) + "</span>", (typeof adminPricing !== "undefined" && adminPricing ? "Starter " + money(adminPricing.starter.amountCents) + " · Growth " + money(adminPricing.growth.amountCents) + " · Scale custom" : "Starter $49 · Growth $149 · Scale custom"), "", "ic-green"],
-      [ICONS.checks, "Checks this month", '<span data-count="' + t.checksThisMonth + '">' + esc(t.checksThisMonth) + "</span>", t.checksAllTime + " all time", sparkFor("checks"), "ic-coral"],
-      [ICONS.checker, "Photo checker", onOff(t.checkerConfigured), t.checkerConfigured ? "Key is set" : "No key set yet", "", "ic-sky"],
+      [ICONS.checks, "Scans this month", '<span data-count="' + t.checksThisMonth + '">' + esc(t.checksThisMonth) + "</span>", t.checksAllTime + " all time", sparkFor("checks"), "ic-coral"],
+      [ICONS.scanner, "Photo checker", onOff(t.checkerConfigured), t.checkerConfigured ? "Key is set" : "No key set yet", "", "ic-sky"],
       [ICONS.billing, "Payments", onOff(t.billingConfigured), t.billingConfigured ? "Stripe key is set" : "No Stripe key yet", "", "ic-sand"]
     ];
     $("stats").innerHTML = cards.map(function(c){
@@ -1755,7 +1782,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
       parts.push('<rect x="' + (cx - barW / 2).toFixed(1) + '" y="' + y(d.checks || 0).toFixed(1) +
         '" width="' + barW.toFixed(1) + '" height="' + Math.max(bh, d.checks ? 2 : 0).toFixed(1) +
         '" rx="2.5" fill="#256d8a" opacity="0.85"><title>' + esc(d.date) + ": " +
-        (d.checks || 0) + " checks, " + (d.signups || 0) + " signups</title></rect>");
+        (d.checks || 0) +  scans, " + (d.signups || 0) + " signups</title></rect>");
     });
     var line = series.map(function(d, i){
       return (padL + slot * i + slot / 2).toFixed(1) + "," + y(d.signups || 0).toFixed(1);
@@ -1778,11 +1805,11 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
     var totalChecks = series.reduce(function(a, d){ return a + (d.checks || 0); }, 0);
     var totalSignups = series.reduce(function(a, d){ return a + (d.signups || 0); }, 0);
     el.innerHTML =
-      '<div class="legend"><span><span class="sw" style="background:#256d8a"></span>Checks · ' +
+      '<div class="legend"><span><span class="sw" style="background:#256d8a"></span>Scans · ' +
       totalChecks + '</span><span><span class="sw line" style="background:#c8502e"></span>Signups · ' +
       totalSignups + "</span></div>" +
       '<svg class="chart-svg" viewBox="0 0 ' + W + " " + H + '" role="img" ' +
-      'aria-label="Daily checks and signups for the last 30 days">' + parts.join("") + "</svg>" +
+      'aria-label="Daily scans and signups for the last 30 days">' + parts.join("") + "</svg>" +
       (totalChecks === 0 && totalSignups === 0
         ? '<p class="stat-note">No activity yet.</p>' : "");
   }
@@ -1808,15 +1835,15 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
     }
     el.innerHTML = '<div class="donut-wrap">' +
       '<svg class="donut-svg" viewBox="0 0 160 160" role="img" aria-label="How checks came out, ' +
-      total + ' checks">' + segs +
+      total + ' scans">' + segs +
       '<text x="80" y="78" text-anchor="middle" font-family="Georgia,serif" font-size="30" style="fill:var(--ink)">' +
-      total + '</text><text x="80" y="98" text-anchor="middle" font-size="10.5" letter-spacing="1.6" style="fill:var(--muted)">CHECKS</text></svg>' +
+      total + '</text><text x="80" y="98" text-anchor="middle" font-size="10.5" letter-spacing="1.6" style="fill:var(--muted)">SCANS</text></svg>' +
       '<div class="donut-legend">' + rows.map(function(row){
         return '<div class="row"><span class="sw" style="background:' + row.color + '"></span>' +
           "<span>" + esc(row.label) + '</span><span class="n">' + row.n +
           '</span><span class="pct">' + pctOf(row.n, total) + "%</span></div>";
       }).join("") + "</div></div>" +
-      (total === 0 ? '<p class="stat-note">No checks yet.</p>' : "");
+      (total === 0 ? '<p class="stat-note">No scans yet.</p>' : "");
   }
   function renderFunnel(funnel){
     var el = $("analytics-funnel");
@@ -1861,7 +1888,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
   var ACTIVITY_ICONS = {
     signup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c1.1-3.2 3.5-5 6.5-5 1.5 0 2.9.5 4 1.4"/><path d="M18.5 14v6M15.5 17h6"/></svg>',
     demo_unlock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 7.8-1.3"/></svg>',
-    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>'
+    scan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>'
   };
   function relativeTime(v){
     var then = new Date(v).getTime();
@@ -1887,13 +1914,13 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
     var el = $("analytics-activity");
     activity = (activity || []).filter(function(e){ return e.type !== "waitlist"; });
     if (!activity.length) {
-      el.innerHTML = emptyState("Nothing yet: signups, demo emails, and checks will land here.");
+      el.innerHTML = emptyState("Nothing yet: signups, demo emails, and scans will land here.");
       return;
     }
     el.innerHTML = '<div class="activity-feed">' + activity.map(function(e){
       var who = e.name || e.email || "Someone";
       var detail = activityDetail(e);
-      return '<div class="activity-item"><span class="activity-ic act-' + esc(e.type || "check") + '" aria-hidden="true">' +
+      return '<div class="activity-item"><span class="activity-ic act-' + esc(e.type || "scan") + '" aria-hidden="true">' +
         (ACTIVITY_ICONS[e.type] || ACTIVITY_ICONS.check) + "</span>" +
         '<div class="activity-body"><div class="a-line"><b>' + esc(e.label) + "</b> · " +
         esc(who) + "</div>" +
@@ -1982,7 +2009,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
         '<button class="btn btn-sm" type="button" data-plan-for="' + esc(u.id) + '">Set plan</button></div></td></tr>';
     });
     $("users").innerHTML = table(
-      ["Customer","Company","Plan","Checks used","Signed up","Change plan"],
+      ["Customer","Company","Plan","Scans used","Signed up","Change plan"],
       rows, "No customers match.", "customers-table");
     Array.prototype.forEach.call(document.querySelectorAll("[data-plan-for]"), function(btn){
       btn.addEventListener("click", function(){
@@ -2057,10 +2084,10 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
       '<input id="add-company" type="text" autocomplete="off" placeholder="Acme Co"></div>' +
       '<div class="field"><label for="add-plan">Plan</label>' +
       '<select id="add-plan">' +
-      '<option value="free">Free: 20 checks/mo</option>' +
-      '<option value="starter">Starter: ' + ((typeof adminPricing !== "undefined" && adminPricing) ? adminPricing.starter.checksLimit.toLocaleString("en-US") : "1,000") + ' checks/mo</option>' +
-      '<option value="growth">Growth: ' + ((typeof adminPricing !== "undefined" && adminPricing) ? adminPricing.growth.checksLimit.toLocaleString("en-US") : "5,000") + ' checks/mo</option>' +
-      '<option value="scale">Scale: custom price and checks</option>' +
+      '<option value="free">Free: 20 scans/mo</option>' +
+      '<option value="starter">Starter: ' + ((typeof adminPricing !== "undefined" && adminPricing) ? adminPricing.starter.checksLimit.toLocaleString("en-US") : "1,000") + ' scans/mo</option>' +
+      '<option value="growth">Growth: ' + ((typeof adminPricing !== "undefined" && adminPricing) ? adminPricing.growth.checksLimit.toLocaleString("en-US") : "5,000") + ' scans/mo</option>' +
+      '<option value="scale">Scale: custom price and scans</option>' +
       "</select></div>" +
       '<div class="field"><label for="add-password">Password (optional)</label>' +
       '<div class="pw-row"><input id="add-password" type="text" autocomplete="off" ' +
@@ -2151,14 +2178,14 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
     var planOptions = ["free","starter","growth","scale"].map(function(p){
       return '<option value="' + p + '"' + (p === c.plan ? " selected" : "") + ">" + cap(p) + "</option>";
     }).join("");
-    var checks = c.recentChecks.length ? table(
+    var scans = c.recentChecks.length ? table(
       ["Date","Verdict","Risk","Claim"],
       c.recentChecks.map(function(ch){
         return '<tr><td class="date-cell">' + dateCell(ch.createdAt) + "</td>" +
           '<td><span class="pill ' + pillClass(ch.verdict) + '">' + esc(VERDICTS[ch.verdict] || ch.verdict || "-") + "</span></td>" +
           "<td>" + riskCell(ch.risk) + "</td>" +
           '<td class="wrap">' + esc(ch.claimContext || "-") + "</td></tr>";
-      }), "") : '<p class="empty">No checks yet.</p>';
+      }), "") : '<p class="empty">No scans yet.</p>';
     var tempBox = "";
     if (pendingTempPassword && pendingTempPassword.userId === String(c.id)) {
       tempBox = '<div class="temp-pw"><div class="tp-label">Temporary password: share it now, it will not be shown again</div>' +
@@ -2205,7 +2232,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
       '<button class="btn btn-xs" type="button" id="detail-save-profile" style="display:none">Save profile</button></div>' +
       "<dl>" +
       "<dt>Signed up</dt><dd>" + esc(date(c.createdAt)) + "</dd>" +
-      "<dt>Plan</dt><dd>" + esc(cap(c.plan)) + " · " + esc(Number(c.checksLimit || 0).toLocaleString("en-US")) + " checks/mo" +
+      "<dt>Plan</dt><dd>" + esc(cap(c.plan)) + " · " + esc(Number(c.checksLimit || 0).toLocaleString("en-US")) + " scans/mo" +
         (c.plan === "scale" && c.scaleAmountCents
           ? " · " + esc(money(c.scaleAmountCents)) + "/mo" : "") + "</dd>" +
       "<dt>Status</dt><dd>" + esc(c.subscriptionStatus ? c.subscriptionStatus.replace(/_/g, " ") : "-") + "</dd>" +
@@ -2259,16 +2286,16 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
       '<input id="detail-scale-price" readonly type="number" min="1" max="100000" step="0.01" inputmode="decimal" style="display:none" value="' +
       esc(hasScale ? c.scaleAmountCents / 100 : 499) + '">' +
       '<p class="hint" id="detail-scale-price-hint" style="display:none">Dollars a month, $1 to $100,000.</p></div></div>' +
-      '<div class="profile-row field"><label for="detail-scale-checks">Checks</label>' +
+      '<div class="profile-row field"><label for="detail-scale-checks">Scans</label>' +
       '<div class="profile-cell"><div class="profile-value' + (c.scaleChecksLimit ? "" : " is-empty") +
       '" id="detail-scale-checks-value">' + esc(scaleChecksValue) + "</div>" +
       '<input id="detail-scale-checks" readonly type="number" min="1" max="10000000" step="1" inputmode="numeric" style="display:none" value="' +
       esc(c.scaleChecksLimit || 20000) + '">' +
-      '<p class="hint" id="detail-scale-checks-hint" style="display:none">Checks a month. Whole number, 1 to 10,000,000.</p></div></div>' +
+      '<p class="hint" id="detail-scale-checks-hint" style="display:none">Scans a month. Whole number, 1 to 10,000,000.</p></div></div>' +
       '<div class="profile-row field"><label>How they pay</label>' +
       '<div class="profile-cell"><div class="profile-value" id="detail-scale-mode-value">' +
       esc(scaleStatusText) + "</div>" +
-      '<p class="hint" id="detail-scale-mode-hint" style="display:none">Stripe only. A live subscription moves to the new price from its next renewal, checks change now. No subscription yet: you get a payment link to send, Scale starts when they pay.</p></div></div>' +
+      '<p class="hint" id="detail-scale-mode-hint" style="display:none">Stripe only. A live subscription moves to the new price from its next renewal, scans change now. No subscription yet: you get a payment link to send, Scale starts when they pay.</p></div></div>' +
       "</div>" +
       (c.scaleStripePriceId
         ? '<p class="pricing-stripe">Stripe price: ' + esc(c.scaleStripePriceId) + "</p>" : "") +
@@ -2309,8 +2336,8 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
       '<button class="btn btn-danger btn-sm" type="button" id="detail-delete">Delete account</button>' +
       "</div></section>" +
       "</div>" +
-      "<h3>Recent checks</h3>" +
-      checks;
+      "<h3>Recent scans</h3>" +
+      scans;
 
     var copyTemp = $("copy-temp-pw");
     if (copyTemp) copyTemp.addEventListener("click", function(){
@@ -2427,7 +2454,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
     var sendScaleLink = $("send-scale-link");
     if (sendScaleLink) sendScaleLink.addEventListener("click", function(){
       var terms = money(c.scaleAmountCents) + "/mo for " +
-        Number(c.scaleChecksLimit || 0).toLocaleString("en-US") + " checks";
+        Number(c.scaleChecksLimit || 0).toLocaleString("en-US") + " scans";
       var expiryNote = scaleLinkValid
         ? "The link expires " + date(c.scaleCheckoutExpiresAt) + "."
         : "Their old link expired, so a fresh link will be made for the same terms.";
@@ -2468,15 +2495,15 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
       var priceRaw = $("detail-scale-price").value.trim();
       var checksRaw = $("detail-scale-checks").value.trim();
       var dollars = Number(priceRaw);
-      var checks = Number(checksRaw);
+      var scans = Number(checksRaw);
       if (!priceRaw || !Number.isFinite(dollars) || dollars < 1 || dollars > 100000 ||
           Math.abs(Math.round(dollars * 100) - dollars * 100) > 0.001) {
         status.textContent = "Scale price must be between $1 and $100,000, to the cent.";
         $("detail-scale-price").focus();
         return;
       }
-      if (!checksRaw || !Number.isInteger(checks) || checks < 1 || checks > 10000000) {
-        status.textContent = "Scale checks must be a whole number between 1 and 10,000,000.";
+      if (!checksRaw || !Number.isInteger(scans) || scans < 1 || scans > 10000000) {
+        status.textContent = "Scale scans must be a whole number between 1 and 10,000,000.";
         $("detail-scale-checks").focus();
         return;
       }
@@ -2485,7 +2512,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
       status.textContent = "";
       post("/api/admin/users/" + encodeURIComponent(id) + "/scale", {
         amountCents: Math.round(dollars * 100),
-        checksLimit: checks,
+        checksLimit: scans,
         mode: "stripe"
       }).then(function(res){
         if (!res.ok) {
@@ -2496,7 +2523,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
           return;
         }
         var terms = money(Math.round(dollars * 100)) + "/mo for " +
-          checks.toLocaleString("en-US") + " checks";
+          scans.toLocaleString("en-US") + " scans";
         if (res.d.noChange) {
           refresh("Scale unchanged for " + c.email + " (" + terms + ").");
         } else if (res.d.scale && res.d.scale.status === "pending") {
@@ -2564,7 +2591,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
     });
     $("detail-delete").addEventListener("click", function(){
       var typed = prompt("Permanently delete " + c.email +
-        " and all their checks? This cannot be undone. Type their email to confirm:");
+        " and all their scans? This cannot be undone. Type their email to confirm:");
       if (typed === null) return;
       if (typed.trim().toLowerCase() !== c.email.toLowerCase()) {
         notice("warn", "Email did not match, nothing deleted."); return;
@@ -2590,14 +2617,14 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
       statsId: "training-stats", listId: "training-list",
       filterId: "training-filter", badgeId: "nav-training-count",
       api: "/api/admin/training", name: "training",
-      empty: "No training checks match this filter yet. Upload a labeled photo above to start."
+      empty: "No training scans match this filter yet. Upload a labeled photo above to start."
     },
     customer: {
       statsId: "customer-feedback-stats", listId: "customer-feedback-list",
       filterId: "customer-feedback-filter",
       badgeId: "nav-customer-feedback-count",
       api: "/api/admin/customer-feedback", name: "customer feedback",
-      empty: "No customer checks match this filter yet."
+      empty: "No customer scans match this filter yet."
     }
   };
   function pct(v){
@@ -2629,7 +2656,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
   }
   function renderTrainingStats(stats){ renderReviewStats("training", stats); }
   function sourceLabel(source){
-    return { demo: "Demo", dashboard: "Dashboard", api: "API", gorgias: "Gorgias", training: "Training upload" }[source] ||
+    return { demo: "Demo", dashboard: "Dashboard", api: "API", gorgias: "Gorgias", training: "Training upload", admin: "Admin" }[source] ||
       cap(source || "dashboard");
   }
   function reviewCard(scope, c){
@@ -2639,7 +2666,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
       ? '<ul class="training-evidence">' + c.evidence.map(function(item){
           return "<li>" + esc(item) + "</li>";
         }).join("") + "</ul>"
-      : '<p class="training-empty-note">No evidence bullets were saved for this check.</p>';
+      : '<p class="training-empty-note">No evidence bullets were saved for this scan.</p>';
     var buttons = ["correct", "wrong", "unsure"].map(function(name){
       return '<button class="btn btn-sm' + (name === "correct" ? "" : " btn-ghost") +
         '" type="button" data-review-label="' + name +
@@ -2716,7 +2743,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
       })
       .then(function(d){
         if (!d) return;
-        if (!d.ok) throw new Error(d.error || "Could not load " + cfg.name + " checks.");
+        if (!d.ok) throw new Error(d.error || "Could not load " + cfg.name + " scans.");
         if (scope === "training") trainingLoaded = true;
         else customerFeedbackLoaded = true;
         renderReviewStats(scope, d.stats);
@@ -2724,7 +2751,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
       })
       .catch(function(){
         $(cfg.listId).innerHTML = emptyState(
-          "Could not load " + cfg.name + " checks. Refresh to try again.");
+          "Could not load " + cfg.name + " scans. Refresh to try again.");
       });
   }
   function loadTraining(){ loadReview("training"); }
@@ -2774,7 +2801,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
     img.src = trainingPreviewUrl;
     img.classList.add("show");
     $("training-upload-file-hint").textContent =
-      file.name + " (" + Math.max(1, Math.round(file.size / 1024)) + " KB). Checked in memory only, not stored.";
+      file.name + " (" + Math.max(1, Math.round(file.size / 1024)) + " KB). Scanned in memory only, not stored.";
   });
   function runTrainingUpload(){
     var fileInput = $("training-upload-file");
@@ -2787,7 +2814,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
       return;
     }
     button.disabled = true;
-    status.textContent = "Checking photo…";
+    status.textContent = "Scanning photo…";
     $("training-upload-result").innerHTML = "";
     var reader = new FileReader();
     reader.onerror = function(){
@@ -2811,7 +2838,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
         return r.json().then(function(d){ return { ok: r.ok, d: d }; });
       }).then(function(res){
         button.disabled = false;
-        if (!res.ok || !res.d.ok) throw new Error(res.d.error || "Training check failed.");
+        if (!res.ok || !res.d.ok) throw new Error(res.d.error || "Training scan failed.");
         var d = res.d;
         var result = d.result || {};
         var evidence = (result.evidenceSignals || []).length
@@ -2837,12 +2864,12 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
           esc(d.usage ? d.usage.used + " / " + d.usage.limit : "-") + ").</p></div>";
         renderTrainingStats(d.stats);
         notice(d.outcome === "correct" ? "ok" : "warn",
-          "Training check saved as " + d.outcome + ".");
+          "Training scan saved as " + d.outcome + ".");
         loadTraining();
       }).catch(function(err){
         button.disabled = false;
-        status.textContent = err.message || "Training check failed.";
-        notice("warn", err.message || "Training check failed.");
+        status.textContent = err.message || "Training scan failed.";
+        notice("warn", err.message || "Training scan failed.");
       });
     };
     reader.readAsDataURL(file);
@@ -2851,7 +2878,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
     var button = $("training-clear-my");
     var status = $("training-clear-status");
     var confirmed = window.confirm(
-      "Clear my training checks? This deletes only your training checks and the feedback on them. Your dashboard, API, and Gorgias checks stay. Other customers' checks and feedback stay. This cannot be undone.");
+      "Clear my training scans? This deletes only your training scans and the feedback on them. Your dashboard, API, and Gorgias scans stay. Other customers' scans and feedback stay. This cannot be undone.");
     if (!confirmed) return;
     button.disabled = true;
     status.textContent = "Clearing…";
@@ -2864,23 +2891,125 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
     }).then(function(res){
       button.disabled = false;
       if (!res.ok || !res.d.ok) {
-        throw new Error(res.d.error || "Could not clear my training checks.");
+        throw new Error(res.d.error || "Could not clear my training scans.");
       }
       var d = res.d;
       status.textContent = "Cleared " + d.deletedChecks +
-        " training checks and " + d.deletedFeedback + " feedback rows.";
+        " training scans and " + d.deletedFeedback + " feedback rows.";
       $("training-upload-result").innerHTML = "";
       $("training-upload-status").textContent = "";
       renderTrainingStats(d.stats);
-      notice("ok", "Your training checks cleared. Other checks stayed.");
+      notice("ok", "Your training scans cleared. Other scans stayed.");
       loadTraining();
     }).catch(function(err){
       button.disabled = false;
-      status.textContent = err.message || "Could not clear my training checks.";
-      notice("warn", err.message || "Could not clear my training checks.");
+      status.textContent = err.message || "Could not clear my training scans.";
+      notice("warn", err.message || "Could not clear my training scans.");
     });
   }
   $("training-upload-run").addEventListener("click", runTrainingUpload);
+  // ---------- admin check (outside Training) ----------
+  var adminCheckPreviewUrl = "";
+  $("admin-check-file").addEventListener("change", function(){
+    var file = this.files && this.files[0];
+    var img = $("admin-check-preview");
+    if (adminCheckPreviewUrl) URL.revokeObjectURL(adminCheckPreviewUrl);
+    adminCheckPreviewUrl = "";
+    if (!file) { img.classList.remove("show"); img.removeAttribute("src"); return; }
+    adminCheckPreviewUrl = URL.createObjectURL(file);
+    img.src = adminCheckPreviewUrl;
+    img.classList.add("show");
+    $("admin-check-file-hint").textContent =
+      file.name + " (" + Math.max(1, Math.round(file.size / 1024)) + " KB). Scanned in memory only, not stored.";
+  });
+  function runAdminCheck(){
+    var fileInput = $("admin-check-file");
+    var file = fileInput.files && fileInput.files[0];
+    var status = $("admin-check-status");
+    var button = $("admin-check-run");
+    if (!file) { status.textContent = "Choose a photo first."; return; }
+    if (file.size > 8 * 1024 * 1024) {
+      status.textContent = "That photo is over 8 MB. Try a smaller copy.";
+      return;
+    }
+    button.disabled = true;
+    status.textContent = "Scanning photo\u2026";
+    $("admin-check-result").innerHTML = "";
+    var reader = new FileReader();
+    reader.onerror = function(){
+      button.disabled = false;
+      status.textContent = "Could not read that photo.";
+    };
+    reader.onload = function(){
+      var dataUrl = String(reader.result || "");
+      var comma = dataUrl.indexOf(",");
+      fetch("/api/admin/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          imageBase64: comma >= 0 ? dataUrl.slice(comma + 1) : "",
+          mimeType: file.type || "image/jpeg",
+          claimContext: $("admin-check-claim").value.trim()
+        })
+      }).then(function(r){
+        return r.json().then(function(d){ return { ok: r.ok, d: d }; });
+      }).then(function(res){
+        button.disabled = false;
+        if (!res.ok || !res.d.ok) throw new Error(res.d.error || "Scan failed.");
+        var d = res.d;
+        var result = d.result || {};
+        var evidence = (result.evidenceSignals || []).length
+          ? '<ul class="training-evidence">' + result.evidenceSignals.map(function(item){
+              return "<li>" + esc(item) + "</li>";
+            }).join("") + "</ul>"
+          : "";
+        var saved = d.estimatedSaved != null
+          ? '<span class="training-meta">Estimated saved: $' +
+            esc(Number(d.estimatedSaved).toFixed(2)) + "</span>"
+          : "";
+        var reply = result.customerReply
+          ? '<div class="admin-check-reply"><strong>Reply draft</strong><p>' +
+            esc(result.customerReply) + '</p>' +
+            '<div class="training-actions"><button class="btn btn-ghost btn-sm" type="button" id="admin-check-copy-reply">Copy reply</button></div></div>'
+          : "";
+        status.textContent = "Done. Saved to Scans as Admin.";
+        $("admin-check-result").innerHTML =
+          '<div class="training-result">' +
+          (adminCheckPreviewUrl
+            ? '<img class="admin-check-photo" src="' + adminCheckPreviewUrl + '" alt="Scanned photo">'
+            : "") +
+          '<div class="training-top">' +
+          '<span class="pill ' + pillClass(result.verdict) + '">' +
+          esc(VERDICTS[result.verdict] || result.verdict || "-") + "</span>" +
+          '<span class="training-meta">Risk ' +
+          esc(result.riskScore == null ? "-" : result.riskScore + " / 100") + "</span>" +
+          saved +
+          "</div>" +
+          (result.summary ? '<p class="training-summary">' + esc(result.summary) + "</p>" : "") +
+          evidence +
+          (result.recommendedNextStep
+            ? '<p class="training-summary"><strong>Next step:</strong> ' +
+              esc(result.recommendedNextStep) + "</p>"
+            : "") +
+          reply +
+          '<p class="training-empty-note">Shown only with this result. Nautilus does not save the photo. Plan usage unchanged (' +
+          esc(d.usage ? d.usage.used + " / " + d.usage.limit : "-") + ").</p></div>";
+        var copyBtn = $("admin-check-copy-reply");
+        if (copyBtn) copyBtn.addEventListener("click", function(){
+          if (navigator.clipboard) navigator.clipboard.writeText(result.customerReply || "");
+          copyBtn.textContent = "Copied";
+        });
+        notice("ok", "Admin scan done.");
+      }).catch(function(err){
+        button.disabled = false;
+        status.textContent = err.message || "Scan failed.";
+        notice("warn", err.message || "Scan failed.");
+      });
+    };
+    reader.readAsDataURL(file);
+  }
+  $("admin-check-run").addEventListener("click", runAdminCheck);
+
   $("training-clear-my").addEventListener("click", clearMyTrainingChecks);
   $("training-filter").addEventListener("change", loadTraining);
   $("training-refresh").addEventListener("click", loadTraining);
@@ -3322,7 +3451,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
         "</b> · " + esc(u.email) + "<br>" +
         (u.scaleAmountCents ? esc(money(u.scaleAmountCents)) + "/mo" : "No price set") +
         " · " + (u.scaleChecksLimit
-          ? esc(u.scaleChecksLimit.toLocaleString("en-US")) + " checks/mo" : "No checks set") +
+          ? esc(u.scaleChecksLimit.toLocaleString("en-US")) + " scans/mo" : "No scans set") +
         (status ? " · " + esc(status) : "") + "</div>";
     }).join("");
   }
@@ -3414,7 +3543,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
         status.textContent = cap(plan) + " price must be between $1 and $10,000, to the cent.";
         valid = false;
       } else if (!checksRaw || !Number.isInteger(checks) || checks < 1 || checks > 1000000) {
-        status.textContent = cap(plan) + " checks must be a whole number between 1 and 1,000,000.";
+        status.textContent = cap(plan) + " scans must be a whole number between 1 and 1,000,000.";
         valid = false;
       } else {
         body[plan] = { amountCents: Math.round(dollars * 100), checksLimit: checks };
@@ -3444,12 +3573,12 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
       var parts = res.d.changed.map(function(plan){
         var cfg = res.d.pricing[plan];
         var text = cap(plan) + " is now " + money(cfg.amountCents) + "/mo for " +
-          cfg.checksLimit.toLocaleString("en-US") + " checks";
+          cfg.checksLimit.toLocaleString("en-US") + " scans";
         if (res.d.newStripePriceIds && res.d.newStripePriceIds[plan]) {
           text += ", new Stripe price created";
         }
         if (res.d.updatedUsers && res.d.updatedUsers[plan]) {
-          text += ", " + res.d.updatedUsers[plan] + " existing customers raised to the new checks limit";
+          text += ", " + res.d.updatedUsers[plan] + " existing customers raised to the new scans limit";
         }
         if (res.d.migratedSubscriptions && res.d.migratedSubscriptions[plan]) {
           text += ", " + res.d.migratedSubscriptions[plan] + " existing subscriptions moved down to the new price";
@@ -3459,7 +3588,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
       createdMissing.forEach(function(plan){
         var cfg = res.d.pricing[plan];
         parts.push(cap(plan) + " Stripe price created at " + money(cfg.amountCents) +
-          "/mo for " + cfg.checksLimit.toLocaleString("en-US") + " checks.");
+          "/mo for " + cfg.checksLimit.toLocaleString("en-US") + " scans.");
       });
       status.textContent = parts.join(" ");
       notice("ok", "Pricing saved. " + parts.join(" "));
@@ -3537,14 +3666,15 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
             '</td><td class="date-cell">' + dateCell(u.createdAt) + "</td></tr>";
         }), "No demo emails yet.");
       $("checks").innerHTML = table(
-        ["Date","Email","Verdict","Risk","Claim"],
+        ["Date","Email","Source","Verdict","Risk","Claim"],
         d.recentChecks.map(function(c){
           return '<tr><td class="date-cell">' + dateCell(c.createdAt) +
             '</td><td class="email-cell" title="' + esc(c.email || "") + '">' + esc(c.email || "-") + "</td>" +
+            "<td>" + esc(sourceLabel(c.source)) + "</td>" +
             '<td><span class="pill ' + pillClass(c.verdict) + '">' + esc(VERDICTS[c.verdict] || c.verdict || "-") + "</span></td>" +
             "<td>" + riskCell(c.risk) + "</td>" +
             '<td class="wrap">' + esc(c.claimContext || "-") + "</td></tr>";
-        }), "No checks yet.", "checks-table");
+        }), "No scans yet.", "checks-table");
     }).catch(function(){
       notice("warn", "Could not load the admin overview. Refresh to try again.");
     });

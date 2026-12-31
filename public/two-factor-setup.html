@@ -246,8 +246,8 @@ html[data-theme="dark"] .btn:hover{background:#fff;border-color:#fff;color:#0505
       .then(function(d){
         $("email-code-panel").style.display = "";
         $("status").textContent = d.alreadySent
-          ? "A code was already sent. Check your email, it works for 10 minutes."
-          : "Code sent. Check your email, it works for 10 minutes.";
+          ? "A code was already sent. Look in your email, it works for 10 minutes."
+          : "Code sent. Look in your email, it works for 10 minutes.";
         $("email-code").focus();
       })
       .catch(function(e){ showError(e.message); })
