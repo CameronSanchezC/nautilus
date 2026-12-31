@@ -65,11 +65,10 @@ test('collapsed rail is desktop-only and shows icons only', () => {
       'html.sidebar-collapsed .sidebar{width:78px'), page);
     assert.ok(src.includes(
       'html.sidebar-collapsed .sidebar .side-item{justify-content:center'), page);
-    // Labels, section headings, footer, and On/Off states all hide.
+    // Labels, section headings, and On/Off states all hide.
     assert.ok(src.includes(
       'html.sidebar-collapsed .sidebar .side-text,' +
       'html.sidebar-collapsed .sidebar .side-label,' +
-      'html.sidebar-collapsed .sidebar .side-foot,' +
       'html.sidebar-collapsed .sidebar .theme-state,' +
       'html.sidebar-collapsed .sidebar .party-state{display:none}'), page);
     // Count badges survive as a small corner pill on the icon.
@@ -115,6 +114,10 @@ test('drawer controls keep their order and behavior', () => {
   for (const [page, src] of Object.entries(pages)) {
     const sidebar = sidebarOf(src);
     assert.ok(sidebar.indexOf('id="theme-toggle"') < sidebar.indexOf('id="logout"'), page);
+    // No sidebar footer tagline under Log out.
+    assert.ok(!src.includes('side-foot'), page);
+    assert.ok(!sidebar.includes('Nautilus for customer teams'), page);
+    assert.ok(!sidebar.includes('Only your email gets in here'), page);
     assert.ok(!src.includes('\u2014'), page);
   }
 });
