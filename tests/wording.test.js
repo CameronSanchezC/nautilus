@@ -219,3 +219,17 @@ test('customer pages carry no founder or internal copy', () => {
     assert.ok(!read(page).includes('[contact email]'), page);
   }
 });
+
+test('no small business personal email exception copy', () => {
+  const read = (rel) => fs.readFileSync(
+    path.join(__dirname, '..', rel), 'utf8');
+  for (const rel of [
+    'public/index.html', 'public/signup.html',
+    'public/dashboard.html', 'server.js',
+  ]) {
+    const text = read(rel);
+    assert.ok(!text.includes('Small business on a personal email'), rel);
+    assert.ok(!text.includes('we will set you up'), rel);
+    assert.ok(!text.includes('we will set them up'), rel);
+  }
+});
