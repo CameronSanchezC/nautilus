@@ -528,7 +528,8 @@ Not yet verified against a live Gorgias account.
 
 ## Other APIs
 
-- `GET /api/health`: `{ ok, service, checkerConfigured, storage }`.
+- `GET /api/health`: `{ ok, service, checkerConfigured,
+  webMatchConfigured, billingConfigured, storage }`.
 - `POST /api/unlock` `{ email }`: records a demo unlock (tagged
   `demo-unlock`, distinct from waitlist signups).
 - `POST /api/waitlist` `{ email, name, company, teamSize, crm }`: records a
@@ -546,15 +547,24 @@ Not yet verified against a live Gorgias account.
   C2PA manifest never counts). Only when the local reader finds nothing
   does the OpenAI provenance check run as backup for SynthID-style
   watermarks. A detected stamp overrides real/uncertain at risk 90+;
-  not_detected changes nothing. Every check also gets local photo-source
-  signals (`lib/photo-source.js`, no external call): EXIF/XMP camera
-  metadata, screenshot tells (filename, screen dimensions, no camera
-  data), and, for signed-in dashboard/API/Gorgias checks, reuse matching
-  against earlier checks. Only a small fingerprint is stored (exact-file
-  hash plus coarse perceptual hashes in `photo_fingerprints`), never the
-  photo; demo and training uploads are never indexed or matched, and a
-  match from another account is reported without identifying it.
-  Missing EXIF never raises risk and camera EXIF never lowers it.
+  not_detected changes nothing. Every check also gets photo-source
+  signals: local EXIF/XMP camera metadata and screenshot tells
+  (`lib/photo-source.js`), reuse matching against earlier checks for
+  signed-in dashboard/API/Gorgias checks, and a Google Cloud Vision
+  Web Detection check (`lib/google-vision.js`) for full or partial
+  copies on public web pages. Photo source is not plan-gated yet, so
+  demo and training checks get the web check too; they are still never
+  added to or matched against the reuse index. Only a small fingerprint
+  is stored (exact-file hash plus coarse perceptual hashes in
+  `photo_fingerprints`), never the photo, and a match from another
+  account is reported without identifying it. Web-match status, counts,
+  and up to five matching public links are stored with the check.
+  Visually similar images are counted only and never raise risk. A web
+  match is evidence to review, not proof of fraud; no match does not
+  prove a photo is original. Missing EXIF never raises risk and camera
+  EXIF never lowers it. If the Google key is missing or Google errors,
+  the check still completes and `photoSource.web` says the web check
+  was not run instead of implying no match.
   Images capped at ~8MB; anonymous demo
   capped at 2 checks per email+IP per rolling 24 hours, plus a global
   cap of 50 demo checks per rolling 24 hours to protect the OpenAI
@@ -580,6 +590,22 @@ Not yet verified against a live Gorgias account.
 - `OPENAI_API_KEY` (required for the checker): set in Render, never
   committed. `render.yaml` declares it with `sync: false`. Currently unset on
   purpose: the checker stays unconfigured and everything stays free.
+- `GOOGLE_CLOUD_VISION_API_KEY`: enables the photo-source web-match
+  check. Create or select a Google Cloud project, enable billing and
+  the Cloud Vision API, create an API key, restrict that key to the
+  Cloud Vision API, and paste it into Render. Never commit it. Google
+  pricing read Dec 30, 2026: the first 1,000 Web Detection units each
+  month are free, then $3.50 per 1,000. Set a Google Cloud budget alert
+  and quota before opening it to volume. Nautilus sends a downscaled,
+  metadata-stripped JPEG copy, caches results in memory for 24 hours by
+  image hash, and backs off after a Google 429. `GET /api/health`
+  reports `webMatchConfigured` without exposing the key.
+- `GOOGLE_CLOUD_VISION_ENABLED`: defaults on when the key is set; set
+  to `0` to stop web-match calls without removing the key.
+- `GOOGLE_CLOUD_VISION_TIMEOUT_MS`: optional, defaults to 10000 and is
+  clamped to 1000-30000.
+- `GOOGLE_CLOUD_VISION_API_BASE`: test-only mock endpoint override;
+  ignored outside `NODE_ENV=test`.
 - `OPENAI_MODEL`: defaults to `gpt-6.2-sol`.
 - `OPENAI_BASE_URL`: optional API base override (tests/proxies);
   defaults to `https://api.openai.com/v1`.

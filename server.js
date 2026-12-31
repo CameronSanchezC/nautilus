@@ -15,6 +15,7 @@ const { qrSvg } = require('./lib/qr');
 const gorgias = require('./lib/gorgias');
 const { readLocalProvenance } = require('./lib/c2pa');
 const { analyzePhotoSource } = require('./lib/photo-source');
+const googleVision = require('./lib/google-vision');
 const { TEXT_AUDIT_PROMPT, prepareImage, makeQuadrantCrops, normalizeFinding, mergeTextAudit, applyTextGuardrail, badTextFindings } = require('./lib/text-audit');
 
 const PORT = process.env.PORT || 3000;
@@ -1110,6 +1111,7 @@ async function handleDashboard(req, res) {
     checks,
     checkerConfigured: checkerConfigured(),
     billingConfigured: stripe.billingConfigured(),
+    webMatchConfigured: googleVision.googleVisionConfigured(),
     ...emailLib.publicEmailConfig(),
   });
 }
@@ -1527,9 +1529,10 @@ function applyProvenance(result, provenance) {
   return result;
 }
 
-// ---------- photo source: reuse, EXIF, screenshot ----------
-// Phase 1 is fully local: fingerprint matching against earlier Nautilus
-// checks, camera metadata, and screenshot tells. It answers a different
+// ---------- photo source: reuse, web match, EXIF, screenshot ----------
+// Local signals cover fingerprint matching against earlier Nautilus
+// checks, camera metadata, and screenshot tells. Google Cloud Vision
+// Web Detection adds the public-web copy check. Photo source answers a different
 // question from the AI verdict (is this the customer's own photo?), so
 // it never relabels a real photo as AI-made. Strong reuse raises the
 // overall risk and changes the next step instead. Missing EXIF and
@@ -1544,7 +1547,7 @@ const plainDate = (value) => {
 const normalizeClaimText = (value) => String(value || '')
   .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
-async function finalizePhotoSource(local, context = {}) {
+async function finalizePhotoSource(local, context = {}, web = null) {
   if (!local) return null;
   const { fingerprint, ...source } = local;
   source.reuse = {
@@ -1661,6 +1664,102 @@ async function finalizePhotoSource(local, context = {}) {
     }
   }
 
+  // Google web match. Full and partial matches are the evidence;
+  // visually similar images never move the score. An unconfigured or
+  // failed web check is stated plainly so "no match" is never implied
+  // when Google was not actually asked.
+  source.web = web && typeof web === 'object' ? web : {
+    provider: 'google_cloud_vision', configured: false, checked: false,
+    status: 'not_configured', reason: 'missing_api_key', match: 'none',
+    fullMatchCount: 0, partialMatchCount: 0, pageMatchCount: 0,
+    visuallySimilarCount: 0, matches: [], cached: false,
+  };
+  const webDomains = [...new Set((source.web.matches || [])
+    .map((m) => m && m.domain).filter(Boolean))].slice(0, 3);
+  const webWhere = webDomains.length
+    ? ' Found on ' + webDomains.join(', ') + '.' : '';
+  const reuseStrong = source.reuse &&
+    (source.reuse.match === 'exact' || source.reuse.match === 'near') &&
+    source.reuse.scope !== 'same_account_recheck';
+  if (source.web.checked && source.web.match === 'full') {
+    const detail = 'Google found a full match for this photo online.' +
+      webWhere + ' It may be a copied photo, the customer\'s own post, ' +
+      'or a store photo, so verify before deciding.';
+    riskFloor = Math.max(riskFloor, 88);
+    bullets.push(detail);
+    source.signals = [{
+      code: 'web_full_match', severity: 'high',
+      label: 'Photo found online', detail,
+    }, ...(source.signals || [])];
+    if (!reuseStrong) {
+      source.status = 'web_match';
+      source.label = 'Photo found online';
+      source.summary = detail +
+        ' Ask for a fresh photo of the item before deciding.';
+    } else {
+      source.summary += ' ' + detail;
+    }
+  } else if (source.web.checked && source.web.match === 'partial') {
+    const detail = 'Google found a partial match for this photo online.' +
+      webWhere + ' It may be a cropped copy or a related photo, so ' +
+      'verify before deciding.';
+    riskFloor = Math.max(riskFloor, 68);
+    bullets.push(detail);
+    source.signals = [{
+      code: 'web_partial_match', severity: 'medium',
+      label: 'Partial match found online', detail,
+    }, ...(source.signals || [])];
+    if (!reuseStrong) {
+      source.status = 'web_partial_match';
+      source.label = 'Partial match found online';
+      source.summary = detail +
+        ' Ask for a fresh photo of the item before deciding.';
+    } else {
+      source.summary += ' ' + detail;
+    }
+  } else if (source.web.checked && source.web.match === 'page') {
+    const detail = 'Google found web pages with a matching photo.' +
+      webWhere + ' Treat it as a prompt to verify, not proof.';
+    riskFloor = Math.max(riskFloor, 58);
+    bullets.push(detail);
+    source.signals = [{
+      code: 'web_page_match', severity: 'medium',
+      label: 'Photo may appear online', detail,
+    }, ...(source.signals || [])];
+    if (!reuseStrong) {
+      source.status = 'possible_web_match';
+      source.label = 'Photo may appear online';
+      source.summary = detail +
+        ' Ask for a fresh photo of the item before deciding.';
+    } else {
+      source.summary += ' ' + detail;
+    }
+  } else if (source.web.checked) {
+    const detail = 'Google web search found no full or partial match. ' +
+      'That does not prove the photo is original.';
+    source.signals = [...(source.signals || []), {
+      code: 'web_no_match', severity: 'info',
+      label: 'No web match found', detail,
+    }];
+    if (!reuseStrong && source.status !== 'possible_reuse') {
+      source.summary += ' ' + detail;
+    }
+  } else {
+    const detail = source.web.status === 'not_configured' ||
+        source.web.status === 'disabled'
+      ? 'Web match check is not set up yet, so a photo copied from ' +
+        'the web cannot be ruled out.'
+      : 'Web match check could not run, so a photo copied from the ' +
+        'web cannot be ruled out.';
+    source.signals = [...(source.signals || []), {
+      code: 'web_not_checked', severity: 'info',
+      label: 'Web match not checked', detail,
+    }];
+    if (!reuseStrong && source.status !== 'possible_reuse') {
+      source.summary += ' ' + detail;
+    }
+  }
+
   for (const signal of source.signals || []) {
     if (signal.code === 'screenshot_filename' ||
         signal.code === 'screenshot_dimensions') {
@@ -1694,6 +1793,11 @@ function applyPhotoSource(result, source) {
     result.photoSource = { checked: false, status: 'unknown',
       label: 'Source unclear', summary: 'Photo source was not checked.',
       reuse: { checked: false, match: 'none', scope: null, matchCount: 0 },
+      web: { provider: 'google_cloud_vision', configured: false,
+        checked: false, status: 'unavailable', reason: 'upstream_error',
+        match: 'none', fullMatchCount: 0, partialMatchCount: 0,
+        pageMatchCount: 0, visuallySimilarCount: 0, matches: [],
+        cached: false },
       screenshot: { likely: false, confidence: 'none', signals: [] },
       signals: [] };
     return result;
@@ -1722,8 +1826,12 @@ function applyPhotoSource(result, source) {
   const strongReuse = source.reuse &&
     (source.reuse.match === 'exact' || source.reuse.match === 'near') &&
     source.reuse.scope !== 'same_account_recheck';
-  if (strongReuse) {
-    result.summary = 'Photo seen before. ' + source.summary;
+  const strongWeb = source.web && source.web.checked &&
+    ['full', 'partial', 'page'].includes(source.web.match);
+  if (strongReuse || strongWeb) {
+    result.summary = strongReuse
+      ? 'Photo seen before. ' + source.summary
+      : source.summary;
     result.recommendedNextStep =
       'Ask the customer for a fresh photo of the item and packaging, ' +
       'taken now, before deciding. Do not accuse them based on this alone.';
@@ -1768,14 +1876,24 @@ async function runAnalysis({ imageBase64, mimeType, claimContext,
     });
   // Photo source also needs the original bytes: EXIF, dimensions, and
   // the exact-file fingerprint all describe the file as submitted, not
-  // the downscaled copy the model sees. Fully local, no external cost.
+  // the downscaled copy the model sees. The Google web-match pass runs
+  // beside it on a metadata-stripped copy (see lib/google-vision.js).
+  // It is best effort and never fails the check. Photo source is not
+  // plan-gated yet, so demo, dashboard, API, Gorgias, and training all
+  // get the web check when the key is configured.
   const sourceContext = photoSourceContext || {};
-  const photoSourcePass = analyzePhotoSource(originalBuffer, {
-    filename: sourceContext.filename || '',
-  }).then((local) => finalizePhotoSource(local, {
+  const webPass = sourceContext.web === false
+    ? Promise.resolve(null)
+    : googleVision.checkGoogleWebDetection(originalBuffer);
+  const photoSourcePass = Promise.all([
+    analyzePhotoSource(originalBuffer, {
+      filename: sourceContext.filename || '',
+    }),
+    webPass,
+  ]).then(([local, web]) => finalizePhotoSource(local, {
     ...sourceContext,
     claimContext,
-  }));
+  }, web));
   // Best-effort passes: swallow here so a rejection landing before
   // Promise.allSettled below can never crash the process.
   provenancePass.catch(() => {});
@@ -1950,8 +2068,8 @@ async function handleAnalyze(req, res) {
       ...image,
       claimContext,
       photoSourceContext: {
-        // Demo checks get EXIF/screenshot signals only. They are never
-        // matched against, or added to, the reuse index.
+        // Demo checks get EXIF/screenshot and web-match signals only.
+        // They are never matched against, or added to, the reuse index.
         reuse: Boolean(user),
         accountOwnerId: user ? accountOf(user).id : null,
         filename: String(body.fileName || body.filename || '').slice(0, 200),
@@ -2496,6 +2614,8 @@ function evidenceStrength(text) {
   const s = String(text || '');
   if (/ai stamp found in this file|provenance signal detected/i.test(s)) return 100;
   if (/exact photo has already|exact photo was already|near match to one/i.test(s)) return 95;
+  if (/google found a full match/i.test(s)) return 94;
+  if (/google found a partial match|google found web pages/i.test(s)) return 82;
   if (/garbled|mirrored|nonsense text|reversed (text|letters)/i.test(s)) return 90;
   if (/screenshot|camera data dates/i.test(s)) return 65;
   if (/distorted|melted|warped|unnatural|inconsistent|impossible|duplicated|merged/i.test(s)) return 70;
@@ -2547,9 +2667,19 @@ function apiCheckResponse(result, { check, usage, ticketId, source }) {
       (risk == null ? '' : ' · risk ' + risk + '/100'),
   ];
   if (result.photoSource &&
-      ['seen_before', 'possible_reuse', 'screenshot_likely']
+      ['seen_before', 'possible_reuse', 'screenshot_likely', 'web_match',
+        'web_partial_match', 'possible_web_match']
         .includes(result.photoSource.status)) {
     noteLines.push('Photo source: ' + result.photoSource.label + '.');
+    const webMatches = result.photoSource.web &&
+      Array.isArray(result.photoSource.web.matches)
+      ? result.photoSource.web.matches.slice(0, 2) : [];
+    for (const match of webMatches) {
+      if (match && match.url) {
+        noteLines.push('Web match: ' + (match.domain || 'online') +
+          ' (' + match.url + ')');
+      }
+    }
   }
   if (evidence.length) {
     noteLines.push('', 'Why:', ...evidence.map((e) => '• ' + e));
@@ -3483,6 +3613,7 @@ async function handleAdminOverview(req, res, url) {
       ...overview.totals,
       checkerConfigured: checkerConfigured(),
       billingConfigured: stripe.billingConfigured(),
+      webMatchConfigured: googleVision.googleVisionConfigured(),
       ...emailLib.publicEmailConfig(),
     },
     analytics: {
@@ -3490,6 +3621,7 @@ async function handleAdminOverview(req, res, url) {
       health: {
         checkerConfigured: checkerConfigured(),
         billingConfigured: stripe.billingConfigured(),
+        webMatchConfigured: googleVision.googleVisionConfigured(),
         ...emailLib.publicEmailConfig(),
         storage: process.env.DATABASE_URL ? 'postgres' : 'file',
         dbExpiresAt: dbExpiry && !Number.isNaN(dbExpiry.getTime())
@@ -4302,8 +4434,8 @@ async function handleAdminTrainingUpload(req, res) {
     result = await runAnalysis({
       ...image,
       claimContext,
-      // Training photos are labeled test data: EXIF/screenshot signals
-      // only, never reuse matching or indexing.
+      // Training photos are labeled test data: EXIF/screenshot and
+      // web-match signals only, never reuse matching or indexing.
       photoSourceContext: {
         reuse: false,
         filename: String(body.fileName || body.filename || '').slice(0, 200),
@@ -4364,7 +4496,10 @@ function trainingCsv(rows) {
     'claim_context', 'summary', 'evidence', 'text_findings',
     'claim_region', 'recommended_next_step', 'provenance_detected',
     'provenance_method', 'photo_source_status', 'photo_reuse_match',
-    'photo_reuse_scope', 'screenshot_likely', 'feedback_label', 'feedback_note',
+    'photo_reuse_scope', 'photo_web_status', 'photo_web_match',
+    'photo_web_full_matches', 'photo_web_partial_matches',
+    'photo_web_page_matches', 'screenshot_likely', 'feedback_label',
+    'feedback_note',
     'feedback_source', 'user_feedback_label', 'user_feedback_note',
     'user_feedback_at', 'reviewed_at',
   ];
@@ -4390,6 +4525,11 @@ function trainingCsv(rows) {
       row.photoSource ? row.photoSource.status : '',
       row.photoSource ? row.photoSource.reuseMatch : '',
       row.photoSource ? (row.photoSource.reuseScope || '') : '',
+      row.photoSource ? (row.photoSource.webStatus || '') : '',
+      row.photoSource ? (row.photoSource.webMatch || '') : '',
+      row.photoSource ? (row.photoSource.webFullMatchCount || 0) : '',
+      row.photoSource ? (row.photoSource.webPartialMatchCount || 0) : '',
+      row.photoSource ? (row.photoSource.webPageMatchCount || 0) : '',
       row.photoSource ? row.photoSource.screenshotLikely : '',
       row.feedbackLabel,
       row.feedbackNote,
@@ -4521,6 +4661,7 @@ const server = http.createServer(async (req, res) => {
         service: 'nautilus',
         checkerConfigured: checkerConfigured(),
         billingConfigured: stripe.billingConfigured(),
+        webMatchConfigured: googleVision.googleVisionConfigured(),
         ...emailLib.publicEmailConfig(),
         storage: process.env.DATABASE_URL ? 'postgres' : 'file',
         appSubdomainLive: appSubdomainLive(),
