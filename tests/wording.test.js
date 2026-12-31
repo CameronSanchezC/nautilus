@@ -23,7 +23,7 @@ test('footer tagline is short, copyright keeps category', () => {
   assert.ok(html.includes(
     '<p>Spot fake damage photos before refunding. Evidence, not proof.</p>'));
   assert.ok(html.includes(
-    '&copy; 2026 Nautilus. E-commerce fraud protection.'));
+    '&copy; 2026 Nautilus. Nautilus™ is our trademark. E-commerce fraud protection.'));
 });
 
 test('damage-only line in Gorgias section and FAQ', () => {
@@ -40,7 +40,7 @@ test('title, pricing, and wordmark preserved, no em dashes', () => {
   assert.ok(html.includes('<title>Nautilus | Fraud Prevention</title>'));
   assert.ok(html.includes('>1,000</span> checks'));
   assert.ok(html.includes('>5,000</span> checks'));
-  assert.ok(html.includes('<span class="brand-name">Nautilus</span>'));
+  assert.ok(html.includes('<span class="brand-name">Nautilus<sup class="tm" aria-hidden="true">™</sup></span>'));
   assert.ok(!html.includes('\u2014'));
 });
 
