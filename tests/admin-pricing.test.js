@@ -200,7 +200,9 @@ test('updatePricing: price rise keeps existing price, checks rise raises existin
     starter: { amountCents: 5900, checksLimit: 1200 },
     growth: { amountCents: 14900, checksLimit: 5000 },
   });
-  assert.deepEqual(result.changed, ['starter'], 'unchanged Growth is untouched');
+  assert.deepEqual(result.changed, ['starter']);
+  assert.deepEqual(result.createdMissingStripePrices, ['growth'],
+    'unchanged Growth had no Stripe price, so the save creates one');
   assert.equal(result.pricing.starter.amountCents, 5900);
   assert.equal(result.updatedUsers.starter, 2, 'both existing Starter customers raised');
   assert.equal(result.migratedSubscriptions.starter, 0, 'nobody moved up to a dearer price');
@@ -209,14 +211,19 @@ test('updatePricing: price rise keeps existing price, checks rise raises existin
   assert.equal(users[2].checks_limit, 5000);
 
   const priceCreates = mock.calls.filter((c) => c.method === 'POST' && c.path === '/v1/prices');
-  assert.equal(priceCreates.length, 1, 'one new Stripe price, for Starter only');
-  assert.equal(priceCreates[0].params.unit_amount, '5900');
-  assert.equal(priceCreates[0].params['recurring[interval]'], 'month');
-  assert.equal(priceCreates[0].params['metadata[plan]'], 'starter');
-  assert.equal(priceCreates[0].params['metadata[checks_limit]'], '1200');
+  assert.equal(priceCreates.length, 2,
+    'new Stripe prices for changed Starter and missing Growth');
+  const starterCreate = priceCreates.find((c) => c.params['metadata[plan]'] === 'starter');
+  assert.equal(starterCreate.params.unit_amount, '5900');
+  assert.equal(starterCreate.params['recurring[interval]'], 'month');
+  assert.equal(starterCreate.params['metadata[checks_limit]'], '1200');
+  const growthCreate = priceCreates.find((c) => c.params['metadata[plan]'] === 'growth');
+  assert.equal(growthCreate.params.unit_amount, '14900');
+  assert.equal(growthCreate.params['metadata[checks_limit]'], '5000');
   const newId = result.stripePriceIds.starter;
   assert.ok(newId);
   assert.equal(await store.getSetting('stripe_price_starter'), newId);
+  assert.equal(await store.getSetting('stripe_price_growth'), result.stripePriceIds.growth);
   assert.equal(await store.getSetting('pricing_starter_amount_cents'), '5900');
 
   // Checkout resolution reuses the new price; the old one still maps.
@@ -226,13 +233,140 @@ test('updatePricing: price rise keeps existing price, checks rise raises existin
   assert.equal(await stripe.planForPriceId(store, newId), 'starter');
   assert.equal(await stripe.planForPriceId(store, 'price_nope'), null);
 
-  // Saving the same values again changes nothing and creates no price.
+  // Saving the same values again changes nothing and creates no price,
+  // because both plans now have a usable Stripe price cached.
   const again = await stripe.updatePricing(store, {
     starter: { amountCents: 5900, checksLimit: 1200 },
     growth: { amountCents: 14900, checksLimit: 5000 },
   });
   assert.deepEqual(again.changed, []);
-  assert.equal(mock.calls.filter((c) => c.path === '/v1/prices' && c.method === 'POST').length, 1);
+  assert.deepEqual(again.createdMissingStripePrices, []);
+  assert.equal(mock.calls.filter((c) => c.path === '/v1/prices' && c.method === 'POST').length, 2);
+});
+
+test('updatePricing: no-change save creates only the missing Stripe price', async (t) => {
+  const mock = await startStripeMock();
+  withStripeEnv(t, mock);
+  const users = [{ plan: 'growth', checks_limit: 4000 }];
+  const store = fakeStore(users);
+  // Starter already provisioned; Growth has never had a checkout, so it
+  // has no Stripe price yet (the live bug: save said "No changes").
+  await store.setSetting('stripe_price_starter', 'price_starter_live');
+  mock.prices.set('price_starter_live', {
+    id: 'price_starter_live', active: true, unit_amount: 4900,
+    currency: 'usd', recurring: { interval: 'month' },
+    metadata: { plan: 'starter', checks_limit: '1000' },
+  });
+  // A historical Growth subscriber paying more than the live price.
+  mock.state.subscriptions = [
+    { id: 'sub_growth_hist', status: 'active', items: { data: [{ id: 'si_g', price: { id: 'price_growth_hist', unit_amount: 17900, metadata: { plan: 'growth', checks_limit: '5000' } } }] } },
+  ];
+  const defaults = {
+    starter: { amountCents: 4900, checksLimit: 1000 },
+    growth: { amountCents: 14900, checksLimit: 5000 },
+  };
+  const result = await stripe.updatePricing(store, defaults);
+  assert.deepEqual(result.changed, [], 'pricing itself did not change');
+  assert.deepEqual(result.createdMissingStripePrices, ['growth']);
+  assert.equal(result.stripePriceIds.starter, null, 'valid Starter price left alone');
+  assert.ok(result.stripePriceIds.growth);
+  assert.equal(await store.getSetting('stripe_price_starter'), 'price_starter_live');
+  assert.equal(await store.getSetting('stripe_price_growth'), result.stripePriceIds.growth);
+  const priceCreates = mock.calls.filter((c) => c.method === 'POST' && c.path === '/v1/prices');
+  assert.equal(priceCreates.length, 1, 'only the missing Growth price is created');
+  assert.equal(priceCreates[0].params.unit_amount, '14900');
+  assert.equal(priceCreates[0].params['recurring[interval]'], 'month');
+  assert.equal(priceCreates[0].params['metadata[plan]'], 'growth');
+  assert.equal(priceCreates[0].params['metadata[checks_limit]'], '5000');
+  // Never-worsen still applies on a provisioning save.
+  assert.equal(result.migratedSubscriptions.growth, 1,
+    'dearer historical Growth subscription moved down to the live price');
+  assert.equal(users[0].checks_limit, 5000, 'below-standard Growth limit raised');
+  assert.equal(await stripe.ensurePriceId(store, 'growth'), result.stripePriceIds.growth,
+    'checkout reuses the provisioned price');
+
+  // A second no-change save is a true no-op now.
+  const again = await stripe.updatePricing(store, defaults);
+  assert.deepEqual(again.changed, []);
+  assert.deepEqual(again.createdMissingStripePrices, []);
+  assert.equal(mock.calls.filter((c) => c.method === 'POST' && c.path === '/v1/prices').length, 1);
+});
+
+test('updatePricing: no-change save replaces gone or stale cached prices', async (t) => {
+  const mock = await startStripeMock();
+  withStripeEnv(t, mock);
+  const store = fakeStore();
+  await store.setSetting('stripe_price_starter', 'price_from_test_mode'); // not in mock: gone
+  await store.setSetting('stripe_price_growth', 'price_growth_stale');
+  mock.prices.set('price_growth_stale', {
+    id: 'price_growth_stale', active: true, unit_amount: 12900, // live is 14900
+    currency: 'usd', recurring: { interval: 'month' },
+    metadata: { plan: 'growth', checks_limit: '5000' },
+  });
+  const result = await stripe.updatePricing(store, {
+    starter: { amountCents: 4900, checksLimit: 1000 },
+    growth: { amountCents: 14900, checksLimit: 5000 },
+  });
+  assert.deepEqual(result.changed, []);
+  assert.deepEqual(result.createdMissingStripePrices, ['starter', 'growth']);
+  assert.equal(mock.prices.get(result.stripePriceIds.starter).unit_amount, 4900);
+  assert.equal(mock.prices.get(result.stripePriceIds.growth).unit_amount, 14900);
+  assert.equal(await store.getSetting('stripe_price_starter'), result.stripePriceIds.starter);
+  assert.equal(await store.getSetting('stripe_price_growth'), result.stripePriceIds.growth);
+  assert.equal(await stripe.planForPriceId(store, 'price_from_test_mode'), 'starter',
+    'replaced ID kept in history for existing subscriptions');
+  assert.equal(await stripe.planForPriceId(store, 'price_growth_stale'), 'growth');
+});
+
+test('updatePricing: no-change save with env price or no billing creates nothing', async (t) => {
+  const mock = await startStripeMock();
+  withStripeEnv(t, mock);
+  process.env.STRIPE_PRICE_GROWTH = 'price_env_growth';
+  const store = fakeStore();
+  await store.setSetting('stripe_price_starter', 'price_starter_live');
+  mock.prices.set('price_starter_live', {
+    id: 'price_starter_live', active: true, unit_amount: 4900,
+    currency: 'usd', recurring: { interval: 'month' },
+    metadata: { plan: 'starter', checks_limit: '1000' },
+  });
+  const defaults = {
+    starter: { amountCents: 4900, checksLimit: 1000 },
+    growth: { amountCents: 14900, checksLimit: 5000 },
+  };
+  const envResult = await stripe.updatePricing(store, defaults);
+  assert.deepEqual(envResult.changed, []);
+  assert.deepEqual(envResult.createdMissingStripePrices, [],
+    'env Price ID counts as provided, and an unchanged save is not refused');
+  assert.equal(mock.calls.filter((c) => c.method === 'POST').length, 0);
+
+  delete process.env.STRIPE_PRICE_GROWTH;
+  delete process.env.STRIPE_SECRET_KEY;
+  const noBilling = await stripe.updatePricing(store, defaults);
+  assert.equal(noBilling.billingConfigured, false);
+  assert.deepEqual(noBilling.createdMissingStripePrices, [],
+    'without billing there is nothing to create a price with');
+  assert.equal(await store.getSetting('stripe_price_starter'), 'price_starter_live',
+    'unchanged save without billing does not clear a cached price');
+  assert.equal(await store.getSetting('stripe_price_growth'), null);
+});
+
+test('updatePricing: missing-price creation failure saves nothing, archives orphan', async (t) => {
+  const mock = await startStripeMock();
+  withStripeEnv(t, mock);
+  mock.state.failPriceChecks = 5000; // Growth creation fails after Starter succeeds
+  const store = fakeStore();
+  await assert.rejects(
+    stripe.updatePricing(store, {
+      starter: { amountCents: 4900, checksLimit: 1000 },
+      growth: { amountCents: 14900, checksLimit: 5000 },
+    }),
+    /Card declined by mock/);
+  assert.equal(await store.getSetting('stripe_price_starter'), null,
+    'no price ID cached on failure, so retrying the save retries provisioning');
+  assert.equal(await store.getSetting('stripe_price_growth'), null);
+  const archived = [...mock.prices.values()].filter((p) => p.active === false);
+  assert.equal(archived.length, 1, 'Starter price created before the failure is archived');
+  assert.equal(archived[0].unit_amount, 4900);
 });
 
 test('updatePricing: Stripe failure saves nothing and archives the orphan price', async (t) => {
@@ -325,6 +459,9 @@ test('admin, landing, dashboard pricing surfaces are wired and dynamic', () => {
   assert.ok(admin.includes('function setPricingEditing(editing)'));
   assert.ok(admin.includes('$("pricing-cancel").addEventListener'));
   assert.ok(admin.includes('/api/admin/pricing'));
+  assert.ok(admin.includes('createdMissingStripePrices'),
+    'no-change save reports a provisioned Stripe price instead of "No changes"');
+  assert.ok(admin.includes('Stripe price created at'));
   assert.ok(admin.includes('Existing subscribers never get a worse deal'),
     'never-worsen rule is stated in the UI');
   assert.ok(!admin.includes('\u2014'), 'admin has no em dash');
@@ -430,18 +567,35 @@ test('admin pricing end to end over mock Stripe', async (t) => {
   assert.equal(r.status, 400);
   assert.match(r.data.error, /Starter price/);
 
-  // Save new Starter pricing. Growth unchanged.
+  // A no-change save provisions the missing Stripe prices for both plans
+  // instead of reporting "No changes to save."
+  r = await call('POST', '/api/admin/pricing', {
+    cookie: admin.cookie,
+    body: { starter: { amountCents: 4900, checksLimit: 1000 }, growth: { amountCents: 14900, checksLimit: 5000 } },
+  });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.deepEqual(r.data.changed, []);
+  assert.deepEqual(r.data.createdMissingStripePrices, ['starter', 'growth']);
+  assert.ok(r.data.newStripePriceIds.starter);
+  assert.ok(r.data.newStripePriceIds.growth);
+  assert.equal(r.data.stripePriceIds.growth, r.data.newStripePriceIds.growth,
+    'admin read-back shows the provisioned Growth price');
+
+  // Save new Starter pricing. Growth unchanged and already provisioned.
   r = await call('POST', '/api/admin/pricing', {
     cookie: admin.cookie,
     body: { starter: { amountCents: 5900, checksLimit: 1200 }, growth: { amountCents: 14900, checksLimit: 5000 } },
   });
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.deepEqual(r.data.changed, ['starter']);
+  assert.deepEqual(r.data.createdMissingStripePrices, [],
+    'Growth already has a usable price, so nothing extra is created');
   assert.equal(r.data.pricing.starter.amountCents, 5900);
   assert.equal(r.data.updatedUsers.starter, 1, 'existing customer raised to the new checks');
   const newPriceId = r.data.newStripePriceIds.starter;
   assert.ok(newPriceId);
-  const priceCreate = mock.calls.find((c) => c.method === 'POST' && c.path === '/v1/prices');
+  const priceCreate = mock.calls.find((c) => c.method === 'POST' && c.path === '/v1/prices' &&
+    c.params.unit_amount === '5900');
   assert.equal(priceCreate.params.unit_amount, '5900');
   assert.equal(priceCreate.params['recurring[interval]'], 'month');
 
