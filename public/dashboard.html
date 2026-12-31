@@ -1211,7 +1211,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   function cap(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
 
   // Free plan is dashboard only: lock integration controls, point at billing.
-  // Admins and paid plans keep full access (server sends integrationsAccess).
+  // Paid plans keep full access (server sends integrationsAccess).
   var integrationsLocked = false;
   function applyIntegrationLock(u){
     integrationsLocked = !(u && u.integrationsAccess);
