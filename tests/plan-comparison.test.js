@@ -23,9 +23,9 @@ test('comparison page is short and shows every plan', () => {
   for (const line of [
     'Compare plans | Nautilus',
     '<h1>Compare plans</h1>',
-    'Same checker on every plan. Paid plans unlock your team, Gorgias, and API. No photos stored.',
-    'Limits', 'Every plan', 'Paid plans', 'Reply draft',
-    'Dashboard and check history', 'Billing, in plain words',
+    'Same checker on every plan. No photos stored.',
+    'Limits', 'Every plan', 'Paid plans',
+    'AI photo check, reply draft, and history', '>Billing</h2>',
     'Everything in Free, plus:', 'Everything in Starter, plus:',
     'Everything in Growth, plus:',
     '>Free</div>',
@@ -44,14 +44,19 @@ test('comparison page is short and shows every plan', () => {
     'Support',
   ]) assert.ok(html.includes(line), line);
 
-  // Grouped like a real comparison: header, four group rows, and
-  // eight feature rows. No hero, notes cards, or final call to action.
-  assert.strictEqual((html.match(/<tr[ >]/g) || []).length, 13);
-  assert.strictEqual((html.match(/class="group-row"/g) || []).length, 4);
-  assert.strictEqual((html.match(/class="mobile-group"/g) || []).length, 16);
+  // Grouped like a real comparison: header, three group rows, and
+  // six feature rows. The three all-plan features share one row, and
+  // Support has no group label repeating its own row.
+  assert.strictEqual((html.match(/<tr[ >]/g) || []).length, 10);
+  assert.strictEqual((html.match(/class="group-row"/g) || []).length, 3);
+  assert.strictEqual((html.match(/class="mobile-group"/g) || []).length, 12);
   for (const gone of [
     'class="hero"', 'class="notes"', 'class="final"',
     'Compare every plan.', 'Why Growth?',
+    'plan-note', 'mobile-plan-note', 'Billing, in plain words',
+    'Paid plans unlock your team', 'Try real claim photos',
+    'For small support teams.', 'For growing support teams.',
+    'For high claim volume.', 'E-commerce fraud protection.',
     'founding',
   ]) assert.ok(!html.toLowerCase().includes(gone.toLowerCase()), gone);
 
@@ -59,8 +64,7 @@ test('comparison page is short and shows every plan', () => {
   const ai = rowCells(html, 'AI photo check');
   assert.strictEqual((ai.match(/aria-label="Included"/g) || []).length, 4);
   assert.ok(!ai.includes('Not included'));
-  const reply = rowCells(html, 'Reply draft');
-  assert.strictEqual((reply.match(/aria-label="Included"/g) || []).length, 4,
+  assert.ok(ai.includes('reply draft'),
     'reply draft is on every plan, not a Growth extra');
   const gorgias = rowCells(html, '>Gorgias<');
   assert.strictEqual((gorgias.match(/aria-label="Included"/g) || []).length, 3);
