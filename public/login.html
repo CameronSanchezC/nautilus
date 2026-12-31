@@ -81,7 +81,13 @@ input:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--
   var $ = function(id){ return document.getElementById(id); };
   (function checkSignedIn(attempt){
     fetch("/api/auth/me").then(function(r){
-      if (r.ok) { location.href = "/dashboard"; return; }
+      if (r.ok) {
+        return r.json().then(function(d){
+          var next = d.user && d.user.isAdmin ? "/admin" : "/dashboard";
+          location.href = d.twoFactorSetupRequired
+            ? "/two-factor-setup?next=" + next : next;
+        });
+      }
       if (r.status !== 401 && attempt < 3) {
         setTimeout(function(){ checkSignedIn(attempt + 1); },
           1000 * (attempt + 1));
@@ -189,7 +195,9 @@ input:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--
           $("two-factor-code").focus();
           return;
         }
-        location.href = "/dashboard";
+        var next = res.d.user && res.d.user.isAdmin ? "/admin" : "/dashboard";
+        location.href = res.d.twoFactorSetupRequired
+          ? "/two-factor-setup?next=" + next : next;
       })
       .catch(function(e){ err.textContent = e.message; err.style.display = "block"; })
       .finally(function(){

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up two-factor authentication | Nautilus</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#f4f5f3;--ink:#08131a;--teal:#2e5a5e;--teal-soft:#e3ecea;--muted:#5a6a6e;--line:#dde2de;--card:#fff;--red:#a33b2e;--shadow:0 18px 44px rgba(8,19,26,.09),0 2px 8px rgba(8,19,26,.05);--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+header{border-bottom:1px solid var(--line)}
+.header-in{max-width:1120px;margin:0 auto;padding:0 28px;height:68px;display:flex;align-items:center}
+main{max-width:560px;margin:0 auto;padding:64px 28px 90px}
+.eyebrow{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--teal);font-weight:600;margin-bottom:14px}
+h1{font-family:var(--serif);font-weight:500;font-size:40px;line-height:1.12;margin-bottom:14px}
+.sub{color:#3c4c51;margin-bottom:30px}
+.panel{background:var(--card);border-radius:24px;box-shadow:var(--shadow);padding:36px}
+@media(max-width:560px){.panel{padding:28px 22px}main{padding:44px 18px 70px}}
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:26px}
+@media(max-width:560px){.choice{grid-template-columns:1fr}}
+.choice button{text-align:left;border:1px solid #c9d2cd;background:#fbfcfb;border-radius:16px;padding:18px;cursor:pointer;font-family:var(--sans);color:var(--ink)}
+.choice button strong{display:block;font-size:16px;margin-bottom:4px}
+.choice button span{color:var(--muted);font-size:14px;line-height:1.45;display:block}
+.choice button[aria-pressed="true"]{border-color:var(--teal);background:var(--teal-soft);outline:2px solid var(--teal);outline-offset:1px}
+label{display:block;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#33454b;margin:0 0 8px}
+input[type="password"],input[type="text"]{width:100%;border:1px solid #c9d2cd;border-radius:12px;padding:13px 16px;font-size:15.5px;font-family:var(--sans);background:#fbfcfb;color:var(--ink)}
+input:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal)}
+.field{margin-bottom:18px}
+.btn{display:inline-block;width:100%;text-align:center;border-radius:999px;padding:14px 28px;font-size:15px;font-weight:600;cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:#fff;font-family:var(--sans)}
+.btn:hover{background:var(--teal);border-color:var(--teal)}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.btn-ghost{background:none;color:var(--ink);border-color:#c9d2cd;margin-top:12px}
+.btn-ghost:hover{background:var(--teal-soft);border-color:var(--teal)}
+.note{color:var(--muted);font-size:14.5px}
+.err{color:var(--red);font-size:14.5px;font-weight:600;margin-top:16px;display:none}
+.status{color:#3c4c51;font-size:14.5px;margin-top:16px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#qr{width:220px;max-width:100%;margin:14px 0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff}
+#secret{font-weight:700;overflow-wrap:anywhere;margin:6px 0 16px}
+#recovery-codes{font-weight:700;line-height:1.9;margin:12px 0;overflow-wrap:anywhere}
+.ack{display:flex;gap:10px;align-items:flex-start;margin:18px 0;font-size:15px;text-transform:none;letter-spacing:0;font-weight:600;color:var(--ink)}
+.ack input{width:20px;height:20px;margin-top:2px;flex:none}
+.logout-row{margin-top:26px;text-align:center;color:#3c4c51;font-size:15px}
+.logout-row button{background:none;border:none;padding:0;color:var(--teal);font-weight:700;font-size:15px;cursor:pointer;font-family:var(--sans)}
+.brand{gap:0;text-decoration:none;color:inherit}
+.brand-name{display:inline-block;font-family:var(--serif,Georgia,"Times New Roman",serif);font-style:italic;font-weight:500;font-size:29px;line-height:1;letter-spacing:-.01em;text-transform:none;color:inherit;white-space:nowrap}
+@media(max-width:640px){.brand-name{font-size:25px}}
+</style>
+</head>
+<body>
+<header><div class="header-in">
+  <a class="brand" href="https://nautiluscx.com/" aria-label="Nautilus home">
+    <span class="brand-name">Nautilus</span>
+  </a>
+</div></header>
+<main>
+  <div class="eyebrow">Security</div>
+  <h1>Set up two-factor authentication.</h1>
+  <p class="sub">Required for every Nautilus account. It protects your account and customer data. Pick one method to finish. You can add the other later.</p>
+  <div class="panel">
+    <p class="note" id="account-line" style="margin-bottom:22px"></p>
+    <div id="setup-step">
+      <div class="choice" role="group" aria-label="Choose a two-factor method">
+        <button type="button" id="choose-authenticator" aria-pressed="true">
+          <strong>Authenticator app</strong>
+          <span>A code from an app on your phone at login.</span>
+        </button>
+        <button type="button" id="choose-email" aria-pressed="false">
+          <strong>Email codes</strong>
+          <span>We email a 6-digit code to your account email at login.</span>
+        </button>
+      </div>
+
+      <div id="authenticator-panel">
+        <div class="field"><label for="auth-password">Confirm your password</label>
+          <input id="auth-password" type="password" autocomplete="current-password"></div>
+        <button class="btn" type="button" id="auth-setup">Set up authenticator</button>
+        <div id="auth-code-panel" style="display:none;margin-top:22px">
+          <p class="note">Scan this with your authenticator app, then enter the 6-digit code it shows.</p>
+          <div id="qr"></div>
+          <p class="note">Cannot scan? Enter this secret by hand:</p>
+          <p class="mono" id="secret"></p>
+          <div class="field"><label for="auth-code">6-digit code</label>
+            <input id="auth-code" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="6"></div>
+          <button class="btn" type="button" id="auth-enable">Turn on and continue</button>
+        </div>
+      </div>
+
+      <div id="email-panel" style="display:none">
+        <div class="field"><label for="email-password">Confirm your password</label>
+          <input id="email-password" type="password" autocomplete="current-password"></div>
+        <button class="btn" type="button" id="email-setup">Email me a setup code</button>
+        <div id="email-code-panel" style="display:none;margin-top:22px">
+          <p class="note">Enter the 6-digit code from the email. It works once and expires in 10 minutes.</p>
+          <div class="field" style="margin-top:14px"><label for="email-code">6-digit code</label>
+            <input id="email-code" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="6"></div>
+          <button class="btn" type="button" id="email-enable">Turn on and continue</button>
+          <button class="btn btn-ghost" type="button" id="email-resend">Resend code</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="recovery-step" style="display:none">
+      <h2 style="font-family:var(--serif);font-weight:500;font-size:28px;margin-bottom:10px">Save your recovery codes.</h2>
+      <p class="note"><strong>Save these recovery codes now.</strong> Each works once if you lose your authenticator or email access. They will not be shown again.</p>
+      <p class="mono" id="recovery-codes"></p>
+      <button class="btn btn-ghost" type="button" id="copy-codes" style="margin-top:0">Copy codes</button>
+      <label class="ack" for="saved-codes">
+        <input id="saved-codes" type="checkbox">
+        <span>I saved these recovery codes.</span>
+      </label>
+      <button class="btn" type="button" id="continue-btn" disabled>Continue</button>
+    </div>
+
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <div class="err" id="err"></div>
+  </div>
+  <p class="logout-row">Wrong account? <button type="button" id="logout">Log out</button></p>
+</main>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var params = new URLSearchParams(location.search);
+  var next = ["/dashboard", "/admin"].indexOf(params.get("next")) >= 0
+    ? params.get("next") : "/dashboard";
+  function showError(message){
+    var err = $("err");
+    err.textContent = message || "";
+    err.style.display = message ? "block" : "none";
+  }
+  function post(path, body){
+    return fetch(path, { method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify(body || {}) })
+      .then(function(r){ return r.json().then(function(d){
+        if (!r.ok) throw new Error(d.error || "Something went wrong.");
+        return d;
+      }); });
+  }
+  fetch("/api/auth/me").then(function(r){
+    if (r.status === 401) { location.href = "/login"; return null; }
+    return r.json();
+  }).then(function(d){
+    if (!d || !d.user) return;
+    if (d.user.twoFactorEnabled) { location.href = next; return; }
+    $("account-line").textContent = "Setting up for " + d.user.email + ".";
+  }).catch(function(){});
+
+  function choose(method){
+    var authenticator = method === "authenticator";
+    $("choose-authenticator").setAttribute("aria-pressed", String(authenticator));
+    $("choose-email").setAttribute("aria-pressed", String(!authenticator));
+    $("authenticator-panel").style.display = authenticator ? "" : "none";
+    $("email-panel").style.display = authenticator ? "none" : "";
+    showError("");
+  }
+  $("choose-authenticator").addEventListener("click", function(){ choose("authenticator"); });
+  $("choose-email").addEventListener("click", function(){ choose("email"); });
+
+  function finish(d){
+    var codes = d.recoveryCodes || [];
+    if (!codes.length) { location.href = next; return; }
+    $("setup-step").style.display = "none";
+    $("recovery-step").style.display = "";
+    $("recovery-codes").textContent = codes.join("  ");
+    $("status").textContent = "Two-factor authentication is on.";
+    showError("");
+  }
+  $("saved-codes").addEventListener("change", function(){
+    $("continue-btn").disabled = !$("saved-codes").checked;
+  });
+  $("continue-btn").addEventListener("click", function(){ location.href = next; });
+  $("copy-codes").addEventListener("click", function(){
+    var text = $("recovery-codes").textContent.trim().split(/\s+/).join("\n");
+    if (navigator.clipboard) navigator.clipboard.writeText(text);
+    $("status").textContent = "Recovery codes copied.";
+  });
+  $("logout").addEventListener("click", function(){
+    fetch("/api/auth/logout", { method:"POST" })
+      .finally(function(){ location.href = "/login"; });
+  });
+
+  $("auth-setup").addEventListener("click", function(){
+    var btn = $("auth-setup");
+    showError(""); btn.disabled = true; btn.textContent = "Preparing…";
+    post("/api/account/2fa/setup", { password: $("auth-password").value })
+      .then(function(d){
+        $("qr").innerHTML = d.qrSvg;
+        $("secret").textContent = d.secretGrouped;
+        $("auth-code-panel").style.display = "";
+        $("auth-code").focus();
+      })
+      .catch(function(e){ showError(e.message); })
+      .finally(function(){ btn.disabled = false; btn.textContent = "Set up authenticator"; });
+  });
+  $("auth-enable").addEventListener("click", function(){
+    var btn = $("auth-enable");
+    showError(""); btn.disabled = true; btn.textContent = "Turning on…";
+    post("/api/account/2fa/enable", { code: $("auth-code").value.trim() })
+      .then(finish)
+      .catch(function(e){ showError(e.message); })
+      .finally(function(){ btn.disabled = false; btn.textContent = "Turn on and continue"; });
+  });
+
+  function sendEmailCode(btn, label){
+    showError(""); btn.disabled = true; btn.textContent = "Sending…";
+    post("/api/account/2fa/email/setup", { password: $("email-password").value })
+      .then(function(d){
+        $("email-code-panel").style.display = "";
+        $("status").textContent = d.alreadySent
+          ? "A code was already sent. Check your email, it works for 10 minutes."
+          : "Code sent. Check your email, it works for 10 minutes.";
+        $("email-code").focus();
+      })
+      .catch(function(e){ showError(e.message); })
+      .finally(function(){ btn.disabled = false; btn.textContent = label; });
+  }
+  $("email-setup").addEventListener("click", function(){
+    sendEmailCode($("email-setup"), "Email me a setup code");
+  });
+  $("email-resend").addEventListener("click", function(){
+    sendEmailCode($("email-resend"), "Resend code");
+  });
+  $("email-enable").addEventListener("click", function(){
+    var btn = $("email-enable");
+    showError(""); btn.disabled = true; btn.textContent = "Turning on…";
+    post("/api/account/2fa/email/enable", { code: $("email-code").value.trim() })
+      .then(finish)
+      .catch(function(e){ showError(e.message); })
+      .finally(function(){ btn.disabled = false; btn.textContent = "Turn on and continue"; });
+  });
+})();
+</script>
+</body>
+</html>

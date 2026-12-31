@@ -888,7 +888,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 
       <h3 style="margin:22px 0 6px">Authenticator app</h3>
       <div id="authenticator-off" style="display:none">
-        <p class="note">Optional. Adds a code from your authenticator app at login.</p>
+        <p class="note">Adds a code from your authenticator app at login.</p>
         <div class="field" style="margin-top:14px">
           <label for="two-factor-setup-password">Confirm your password</label>
           <input id="two-factor-setup-password" type="password" autocomplete="current-password">
@@ -912,6 +912,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       </div>
       <div id="authenticator-on" style="display:none">
         <p class="note">On. Login can ask for a code from your authenticator app.</p>
+        <p class="note" id="authenticator-only-note" style="display:none;margin-top:8px">This is your only method, so it stays on. Two-factor authentication is required for every account. Turn on email codes first if you want to turn this off.</p>
         <div class="billing-actions" style="margin-top:12px">
           <button class="btn btn-ghost btn-sm" type="button" id="two-factor-disable">Turn off authenticator</button>
         </div>
@@ -919,7 +920,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 
       <h3 style="margin:26px 0 6px">Email codes</h3>
       <div id="email-two-factor-off" style="display:none">
-        <p class="note">Optional. We email a 6-digit code to your account email at login. Works on its own or as a backup to the authenticator app.</p>
+        <p class="note">We email a 6-digit code to your account email at login. Works on its own or as a backup to the authenticator app.</p>
         <div class="field" style="margin-top:14px">
           <label for="email-two-factor-setup-password">Confirm your password</label>
           <input id="email-two-factor-setup-password" type="password" autocomplete="current-password">
@@ -941,6 +942,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       </div>
       <div id="email-two-factor-on" style="display:none">
         <p class="note">On. Login can email a 6-digit code to your account email.</p>
+        <p class="note" id="email-only-note" style="display:none;margin-top:8px">This is your only method, so it stays on. Two-factor authentication is required for every account. Set up the authenticator app first if you want to turn this off.</p>
         <div class="billing-actions" style="margin-top:12px">
           <button class="btn btn-ghost btn-sm" type="button" id="email-two-factor-disable">Turn off email codes</button>
         </div>
@@ -957,7 +959,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
           <label for="two-factor-change-code">Current code or recovery code</label>
           <input id="two-factor-change-code" type="text" autocomplete="one-time-code" placeholder="6-digit code or recovery code">
         </div>
-        <p class="note">Turning a method off and generating new recovery codes use the password and code above. Email codes can be turned off with the password alone.</p>
+        <p class="note">Turning a method off and generating new recovery codes use the password and code above. Email codes can be turned off with the password alone. One method must stay on.</p>
         <div class="billing-actions" style="margin-top:12px">
           <button class="btn btn-ghost btn-sm" type="button" id="two-factor-regenerate">New recovery codes</button>
           <button class="btn btn-ghost btn-sm" type="button" id="email-two-factor-change-code" style="display:none">Email me a change code</button>
@@ -1657,10 +1659,21 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     var email = Boolean(methods.email || (u && u.emailTwoFactorEnabled));
     var on = authenticator || email;
     $("two-factor-status").textContent = !on
-      ? "Off. Login asks for your password only."
+      ? "Off. Set up a method to keep using your dashboard. " +
+        "It protects your account and customer data."
       : "On: " + [authenticator ? "authenticator app" : "",
           email ? "email codes" : ""].filter(Boolean).join(" and ") +
-        ". Login asks for your password, then a code.";
+        ". Login asks for your password, then a code. " +
+        "Two-factor authentication is required for every account.";
+    // One method must stay on: only offer turn-off when both are on.
+    $("two-factor-disable").style.display =
+      authenticator && email ? "" : "none";
+    $("authenticator-only-note").style.display =
+      authenticator && !email ? "" : "none";
+    $("email-two-factor-disable").style.display =
+      authenticator && email ? "" : "none";
+    $("email-only-note").style.display =
+      email && !authenticator ? "" : "none";
     $("authenticator-off").style.display = authenticator ? "none" : "";
     $("authenticator-on").style.display = authenticator ? "" : "none";
     $("email-two-factor-off").style.display = email ? "none" : "";
@@ -2033,6 +2046,15 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     attempt = attempt || 0;
     fetch("/api/dashboard").then(function(r){
       if (r.status === 401) { location.href = "/login"; return null; }
+      if (r.status === 403) {
+        return r.json().then(function(d){
+          if (d && d.code === "two_factor_setup_required") {
+            location.href = "/two-factor-setup?next=/dashboard";
+            return null;
+          }
+          throw new Error("dashboard 403");
+        });
+      }
       // A deploy switchover can 502 for a few seconds. That is not a
       // logout: retry before showing an error. Only 401 sends the
       // customer to login.

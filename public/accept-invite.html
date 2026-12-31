@@ -119,7 +119,10 @@ input:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--
       .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
       .then(function(res){
         if (!res.ok) throw new Error(res.d.error || "Could not accept this invite.");
-        location.href = "/dashboard";
+        var setupRequired = res.d.twoFactorSetupRequired ||
+          (res.d.user && res.d.user.twoFactorSetupRequired);
+        location.href = setupRequired
+          ? "/two-factor-setup?next=/dashboard" : "/dashboard";
       })
       .catch(function(e){ fail(e.message); })
       .finally(function(){ btn.disabled = false; btn.textContent = "Accept invite"; });

@@ -77,7 +77,14 @@ input:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
-  fetch("/api/auth/me").then(function(r){ if (r.ok) location.href = "/dashboard"; }).catch(function(){});
+  fetch("/api/auth/me").then(function(r){
+    if (!r.ok) return null;
+    return r.json();
+  }).then(function(d){
+    if (!d) return;
+    location.href = d.twoFactorSetupRequired
+      ? "/two-factor-setup?next=/dashboard" : "/dashboard";
+  }).catch(function(){});
   $("signup-form").addEventListener("submit", function(ev){
     ev.preventDefault();
     var err = $("err"); err.style.display = "none";
@@ -92,7 +99,8 @@ input:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--
       .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
       .then(function(res){
         if (!res.ok) throw new Error(res.d.error || "Could not create your account.");
-        location.href = "/dashboard";
+        location.href = res.d.twoFactorSetupRequired
+          ? "/two-factor-setup?next=/dashboard" : "/dashboard";
       })
       .catch(function(e){ err.textContent = e.message; err.style.display = "block"; })
       .finally(function(){ btn.disabled = false; btn.textContent = "Create account"; });
