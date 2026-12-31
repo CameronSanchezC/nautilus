@@ -13,14 +13,15 @@ test('hero eyebrow says e-commerce fraud protection', () => {
     '<div class="eyebrow">E-commerce fraud protection</div>'));
 });
 
-test('how it works section mentions e-commerce fraud protection', () => {
-  assert.ok(html.includes(
-    'E-commerce fraud protection that shows its work.'));
+test('how it works intro is short, no repeated show-work line', () => {
+  assert.ok(html.includes('Three checks. One clear verdict.'));
+  assert.ok(!html.includes('shows its work'));
+  assert.ok(!html.includes('We show our work, then you decide'));
 });
 
-test('footer tagline says e-commerce fraud protection', () => {
+test('footer tagline is short, copyright keeps category', () => {
   assert.ok(html.includes(
-    '<p>E-commerce fraud protection. Spot fake customer photos'));
+    '<p>Spot fake damage photos before refunding. Evidence, not proof.</p>'));
   assert.ok(html.includes(
     '&copy; 2026 Nautilus. E-commerce fraud protection.'));
 });
@@ -41,4 +42,30 @@ test('title, pricing, and wordmark preserved, no em dashes', () => {
   assert.ok(html.includes('5,000 checks'));
   assert.ok(html.includes('<span class="brand-name">Nautilus</span>'));
   assert.ok(!html.includes('\u2014'));
+});
+
+test('no filler or repeated sales lines', () => {
+  for (const phrase of [
+    'walking out', 'many times over', 'from at $49',
+    'no sales call', 'Photos stored. Ever.',
+    'help decide what we build next</p>',
+    'join the founding teams',
+  ]) assert.ok(!html.includes(phrase), phrase);
+  const count = (phrase) => html.split(phrase).length - 1;
+  assert.ok(count('never stored') <= 1, 'never stored repeats');
+  assert.ok(count('E-commerce fraud protection') <= 2,
+    'e-commerce line repeats');
+  assert.ok(count('no card') <= 2, 'no card repeats');
+});
+
+test('pricing facts preserved', () => {
+  for (const fact of [
+    '$0', '$49', '$149', '20 checks included',
+    '1,000 checks included', '5,000 checks included',
+    'Every account gets 20 free checks a month, no card. ' +
+      'Paid plans are founding prices: early teams lock them in ' +
+      'and help decide what we build next.',
+    'Duplicate photo detection', 'Team seats',
+    'Custom rules for your team', 'API on Scale',
+  ]) assert.ok(html.includes(fact), fact);
 });
