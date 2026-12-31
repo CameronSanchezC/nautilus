@@ -10,6 +10,8 @@ const { fetchImageUrl } = require('./lib/image-fetch');
 const auth = require('./lib/auth');
 const stripe = require('./lib/stripe');
 const emailLib = require('./lib/email');
+const totp = require('./lib/totp');
+const { qrSvg } = require('./lib/qr');
 const gorgias = require('./lib/gorgias');
 const { readLocalProvenance } = require('./lib/c2pa');
 const { TEXT_AUDIT_PROMPT, prepareImage, makeQuadrantCrops, normalizeFinding, mergeTextAudit, applyTextGuardrail, badTextFindings } = require('./lib/text-audit');
@@ -129,6 +131,8 @@ function publicUser(user) {
     plan: user.plan,
     checksLimit: user.checksLimit,
     emailVerified: Boolean(user.emailVerified),
+    twoFactorEnabled: Boolean(user.twoFactorEnabled),
+    recoveryCodesRemaining: user.recoveryCodesRemaining || 0,
     emailVerifiedAt: user.emailVerifiedAt || null,
     subscriptionStatus: user.subscriptionStatus || null,
     currentPeriodEnd: user.currentPeriodEnd || null,
@@ -156,11 +160,11 @@ async function currentUser(req) {
   return user;
 }
 
-async function startSession(req, res, user, status = 200, extra = {}) {
+async function startSession(req, res, user, status = 200, extra = {}, extraCookies = []) {
   const token = auth.newSessionToken();
   await store.createSession(auth.hashToken(token), user.id, auth.sessionExpiry());
   sendJson(res, status, { ok: true, user: publicUser(user), ...extra },
-    { 'Set-Cookie': auth.sessionCookie(req, token) });
+    { 'Set-Cookie': [auth.sessionCookie(req, token), ...extraCookies] });
 }
 
 function readBody(req) {
@@ -411,7 +415,202 @@ async function handleLogin(req, res) {
   if (user.isSuspended) {
     return sendJson(res, 403, { error: 'This account is suspended. Contact support to restore access.' });
   }
+  // Optional second factor: password alone does not start a session.
+  // A short-lived challenge cookie ties the code step to this login.
+  const totpState = await store.getTotpState(user.id);
+  if (totpState && totpState.enabled) {
+    const challengeToken = auth.newSessionToken();
+    await store.createTotpChallenge(auth.hashToken(challengeToken), user.id,
+      new Date(Date.now() + auth.CHALLENGE_MINUTES * 60 * 1000));
+    return sendJson(res, 200, { ok: true, twoFactorRequired: true },
+      { 'Set-Cookie': auth.challengeCookie(req, challengeToken) });
+  }
   return startSession(req, res, user);
+}
+
+// Verifies a 6-digit authenticator code or a single-use recovery code
+// against the account. Successful TOTP use records the counter so the
+// same code cannot be replayed; recovery codes are consumed.
+async function verifySecondFactor(user, code) {
+  const state = await store.getTotpState(user.id);
+  if (!state || !state.enabled) return { ok: false };
+  const clean = String(code || '').trim();
+  if (/^\d{6}$/.test(clean.replace(/\s/g, ''))) {
+    const secret = totp.decryptSecret(state.secretEncrypted);
+    const counter = totp.verifyTotp(secret, clean,
+      { lastCounter: state.lastCounter });
+    if (counter == null) return { ok: false };
+    await store.setTotpLastCounter(user.id, counter);
+    return { ok: true, method: 'totp' };
+  }
+  if (totp.looksLikeRecoveryCode(clean)) {
+    const consumed = await store.consumeRecoveryCode(
+      user.id, totp.hashRecoveryCode(clean));
+    return consumed ? { ok: true, method: 'recovery' } : { ok: false };
+  }
+  return { ok: false };
+}
+
+async function handleLoginTwoFactor(req, res) {
+  const body = await readBody(req);
+  const code = String(body.code || '');
+  if (rateLimited('login-2fa|' + clientIp(req), LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
+    return sendJson(res, 429, { error: 'Too many attempts. Try again in a few minutes.' });
+  }
+  const token = auth.parseCookies(req)[auth.CHALLENGE_COOKIE];
+  const challenge = token
+    ? await store.getTotpChallenge(auth.hashToken(token)) : null;
+  if (!challenge) {
+    return sendJson(res, 401, {
+      error: 'This login step expired. Log in again.',
+      code: 'two_factor_expired',
+    }, { 'Set-Cookie': auth.clearChallengeCookie(req) });
+  }
+  const user = await store.getUserById(challenge.userId);
+  if (!user || user.isSuspended) {
+    await store.deleteTotpChallenge(auth.hashToken(token));
+    return sendJson(res, 403, { error: 'This account is suspended. Contact support to restore access.' },
+      { 'Set-Cookie': auth.clearChallengeCookie(req) });
+  }
+  const result = await verifySecondFactor(user, code);
+  if (!result.ok) {
+    const attempts = await store.bumpTotpChallengeAttempts(auth.hashToken(token));
+    if (attempts != null && attempts >= 5) {
+      await store.deleteTotpChallenge(auth.hashToken(token));
+      return sendJson(res, 401, {
+        error: 'Too many wrong codes. Log in again.',
+        code: 'two_factor_expired',
+      }, { 'Set-Cookie': auth.clearChallengeCookie(req) });
+    }
+    return sendJson(res, 401, { error: 'That code does not match. Try the current code from your authenticator app, or a recovery code.' });
+  }
+  await store.deleteTotpChallenge(auth.hashToken(token));
+  console.log('[nautilus] 2fa login:', user.email, '(' + result.method + ')');
+  const fresh = await store.getUserById(user.id);
+  return startSession(req, res, fresh || user, 200, {},
+    [auth.clearChallengeCookie(req)]);
+}
+
+// Password confirmation for sensitive 2FA changes. The session user
+// never carries the hash, so reload by email (login lookup shape).
+async function confirmPassword(user, password) {
+  if (!password) return false;
+  const withHash = await store.getUserByEmail(user.email);
+  if (!withHash) return false;
+  return auth.verifyPassword(String(password), withHash.passwordHash);
+}
+
+async function handleTwoFactorSetup(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to set up two-factor authentication.' });
+  const body = await readBody(req);
+  if (rateLimited('2fa-setup|' + user.id, LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
+    return sendJson(res, 429, { error: 'Too many attempts. Try again in a few minutes.' });
+  }
+  if (user.twoFactorEnabled) {
+    return sendJson(res, 409, { error: 'Two-factor authentication is already on for this account.' });
+  }
+  if (!(await confirmPassword(user, body.password))) {
+    return sendJson(res, 401, { error: 'That password does not match.' });
+  }
+  const secret = totp.generateSecret();
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+  const saved = await store.setTotpPending(
+    user.id, totp.encryptSecret(secret), expiresAt);
+  if (!saved) {
+    return sendJson(res, 409, { error: 'Two-factor authentication is already on for this account.' });
+  }
+  const url = totp.otpauthUrl(secret, user.email);
+  sendJson(res, 200, {
+    ok: true,
+    secret,
+    secretGrouped: totp.groupSecret(secret),
+    otpauthUrl: url,
+    qrSvg: qrSvg(url, { label: 'Two-factor setup QR code' }),
+    expiresAt: expiresAt.toISOString(),
+  });
+}
+
+async function handleTwoFactorEnable(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to set up two-factor authentication.' });
+  const body = await readBody(req);
+  if (rateLimited('2fa-enable|' + user.id, LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
+    return sendJson(res, 429, { error: 'Too many attempts. Try again in a few minutes.' });
+  }
+  const state = await store.getTotpState(user.id);
+  if (!state || state.enabled || !state.pendingSecretEncrypted ||
+      !state.pendingExpiresAt ||
+      new Date(state.pendingExpiresAt) <= new Date()) {
+    return sendJson(res, 400, { error: 'This setup expired. Start setup again to get a fresh QR code.' });
+  }
+  const secret = totp.decryptSecret(state.pendingSecretEncrypted);
+  const counter = totp.verifyTotp(secret, body.code);
+  if (counter == null) {
+    return sendJson(res, 401, { error: 'That code does not match. Enter the current 6-digit code from your authenticator app.' });
+  }
+  const recoveryCodes = totp.generateRecoveryCodes();
+  const updated = await store.enableTotp(user.id,
+    recoveryCodes.map((code) => totp.hashRecoveryCode(code)), counter);
+  if (!updated) {
+    return sendJson(res, 400, { error: 'This setup expired. Start setup again to get a fresh QR code.' });
+  }
+  console.log('[nautilus] 2fa enabled:', user.email);
+  // Recovery codes are returned exactly once; only hashes are stored.
+  sendJson(res, 200, {
+    ok: true, user: publicUser(updated), recoveryCodes,
+  });
+}
+
+async function handleTwoFactorDisable(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to change two-factor authentication.' });
+  const body = await readBody(req);
+  if (rateLimited('2fa-disable|' + user.id, LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
+    return sendJson(res, 429, { error: 'Too many attempts. Try again in a few minutes.' });
+  }
+  if (!user.twoFactorEnabled) {
+    return sendJson(res, 409, { error: 'Two-factor authentication is not on for this account.' });
+  }
+  if (!(await confirmPassword(user, body.password))) {
+    return sendJson(res, 401, { error: 'That password does not match.' });
+  }
+  const result = await verifySecondFactor(user, body.code);
+  if (!result.ok) {
+    return sendJson(res, 401, { error: 'That code does not match. Enter a current authenticator code or a recovery code.' });
+  }
+  const updated = await store.clearTotp(user.id);
+  console.log('[nautilus] 2fa disabled:', user.email);
+  sendJson(res, 200, { ok: true, user: publicUser(updated) });
+}
+
+async function handleTwoFactorRecoveryCodes(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to change two-factor authentication.' });
+  const body = await readBody(req);
+  if (rateLimited('2fa-recovery|' + user.id, LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
+    return sendJson(res, 429, { error: 'Too many attempts. Try again in a few minutes.' });
+  }
+  if (!user.twoFactorEnabled) {
+    return sendJson(res, 409, { error: 'Two-factor authentication is not on for this account.' });
+  }
+  if (!(await confirmPassword(user, body.password))) {
+    return sendJson(res, 401, { error: 'That password does not match.' });
+  }
+  const result = await verifySecondFactor(user, body.code);
+  if (!result.ok) {
+    return sendJson(res, 401, { error: 'That code does not match. Enter a current authenticator code or a recovery code.' });
+  }
+  const recoveryCodes = totp.generateRecoveryCodes();
+  const updated = await store.replaceRecoveryCodes(user.id,
+    recoveryCodes.map((code) => totp.hashRecoveryCode(code)));
+  if (!updated) {
+    return sendJson(res, 409, { error: 'Two-factor authentication is not on for this account.' });
+  }
+  console.log('[nautilus] 2fa recovery codes regenerated:', user.email);
+  sendJson(res, 200, {
+    ok: true, user: publicUser(updated), recoveryCodes,
+  });
 }
 
 async function handleLogout(req, res) {
@@ -2328,6 +2527,8 @@ function adminUserDetail(detail) {
     stripeSubscriptionId: u.stripeSubscriptionId,
     isSuspended: u.isSuspended,
     emailVerified: Boolean(u.emailVerified),
+    twoFactorEnabled: Boolean(u.twoFactorEnabled),
+    recoveryCodesRemaining: u.recoveryCodesRemaining || 0,
     emailVerifiedAt: u.emailVerifiedAt || null,
     isAdmin: isAdmin(u),
     adminNotes: u.adminNotes || '',
@@ -2470,6 +2671,23 @@ async function handleAdminPasswordReset(req, res, userId) {
     emailConfigured: emailService.configured,
     resetUrl: reset.url,
     expiresAt: reset.expiresAt.toISOString(),
+  });
+}
+
+// Locked-out customer rescue: clears their authenticator secret,
+// recovery codes, and open login challenges so password alone works
+// again. They can set 2FA up fresh from their dashboard.
+async function handleAdminResetTwoFactor(req, res, userId) {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  await readBody(req).catch(() => ({}));
+  const target = await store.getUserById(userId).catch(() => null);
+  if (!target) return sendJson(res, 404, { error: 'User not found.' });
+  const updated = await store.clearTotp(userId);
+  if (!updated) return sendJson(res, 404, { error: 'User not found.' });
+  console.log('[nautilus] admin 2fa reset:', admin.email, '->', target.email);
+  sendJson(res, 200, {
+    ok: true, user: publicUser(updated), twoFactorEnabled: false,
   });
 }
 
@@ -2809,6 +3027,11 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/v1/gorgias/check') return await handleApiCheck(req, res, 'gorgias');
     if (req.method === 'POST' && url.pathname === '/api/auth/signup') return await handleSignup(req, res);
     if (req.method === 'POST' && url.pathname === '/api/auth/login') return await handleLogin(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/auth/login/2fa') return await handleLoginTwoFactor(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/account/2fa/setup') return await handleTwoFactorSetup(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/account/2fa/enable') return await handleTwoFactorEnable(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/account/2fa/disable') return await handleTwoFactorDisable(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/account/2fa/recovery-codes') return await handleTwoFactorRecoveryCodes(req, res);
     if (req.method === 'POST' && url.pathname === '/api/auth/logout') return await handleLogout(req, res);
     if (req.method === 'POST' && url.pathname === '/api/auth/forgot-password') return await handleForgotPassword(req, res);
     if (req.method === 'POST' && url.pathname === '/api/auth/reset-password') return await handleResetPassword(req, res);
@@ -2850,7 +3073,7 @@ const server = http.createServer(async (req, res) => {
         req, res, decodeURIComponent(adminCustomerMatch[1]));
     }
     if (req.method === 'POST' && url.pathname === '/api/admin/users') return await handleAdminCreateUser(req, res);
-    const adminUserMatch = url.pathname.match(/^\/api\/admin\/users\/([^/]+)(?:\/(plan|suspend|reset-usage|notes|profile|password-reset|delete))?$/);
+    const adminUserMatch = url.pathname.match(/^\/api\/admin\/users\/([^/]+)(?:\/(plan|suspend|reset-usage|notes|profile|password-reset|reset-2fa|delete))?$/);
     if (adminUserMatch) {
       const targetId = decodeURIComponent(adminUserMatch[1]);
       const action = adminUserMatch[2] || null;
@@ -2861,6 +3084,7 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'POST' && action === 'notes') return await handleAdminNotes(req, res, targetId);
       if (req.method === 'POST' && action === 'profile') return await handleAdminUpdateProfile(req, res, targetId);
       if (req.method === 'POST' && action === 'password-reset') return await handleAdminPasswordReset(req, res, targetId);
+      if (req.method === 'POST' && action === 'reset-2fa') return await handleAdminResetTwoFactor(req, res, targetId);
       if (req.method === 'POST' && action === 'delete') return await handleAdminDeleteUser(req, res, targetId);
     }
     if (req.method === 'GET' && url.pathname === '/admin') {
