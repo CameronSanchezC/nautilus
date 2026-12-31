@@ -204,7 +204,8 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   edits their own name and company from the dashboard Settings.
   The company name also sits at the sidebar bottom (logo or initials
   tile plus name and a gear); clicking it opens a small popup with
-  Settings, Profile, Billing, Night mode, and Log out. Empty company
+  Settings, Profile, Billing, Admin (site admins only),
+  Night mode, and Log out. Empty company
   falls back to account name, then login email.
 - `POST /api/account/company-logo` `{ image }` and
   `DELETE /api/account/company-logo`: owner and team admins upload,
