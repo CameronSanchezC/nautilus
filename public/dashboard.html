@@ -705,8 +705,9 @@ html[data-theme="dark"] .side-item.active .badge{background:rgba(255,255,255,.16
 .logo-preview img{width:100%;height:100%;object-fit:cover;display:block}
 .logo-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .logo-note{font-size:13px;color:var(--muted);margin-top:6px}
-/* Company popup menu above the company row, Shopify style. */
-.sidebar{position:sticky}
+/* Company popup menu above the company row, Shopify style.
+   Sidebar is already sticky on desktop and fixed drawer on mobile;
+   do not redeclare position here or mobile drawer falls back in flow. */
 .company-menu{position:absolute;left:12px;right:12px;bottom:64px;z-index:120;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 44px rgba(8,19,26,.20);padding:6px;display:none}
 .company-menu.open{display:block}
 .company-menu-head{padding:10px 10px 8px;border-bottom:1px solid var(--line);margin-bottom:6px;min-width:0}
@@ -887,6 +888,47 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
  .settings-back{margin-bottom:8px}
  .settings-nav-list{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
  .settings-nav-item{flex:none;width:auto;border:1px solid var(--line);border-radius:999px;padding:8px 14px;background:var(--card)}
+}
+
+/* ---------- mobile dashboard fix (Dec 31 2026) ----------
+   Final word on phones: single column, sidebar is an overlay drawer
+   out of flow, main takes the full width. Nothing may push content
+   into a narrow right column or overflow sideways. */
+@media(max-width:900px){
+ html,body{overflow-x:hidden;max-width:100%}
+ .layout{display:block;width:100%;max-width:100%}
+ .sidebar{position:fixed;top:0;left:0;height:100dvh;width:min(280px,86vw);z-index:95;transform:translateX(-105%)}
+ .sidebar.open{transform:none}
+ main{width:100%;max-width:none;min-width:0;padding:22px 16px 64px}
+ .section,.hero,.panel,.card{max-width:100%;min-width:0}
+ .grid,.demo-grid,.account-grid{grid-template-columns:minmax(0,1fr)}
+ .table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ body.settings-open main{display:block;width:100%;max-width:none;padding:0;min-height:0}
+ body.settings-open .settings-nav{position:static;height:auto;width:100%}
+ body.settings-open main>.section.active{padding:24px 16px 64px}
+}
+@media(max-width:640px){
+ main{padding:18px 14px 56px}
+ .hero{padding:26px 20px;border-radius:22px}
+ .hero h1{font-size:clamp(30px,9vw,38px);line-height:1.08}
+ .hero-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:22px;padding-top:18px}
+ .hero-stat{min-width:0}
+ .hero-stat .n{font-size:24px}
+ .hero-stat .l{font-size:9px;letter-spacing:.1em;line-height:1.45;overflow-wrap:break-word}
+ .stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+ .stat{aspect-ratio:auto;min-height:148px;min-width:0;padding:14px}
+ .section-head h1{font-size:30px}
+ body.settings-open main>.section.active{padding:22px 14px 56px}
+}
+@media(max-width:380px){
+ .hero{padding:24px 16px}
+ .hero h1{font-size:clamp(28px,9vw,34px)}
+ .hero-stats{gap:8px}
+ .hero-stat .n{font-size:21px}
+ .hero-stat .l{font-size:8.5px;letter-spacing:.08em}
+ .stats{gap:8px}
+ .stat{padding:12px;min-height:138px}
+ .stat .v{font-size:23px}
 }
 </style>
 </head>
