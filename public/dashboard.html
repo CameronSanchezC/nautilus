@@ -714,7 +714,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         <input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
         <div class="field">
           <label for="claim">What is the customer claiming?</label>
-          <textarea id="claim" rows="3" placeholder="e.g. Hoodie arrived with a torn seam, wants a refund"></textarea>
+          <textarea id="claim" rows="3" placeholder="e.g. Dog food bag arrived ripped, wants a refund"></textarea>
         </div>
         <button class="btn" id="run" type="button" disabled>Check this photo</button>
       </div>
@@ -2195,7 +2195,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     "curl -X POST " + origin + "/api/v1/check \\",
     '  -H "Authorization: Bearer naut_live_..." \\',
     '  -H "Content-Type: application/json" \\',
-    "  -d '{\"imageUrl\":\"https://example.com/claim-photo.jpg\",\"claim\":\"Hoodie arrived with a torn seam\",\"ticketId\":\"48213\"}'"
+    "  -d '{\"imageUrl\":\"https://example.com/claim-photo.jpg\",\"claim\":\"Shampoo bottle arrived leaking\",\"ticketId\":\"48213\"}'"
   ].join("\n");
   function copyText(text, btn){
     var done = function(){ if (btn) { var t = btn.textContent; btn.textContent = "Copied"; setTimeout(function(){ btn.textContent = t; }, 1600); } };
