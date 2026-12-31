@@ -527,6 +527,12 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
 }
 /* admin email */
 .email-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:22px;align-items:start}
+.pricing-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start}
+.pricing-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}
+.pricing-current{color:var(--text-3);font-size:14.5px;margin-top:6px}
+.pricing-stripe{color:var(--muted);font-size:13px;margin-top:14px;overflow-wrap:anywhere}
+@media(max-width:900px){.pricing-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.pricing-fields{grid-template-columns:minmax(0,1fr)}}
 .email-config{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px 22px;font-size:15px;margin-top:16px}
 .email-config dt{color:var(--muted)}
 .email-config dd{font-weight:600;color:var(--text-2);overflow-wrap:anywhere;min-width:0}
@@ -691,6 +697,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   <button class="side-item" type="button" data-nav="training"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 4.5-9 4.5-9-4.5L12 3z"/><path d="M7 10.2V16c0 1.7 2.2 3 5 3s5-1.3 5-3v-5.8"/><path d="M21 7.5V16"/></svg>Training<span class="badge" id="nav-training-count" style="display:none"></span></button>
   <button class="side-item" type="button" data-nav="customer-feedback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/><path d="M8.5 11h7M8.5 14.5h4"/></svg>Customer feedback<span class="badge" id="nav-customer-feedback-count" style="display:none"></span></button>
   <button class="side-item" type="button" data-nav="email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg>Email<span class="badge" id="nav-email-count" style="display:none"></span></button>
+  <button class="side-item" type="button" data-nav="pricing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 6.5c-.8-1.2-2.6-2-5-2-3 0-5 1.6-5 3.7 0 5 10 2.6 10 7.1 0 2.1-2 3.7-5 3.7-2.4 0-4.2-.8-5-2"/></svg>Pricing</button>
   <div class="side-label">Your account</div>
   <a class="side-item" href="/dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/></svg>Back to dashboard</a>
   <div class="side-foot">Nautilus admin.<br>Only your email gets in here.</div>
@@ -948,6 +955,45 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       <div id="email-logs" style="margin-top:16px"><p class="empty">Loading…</p></div>
     </div>
   </section>
+  <section class="section" data-section="pricing">
+    <div class="section-head"><div class="eyebrow2">Pricing</div><h1>What each plan costs.</h1><p>Edit the Starter and Growth price and monthly checks. Saving creates a new Stripe monthly price for each changed plan and updates the landing page and dashboard. Customers already subscribed keep the price they signed up on until they change plan. Customers on the old standard checks limit move to the new one; custom limits stay put.</p></div>
+    <div class="pricing-grid">
+      <div class="panel">
+        <div class="panel-head"><h2>Starter</h2></div>
+        <p class="pricing-current" id="pricing-starter-current">Loading…</p>
+        <div class="pricing-fields">
+          <div class="field"><label for="pricing-starter-price">Price, dollars a month</label>
+            <input type="number" id="pricing-starter-price" min="1" max="10000" step="0.01" inputmode="decimal">
+            <div class="hint">$1 to $10,000.</div></div>
+          <div class="field"><label for="pricing-starter-checks">Checks a month</label>
+            <input type="number" id="pricing-starter-checks" min="1" max="1000000" step="1" inputmode="numeric">
+            <div class="hint">Whole number, 1 to 1,000,000.</div></div>
+        </div>
+        <p class="pricing-stripe" id="pricing-starter-stripe"></p>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Growth</h2></div>
+        <p class="pricing-current" id="pricing-growth-current">Loading…</p>
+        <div class="pricing-fields">
+          <div class="field"><label for="pricing-growth-price">Price, dollars a month</label>
+            <input type="number" id="pricing-growth-price" min="1" max="10000" step="0.01" inputmode="decimal">
+            <div class="hint">$1 to $10,000.</div></div>
+          <div class="field"><label for="pricing-growth-checks">Checks a month</label>
+            <input type="number" id="pricing-growth-checks" min="1" max="1000000" step="1" inputmode="numeric">
+            <div class="hint">Whole number, 1 to 1,000,000.</div></div>
+        </div>
+        <p class="pricing-stripe" id="pricing-growth-stripe"></p>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:22px">
+      <p class="pricing-current" id="pricing-note">Free stays 20 checks a month. Scale stays custom.</p>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px">
+        <button class="btn" type="button" id="pricing-save">Save pricing</button>
+        <button class="btn btn-ghost" type="button" id="pricing-refresh">Refresh</button>
+        <span class="training-saved" id="pricing-status" role="status"></span>
+      </div>
+    </div>
+  </section>
 </main>
 </div>
 <div class="drawer-scrim" id="drawer-scrim"></div>
@@ -1022,7 +1068,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 
   // ---------- sidebar nav + hash routing ----------
   var sidebar = $("sidebar");
-  var SECTIONS = ["overview", "analytics", "customers", "waitlist", "unlocks", "checks", "training", "customer-feedback", "email"];
+  var SECTIONS = ["overview", "analytics", "customers", "waitlist", "unlocks", "checks", "training", "customer-feedback", "email", "pricing"];
   function showSection(name, push){
     if (SECTIONS.indexOf(name) === -1) name = "overview";
     document.querySelectorAll("[data-section]").forEach(function(s){
@@ -1042,6 +1088,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       if (name === "training") loadTraining();
       if (name === "customer-feedback") loadCustomerFeedback();
       if (name === "email" && typeof loadEmail === "function") loadEmail();
+      if (name === "pricing" && typeof loadPricing === "function") loadPricing();
     }
   }
   document.querySelectorAll("[data-nav]").forEach(function(b){
@@ -1116,7 +1163,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     };
     var cards = [
       [ICONS.users, "Users", '<span data-count="' + t.users + '">' + esc(t.users) + "</span>", t.paidUsers + " paid", sparkFor("signups"), "ic-sky"],
-      [ICONS.mrr, "Money each month", '<span data-count="' + t.estimatedMrr + '" data-prefix="$">$' + esc(t.estimatedMrr) + "</span>", "Starter $49 · Growth $149", "", "ic-green"],
+      [ICONS.mrr, "Money each month", '<span data-count="' + t.estimatedMrr + '" data-prefix="$">$' + esc(t.estimatedMrr) + "</span>", (typeof adminPricing !== "undefined" && adminPricing ? "Starter " + money(adminPricing.starter.amountCents) + " · Growth " + money(adminPricing.growth.amountCents) : "Starter $49 · Growth $149"), "", "ic-green"],
       [ICONS.waitlist, "Waitlist", '<span data-count="' + t.waitlist + '">' + esc(t.waitlist) + "</span>", t.demoUnlocks + " demo emails", sparkFor("waitlist"), "ic-amber"],
       [ICONS.checks, "Checks this month", '<span data-count="' + t.checksThisMonth + '">' + esc(t.checksThisMonth) + "</span>", t.checksAllTime + " all time", sparkFor("checks"), "ic-coral"],
       [ICONS.checker, "Photo checker", onOff(t.checkerConfigured), t.checkerConfigured ? "Key is set" : "No key set yet", "", "ic-sky"],
@@ -1491,8 +1538,8 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       '<div class="field"><label for="add-plan">Plan</label>' +
       '<select id="add-plan">' +
       '<option value="free">Free: 20 checks/mo</option>' +
-      '<option value="starter">Starter: 1,000 checks/mo</option>' +
-      '<option value="growth">Growth: 5,000 checks/mo</option>' +
+      '<option value="starter">Starter: ' + ((typeof adminPricing !== "undefined" && adminPricing) ? adminPricing.starter.checksLimit.toLocaleString("en-US") : "1,000") + ' checks/mo</option>' +
+      '<option value="growth">Growth: ' + ((typeof adminPricing !== "undefined" && adminPricing) ? adminPricing.growth.checksLimit.toLocaleString("en-US") : "5,000") + ' checks/mo</option>' +
       "</select></div>" +
       '<div class="field"><label for="add-password">Password (optional)</label>' +
       '<div class="pw-row"><input id="add-password" type="text" autocomplete="off" ' +
@@ -2292,6 +2339,117 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     });
   });
 
+
+  // ---------- pricing ----------
+  var pricingLoaded = false;
+  var adminPricing = null;
+  var pricingLoading = false;
+  var money = function(cents){
+    var dollars = cents / 100;
+    return "$" + (Number.isInteger(dollars)
+      ? dollars.toLocaleString("en-US")
+      : dollars.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  };
+  function renderPricing(d){
+    adminPricing = d.pricing;
+    ["starter", "growth"].forEach(function(plan){
+      var cfg = d.pricing[plan];
+      $("pricing-" + plan + "-current").textContent =
+        "Now " + money(cfg.amountCents) + " a month for " +
+        cfg.checksLimit.toLocaleString("en-US") + " checks.";
+      $("pricing-" + plan + "-price").value = cfg.amountCents / 100;
+      $("pricing-" + plan + "-checks").value = cfg.checksLimit;
+      var stripeLine = $("pricing-" + plan + "-stripe");
+      if (d.envOverrides && d.envOverrides[plan]) {
+        stripeLine.textContent = "Warning: STRIPE_PRICE_" + plan.toUpperCase() +
+          " is set in Render and overrides this. Saving this plan will be refused until it is removed.";
+      } else if (!d.billingConfigured) {
+        stripeLine.textContent = "Stripe is not configured, so saving stores the price and the first checkout creates the Stripe price.";
+      } else {
+        stripeLine.textContent = d.stripePriceIds && d.stripePriceIds[plan]
+          ? "Stripe price: " + d.stripePriceIds[plan]
+          : "No Stripe price yet. The first checkout or pricing save creates one.";
+      }
+    });
+  }
+  function loadPricing(){
+    if (pricingLoading) return;
+    pricingLoading = true;
+    fetch("/api/admin/pricing").then(function(r){
+      if (r.status === 401) { location.href = "/login"; return null; }
+      if (r.status === 403) { location.href = "/dashboard"; return null; }
+      return r.json().then(function(d){ return { ok: r.ok, d: d }; });
+    }).then(function(res){
+      pricingLoading = false;
+      if (!res) return;
+      if (!res.ok) throw new Error(res.d.error || "Could not load pricing.");
+      pricingLoaded = true;
+      renderPricing(res.d);
+    }).catch(function(err){
+      pricingLoading = false;
+      notice("warn", err.message || "Could not load the Pricing section.");
+    });
+  }
+  $("pricing-refresh").addEventListener("click", loadPricing);
+  $("pricing-save").addEventListener("click", function(){
+    var btn = $("pricing-save");
+    var status = $("pricing-status");
+    var body = {};
+    var valid = true;
+    ["starter", "growth"].forEach(function(plan){
+      var priceRaw = $("pricing-" + plan + "-price").value.trim();
+      var checksRaw = $("pricing-" + plan + "-checks").value.trim();
+      var dollars = Number(priceRaw);
+      var checks = Number(checksRaw);
+      if (!priceRaw || !Number.isFinite(dollars) || dollars < 1 || dollars > 10000 ||
+          Math.round(dollars * 100) !== dollars * 100 && Math.abs(Math.round(dollars * 100) - dollars * 100) > 0.001) {
+        status.textContent = cap(plan) + " price must be between $1 and $10,000, to the cent.";
+        valid = false;
+      } else if (!checksRaw || !Number.isInteger(checks) || checks < 1 || checks > 1000000) {
+        status.textContent = cap(plan) + " checks must be a whole number between 1 and 1,000,000.";
+        valid = false;
+      } else {
+        body[plan] = { amountCents: Math.round(dollars * 100), checksLimit: checks };
+      }
+    });
+    if (!valid) return;
+    btn.disabled = true;
+    btn.textContent = "Saving…";
+    status.textContent = "";
+    post("/api/admin/pricing", body).then(function(res){
+      btn.disabled = false;
+      btn.textContent = "Save pricing";
+      if (!res.ok) {
+        status.textContent = res.d.error || "Pricing save failed.";
+        notice("warn", res.d.error || "Pricing save failed.");
+        return;
+      }
+      renderPricing(res.d);
+      if (!res.d.changed.length) {
+        status.textContent = "No changes to save.";
+        return;
+      }
+      var parts = res.d.changed.map(function(plan){
+        var cfg = res.d.pricing[plan];
+        var text = cap(plan) + " is now " + money(cfg.amountCents) + "/mo for " +
+          cfg.checksLimit.toLocaleString("en-US") + " checks";
+        if (res.d.newStripePriceIds && res.d.newStripePriceIds[plan]) {
+          text += ", new Stripe price created";
+        }
+        if (res.d.updatedUsers && res.d.updatedUsers[plan]) {
+          text += ", " + res.d.updatedUsers[plan] + " existing customers moved to the new limit";
+        }
+        return text + ".";
+      });
+      status.textContent = parts.join(" ");
+      notice("ok", "Pricing saved. " + parts.join(" "));
+    }).catch(function(){
+      btn.disabled = false;
+      btn.textContent = "Save pricing";
+      status.textContent = "Could not reach the server.";
+    });
+  });
+
   function load(query){
     fetch("/api/admin/overview" + (query ? "?q=" + encodeURIComponent(query) : "")).then(function(r){
       if (r.status === 401) { location.href = "/login"; return null; }
@@ -2350,6 +2508,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   if (!trainingLoaded) loadTraining();
   if (!customerFeedbackLoaded) loadCustomerFeedback();
   if (!emailLoaded) loadEmail();
+  if (!pricingLoaded) loadPricing();
 
   $("logout").addEventListener("click", function(){
     fetch("/api/auth/logout", { method:"POST" }).finally(function(){ location.href = "/"; });

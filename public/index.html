@@ -647,7 +647,7 @@ body:has(header.menu-open){overflow:hidden}
     <div class="stats" aria-label="Nautilus at a glance">
       <div class="stat stat-risk"><span class="tag">Example verdict</span><div class="n">85<i>.</i><small>/ 100</small></div><div class="motif"><div class="risk-meter" aria-hidden="true"><div class="risk-track"><div class="risk-fill"></div></div><div class="risk-scale"><span>Low risk</span><span>High risk</span></div></div></div><p>For a photo that looked real.</p></div>
       <div class="stat stat-free"><span class="tag">Free</span><div class="n">20<small>checks</small></div><div class="motif"><div class="free-dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></div><p>Every month. No card.</p></div>
-      <div class="stat stat-price"><span class="tag">Starter</span><div class="n">$49<small>/ month</small></div><div class="motif"><span class="price-chip"><svg width="13" height="13" viewBox="0 0 12 12" fill="none" stroke="#9fe0bb" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 6.5 4.8 9 10 3"/></svg>1 caught fake = covered</span></div><p>1,000 checks a month. <a class="u-link" href="#pricing">See pricing</a></p></div>
+      <div class="stat stat-price"><span class="tag">Starter</span><div class="n"><span data-price="starter">$49</span><small>/ month</small></div><div class="motif"><span class="price-chip"><svg width="13" height="13" viewBox="0 0 12 12" fill="none" stroke="#9fe0bb" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 6.5 4.8 9 10 3"/></svg>1 caught fake = covered</span></div><p><span data-checks="starter">1,000</span> checks a month. <a class="u-link" href="#pricing">See pricing</a></p></div>
       <div class="stat stat-zero"><span class="tag"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>Privacy</span><div class="n">0</div><div class="motif"><div class="zero-line" aria-hidden="true">photos kept</div></div><p>Only the verdict and evidence are kept.</p></div>
     </div>
   </div>
@@ -802,8 +802,8 @@ body:has(header.menu-open){overflow:hidden}
       </div>
       <div class="price reveal">
         <div class="tier">Starter</div>
-        <div class="amt">$49<span> / month</span></div>
-        <div class="checks">1,000 checks included</div>
+        <div class="amt"><span data-price="starter">$49</span><span> / month</span></div>
+        <div class="checks"><span data-checks="starter">1,000</span> checks included</div>
         <p>Gorgias notes for smaller teams.</p>
         <ul>
           <li>Verdict notes inside your Gorgias tickets</li>
@@ -814,8 +814,8 @@ body:has(header.menu-open){overflow:hidden}
       </div>
       <div class="price featured reveal reveal-d1">
         <div class="tier">Growth · <span class="pop-badge">Most popular</span></div>
-        <div class="amt">$149<span> / month</span></div>
-        <div class="checks">5,000 checks included</div>
+        <div class="amt"><span data-price="growth">$149</span><span> / month</span></div>
+        <div class="checks"><span data-checks="growth">5,000</span> checks included</div>
         <p>For checking every claim photo.</p>
         <ul>
           <li>Everything in Starter</li>
@@ -901,7 +901,7 @@ body:has(header.menu-open){overflow:hidden}
       <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">Which help desks do you work with?<span class="chev">+</span></button>
         <div class="faq-a">Gorgias and API today. Zendesk and Kustomer are coming. Founding teams set the order.</div></div>
       <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">What does it cost?<span class="chev">+</span></button>
-        <div class="faq-a">Free: 20 dashboard checks a month, no card. Starter: $49 a month for 1,000 checks with Gorgias. Growth: $149 for 5,000. API on Scale.</div></div>
+        <div class="faq-a">Free: 20 dashboard checks a month, no card. Starter: <span data-price="starter">$49</span> a month for <span data-checks="starter">1,000</span> checks with Gorgias. Growth: <span data-price="growth">$149</span> for <span data-checks="growth">5,000</span>. API on Scale.</div></div>
     </div>
   </div>
 </section>
@@ -1460,6 +1460,28 @@ body:has(header.menu-open){overflow:hidden}
     var freeBtn = $("free-plan-btn");
     if (freeBtn) { freeBtn.textContent = "Go to dashboard"; freeBtn.href = "/dashboard"; }
   }).catch(function(){});
+
+  /* Live pricing from Admin > Pricing. The figures in the HTML are the
+     defaults, so the page still reads right if this fetch fails. */
+  fetch("/api/pricing").then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(d){
+      if (!d || !d.pricing) return;
+      ["starter", "growth"].forEach(function(plan){
+        var cfg = d.pricing[plan];
+        if (!cfg) return;
+        var dollars = cfg.amountCents / 100;
+        var price = "$" + (Number.isInteger(dollars)
+          ? dollars.toLocaleString("en-US")
+          : dollars.toLocaleString("en-US",
+              { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+        document.querySelectorAll('[data-price="' + plan + '"]').forEach(function(el){
+          el.textContent = price;
+        });
+        document.querySelectorAll('[data-checks="' + plan + '"]').forEach(function(el){
+          el.textContent = cfg.checksLimit.toLocaleString("en-US");
+        });
+      });
+    }).catch(function(){});
   document.querySelectorAll(".plan-btn").forEach(function(btn){
     btn.addEventListener("click", function(){
       if (!loggedIn) { location.href = "/signup"; return; }

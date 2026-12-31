@@ -1258,6 +1258,18 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       });
   }
 
+  var planPriceLabel = function(pricing, plan){
+    var cfg = pricing && pricing[plan];
+    if (!cfg) cfg = plan === "growth"
+      ? { amountCents: 14900, checksLimit: 5000 }
+      : { amountCents: 4900, checksLimit: 1000 };
+    var dollars = cfg.amountCents / 100;
+    var price = "$" + (Number.isInteger(dollars)
+      ? dollars.toLocaleString("en-US")
+      : dollars.toLocaleString("en-US",
+          { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    return price + "/mo, " + cfg.checksLimit.toLocaleString("en-US") + " checks";
+  };
   function renderBilling(d){
     var u = d.user;
     var status = u.subscriptionStatus
@@ -1274,7 +1286,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     $("billing-summary").textContent = "You are on the " + planName + " plan (" +
       d.usage.limit + " checks/month). " + cap(status) + ".";
     if (!d.billingConfigured) {
-      [["Upgrade to Starter ($49/mo, 1,000 checks)"], ["Upgrade to Growth ($149/mo, 5,000 checks)"]].forEach(function(p){
+      [["Upgrade to Starter (" + planPriceLabel(d.pricing, "starter") + ")"], ["Upgrade to Growth (" + planPriceLabel(d.pricing, "growth") + ")"]].forEach(function(p){
         var b = document.createElement("button");
         b.className = "btn btn-ghost"; b.type = "button"; b.textContent = p[0]; b.disabled = true;
         box.appendChild(b);
@@ -1290,7 +1302,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       box.appendChild(manage);
     }
     if (u.plan !== "growth") {
-      [["starter", "Upgrade to Starter ($49/mo, 1,000 checks)"], ["growth", "Upgrade to Growth ($149/mo, 5,000 checks)"]]
+      [["starter", "Upgrade to Starter (" + planPriceLabel(d.pricing, "starter") + ")"], ["growth", "Upgrade to Growth (" + planPriceLabel(d.pricing, "growth") + ")"]]
         .filter(function(p){ return p[0] !== u.plan; })
         .forEach(function(p){
           var b = document.createElement("button");
@@ -1946,7 +1958,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       "<dt>Remaining</dt><dd>" + esc(usage.remaining) + "</dd>" +
       "<dt>Status</dt><dd>" + esc($("acc-status").textContent) + "</dd>" +
       (u.currentPeriodEnd ? "<dt>Renews</dt><dd>" + esc(new Date(u.currentPeriodEnd).toLocaleDateString("en-US", { month:"long", day:"numeric", year:"numeric" })) + "</dd>" : "") +
-      "</dl><p>Starter is $49/mo for 1,000 checks, Growth is $149/mo for 5,000. Usage resets on the 1st; your subscription renews on its own billing date through Stripe.</p>");
+      "</dl><p>Starter is " + planPriceLabel(lastDash.pricing, "starter") + ", Growth is " + planPriceLabel(lastDash.pricing, "growth") + ". Usage resets on the 1st; your subscription renews on its own billing date through Stripe.</p>");
   });
   $("gorgias-detail-btn").addEventListener("click", function(){
     openDrawer("Gorgias setup",
