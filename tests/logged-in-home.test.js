@@ -97,10 +97,11 @@ test('homepage redirects signed-in users, serves marketing to anonymous', async 
   assert.strictEqual(noBypass.headers.get('location'), '/dashboard');
   await noBypass.text();
 
-  // Admin sidebar links to the preview.
+  // Admin sidebar View website goes to the marketing site.
   const adminHtml = fs.readFileSync(
     path.join(root, 'public', 'admin.html'), 'utf8');
-  assert.match(adminHtml, /href="\/preview"[^>]*>[\s\S]*?View website/);
+  assert.match(adminHtml,
+    /href="https:\/\/nautiluscx\.com\/"[^>]*>[\s\S]*?View website/);
 
   // Legal pages stay reachable while signed in.
   const terms = await fetch(base + '/terms', {
