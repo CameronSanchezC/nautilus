@@ -886,8 +886,6 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
  body.settings-open .settings-nav{position:static;height:auto;overflow:visible;padding:16px 18px 12px;border-right:0;border-bottom:1px solid var(--line)}
  body.settings-open main>.section.active{padding:24px 18px 64px}
  .settings-back{margin-bottom:8px}
- .settings-nav-list{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
- .settings-nav-item{flex:none;width:auto;border:1px solid var(--line);border-radius:999px;padding:8px 14px;background:var(--card)}
 }
 
 /* ---------- mobile dashboard fix (Dec 31 2026) ----------
@@ -937,11 +935,6 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
    profile rows, and no settings page overflowing sideways.
    Desktop keeps the beige left bar untouched. */
 @media(max-width:640px){
- body.settings-open .settings-nav{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;padding:12px 14px 10px}
- body.settings-open .settings-back{width:auto;margin:0;padding:6px 2px;font-size:13.5px;white-space:nowrap}
- body.settings-open .settings-nav-title{margin:0;font-size:16px;text-align:right}
- body.settings-open .settings-nav-list{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;overflow:visible;margin-top:10px;padding-bottom:0}
- body.settings-open .settings-nav-item{flex:0 1 auto;width:auto;min-height:38px;padding:7px 11px;font-size:13.5px;line-height:1.2;white-space:nowrap}
  body.settings-open main>.section.active{padding:18px 14px 56px}
  body.settings-open .section-head{margin-bottom:12px}
  body.settings-open .section-head h1{font-size:24px;line-height:1.2}
@@ -964,12 +957,15 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
  body.settings-open .logo-actions{gap:6px}
  body.settings-open .logo-actions .btn{flex:none;padding:6px 12px;font-size:13px}
  body.settings-open .logo-note{display:block;font-size:12.5px;line-height:1.45;margin-top:6px}
- body.settings-open .profile-rows .field,body.settings-open .profile-static{grid-template-columns:92px minmax(0,1fr);align-items:center;gap:12px;padding:10px 0}
+ body.settings-open .profile-rows .field{grid-template-columns:92px minmax(0,1fr);align-items:center;gap:12px;padding:10px 0}
  body.settings-open .profile-rows label,body.settings-open .profile-static dt{font-size:13px}
- body.settings-open .account .field .profile-value{font-size:15px;padding:0;text-align:right;overflow-wrap:anywhere}
- body.settings-open .profile-static dd{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:14px;text-align:right;word-break:normal;overflow-wrap:anywhere}
- body.settings-open .profile-static dd #acc-email{max-width:100%;overflow-wrap:anywhere}
- body.settings-open .verified-pill{margin-left:0;padding:1px 8px;font-size:11px}
+ body.settings-open .account .field .profile-value{font-size:15px;padding:0;text-align:right;min-width:0;overflow-wrap:anywhere}
+ /* Email row stacks full width: label top, address below on one line.
+    Never break-all: that squeezed the flex value to one letter wide. */
+ body.settings-open .profile-static{grid-template-columns:minmax(0,1fr);gap:4px;padding:10px 0}
+ body.settings-open .profile-static dd.break-any{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0;font-size:15px;text-align:left;word-break:normal;overflow-wrap:normal}
+ body.settings-open .profile-static dd #acc-email{flex:0 1 auto;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:normal;overflow-wrap:normal}
+ body.settings-open .verified-pill{flex:none;margin-left:0;padding:1px 8px;font-size:11px;white-space:nowrap;word-break:normal}
  /* Security, Notifications, Reply drafts. */
  body.settings-open .notify-row{gap:12px;padding:12px 0}
  body.settings-open .notify-copy strong{font-size:14.5px}
@@ -979,14 +975,14 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
  body.settings-open .billing-rows{grid-template-columns:104px minmax(0,1fr);font-size:14px}
  body.settings-open .billing-rows dt,body.settings-open .billing-rows dd{padding:9px 0}
  body.settings-open .billing-rows dt{padding-right:12px}
- body.settings-open .billing-rows dd{text-align:right;overflow-wrap:anywhere}
+ body.settings-open .billing-rows dd{min-width:0;text-align:right;word-break:normal;overflow-wrap:anywhere}
  body.settings-open .billing-invoices{margin-top:16px;padding-top:12px}
  body.settings-open .invoice-row{gap:6px 10px;padding:10px 0;font-size:14px}
  body.settings-open .invoice-main{flex:1 1 140px;min-width:0;overflow-wrap:anywhere}
  body.settings-open .invoice-links{flex-wrap:wrap;gap:10px}
  /* Team rows and invite form. */
  body.settings-open [data-section="team"] .team-row{gap:8px;padding:11px 0}
- body.settings-open .team-who{flex:1 1 160px;min-width:0;overflow-wrap:anywhere}
+ body.settings-open .team-who{flex:1 1 160px;min-width:0;word-break:normal;overflow-wrap:anywhere}
  body.settings-open .team-who span{font-size:13px;overflow-wrap:anywhere}
  body.settings-open .team-controls{flex:1 1 100%;gap:8px}
  body.settings-open .team-controls select{flex:1 1 120px;min-width:0}
@@ -1007,9 +1003,29 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
  body.settings-open .mono{overflow-wrap:anywhere}
 }
 @media(max-width:380px){
- body.settings-open .settings-nav-item{padding:7px 10px;font-size:13px}
- body.settings-open .profile-rows .field,body.settings-open .profile-static{grid-template-columns:84px minmax(0,1fr);gap:10px}
+ body.settings-open .profile-rows .field{grid-template-columns:84px minmax(0,1fr);gap:10px}
+ body.settings-open .profile-static{grid-template-columns:minmax(0,1fr)}
  body.settings-open .billing-rows{grid-template-columns:96px minmax(0,1fr)}
+}
+
+/* ---------- mobile Settings list (Dec 31 2026) ----------
+   No pills, no top strip. Settings opens a full list of rows with
+   chevrons; tapping one opens that page only, with a back link to
+   the list. Desktop keeps the beige left bar. */
+.settings-chev,.settings-list-back{display:none}
+@media(max-width:900px){
+ body.settings-open.settings-list main>.section.active{display:none}
+ body.settings-open.settings-detail .settings-nav{display:none}
+ body.settings-open .settings-nav{padding:18px 16px 24px;background:transparent;border-bottom:0}
+ html[data-theme="dark"] body.settings-open .settings-nav{background:transparent}
+ body.settings-open .settings-back{width:auto;margin:0 0 14px;padding:6px 2px;font-size:14px}
+ body.settings-open .settings-nav-title{margin:0 2px 14px;font-size:24px}
+ body.settings-open .settings-nav-list{display:grid;gap:0;border-top:1px solid var(--line)}
+ body.settings-open .settings-nav-item{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:56px;padding:16px 4px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;font-size:16px;font-weight:550;color:var(--ink);text-align:left}
+ body.settings-open .settings-nav-item.active{background:transparent;font-weight:550}
+ body.settings-open .settings-chev{display:block;flex:none;color:var(--muted);font-size:22px;line-height:1}
+ body.settings-open.settings-detail .settings-list-back{display:block;margin:14px 16px 0;padding:6px 2px;background:transparent;border:0;cursor:pointer;font-family:var(--sans);font-size:14px;font-weight:600;color:var(--text-2)}
+ body.settings-open.settings-detail main>.section.active{padding-top:12px}
 }
 </style>
 </head>
@@ -1130,15 +1146,16 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
   <button class="settings-back" type="button" data-nav="overview">&larr; Back to dashboard</button>
   <div class="settings-nav-title">Settings</div>
   <nav class="settings-nav-list">
-    <button class="settings-nav-item" type="button" data-nav="account" data-settings-page="profile" data-scroll="profile-card">Profile</button>
-    <button class="settings-nav-item" type="button" data-nav="account" data-settings-page="security" data-scroll="two-factor-card">Security</button>
-    <button class="settings-nav-item" type="button" data-nav="account" data-settings-page="notifications" data-scroll="notifications-card">Notifications</button>
-    <button class="settings-nav-item" type="button" data-nav="account" data-settings-page="reply" data-scroll="reply-settings-card">Reply drafts</button>
-    <button class="settings-nav-item" type="button" data-nav="billing" data-settings-page="billing">Billing</button>
-    <button class="settings-nav-item" type="button" data-nav="team" data-settings-page="team">Team</button>
-    <button class="settings-nav-item" id="settings-integrations-row" style="display:none" type="button" data-nav="integrations" data-settings-page="integrations">Integrations</button>
+    <button class="settings-nav-item" type="button" data-nav="account" data-settings-page="profile" data-scroll="profile-card"><span>Profile</span><span class="settings-chev" aria-hidden="true">&rsaquo;</span></button>
+    <button class="settings-nav-item" type="button" data-nav="account" data-settings-page="security" data-scroll="two-factor-card"><span>Security</span><span class="settings-chev" aria-hidden="true">&rsaquo;</span></button>
+    <button class="settings-nav-item" type="button" data-nav="account" data-settings-page="notifications" data-scroll="notifications-card"><span>Notifications</span><span class="settings-chev" aria-hidden="true">&rsaquo;</span></button>
+    <button class="settings-nav-item" type="button" data-nav="account" data-settings-page="reply" data-scroll="reply-settings-card"><span>Reply drafts</span><span class="settings-chev" aria-hidden="true">&rsaquo;</span></button>
+    <button class="settings-nav-item" type="button" data-nav="billing" data-settings-page="billing"><span>Billing</span><span class="settings-chev" aria-hidden="true">&rsaquo;</span></button>
+    <button class="settings-nav-item" type="button" data-nav="team" data-settings-page="team"><span>Team</span><span class="settings-chev" aria-hidden="true">&rsaquo;</span></button>
+    <button class="settings-nav-item" id="settings-integrations-row" style="display:none" type="button" data-nav="integrations" data-settings-page="integrations"><span>Integrations</span><span class="settings-chev" aria-hidden="true">&rsaquo;</span></button>
   </nav>
 </aside>
+<button class="settings-list-back" type="button" id="settings-list-back">&larr; Settings</button>
 <section class="section" data-section="billing">
   <div class="section-head"><h1>Billing</h1></div>
   <div class="panel" id="billing">
@@ -1561,6 +1578,7 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
   // Old hashes (#account, #billing, #team, #integrations) keep working.
   var SETTINGS_SECTIONS = ["settings", "account", "billing", "team"];
   var settingsPage = "profile";
+  var settingsListView = false;
   var ACCOUNT_TITLES = { profile:"Profile", security:"Security",
     notifications:"Notifications", reply:"Reply drafts" };
   var SCROLL_PAGES = { "profile-card":"profile", "two-factor-card":"security",
@@ -1582,14 +1600,17 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
     if (SECTIONS.indexOf(name) === -1) name = "overview";
     if (name === "integrations" && integrationsHidden) name = "overview";
     var hashName = name;
-    if (name === "settings") { name = "account"; settingsPage = "profile"; }
+    if (name === "settings") { name = "account"; settingsPage = "profile"; settingsListView = true; }
     if (name === "billing" || name === "team" || name === "integrations") settingsPage = name;
     if (name !== "check") removeResultPhoto();
     document.querySelectorAll("[data-section]").forEach(function(s){
       s.classList.toggle("active", s.getAttribute("data-section") === name);
     });
     var inSettings = ["account", "billing", "team", "integrations"].indexOf(name) !== -1;
+    if (!inSettings) settingsListView = false;
     document.body.classList.toggle("settings-open", inSettings);
+    document.body.classList.toggle("settings-list", inSettings && settingsListView);
+    document.body.classList.toggle("settings-detail", inSettings && !settingsListView);
     setSettingsPage(settingsPage);
     var navName = name === "integrations" ? "integrations"
       : SETTINGS_SECTIONS.indexOf(name) !== -1 ? "settings" : name;
@@ -1610,8 +1631,17 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
       var target = b.getAttribute("data-scroll");
       if (!page && target && SCROLL_PAGES[target]) page = SCROLL_PAGES[target];
       if (page) settingsPage = page;
+      if (b.classList.contains("settings-nav-item")) settingsListView = false;
       showSection(b.getAttribute("data-nav"));
     });
+  });
+
+  $("settings-list-back").addEventListener("click", function(){
+    settingsListView = true;
+    document.body.classList.add("settings-list");
+    document.body.classList.remove("settings-detail");
+    try { history.replaceState(null, "", "#settings"); } catch (e) {}
+    window.scrollTo(0, 0);
   });
 
   // Company row popup: Settings, Profile, Billing, Night mode, and
