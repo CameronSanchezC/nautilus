@@ -629,6 +629,50 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 }
 @media(max-width:900px){.sidebar-collapse{display:none}}
 @media(prefers-reduced-motion:reduce){.sidebar,.sidebar-collapse svg{transition:none}}
+
+/* ---------- Shopify-clean sidebar (Dec 31 2026) ----------
+   Compact rows, small section labels, bottom group anchored.
+   Light theme stays light; night mode uses the dark variables. */
+.sidebar{width:232px;padding:14px 12px 12px;gap:2px}
+.sidebar>.side-item,.sidebar>.side-label,.sidebar>.side-search{flex:none}
+.side-label{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted);padding:16px 10px 5px}
+.side-item{min-height:38px;padding:7px 10px;gap:10px;border-radius:9px;font-size:15px;font-weight:500;line-height:1.25}
+.side-item svg{width:18px;height:18px}
+.side-item.active{font-weight:600}
+.side-item .badge{font-size:12px;font-weight:600;padding:1px 8px;line-height:18px}
+.sidebar-collapse{min-height:32px;justify-content:flex-end;padding:4px 8px;color:var(--muted)}
+.sidebar-collapse:hover{background:none;color:var(--ink)}
+.theme-toggle{margin-top:0}
+.side-spacer{flex:1 1 auto;min-height:16px;border-bottom:none;margin-bottom:6px}
+@media(max-width:900px){
+ .sidebar{width:min(280px,86vw);padding:16px 12px 14px}
+ .sidebar .side-item{min-height:44px}
+ .sidebar-collapse{display:none}
+}
+@media(min-width:901px){
+ html.sidebar-collapsed .sidebar{width:64px;padding-left:10px;padding-right:10px}
+ html.sidebar-collapsed .sidebar-collapse{justify-content:center;padding-left:0;padding-right:0}
+}
+
+.side-search{display:flex;align-items:center;gap:8px;min-height:38px;margin:2px 0 10px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--hover-2);color:var(--muted)}
+.side-search:focus-within{border-color:var(--border-strong);color:var(--ink)}
+.side-search button{display:flex;align-items:center;justify-content:center;flex:none;width:22px;height:30px;padding:0;border:none;background:none;color:inherit;cursor:pointer}
+.side-search button svg{width:17px;height:17px}
+.side-search input{flex:1;min-width:0;border:none;outline:none;background:none;color:var(--ink);font:500 15px var(--sans);padding:0}
+.side-search input::placeholder{color:var(--muted)}
+.side-search kbd{flex:none;font:600 11px var(--sans);color:var(--muted)}
+.side-company{gap:9px;font-weight:600}
+.company-tile{width:28px;height:28px;border-radius:8px;font-size:10px}
+@media(max-width:900px){.side-search{min-height:44px}.side-search kbd{display:none}}
+@media(min-width:901px){
+ html.sidebar-collapsed .side-search{justify-content:center;padding:0}
+ html.sidebar-collapsed .side-search input,html.sidebar-collapsed .side-search kbd{display:none}
+ html.sidebar-collapsed .side-company{justify-content:center}
+}
+
+.settings-row-end{display:flex;align-items:center;gap:8px;flex:none;color:var(--text-2)}
+.settings-row-end svg{width:18px;height:18px}
+.settings-row .theme-state{margin-left:0}
 </style>
 </head>
 <body>
@@ -645,16 +689,16 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 <div class="layout">
 <nav class="sidebar" id="sidebar" aria-label="Dashboard">
   <button class="side-item sidebar-collapse" id="sidebar-collapse" type="button" aria-label="Collapse sidebar" aria-expanded="true" aria-controls="sidebar" title="Collapse sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6l-6 6 6 6M18 6l-6 6 6 6"/></svg></button>
-  <div class="side-label">Your account</div>
+  <div class="side-search"><button type="button" id="side-search-btn" aria-label="Search history" title="Search history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button><input id="side-search" type="search" placeholder="Search" aria-label="Search history by claim or ticket ID" autocomplete="off"><kbd aria-hidden="true">&#8984;K</kbd></div>
   <button aria-label="Overview" title="Overview" class="side-item" type="button" data-nav="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg><span class="side-text">Overview</span></button>
   <button aria-label="Run a check" title="Run a check" class="side-item" type="button" data-nav="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span class="side-text">Run a check</span></button>
   <button aria-label="History" title="History" class="side-item" type="button" data-nav="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="side-text">History</span><span class="badge" id="nav-history-count" style="display:none"></span></button>
   <a aria-label="Admin" title="Admin" class="side-item" href="/admin" id="admin-nav" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/></svg><span class="side-text">Admin</span></a>
+  <div class="side-label" id="side-connect-label" style="display:none">Connect</div>
+  <button aria-label="Integrations" title="Integrations" class="side-item" id="side-integrations" type="button" data-nav="integrations" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v5"/></svg><span class="side-text">Integrations</span></button>
   <div class="side-spacer" aria-hidden="true"></div>
   <button aria-label="Settings" title="Settings" class="side-item" type="button" data-nav="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55h.01a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg><span class="side-text">Settings</span></button>
   <button aria-label="Company profile" title="Company profile" class="side-item side-company" id="side-company" type="button" data-nav="account" data-scroll="profile-card" style="display:none"><span class="company-tile" id="company-tile" aria-hidden="true"></span><span class="side-text" id="side-company-name"></span></button>
-  <button title="Night mode" class="side-item theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false"><svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4L19 19M19 5l-1.6 1.6M6.6 17.4L5 19"/></svg><span class="side-text">Night mode</span><span class="theme-state" id="theme-state">Off</span></button>
-  <button aria-label="Log out" title="Log out" class="side-item" id="logout" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="M16 17l5-5-5-5M21 12H9"/></svg><span class="side-text">Log out</span></button>
 </nav>
 <main>
 <section class="section" data-section="overview">
@@ -751,6 +795,8 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     <button class="settings-row" type="button" data-nav="billing"><span><strong>Billing</strong><span>Plan and payment.</span></span><span class="chev" aria-hidden="true">&rsaquo;</span></button>
     <button class="settings-row" type="button" data-nav="team"><span><strong>Team</strong><span>Team seats and invites.</span></span><span class="chev" aria-hidden="true">&rsaquo;</span></button>
     <button class="settings-row" id="settings-integrations-row" style="display:none" type="button" data-nav="integrations"><span><strong>Integrations</strong><span>API keys and Gorgias.</span></span><span class="chev" aria-hidden="true">&rsaquo;</span></button>
+    <button class="settings-row theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false"><span><strong>Night mode</strong><span>Dark appearance for the dashboard.</span></span><span class="settings-row-end"><svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4L19 19M19 5l-1.6 1.6M6.6 17.4L5 19"/></svg><span class="theme-state" id="theme-state">Off</span></span></button>
+    <button class="settings-row" id="logout" type="button"><span><strong>Log out</strong><span>Sign out of Nautilus on this device.</span></span><span class="chev" aria-hidden="true">&rsaquo;</span></button>
   </div>
 </section>
 <section class="section" data-section="billing">
@@ -1187,7 +1233,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   var SECTIONS = ["overview", "check", "history", "settings", "integrations", "billing", "team", "account"];
   // Everything under Settings lights the one Settings nav item.
   // Old hashes (#account, #billing, #team, #integrations) keep working.
-  var SETTINGS_SECTIONS = ["settings", "account", "billing", "team", "integrations"];
+  var SETTINGS_SECTIONS = ["settings", "account", "billing", "team"];
   // Hidden until the plan loads, and stays hidden on Free.
   var integrationsHidden = true;
   function showSection(name, push){
@@ -1197,7 +1243,8 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     document.querySelectorAll("[data-section]").forEach(function(s){
       s.classList.toggle("active", s.getAttribute("data-section") === name);
     });
-    var navName = SETTINGS_SECTIONS.indexOf(name) !== -1 ? "settings" : name;
+    var navName = name === "integrations" ? "integrations"
+      : SETTINGS_SECTIONS.indexOf(name) !== -1 ? "settings" : name;
     document.querySelectorAll(".side-item[data-nav]").forEach(function(b){
       b.classList.toggle("active", b.getAttribute("data-nav") === navName);
     });
@@ -1446,7 +1493,8 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   function applyIntegrationLock(u){
     var isFree = !!(u && u.plan === "free");
     integrationsHidden = isFree;
-    ["settings-integrations-row",
+    ["settings-integrations-row", "side-connect-label",
+     "side-integrations",
      "account-integrations-btn", "integrations-section"].forEach(function(id){
       var el = $(id); if (el) el.style.display = isFree ? "none" : "";
     });
@@ -1670,7 +1718,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       $(id).addEventListener("change", function(){ loadHistory(true); });
     });
   $("history-clear").addEventListener("click", function(){
-    ["history-q", "history-verdict", "history-source",
+    ["history-q", "side-search", "history-verdict", "history-source",
      "history-checked-by", "history-from", "history-to"].forEach(function(id){
       $(id).value = "";
     });
@@ -1683,6 +1731,48 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   });
   $("history-more").addEventListener("click", function(){
     loadHistory(false);
+  });
+
+  // Sidebar search jumps to History with the search applied.
+  function applySideSearch(tries){
+    $("history-q").value = $("side-search").value;
+    showSection("history");
+    if (historyLoading && (tries || 0) < 10) {
+      setTimeout(function(){ applySideSearch((tries || 0) + 1); }, 350);
+      return;
+    }
+    loadHistory(true);
+  }
+  $("side-search").addEventListener("keydown", function(e){
+    if (e.key === "Enter") { e.preventDefault(); applySideSearch(0); }
+    if (e.key === "Escape") { $("side-search").value = ""; $("side-search").blur(); }
+  });
+  $("side-search-btn").addEventListener("click", function(){
+    if (document.documentElement.classList.contains("sidebar-collapsed")) {
+      document.documentElement.classList.remove("sidebar-collapsed");
+      try { localStorage.setItem("nautilus-sidebar-collapsed", "0"); } catch (e) {}
+      var cbtn = $("sidebar-collapse");
+      cbtn.setAttribute("aria-expanded", "true");
+      cbtn.setAttribute("aria-label", "Collapse sidebar");
+      cbtn.title = "Collapse sidebar";
+      $("side-search").focus();
+      return;
+    }
+    applySideSearch(0);
+  });
+  $("history-q").addEventListener("input", function(){
+    $("side-search").value = $("history-q").value;
+  });
+  document.addEventListener("keydown", function(e){
+    if ((e.metaKey || e.ctrlKey) && String(e.key).toLowerCase() === "k") {
+      e.preventDefault();
+      if (document.documentElement.classList.contains("sidebar-collapsed")) {
+        $("side-search-btn").click();
+      } else {
+        $("side-search").focus();
+        $("side-search").select();
+      }
+    }
   });
 
   // Overview + badge come from the dashboard payload. The history
