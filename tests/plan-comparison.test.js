@@ -23,9 +23,9 @@ test('comparison page is short and shows every plan', () => {
   for (const line of [
     'Compare plans | Nautilus',
     '<h1>Compare plans</h1>',
-    'Same checker on every plan. No photos stored.',
+    'Same checker on every plan. Free is dashboard only. No photos stored.',
     'Limits', 'Every plan', 'Paid plans',
-    'AI photo check, reply draft, and history', '>Billing</h2>',
+    'AI photo check, reply draft, and history', '>Checks and billing</h2>',
     'Everything in Free, plus:', 'Everything in Starter, plus:',
     'Everything in Growth, plus:',
     '>Free</div>',
@@ -69,6 +69,22 @@ test('comparison page is short and shows every plan', () => {
   const gorgias = rowCells(html, '>Gorgias<');
   assert.strictEqual((gorgias.match(/aria-label="Included"/g) || []).length, 3);
   assert.strictEqual((gorgias.match(/aria-label="Not included"/g) || []).length, 1);
+  // Valid review points: what counts as a check, failed checks,
+  // the limit, the shared pool, and how Scale is priced. No
+  // popularity or recommendation badge without customer data.
+  for (const line of [
+    'Each completed photo check uses one monthly check. Failed checks do not count.',
+    'In Gorgias, only damage claims with a photo use a check.',
+    'Team seats share one monthly check pool.',
+    'At your limit, checks pause until the 1st unless you move to a bigger plan.',
+    'Scale price is based on monthly check volume, agreed before you start.',
+    'Gorgias note and tag',
+  ]) assert.ok(html.includes(line), line);
+  assert.strictEqual((html.match(/Gorgias note and tag/g) || []).length, 4,
+    'every mobile card says what agents get in Gorgias');
+  for (const gone of ['Most popular', 'Recommended', 'Enterprise']) {
+    assert.ok(!html.includes(gone), gone);
+  }
   assert.ok(!html.includes('—'), 'comparison page has no em dash');
 });
 
