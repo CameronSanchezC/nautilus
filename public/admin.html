@@ -527,14 +527,17 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
 }
 /* admin email */
 .email-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:22px;align-items:start}
-.pricing-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start}
+.pricing-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;align-items:start}
+.scale-customers{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+.scale-customer{font-size:14px;color:var(--text-2);overflow-wrap:anywhere}
+.scale-customer b{color:var(--ink)}
 .pricing-current{color:var(--text-3);font-size:14.5px;margin-top:6px}
 .pricing-head{display:flex;justify-content:flex-end;margin:-12px 0 14px}
 .pricing-rows{margin-top:18px}
 .pricing-rows .profile-row{grid-template-columns:150px minmax(0,1fr)}
 @media(max-width:420px){.pricing-rows .profile-row{grid-template-columns:112px minmax(0,1fr)}}
 .pricing-stripe{color:var(--muted);font-size:13px;margin-top:14px;overflow-wrap:anywhere}
-@media(max-width:900px){.pricing-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1100px){.pricing-grid{grid-template-columns:minmax(0,1fr)}}
 .email-config{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px 22px;font-size:15px;margin-top:16px}
 .email-config dt{color:var(--muted)}
 .email-config dd{font-weight:600;color:var(--text-2);overflow-wrap:anywhere;min-width:0}
@@ -678,7 +681,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 <body>
 <header><div class="header-in">
   <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <a class="brand" href="/" aria-label="Nautilus home">
+  <a class="brand" href="/admin" aria-label="Nautilus admin home">
     <span class="brand-name">Nautilus</span>
   </a>
   <div class="header-right">
@@ -958,7 +961,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     </div>
   </section>
   <section class="section" data-section="pricing">
-    <div class="section-head"><div class="eyebrow2">Pricing</div><h1>What each plan costs.</h1><p>Edit the Starter and Growth price and monthly checks. Saving creates a new Stripe monthly price for each changed plan and updates the landing page and dashboard. Existing subscribers never get a worse deal: if the price goes down, theirs goes down too, and if checks go up, theirs go up too. A price rise or a checks cut only applies to new subscribers.</p></div>
+    <div class="section-head"><div class="eyebrow2">Pricing</div><h1>What each plan costs.</h1><p>Edit the Starter and Growth price and monthly checks. Saving creates a new Stripe monthly price for each changed plan and updates the landing page and dashboard. Existing subscribers never get a worse deal: if the price goes down, theirs goes down too, and if checks go up, theirs go up too. A price rise or a checks cut only applies to new subscribers. Scale is the highest tier: custom price and checks per customer, assigned from their customer page.</p></div>
     <div class="pricing-head"><button class="btn btn-ghost btn-xs" type="button" id="pricing-edit" disabled>Edit pricing</button></div>
     <div class="pricing-grid">
       <div class="panel">
@@ -989,9 +992,20 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         </div>
         <p class="pricing-stripe" id="pricing-growth-stripe"></p>
       </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Scale</h2></div>
+        <div class="profile-rows pricing-rows">
+          <div class="profile-row field"><label>Price</label>
+            <div class="profile-cell"><div class="profile-value">Custom per customer</div></div></div>
+          <div class="profile-row field"><label>Checks</label>
+            <div class="profile-cell"><div class="profile-value">Custom per customer</div></div></div>
+        </div>
+        <p class="pricing-stripe">Assign Scale from Customers, open the customer, then use the Scale section. They pay by Stripe subscription or payment link, or you assign it now and they pay outside Stripe.</p>
+        <div class="scale-customers" id="pricing-scale-customers"><p class="empty">Loading…</p></div>
+      </div>
     </div>
     <div class="panel" style="margin-top:22px">
-      <p class="pricing-current" id="pricing-note">Free stays 20 checks a month. Scale stays custom.</p>
+      <p class="pricing-current" id="pricing-note">Free stays 20 checks a month. Scale is custom per customer.</p>
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px">
         <button class="btn btn-ghost" type="button" id="pricing-cancel" style="display:none">Cancel</button>
         <button class="btn" type="button" id="pricing-save" style="display:none">Save pricing</button>
@@ -1169,7 +1183,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     };
     var cards = [
       [ICONS.users, "Users", '<span data-count="' + t.users + '">' + esc(t.users) + "</span>", t.paidUsers + " paid", sparkFor("signups"), "ic-sky"],
-      [ICONS.mrr, "Money each month", '<span data-count="' + t.estimatedMrr + '" data-prefix="$">$' + esc(t.estimatedMrr) + "</span>", (typeof adminPricing !== "undefined" && adminPricing ? "Starter " + money(adminPricing.starter.amountCents) + " · Growth " + money(adminPricing.growth.amountCents) : "Starter $49 · Growth $149"), "", "ic-green"],
+      [ICONS.mrr, "Money each month", '<span data-count="' + t.estimatedMrr + '" data-prefix="$">$' + esc(t.estimatedMrr) + "</span>", (typeof adminPricing !== "undefined" && adminPricing ? "Starter " + money(adminPricing.starter.amountCents) + " · Growth " + money(adminPricing.growth.amountCents) + " · Scale custom" : "Starter $49 · Growth $149 · Scale custom"), "", "ic-green"],
       [ICONS.waitlist, "Waitlist", '<span data-count="' + t.waitlist + '">' + esc(t.waitlist) + "</span>", t.demoUnlocks + " demo emails", sparkFor("waitlist"), "ic-amber"],
       [ICONS.checks, "Checks this month", '<span data-count="' + t.checksThisMonth + '">' + esc(t.checksThisMonth) + "</span>", t.checksAllTime + " all time", sparkFor("checks"), "ic-coral"],
       [ICONS.checker, "Photo checker", onOff(t.checkerConfigured), t.checkerConfigured ? "Key is set" : "No key set yet", "", "ic-sky"],
@@ -1400,7 +1414,8 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     var rows = [
       ["Free", (mix && mix.free) || 0, "#c9bfa5"],
       ["Starter", (mix && mix.starter) || 0, "#256d8a"],
-      ["Growth", (mix && mix.growth) || 0, "#7fb5b0"]
+      ["Growth", (mix && mix.growth) || 0, "#7fb5b0"],
+      ["Scale", (mix && mix.scale) || 0, "#16323f"]
     ];
     var total = rows.reduce(function(a, r){ return a + r[1]; }, 0);
     el.innerHTML = '<div class="planmix-bar" role="img" aria-label="Plans across ' + total +
@@ -1453,7 +1468,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 
   function renderUsers(users){
     var rows = users.map(function(u){
-      var options = ["free","starter","growth"].map(function(p){
+      var options = ["free","starter","growth"].concat(u.plan === "scale" ? ["scale"] : []).map(function(p){
         return '<option value="' + p + '"' + (p === u.plan ? " selected" : "") + ">" + cap(p) + "</option>";
       }).join("");
       var pct = u.checksLimit ? Math.min(100, u.usageThisMonth / u.checksLimit * 100) : 0;
@@ -1630,7 +1645,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 
   function renderCustomer(c){
     $("drawer-title").textContent = c.name || c.email;
-    var planOptions = ["free","starter","growth"].map(function(p){
+    var planOptions = ["free","starter","growth"].concat(c.plan === "scale" ? ["scale"] : []).map(function(p){
       return '<option value="' + p + '"' + (p === c.plan ? " selected" : "") + ">" + cap(p) + "</option>";
     }).join("");
     var checks = c.recentChecks.length ? table(
@@ -1650,6 +1665,17 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         '<p class="stat-note">Or generate a password reset link below and send that instead.</p></div>';
       pendingTempPassword = null;
     }
+    var hasScale = c.scaleAmountCents != null;
+    var scaleStatusText = !hasScale ? "Not on Scale"
+      : c.scaleStatus === "pending" ? "Payment link sent, not paid yet. Scale starts when they pay."
+      : c.scaleStatus === "manual" ? "Assigned. Paid outside Stripe."
+      : c.scaleStatus === "active" ? "Stripe subscription."
+      : (c.subscriptionStatus || "Assigned.");
+    var scalePriceValue = hasScale ? money(c.scaleAmountCents) + " a month" : "Not set";
+    var scaleChecksValue = c.scaleChecksLimit
+      ? c.scaleChecksLimit.toLocaleString("en-US") + " a month" : "Not set";
+    var scaleLinkValid = c.scaleCheckoutUrl && c.scaleCheckoutExpiresAt &&
+      new Date(c.scaleCheckoutExpiresAt).getTime() > Date.now();
     $("customer-detail").innerHTML = tempBox +
       '<div class="detail-pills">' +
       (c.isSuspended ? '<span class="pill pill-suspended">Suspended</span>' : "") +
@@ -1677,7 +1703,9 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       '<button class="btn btn-xs" type="button" id="detail-save-profile" style="display:none">Save profile</button></div>' +
       "<dl>" +
       "<dt>Signed up</dt><dd>" + esc(date(c.createdAt)) + "</dd>" +
-      "<dt>Plan</dt><dd>" + esc(cap(c.plan)) + " · " + esc(c.checksLimit) + " checks/mo</dd>" +
+      "<dt>Plan</dt><dd>" + esc(cap(c.plan)) + " · " + esc(c.checksLimit) + " checks/mo" +
+        (c.plan === "scale" && c.scaleAmountCents
+          ? " · " + esc(money(c.scaleAmountCents)) + "/mo" : "") + "</dd>" +
       "<dt>Status</dt><dd>" + esc(c.subscriptionStatus ? c.subscriptionStatus.replace(/_/g, " ") : "-") + "</dd>" +
       "<dt>Renews</dt><dd>" + esc(c.currentPeriodEnd ? date(c.currentPeriodEnd) : "-") + "</dd>" +
       "<dt>Usage</dt><dd>" + esc(c.usageThisMonth) + " / " + esc(c.checksLimit) +
@@ -1702,6 +1730,49 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       '<div class="manage-row manage-row-single">' +
       '<button class="btn btn-ghost btn-sm" type="button" id="detail-reset-usage">Reset usage</button>' +
       "</div></section>" +
+      '<section class="manage-group" aria-labelledby="manage-scale-heading">' +
+      '<div class="profile-head"><h4 id="manage-scale-heading">Scale</h4>' +
+      '<button class="btn btn-ghost btn-xs" type="button" id="detail-edit-scale">' +
+      (hasScale ? "Edit Scale" : "Assign Scale") + "</button></div>" +
+      '<p class="stat-note">Highest tier. Custom price and checks for this customer only.</p>' +
+      '<div class="profile-rows">' +
+      '<div class="profile-row field"><label for="detail-scale-price">Price</label>' +
+      '<div class="profile-cell"><div class="profile-value' + (hasScale ? "" : " is-empty") +
+      '" id="detail-scale-price-value">' + esc(scalePriceValue) + "</div>" +
+      '<input id="detail-scale-price" readonly type="number" min="1" max="100000" step="0.01" inputmode="decimal" style="display:none" value="' +
+      esc(hasScale ? c.scaleAmountCents / 100 : 499) + '">' +
+      '<p class="hint" id="detail-scale-price-hint" style="display:none">Dollars a month, $1 to $100,000.</p></div></div>' +
+      '<div class="profile-row field"><label for="detail-scale-checks">Checks</label>' +
+      '<div class="profile-cell"><div class="profile-value' + (c.scaleChecksLimit ? "" : " is-empty") +
+      '" id="detail-scale-checks-value">' + esc(scaleChecksValue) + "</div>" +
+      '<input id="detail-scale-checks" readonly type="number" min="1" max="10000000" step="1" inputmode="numeric" style="display:none" value="' +
+      esc(c.scaleChecksLimit || 20000) + '">' +
+      '<p class="hint" id="detail-scale-checks-hint" style="display:none">Checks a month. Whole number, 1 to 10,000,000.</p></div></div>' +
+      '<div class="profile-row field"><label for="detail-scale-mode">How they pay</label>' +
+      '<div class="profile-cell"><div class="profile-value" id="detail-scale-mode-value">' +
+      esc(scaleStatusText) + "</div>" +
+      '<select id="detail-scale-mode" style="display:none">' +
+      '<option value="stripe"' + (c.scaleStatus === "manual" ? "" : " selected") +
+      ">Stripe subscription or payment link</option>" +
+      '<option value="manual"' + (c.scaleStatus === "manual" ? " selected" : "") +
+      ">Assign now, pay outside Stripe</option></select>" +
+      '<p class="hint" id="detail-scale-mode-hint" style="display:none">Stripe: a live subscription moves to the new price from its next renewal, checks change now. No subscription yet: you get a payment link to send, Scale starts when they pay. Outside Stripe: Scale starts now.</p></div></div>' +
+      "</div>" +
+      (c.scaleStripePriceId
+        ? '<p class="pricing-stripe">Stripe price: ' + esc(c.scaleStripePriceId) + "</p>" : "") +
+      (scaleLinkValid
+        ? '<div class="reset-link"><input id="detail-scale-link" readonly value="' +
+          esc(c.scaleCheckoutUrl) + '">' +
+          '<button class="btn btn-sm" type="button" id="copy-scale-link">Copy payment link</button></div>' +
+          '<p class="stat-note">Send this link to the customer. It expires ' +
+          esc(date(c.scaleCheckoutExpiresAt)) + ".</p>"
+        : (c.scaleStatus === "pending"
+          ? '<p class="stat-note">Their payment link expired. Save Scale again to make a new one.</p>' : "")) +
+      '<div class="actions profile-actions" id="detail-scale-actions" style="display:none">' +
+      '<button class="btn btn-ghost btn-xs" type="button" id="detail-cancel-scale" style="display:none">Cancel</button>' +
+      '<button class="btn btn-xs" type="button" id="detail-save-scale" style="display:none">Save Scale</button></div>' +
+      '<div class="training-saved" id="detail-scale-status" role="status"></div>' +
+      "</section>" +
       '<section class="manage-group" aria-labelledby="manage-security-heading">' +
       '<h4 id="manage-security-heading">Security</h4>' +
       '<div class="manage-row manage-row-single">' +
@@ -1794,6 +1865,93 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
           if (!res.ok) { notice("warn", res.d.error || "Could not change that plan."); return; }
           refresh(c.email + " is now on " + cap(plan) + ".");
         });
+    });
+    function setScaleEditing(editing){
+      ["detail-scale-price","detail-scale-checks"].forEach(function(fid){
+        $(fid).readOnly = !editing;
+        $(fid).style.display = editing ? "" : "none";
+        $(fid + "-value").style.display = editing ? "none" : "";
+        $(fid + "-hint").style.display = editing ? "" : "none";
+      });
+      $("detail-scale-mode").style.display = editing ? "" : "none";
+      $("detail-scale-mode-value").style.display = editing ? "none" : "";
+      $("detail-scale-mode-hint").style.display = editing ? "" : "none";
+      $("detail-edit-scale").style.display = editing ? "none" : "";
+      $("detail-scale-actions").style.display = editing ? "" : "none";
+      $("detail-cancel-scale").style.display = editing ? "" : "none";
+      $("detail-save-scale").style.display = editing ? "" : "none";
+    }
+    $("detail-edit-scale").addEventListener("click", function(){
+      setScaleEditing(true);
+      $("detail-scale-price").focus();
+    });
+    $("detail-cancel-scale").addEventListener("click", function(){
+      $("detail-scale-price").value = hasScale ? c.scaleAmountCents / 100 : 499;
+      $("detail-scale-checks").value = c.scaleChecksLimit || 20000;
+      $("detail-scale-mode").value = c.scaleStatus === "manual" ? "manual" : "stripe";
+      $("detail-scale-status").textContent = "";
+      setScaleEditing(false);
+    });
+    var copyScaleLink = $("copy-scale-link");
+    if (copyScaleLink) copyScaleLink.addEventListener("click", function(){
+      var input = $("detail-scale-link");
+      input.select();
+      if (navigator.clipboard) navigator.clipboard.writeText(input.value);
+      else document.execCommand("copy");
+      notice("ok", "Scale payment link copied.");
+    });
+    $("detail-save-scale").addEventListener("click", function(){
+      var btn = $("detail-save-scale");
+      var status = $("detail-scale-status");
+      var priceRaw = $("detail-scale-price").value.trim();
+      var checksRaw = $("detail-scale-checks").value.trim();
+      var dollars = Number(priceRaw);
+      var checks = Number(checksRaw);
+      if (!priceRaw || !Number.isFinite(dollars) || dollars < 1 || dollars > 100000 ||
+          Math.abs(Math.round(dollars * 100) - dollars * 100) > 0.001) {
+        status.textContent = "Scale price must be between $1 and $100,000, to the cent.";
+        $("detail-scale-price").focus();
+        return;
+      }
+      if (!checksRaw || !Number.isInteger(checks) || checks < 1 || checks > 10000000) {
+        status.textContent = "Scale checks must be a whole number between 1 and 10,000,000.";
+        $("detail-scale-checks").focus();
+        return;
+      }
+      btn.disabled = true; btn.textContent = "Saving…";
+      $("detail-cancel-scale").disabled = true;
+      status.textContent = "";
+      post("/api/admin/users/" + encodeURIComponent(id) + "/scale", {
+        amountCents: Math.round(dollars * 100),
+        checksLimit: checks,
+        mode: $("detail-scale-mode").value
+      }).then(function(res){
+        if (!res.ok) {
+          status.textContent = res.d.error || "Could not save Scale.";
+          notice("warn", res.d.error || "Could not save Scale.");
+          btn.disabled = false; btn.textContent = "Save Scale";
+          $("detail-cancel-scale").disabled = false;
+          return;
+        }
+        var terms = money(Math.round(dollars * 100)) + "/mo for " +
+          checks.toLocaleString("en-US") + " checks";
+        if (res.d.noChange) {
+          refresh("Scale unchanged for " + c.email + " (" + terms + ").");
+        } else if (res.d.scale && res.d.scale.status === "pending") {
+          refresh("Scale payment link ready for " + c.email + " (" + terms +
+            "). Copy it below and send it to them. Scale starts when they pay.");
+        } else if (res.d.scale && res.d.scale.status === "manual") {
+          refresh(c.email + " is now on Scale (" + terms + "), paid outside Stripe.");
+        } else {
+          refresh(c.email + " is now on Scale (" + terms +
+            "). Their Stripe subscription moves to the new price from its next renewal.");
+        }
+        if (typeof loadPricing === "function") loadPricing();
+      }).catch(function(){
+        status.textContent = "Could not reach the server.";
+        btn.disabled = false; btn.textContent = "Save Scale";
+        $("detail-cancel-scale").disabled = false;
+      });
     });
     $("detail-reset-usage").addEventListener("click", function(){
       if (!confirm("Reset " + c.email + "'s usage for this month back to zero?")) return;
@@ -2357,8 +2515,29 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       ? dollars.toLocaleString("en-US")
       : dollars.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
   };
+  function renderScaleCustomers(list){
+    var el = $("pricing-scale-customers");
+    if (!el) return;
+    if (!list || !list.length) {
+      el.innerHTML = '<p class="empty">No Scale customers yet.</p>';
+      return;
+    }
+    el.innerHTML = list.map(function(u){
+      var status = u.scaleStatus === "pending" ? "payment link sent, not paid yet"
+        : u.scaleStatus === "manual" ? "assigned, paid outside Stripe"
+        : u.scaleStatus === "active" ? "Stripe subscription"
+        : (u.subscriptionStatus || "");
+      return '<div class="scale-customer"><b>' + esc(u.company || u.name || u.email) +
+        "</b> · " + esc(u.email) + "<br>" +
+        (u.scaleAmountCents ? esc(money(u.scaleAmountCents)) + "/mo" : "No price set") +
+        " · " + (u.scaleChecksLimit
+          ? esc(u.scaleChecksLimit.toLocaleString("en-US")) + " checks/mo" : "No checks set") +
+        (status ? " · " + esc(status) : "") + "</div>";
+    }).join("");
+  }
   function renderPricing(d){
     adminPricing = d.pricing;
+    renderScaleCustomers(d.scaleCustomers);
     ["starter", "growth"].forEach(function(plan){
       var cfg = d.pricing[plan];
       $("pricing-" + plan + "-price-value").textContent = money(cfg.amountCents) + " a month";

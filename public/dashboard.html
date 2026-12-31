@@ -567,7 +567,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 <body>
 <header><div class="header-in">
   <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <a class="brand" href="/" aria-label="Nautilus home">
+  <a class="brand" href="/dashboard" aria-label="Nautilus dashboard home">
     <span class="brand-name">Nautilus</span>
   </a>
   <div class="header-right">
@@ -1283,8 +1283,30 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     var box = $("billing-actions");
     box.innerHTML = "";
     var planName = cap(u.plan);
+    var scalePrice = (u.plan === "scale" && u.scaleAmountCents)
+      ? " at " + planPriceLabel({ scale: {
+          amountCents: u.scaleAmountCents,
+          checksLimit: u.scaleChecksLimit || d.usage.limit } }, "scale").split(",")[0]
+      : "";
     $("billing-summary").textContent = "You are on the " + planName + " plan (" +
-      d.usage.limit + " checks/month). " + cap(status) + ".";
+      d.usage.limit.toLocaleString("en-US") + " checks/month" + scalePrice + "). " +
+      cap(status) + ".";
+    if (u.plan === "scale") {
+      // Scale is custom and assigned by us: no self-serve plan buttons,
+      // which would start a second subscription or a downgrade.
+      if (u.hasBillingAccount && d.billingConfigured) {
+        var manageScale = document.createElement("button");
+        manageScale.className = "btn"; manageScale.type = "button";
+        manageScale.textContent = "Manage billing";
+        manageScale.addEventListener("click", function(){
+          billingPost("/api/billing/portal", {}, manageScale);
+        });
+        box.appendChild(manageScale);
+      }
+      $("billing-note").textContent =
+        "Scale is custom pricing agreed with us. Contact us to change your price or checks.";
+      return;
+    }
     if (!d.billingConfigured) {
       [["Upgrade to Starter (" + planPriceLabel(d.pricing, "starter") + ")"], ["Upgrade to Growth (" + planPriceLabel(d.pricing, "growth") + ")"]].forEach(function(p){
         var b = document.createElement("button");
@@ -1958,7 +1980,14 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       "<dt>Remaining</dt><dd>" + esc(usage.remaining) + "</dd>" +
       "<dt>Status</dt><dd>" + esc($("acc-status").textContent) + "</dd>" +
       (u.currentPeriodEnd ? "<dt>Renews</dt><dd>" + esc(new Date(u.currentPeriodEnd).toLocaleDateString("en-US", { month:"long", day:"numeric", year:"numeric" })) + "</dd>" : "") +
-      "</dl><p>Starter is " + planPriceLabel(lastDash.pricing, "starter") + ", Growth is " + planPriceLabel(lastDash.pricing, "growth") + ". Usage resets on the 1st; your subscription renews on its own billing date through Stripe.</p>");
+      "</dl><p>" + (u.plan === "scale"
+        ? "Scale is custom pricing agreed with us" +
+          (u.scaleAmountCents ? " (" + planPriceLabel({ scale: {
+              amountCents: u.scaleAmountCents,
+              checksLimit: u.scaleChecksLimit || usage.limit } }, "scale") + ")" : "") +
+          ". Contact us to change your price or checks."
+        : "Starter is " + planPriceLabel(lastDash.pricing, "starter") + ", Growth is " + planPriceLabel(lastDash.pricing, "growth") + ".") +
+      " Usage resets on the 1st; your subscription renews on its own billing date through Stripe.</p>");
   });
   $("gorgias-detail-btn").addEventListener("click", function(){
     openDrawer("Gorgias setup",
