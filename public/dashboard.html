@@ -1148,6 +1148,19 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
  body.settings-open .billing-actions .btn{flex:1 1 100%}
  body.settings-open .int-status{display:none}
 }
+
+/* Hamburger in mobile Settings (Dec 31 2026): stay where you are.
+   Settings hides the main sidebar on desktop, but on mobile it is a
+   fixed off-canvas drawer, so keep it rendered off-screen and slide
+   it over the Settings page. Closing returns to the same page.
+   The drawer sits below the header and the header rises above the
+   scrim while it is open, so the hamburger stays tappable to close. */
+@media(max-width:900px){
+ body.settings-open .sidebar{display:flex}
+ body.settings-open .sidebar.open{transform:none;z-index:95}
+ .sidebar{top:72px;height:calc(100dvh - 72px)}
+ body:has(.sidebar.open) header{z-index:96}
+}
 </style>
 </head>
 <body>
@@ -1848,14 +1861,9 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
   }
   function closeSidebar(){ setSidebar(false); }
   $("nav-toggle").addEventListener("click", function(){
-    // Settings hides the main sidebar (display:none), so toggling
-    // .open there showed nothing. Leave Settings for Home first,
-    // then open the drawer over it.
-    if (document.body.classList.contains("settings-open")) {
-      showSection("overview");
-      setSidebar(true);
-      return;
-    }
+    // Stay where you are: in Settings the drawer slides over the
+    // current page, and closing it returns to that same page.
+    // Only tapping a nav item leaves.
     setSidebar(!sidebar.classList.contains("open"));
   });
   window.addEventListener("resize", function(){
