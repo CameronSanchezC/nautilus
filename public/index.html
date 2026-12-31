@@ -67,6 +67,7 @@ nav.main a:hover,.demo-link:hover{color:#fff;text-decoration-color:rgba(255,255,
 header.menu-open .menu-toggle span:nth-child(1){transform:translateY(7px) rotate(45deg)}
 header.menu-open .menu-toggle span:nth-child(2){opacity:0}
 header.menu-open .menu-toggle span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.mobile-start{display:none}
 .mobile-menu{display:none}
 /* hero: full-bleed photo (subject left, dark right for copy) + scrim */
 .hero{position:relative;overflow:hidden;color:#fff;padding:176px 0 0;background:var(--black)}
@@ -367,7 +368,8 @@ footer li a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px
   header{background:transparent;box-shadow:none}
   header.scrolled,header.menu-open{background:rgba(5,9,11,.94)}
   .header-cta{display:none}
-  .menu-toggle{display:inline-flex}
+  .mobile-start{display:inline-flex;margin-left:auto;min-height:44px;padding:10px 18px;font-size:14px;flex:none}
+  .menu-toggle{display:inline-flex;margin-left:0;flex:none}
   header.menu-open .mobile-menu{position:relative;display:block;background:transparent;border-top:1px solid rgba(255,255,255,.14);box-shadow:0 24px 48px rgba(0,0,0,.35)}
   .mobile-menu-in{display:flex;flex-direction:column;padding-top:10px;padding-bottom:22px}
   .mobile-menu a{padding:14px 2px;font-size:17px;color:#e2ece7;border-bottom:1px solid rgba(255,255,255,.1)}
@@ -543,6 +545,44 @@ footer li a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px
   #checker .drop.drag{transform:none}
 }
 
+
+/* mobile audit: tap targets, iOS input zoom, narrow overflow */
+body{-webkit-tap-highlight-color:transparent}
+a,button,input,select,textarea,label{touch-action:manipulation}
+body:has(header.menu-open){overflow:hidden}
+@media(max-width:900px){
+  .wrap{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
+  header.menu-open .mobile-menu{max-height:calc(100dvh - 66px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+  input[type=text],input[type=email],select,textarea{font-size:16px}
+  .gate-close{width:44px;height:44px}
+  .copy-reply,.photo-actions button{min-height:44px}
+  .diff-email button{min-height:44px;padding:8px 2px}
+  input[type=range]{height:44px}
+  footer li{margin-bottom:4px}
+  footer li a{padding:7px 0}
+  .btn{max-width:100%}
+  .verdict-box p,.verdict-box li,.reply-box,.form-note,.form-err,.form-ok{overflow-wrap:anywhere}
+}
+@media(max-width:420px){
+  .wrap{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  .header-in{gap:8px}
+  .brand-name{font-size:23px}
+  .mobile-start{padding:9px 14px;font-size:13.5px}
+  .hero{padding-top:124px}
+  .hero h1{font-size:clamp(40px,12vw,48px)}
+  .hero-ctas .btn{flex:1 1 100%}
+  .sec-head h2,.wait-grid h2{font-size:38px}
+  .final-cta h2{font-size:44px}
+  .stats{gap:8px}
+  .econ-out .big{font-size:52px}
+  .slider-row .lab{gap:12px}
+  .slider-row .val{min-width:68px}
+  .faq-q{gap:14px;font-size:19px}
+}
+@media(max-width:340px){
+  .brand-name{font-size:21px}
+  .mobile-start{padding:8px 12px}
+}
 </style>
 </head>
 <body>
@@ -563,6 +603,7 @@ footer li a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px
       <a class="demo-link" id="auth-link" href="/login">Log in</a>
       <a class="btn btn-white" href="/signup">Sign up</a>
     </div>
+    <a class="btn btn-white mobile-start" id="mobile-start" href="/signup">Start free</a>
     <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu">
       <span></span><span></span><span></span>
     </button>
@@ -573,7 +614,7 @@ footer li a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px
       <a href="#pricing">Pricing</a>
       <a href="#faq">FAQ</a>
       <a id="mobile-auth-link" href="/login">Log in</a>
-      <a class="btn btn-white mobile-signup" href="/signup">Sign up</a>
+      <a class="btn btn-white mobile-signup" id="mobile-signup" href="/signup">Start free</a>
     </div>
   </nav>
 </header>
@@ -1373,6 +1414,10 @@ footer li a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px
     link.href = "/dashboard";
     var mobileLink = $("mobile-auth-link");
     if (mobileLink) { mobileLink.textContent = "Dashboard"; mobileLink.href = "/dashboard"; }
+    var mobileStart = $("mobile-start");
+    if (mobileStart) { mobileStart.textContent = "Dashboard"; mobileStart.href = "/dashboard"; }
+    var mobileSignup = $("mobile-signup");
+    if (mobileSignup) { mobileSignup.textContent = "Dashboard"; mobileSignup.href = "/dashboard"; }
     var freeBtn = $("free-plan-btn");
     if (freeBtn) { freeBtn.textContent = "Go to dashboard"; freeBtn.href = "/dashboard"; }
   }).catch(function(){});
