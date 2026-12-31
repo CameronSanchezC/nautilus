@@ -756,7 +756,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
 </div></header>
 <div class="layout">
 <nav class="sidebar" id="sidebar" aria-label="Admin">
-  <button class="side-item sidebar-collapse" id="sidebar-collapse" type="button" aria-label="Collapse sidebar" aria-expanded="true" aria-controls="sidebar" title="Collapse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6l-6 6 6 6M18 6l-6 6 6 6"/></svg><span class="side-text">Collapse</span></button>
+  <button class="side-item sidebar-collapse" id="sidebar-collapse" type="button" aria-label="Collapse sidebar" aria-expanded="true" aria-controls="sidebar" title="Collapse sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6l-6 6 6 6M18 6l-6 6 6 6"/></svg></button>
   <div class="side-label">Admin</div>
   <button aria-label="Overview" title="Overview" class="side-item" type="button" data-nav="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg><span class="side-text">Overview</span></button>
   <button aria-label="Growth" title="Growth" class="side-item" type="button" data-nav="analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="side-text">Growth</span></button>
@@ -3429,9 +3429,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     var collapsed=document.documentElement.classList.contains("sidebar-collapsed");
     btn.setAttribute("aria-expanded",collapsed?"false":"true");
     btn.setAttribute("aria-label",collapsed?"Expand sidebar":"Collapse sidebar");
-    btn.title=collapsed?"Expand":"Collapse";
-    var label=btn.querySelector(".side-text");
-    if(label)label.textContent=collapsed?"Expand":"Collapse";
+    btn.title=collapsed?"Expand sidebar":"Collapse sidebar";
   }
   btn.addEventListener("click",function(){
     var collapsed=document.documentElement.classList.toggle("sidebar-collapsed");
