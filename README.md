@@ -116,6 +116,31 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   template, recipient, subject, provider, status
   (sent/skipped/failed), provider id, and error. Bodies and links are
   never logged, so reset and verification tokens stay out of the log.
+- Team seats: every account can invite teammates from the dashboard
+  Team section. A seat is its own login (own email, password, 2FA, and
+  notification toggles) with a role on the account: owner (billing,
+  plan, roles, team, integrations, checks), admin (invites and member
+  removal, integrations, checks), or member (checks and shared
+  history). The whole team shares the owner's plan, monthly check
+  limit and usage pool, check history, API keys, and Gorgias
+  connection; usage alerts go to the owner. Seat limits count the
+  owner plus seats plus live pending invites: Free 3, Starter 10,
+  Growth 25, Scale 100. `GET /api/team` lists members (pending
+  invites only for owners/admins); `POST /api/team/invites`
+  `{ email, role }` (owner/admin) emails a 7-day single-use invite
+  link and returns it as a fallback; `POST
+  /api/team/invites/:id/resend` and `DELETE /api/team/invites/:id`
+  manage pending invites; `POST /api/team/members/:id/role`
+  `{ role }` is owner-only; `POST /api/team/members/:id/remove`
+  (owner, or admin removing a member) and `POST /api/team/leave`
+  turn the seat back into its own Free account. Accepting happens at
+  `GET /accept-invite?token=<redacted> plus `GET /api/team/invite` and
+  `POST /api/team/accept`: new emails create a verified seat account,
+  existing accounts must log in as the invited email first and cannot
+  join while they have their own team or paid plan. Members cannot
+  change billing, company, API keys, or integrations (403). Suspending
+  or deleting the owner locks out or deletes the whole team. Seats do
+  not count as customers in admin totals, paid users, MRR, or plan mix.
 - `POST /api/auth/logout`: clears the session.
 - `GET /api/auth/me`: current user + usage, or 401.
 - `GET /dashboard` / `GET /api/dashboard`: account info, usage this month

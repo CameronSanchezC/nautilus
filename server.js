@@ -107,11 +107,46 @@ const adminEmails = () => (process.env.ADMIN_EMAILS || 'cameronsanchezc@gmail.co
   .split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
 const isAdmin = (user) => Boolean(user) && adminEmails().includes(normEmail(user.email));
 
+// ---------- team seats ----------
+// A seat is its own login with a role on someone else's account:
+//   owner  - billing, plan, team, integrations, checks
+//   admin  - team invites/removals (members only), integrations, checks
+//   member - checks and shared history only
+// The owner's plan, checks limit, API keys, and Gorgias connection are
+// shared by the whole team. `user.account` is that owner (or the user
+// themself); plan and billing always read from the account, never
+// from a seat's own row.
+const SEAT_LIMITS = { free: 3, starter: 10, growth: 25, scale: 100 };
+const seatLimitFor = (plan) =>
+  SEAT_LIMITS[String(plan || 'free').toLowerCase()] || SEAT_LIMITS.free;
+const teamRoleOf = (user) => !user ? null
+  : user.teamOwnerId
+    ? (user.teamRole === 'admin' ? 'admin' : 'member')
+    : 'owner';
+const accountOf = (user) => (user && user.account) || user;
+const canManageTeam = (user) =>
+  ['owner', 'admin'].includes(teamRoleOf(user));
+
+// Attach the account owner to a seat. Returns null when the owner is
+// gone or suspended, so a suspended account locks the whole team out.
+async function withAccount(user) {
+  if (!user) return null;
+  if (!user.teamOwnerId) { user.account = user; return user; }
+  const owner = await store.getUserById(user.teamOwnerId);
+  if (!owner || owner.isSuspended) return null;
+  user.account = owner;
+  return user;
+}
+
 // Integrations (API keys, Gorgias, direct API) are a paid-plan feature.
 // The Free plan is dashboard checks only. Admins always have access, so
 // Cameron's own Free account keeps its live Gorgias connection working.
+// Team members never manage integrations; owners and team admins do,
+// on the account's plan.
 const hasIntegrationAccess = (user) => Boolean(user) &&
-  (isAdmin(user) || String(user.plan || 'free').toLowerCase() !== 'free');
+  teamRoleOf(user) !== 'member' &&
+  (isAdmin(user) ||
+   String(accountOf(user).plan || 'free').toLowerCase() !== 'free');
 const INTEGRATION_UPGRADE_ERROR =
   'Integrations are on paid plans. Upgrade to Starter or Growth to ' +
   'connect Gorgias or use the API. Your free dashboard checks still work.';
@@ -123,26 +158,34 @@ function requireIntegrationAccess(res, user) {
 }
 
 function publicUser(user) {
+  const account = accountOf(user);
   return {
     id: user.id,
     isAdmin: isAdmin(user),
     integrationsAccess: hasIntegrationAccess(user),
     email: user.email,
     name: user.name,
-    company: user.company,
-    plan: user.plan,
-    checksLimit: user.checksLimit,
+    company: account.company,
+    plan: account.plan,
+    checksLimit: account.checksLimit,
+    team: {
+      role: teamRoleOf(user),
+      ownerId: account.id,
+      ownerEmail: account.email,
+      ownerName: account.name || '',
+      seatLimit: seatLimitFor(account.plan),
+    },
     emailVerified: Boolean(user.emailVerified),
     twoFactorEnabled: Boolean(user.twoFactorEnabled),
     recoveryCodesRemaining: user.recoveryCodesRemaining || 0,
     emailVerifiedAt: user.emailVerifiedAt || null,
-    subscriptionStatus: user.subscriptionStatus || null,
-    currentPeriodEnd: user.currentPeriodEnd || null,
-    // Their own Scale terms, when they have any. Never another customer's.
-    scaleAmountCents: user.scaleAmountCents == null ? null : user.scaleAmountCents,
-    scaleChecksLimit: user.scaleChecksLimit == null ? null : user.scaleChecksLimit,
-    scaleStatus: user.scaleStatus || null,
-    hasBillingAccount: Boolean(user.stripeCustomerId),
+    subscriptionStatus: account.subscriptionStatus || null,
+    currentPeriodEnd: account.currentPeriodEnd || null,
+    // The account's Scale terms, when it has any.
+    scaleAmountCents: account.scaleAmountCents == null ? null : account.scaleAmountCents,
+    scaleChecksLimit: account.scaleChecksLimit == null ? null : account.scaleChecksLimit,
+    scaleStatus: account.scaleStatus || null,
+    hasBillingAccount: Boolean(account.stripeCustomerId),
     notifications: user.notifications ||
       { usageEmail: true, failureEmail: true },
     // Admin alert toggles are separate and only shown to admins.
@@ -155,12 +198,13 @@ function publicUser(user) {
 }
 
 async function usageFor(user) {
-  const used = await store.countChecksThisMonth(user.id);
+  const account = accountOf(user);
+  const used = await store.countChecksThisMonth(account.id);
   return {
-    plan: user.plan,
+    plan: account.plan,
     used,
-    limit: user.checksLimit,
-    remaining: Math.max(0, user.checksLimit - used),
+    limit: account.checksLimit,
+    remaining: Math.max(0, account.checksLimit - used),
   };
 }
 
@@ -170,7 +214,7 @@ async function currentUser(req) {
   const user = await store.getSessionUser(auth.hashToken(token));
   // Suspended accounts lose access immediately, existing sessions included.
   if (user && user.isSuspended) return null;
-  return user;
+  return withAccount(user);
 }
 
 // Sliding 30-day session: when a signed-in user is active and under
@@ -192,6 +236,7 @@ async function renewSessionIfNeeded(req, res) {
 }
 
 async function startSession(req, res, user, status = 200, extra = {}, extraCookies = []) {
+  user = (await withAccount(user)) || user;
   const token = auth.newSessionToken();
   await store.createSession(auth.hashToken(token), user.id, auth.sessionExpiry());
   sendJson(res, status, { ok: true, user: publicUser(user), ...extra },
@@ -281,6 +326,7 @@ const isMarketingHost = (req) =>
 const ACCOUNT_PAGES = new Set([
   '/login', '/signup', '/dashboard', '/admin',
   '/forgot-password', '/reset-password', '/verify-email',
+  '/accept-invite',
 ]);
 // Origin for anything a customer clicks to reach their account:
 // email verify/reset links, welcome/billing dashboard links, Stripe
@@ -617,7 +663,7 @@ async function handleLogin(req, res) {
   if (!user || !ok) {
     return sendJson(res, 401, { error: 'That email and password combination does not match.' });
   }
-  if (user.isSuspended) {
+  if (user.isSuspended || !(await withAccount(user))) {
     return sendJson(res, 403, { error: 'This account is suspended. Contact support to restore access.' });
   }
   // Optional second factor: password alone does not start a session.
@@ -979,7 +1025,13 @@ async function handleUpdateProfile(req, res) {
   if (!user) return sendJson(res, 401, { error: 'Log in to edit your profile.' });
   const { profile, error } = parseProfile(await readBody(req));
   if (error) return sendJson(res, 400, { error });
+  if (teamRoleOf(user) !== 'owner' && 'company' in profile) {
+    return sendJson(res, 403, {
+      error: 'Only the account owner can change the company name.',
+    });
+  }
   const updated = await store.updateUserProfile(user.id, profile);
+  if (updated && !updated.duplicateEmail) await withAccount(updated);
   if (!updated) return sendJson(res, 404, { error: 'Account not found.' });
   console.log('[nautilus] profile updated:', updated.email);
   sendJson(res, 200, { ok: true, user: publicUser(updated) });
@@ -1610,7 +1662,7 @@ async function handleAnalyze(req, res) {
   if (user) {
     const usage = await usageFor(user);
     if (usage.remaining <= 0) {
-      queueUsageNotification(user, usage, accountOrigin(req));
+      queueUsageNotification(accountOf(user), usage, accountOrigin(req));
       return sendJson(res, 429, {
         error: 'You have used all ' + usage.limit + ' checks on your ' + usage.plan +
           ' plan this month. Your limit resets next month; contact us to move up a plan sooner.',
@@ -1687,7 +1739,7 @@ async function handleAnalyze(req, res) {
   if (demoCap) payload.demo = demoCap;
   if (user) {
     payload.usage = await usageFor(user);
-    queueUsageNotification(user, payload.usage, accountOrigin(req));
+    queueUsageNotification(accountOf(user), payload.usage, accountOrigin(req));
   } else {
     // Anonymous demo only: email the verdict and a free signup nudge.
     // Queue it so SMTP latency never delays the on-screen verdict.
@@ -1739,6 +1791,369 @@ async function handleAnalyze(req, res) {
   sendJson(res, 200, payload);
 }
 
+// ---------- team seats ----------
+const TEAM_INVITE_DAYS = 7;
+
+function publicTeamMember(member) {
+  return {
+    id: member.id,
+    name: member.name || '',
+    email: member.email,
+    role: teamRoleOf(member),
+    emailVerified: Boolean(member.emailVerified),
+    isSuspended: Boolean(member.isSuspended),
+    createdAt: member.createdAt,
+  };
+}
+
+function publicTeamInvite(invite) {
+  return {
+    id: invite.id,
+    email: invite.email,
+    role: invite.role,
+    expiresAt: invite.expiresAt,
+    createdAt: invite.createdAt,
+  };
+}
+
+async function teamPayload(user) {
+  const account = accountOf(user);
+  const team = await store.listTeam(account.id);
+  const seatsUsed = team.members.length + team.invites.length;
+  return {
+    ok: true,
+    role: teamRoleOf(user),
+    canManage: canManageTeam(user),
+    seatLimit: seatLimitFor(account.plan),
+    seatsUsed,
+    plan: account.plan,
+    company: account.company || '',
+    members: team.members.map(publicTeamMember),
+    // Pending invite emails are manager-only information.
+    invites: canManageTeam(user) ? team.invites.map(publicTeamInvite) : [],
+  };
+}
+
+async function handleGetTeam(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to see your team.' });
+  sendJson(res, 200, await teamPayload(user));
+}
+
+async function sendTeamInviteEmail(req, user, invite, token) {
+  const account = accountOf(user);
+  const inviteUrl = accountOrigin(req) + '/accept-invite?token=' +
+    encodeURIComponent(token);
+  const result = await sendTemplateEmail('teamInvite', invite.email, {
+    inviterName: user.name || '',
+    company: account.company || '',
+    role: invite.role,
+    inviteUrl,
+  });
+  return { inviteUrl, emailSent: Boolean(result.ok) };
+}
+
+async function handleCreateTeamInvite(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to invite your team.' });
+  if (!canManageTeam(user)) {
+    return sendJson(res, 403, {
+      error: 'Only the owner and team admins can invite people.',
+    });
+  }
+  const body = await readBody(req);
+  const email = normEmail(body.email);
+  const role = String(body.role || 'member').toLowerCase();
+  if (!EMAIL_RE.test(email)) {
+    return sendJson(res, 400, { error: 'Enter a valid work email.' });
+  }
+  if (role !== 'admin' && role !== 'member') {
+    return sendJson(res, 400, { error: 'Role must be admin or member.' });
+  }
+  if (rateLimited('team-invite|' + user.id, 30, ANALYZE_WINDOW_MS)) {
+    return sendJson(res, 429, {
+      error: 'Too many invites. Try again in a bit.',
+    });
+  }
+  const account = accountOf(user);
+  const team = await store.listTeam(account.id);
+  if (team.members.some((m) => normEmail(m.email) === email)) {
+    return sendJson(res, 409, { error: 'That person is already on your team.' });
+  }
+  const existing = await store.getUserByEmail(email);
+  if (existing && existing.teamOwnerId &&
+      String(existing.teamOwnerId) !== String(account.id)) {
+    return sendJson(res, 409, {
+      error: 'That email already has a seat on another team. ' +
+        'They need to leave that team first.',
+    });
+  }
+  const alreadyPending = team.invites.some(
+    (i) => normEmail(i.email) === email);
+  const seatsUsed = team.members.length + team.invites.length;
+  if (!alreadyPending && seatsUsed >= seatLimitFor(account.plan)) {
+    return sendJson(res, 409, {
+      error: 'Your ' + account.plan + ' plan includes ' +
+        seatLimitFor(account.plan) + ' seats and they are all in use. ' +
+        'Remove someone, revoke a pending invite, or move up a plan.',
+      code: 'seat_limit_reached',
+    });
+  }
+  const token = auth.newSessionToken();
+  const invite = await store.createTeamInvite({
+    ownerId: account.id,
+    email,
+    role,
+    tokenHash: auth.hashToken(token),
+    invitedById: user.id,
+    expiresAt: new Date(Date.now() + TEAM_INVITE_DAYS * 24 * 60 * 60 * 1000),
+  });
+  const sent = await sendTeamInviteEmail(req, user, invite, token);
+  console.log('[nautilus] team invite:', account.email, '->', email, role);
+  sendJson(res, 201, {
+    ok: true,
+    invite: publicTeamInvite(invite),
+    inviteUrl: sent.inviteUrl,
+    emailSent: sent.emailSent,
+    team: await teamPayload(user),
+  });
+}
+
+async function handleResendTeamInvite(req, res, inviteId) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to invite your team.' });
+  if (!canManageTeam(user)) {
+    return sendJson(res, 403, {
+      error: 'Only the owner and team admins can invite people.',
+    });
+  }
+  await readBody(req).catch(() => ({}));
+  const token = auth.newSessionToken();
+  const invite = await store.refreshTeamInvite(
+    accountOf(user).id, inviteId, auth.hashToken(token),
+    new Date(Date.now() + TEAM_INVITE_DAYS * 24 * 60 * 60 * 1000));
+  if (!invite) return sendJson(res, 404, { error: 'Invite not found.' });
+  const sent = await sendTeamInviteEmail(req, user, invite, token);
+  sendJson(res, 200, {
+    ok: true,
+    invite: publicTeamInvite(invite),
+    inviteUrl: sent.inviteUrl,
+    emailSent: sent.emailSent,
+    team: await teamPayload(user),
+  });
+}
+
+async function handleDeleteTeamInvite(req, res, inviteId) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to manage your team.' });
+  if (!canManageTeam(user)) {
+    return sendJson(res, 403, {
+      error: 'Only the owner and team admins can manage invites.',
+    });
+  }
+  const invite = await store.deleteTeamInvite(accountOf(user).id, inviteId);
+  if (!invite) return sendJson(res, 404, { error: 'Invite not found.' });
+  console.log('[nautilus] team invite revoked:', accountOf(user).email,
+    '->', invite.email);
+  sendJson(res, 200, { ok: true, team: await teamPayload(user) });
+}
+
+async function handleTeamMemberRole(req, res, memberId) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to manage your team.' });
+  if (teamRoleOf(user) !== 'owner') {
+    return sendJson(res, 403, {
+      error: 'Only the account owner can change team roles.',
+    });
+  }
+  const body = await readBody(req);
+  const role = String(body.role || '').toLowerCase();
+  if (role !== 'admin' && role !== 'member') {
+    return sendJson(res, 400, { error: 'Role must be admin or member.' });
+  }
+  const member = await store.updateTeamMemberRole(user.id, memberId, role);
+  if (!member) return sendJson(res, 404, { error: 'Team member not found.' });
+  console.log('[nautilus] team role:', user.email, member.email, role);
+  sendJson(res, 200, { ok: true, team: await teamPayload(user) });
+}
+
+async function handleRemoveTeamMember(req, res, memberId) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to manage your team.' });
+  if (!canManageTeam(user)) {
+    return sendJson(res, 403, {
+      error: 'Only the owner and team admins can remove people.',
+    });
+  }
+  await readBody(req).catch(() => ({}));
+  const account = accountOf(user);
+  const team = await store.listTeam(account.id);
+  const target = team.members.find(
+    (m) => String(m.id) === String(memberId));
+  if (!target || teamRoleOf(target) === 'owner') {
+    return sendJson(res, 404, { error: 'Team member not found.' });
+  }
+  if (String(target.id) === String(user.id)) {
+    return sendJson(res, 400, {
+      error: 'Use Leave team to remove your own seat.',
+    });
+  }
+  if (teamRoleOf(user) === 'admin' && teamRoleOf(target) === 'admin') {
+    return sendJson(res, 403, {
+      error: 'Team admins can remove members. Only the owner can ' +
+        'remove another admin.',
+    });
+  }
+  const removed = await store.detachTeamMember(account.id, target.id);
+  if (!removed) return sendJson(res, 404, { error: 'Team member not found.' });
+  console.log('[nautilus] team seat removed:', account.email,
+    '->', removed.email);
+  sendJson(res, 200, { ok: true, team: await teamPayload(user) });
+}
+
+async function handleLeaveTeam(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to leave a team.' });
+  await readBody(req).catch(() => ({}));
+  if (teamRoleOf(user) === 'owner') {
+    return sendJson(res, 400, {
+      error: 'You own this account, so there is no team to leave.',
+    });
+  }
+  const detached = await store.detachTeamMember(user.teamOwnerId, user.id);
+  if (!detached) return sendJson(res, 404, { error: 'Seat not found.' });
+  await withAccount(detached);
+  console.log('[nautilus] team seat left:', detached.email);
+  sendJson(res, 200, { ok: true, user: publicUser(detached) });
+}
+
+async function handleTeamInvitePreview(req, res, url) {
+  const token = String(url.searchParams.get('token') || '');
+  if (!token) return sendJson(res, 400, { error: 'This invite link is incomplete.' });
+  const invite = await store.getTeamInviteByTokenHash(auth.hashToken(token));
+  if (!invite || !invite.owner) {
+    return sendJson(res, 404, { error: 'This invite link is not valid.' });
+  }
+  const existing = await store.getUserByEmail(invite.email);
+  const me = await currentUser(req);
+  sendJson(res, 200, {
+    ok: true,
+    invite: {
+      email: invite.email,
+      role: invite.role,
+      company: invite.owner.company,
+      ownerName: invite.owner.name,
+      expiresAt: invite.expiresAt,
+      expired: invite.expired,
+      accepted: Boolean(invite.acceptedAt),
+      accountExists: Boolean(existing),
+      signedInAsInvitee: Boolean(me &&
+        normEmail(me.email) === normEmail(invite.email)),
+    },
+  });
+}
+
+async function handleAcceptTeamInvite(req, res) {
+  const body = await readBody(req);
+  const token = String(body.token || '');
+  if (!token) return sendJson(res, 400, { error: 'This invite link is incomplete.' });
+  if (rateLimited('team-accept|' + clientIp(req), LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
+    return sendJson(res, 429, {
+      error: 'Too many attempts. Try again in a few minutes.',
+    });
+  }
+  const invite = await store.getTeamInviteByTokenHash(auth.hashToken(token));
+  if (!invite || !invite.owner || invite.acceptedAt || invite.expired) {
+    return sendJson(res, 400, {
+      error: 'This invite link is invalid, expired, or already used. ' +
+        'Ask for a fresh invite.',
+    });
+  }
+  const me = await currentUser(req);
+  const existing = await store.getUserByEmail(invite.email);
+
+  if (me) {
+    if (normEmail(me.email) !== normEmail(invite.email)) {
+      return sendJson(res, 409, {
+        error: 'This invite is for ' + invite.email + '. Log out and ' +
+          'accept it with that email.',
+      });
+    }
+    if (me.teamOwnerId) {
+      return sendJson(res, 409, {
+        error: String(me.teamOwnerId) === String(invite.ownerId)
+          ? 'You are already on this team.'
+          : 'You already have a seat on another team. Leave that team first.',
+      });
+    }
+    const ownTeam = await store.listTeam(me.id);
+    if (ownTeam.members.length > 1 || ownTeam.invites.length) {
+      return sendJson(res, 409, {
+        error: 'Your account already has its own team. Remove your ' +
+          'seats and pending invites before joining another team.',
+      });
+    }
+    const paid = (['starter', 'growth'].includes(me.plan) &&
+      ['active', 'trialing', 'past_due'].includes(me.subscriptionStatus)) ||
+      (me.plan === 'scale' && me.scaleStatus === 'active');
+    if (paid) {
+      return sendJson(res, 409, {
+        error: 'Your account has its own paid plan. Cancel it before ' +
+          'joining another team, so you are not billed twice.',
+      });
+    }
+    const joined = await store.acceptTeamInvite(auth.hashToken(token), me.id);
+    if (!joined) {
+      return sendJson(res, 400, { error: 'This invite is no longer valid.' });
+    }
+    await withAccount(joined.user);
+    console.log('[nautilus] team invite accepted:', joined.user.email,
+      '->', invite.owner.email);
+    return sendJson(res, 200, { ok: true, user: publicUser(joined.user) });
+  }
+
+  if (existing) {
+    return sendJson(res, 409, {
+      error: 'An account with that email already exists. Log in first, ' +
+        'then open the invite link again.',
+      code: 'login_first',
+    });
+  }
+  const name = String(body.name || '').trim().slice(0, 120);
+  const password = String(body.password || '');
+  if (!name) return sendJson(res, 400, { error: 'Enter your name.' });
+  if (password.length < 8) {
+    return sendJson(res, 400, {
+      error: 'Use a password of at least 8 characters.',
+    });
+  }
+  if (password.length > 128) {
+    return sendJson(res, 400, { error: 'That password is too long.' });
+  }
+  const created = await store.createUser({
+    email: invite.email,
+    passwordHash: await auth.hashPassword(password),
+    name,
+    company: invite.owner.company || '',
+    teamOwnerId: invite.ownerId,
+    teamRole: invite.role,
+    // The invite link proves control of the inbox.
+    emailVerifiedAt: new Date(),
+  });
+  if (!created) {
+    return sendJson(res, 409, {
+      error: 'An account with that email already exists. Log in instead.',
+    });
+  }
+  const joined = await store.acceptTeamInvite(auth.hashToken(token), created.id);
+  if (!joined) {
+    return sendJson(res, 400, { error: 'This invite is no longer valid.' });
+  }
+  console.log('[nautilus] team invite accepted (new account):',
+    joined.user.email, '->', invite.owner.email);
+  return startSession(req, res, joined.user, 201);
+}
+
 // ---------- API keys + public API (incl. Gorgias) ----------
 const API_KEY_LIMIT = 5;
 const API_RATE_LIMIT = 300; // per key per hour, on top of the plan limit
@@ -1747,7 +2162,7 @@ async function handleListKeys(req, res) {
   const user = await currentUser(req);
   if (!user) return sendJson(res, 401, { error: 'Log in to manage API keys.' });
   if (!requireIntegrationAccess(res, user)) return;
-  sendJson(res, 200, { ok: true, keys: await store.listApiKeys(user.id), limit: API_KEY_LIMIT });
+  sendJson(res, 200, { ok: true, keys: await store.listApiKeys(accountOf(user).id), limit: API_KEY_LIMIT });
 }
 
 async function handleCreateKey(req, res) {
@@ -1760,7 +2175,7 @@ async function handleCreateKey(req, res) {
     return sendJson(res, 429, { error: 'Too many key creations. Try again in a few minutes.' });
   }
   const rawKey = 'naut_live_' + crypto.randomBytes(24).toString('base64url');
-  const record = await store.createApiKey(user.id, {
+  const record = await store.createApiKey(accountOf(user).id, {
     name,
     keyHash: auth.hashToken(rawKey),
     keyPrefix: rawKey.slice(0, 14),
@@ -1779,8 +2194,13 @@ async function handleCreateKey(req, res) {
 async function handleRevokeKey(req, res, keyId) {
   const user = await currentUser(req);
   if (!user) return sendJson(res, 401, { error: 'Log in to manage API keys.' });
+  if (teamRoleOf(user) === 'member') {
+    return sendJson(res, 403, {
+      error: 'Team members cannot manage API keys. Ask an owner or admin.',
+    });
+  }
   await readBody(req).catch(() => ({}));
-  const record = await store.revokeApiKey(user.id, keyId);
+  const record = await store.revokeApiKey(accountOf(user).id, keyId);
   if (!record) return sendJson(res, 404, { error: 'API key not found or already revoked.' });
   console.log('[nautilus] api key revoked:', user.email, record.prefix + '…' + record.last4);
   sendJson(res, 200, { ok: true, apiKey: record });
@@ -1949,7 +2369,7 @@ async function handleGetGorgiasConnection(req, res) {
   const user = await currentUser(req);
   if (!user) return sendJson(res, 401, { error: 'Log in to manage integrations.' });
   if (!requireIntegrationAccess(res, user)) return;
-  const conn = await store.getGorgiasConnection(user.id);
+  const conn = await store.getGorgiasConnection(accountOf(user).id);
   sendJson(res, 200, { ok: true, gorgias: publicGorgiasConnection(conn) });
 }
 
@@ -1972,7 +2392,7 @@ async function handleSaveGorgiasConnection(req, res) {
   if (!EMAIL_RE.test(email)) {
     return sendJson(res, 400, { error: 'Enter the Gorgias agent email that owns the API key.' });
   }
-  const existing = await store.getGorgiasConnection(user.id);
+  const existing = await store.getGorgiasConnection(accountOf(user).id);
   if (!apiKey && !existing) {
     return sendJson(res, 400, {
       error: 'Paste your Gorgias REST API key. In Gorgias it is under Settings, then REST API.',
@@ -1991,7 +2411,7 @@ async function handleSaveGorgiasConnection(req, res) {
     encrypted = existing.apiKeyEncrypted;
     last4 = existing.apiKeyLast4;
   }
-  const saved = await store.saveGorgiasConnection(user.id, {
+  const saved = await store.saveGorgiasConnection(accountOf(user).id, {
     subdomain, email, apiKeyEncrypted: encrypted, apiKeyLast4: last4,
   });
   console.log('[nautilus] gorgias connected:', user.email, subdomain + '.gorgias.com');
@@ -2001,8 +2421,13 @@ async function handleSaveGorgiasConnection(req, res) {
 async function handleDeleteGorgiasConnection(req, res) {
   const user = await currentUser(req);
   if (!user) return sendJson(res, 401, { error: 'Log in to manage integrations.' });
+  if (teamRoleOf(user) === 'member') {
+    return sendJson(res, 403, {
+      error: 'Team members cannot manage integrations. Ask an owner or admin.',
+    });
+  }
   await readBody(req).catch(() => ({}));
-  await store.deleteGorgiasConnection(user.id);
+  await store.deleteGorgiasConnection(accountOf(user).id);
   console.log('[nautilus] gorgias disconnected:', user.email);
   sendJson(res, 200, { ok: true, gorgias: { connected: false } });
 }
@@ -2015,7 +2440,7 @@ async function handleTestGorgiasConnection(req, res) {
   if (rateLimited('gorgias-test|' + user.id, 20, LOGIN_WINDOW_MS)) {
     return sendJson(res, 429, { error: 'Too many tests. Try again in a few minutes.' });
   }
-  const creds = await gorgiasCredsFor(user.id);
+  const creds = await gorgiasCredsFor(accountOf(user).id);
   if (!creds) {
     return sendJson(res, 400, { error: 'Save your Gorgias subdomain, email, and API key first.' });
   }
@@ -2435,6 +2860,11 @@ const billingNotConfigured = (res) =>
 async function handleBillingCheckout(req, res) {
   const user = await currentUser(req);
   if (!user) return sendJson(res, 401, { error: 'Log in to upgrade.' });
+  if (teamRoleOf(user) !== 'owner') {
+    return sendJson(res, 403, {
+      error: 'Only the account owner can change the plan or billing.',
+    });
+  }
   if (!stripe.billingConfigured()) return billingNotConfigured(res);
   const body = await readBody(req);
   const plan = String(body.plan || '').toLowerCase();
@@ -2469,6 +2899,11 @@ async function handleBillingCheckout(req, res) {
 async function handleBillingPortal(req, res) {
   const user = await currentUser(req);
   if (!user) return sendJson(res, 401, { error: 'Log in to manage billing.' });
+  if (teamRoleOf(user) !== 'owner') {
+    return sendJson(res, 403, {
+      error: 'Only the account owner can change the plan or billing.',
+    });
+  }
   if (!stripe.billingConfigured()) return billingNotConfigured(res);
   await readBody(req).catch(() => ({})); // drain body if any
   if (!user.stripeCustomerId) {
@@ -3006,6 +3441,11 @@ async function handleAdminSetPlan(req, res, userId) {
   }
   const checksLimit = (await stripe.getPricing(store))[plan].checksLimit;
   const before = await store.getUserById(userId);
+  if (before && before.teamOwnerId) {
+    return sendJson(res, 400, {
+      error: 'That login is a team seat. Change the plan on the account owner.',
+    });
+  }
   const user = await store.setUserPlan(userId, plan, checksLimit);
   if (!user) return sendJson(res, 404, { error: 'User not found.' });
   if (before && before.scaleStatus === 'pending' &&
@@ -3048,6 +3488,11 @@ async function handleAdminScale(req, res, userId) {
   }
   const user = await store.getUserById(userId);
   if (!user) return sendJson(res, 404, { error: 'User not found.' });
+  if (user.teamOwnerId) {
+    return sendJson(res, 400, {
+      error: 'That login is a team seat. Assign Scale to the account owner.',
+    });
+  }
   if (user.isSuspended) {
     return sendJson(res, 400, { error: 'That account is suspended. Reactivate it before assigning Scale.' });
   }
@@ -3264,6 +3709,12 @@ function adminUserDetail(detail) {
     usageResetAt: u.usageResetAt || null,
     usageThisMonth: detail.usageThisMonth,
     checksAllTime: detail.checksAllTime,
+    teamRole: teamRoleOf(u),
+    team: detail.team ? {
+      members: detail.team.members.map(publicTeamMember),
+      invites: detail.team.invites.map(publicTeamInvite),
+      seatLimit: seatLimitFor(u.plan),
+    } : null,
     recentChecks: detail.recentChecks,
     createdAt: u.createdAt,
   };
@@ -3295,7 +3746,9 @@ async function handleAdminResetUsage(req, res, userId) {
   const admin = await requireAdmin(req, res);
   if (!admin) return;
   await readBody(req).catch(() => ({}));
-  const user = await store.resetUserUsage(userId);
+  const target = await store.getUserById(userId).catch(() => null);
+  const user = await store.resetUserUsage(
+    target && target.teamOwnerId ? target.teamOwnerId : userId);
   if (!user) return sendJson(res, 404, { error: 'User not found.' });
   console.log('[nautilus] admin usage reset:', admin.email, '->', user.email);
   sendJson(res, 200, { ok: true, user: publicUser(user), usageResetAt: user.usageResetAt });
@@ -3723,6 +4176,7 @@ const PAGES = {
   '/reset-password': 'reset-password.html',
   '/forgot-password': 'forgot-password.html',
   '/verify-email': 'verify-email.html',
+  '/accept-invite': 'accept-invite.html',
   '/terms': 'terms.html',
   '/privacy': 'privacy.html',
   '/refunds': 'refunds.html',
@@ -3812,6 +4266,25 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/dashboard') return await handleDashboard(req, res);
     if (req.method === 'POST' && url.pathname === '/api/account/profile') return await handleUpdateProfile(req, res);
     if (req.method === 'POST' && url.pathname === '/api/account/notifications') return await handleUpdateNotifications(req, res);
+    if (req.method === 'GET' && url.pathname === '/api/team') return await handleGetTeam(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/team/invites') return await handleCreateTeamInvite(req, res);
+    if (req.method === 'GET' && url.pathname === '/api/team/invite') return await handleTeamInvitePreview(req, res, url);
+    if (req.method === 'POST' && url.pathname === '/api/team/accept') return await handleAcceptTeamInvite(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/team/leave') return await handleLeaveTeam(req, res);
+    const teamInviteMatch = url.pathname.match(/^\/api\/team\/invites\/([^/]+)(?:\/(resend))?$/);
+    if (teamInviteMatch && req.method === 'POST' && teamInviteMatch[2] === 'resend') {
+      return await handleResendTeamInvite(req, res, decodeURIComponent(teamInviteMatch[1]));
+    }
+    if (teamInviteMatch && req.method === 'DELETE' && !teamInviteMatch[2]) {
+      return await handleDeleteTeamInvite(req, res, decodeURIComponent(teamInviteMatch[1]));
+    }
+    const teamMemberMatch = url.pathname.match(/^\/api\/team\/members\/([^/]+)\/(role|remove)$/);
+    if (teamMemberMatch && req.method === 'POST' && teamMemberMatch[2] === 'role') {
+      return await handleTeamMemberRole(req, res, decodeURIComponent(teamMemberMatch[1]));
+    }
+    if (teamMemberMatch && req.method === 'POST' && teamMemberMatch[2] === 'remove') {
+      return await handleRemoveTeamMember(req, res, decodeURIComponent(teamMemberMatch[1]));
+    }
     if (req.method === 'POST' && url.pathname === '/api/admin/notifications') return await handleAdminUpdateNotifications(req, res);
     const checkFeedbackMatch = url.pathname.match(/^\/api\/checks\/([^/]+)\/feedback$/);
     if (checkFeedbackMatch && req.method === 'POST') {
