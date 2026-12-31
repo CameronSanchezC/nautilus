@@ -95,6 +95,7 @@ h2{font-family:var(--serif);font-weight:500;font-size:28px;margin-bottom:18px}
 /* ---------- account ---------- */
 .account dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 22px;font-size:15px}
 .account .field input{width:100%;box-sizing:border-box}
+.account .field input[readonly]{opacity:.72;cursor:default}
 .account dt{color:var(--muted)}
 .account dd{font-weight:600;word-break:normal;overflow-wrap:break-word;hyphens:none;min-width:0}
 .account dd.break-any{overflow-wrap:anywhere;word-break:break-all}
@@ -805,14 +806,16 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       <div class="kicker">Account</div>
       <div class="field" style="margin-top:14px">
         <label for="acc-name-input">Name</label>
-        <input id="acc-name-input" type="text" autocomplete="name" maxlength="120">
+        <input id="acc-name-input" readonly type="text" autocomplete="name" maxlength="120">
       </div>
       <div class="field">
         <label for="acc-company-input">Company</label>
-        <input id="acc-company-input" type="text" autocomplete="organization" maxlength="120">
+        <input id="acc-company-input" readonly type="text" autocomplete="organization" maxlength="120">
       </div>
       <div class="billing-actions" style="margin-top:0">
-        <button class="btn btn-sm" type="button" id="acc-save-profile">Save profile</button>
+        <button class="btn btn-ghost btn-sm" type="button" id="acc-edit-profile">Edit profile</button>
+        <button class="btn btn-ghost btn-sm" type="button" id="acc-cancel-profile" style="display:none">Cancel</button>
+        <button class="btn btn-sm" type="button" id="acc-save-profile" style="display:none">Save profile</button>
       </div>
       <p class="note" id="acc-profile-status" role="status" aria-live="polite" style="margin-top:10px"></p>
       <dl style="margin-top:18px">
@@ -820,7 +823,7 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
         <dt>Plan</dt><dd id="acc-plan">-</dd>
         <dt>Status</dt><dd id="acc-status">-</dd>
       </dl>
-      <p class="note" style="margin-top:10px">Email is your login and cannot be changed here.</p>
+      <p class="note" style="margin-top:10px">Email is your login and cannot be changed here. Contact <a href="mailto:support@nautiluscx.com">support@nautiluscx.com</a> to change it.</p>
     </div>
     <div class="card">
       <div class="kicker">Your checks</div>
@@ -1218,9 +1221,19 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
   })();
 
   // Profile form (name and company only; email is the login and is
-  // read-only here). Unsaved edits survive a dashboard reload, e.g.
-  // after running a check, until they are saved.
+  // read-only here). Fields stay locked until Edit profile; Cancel
+  // restores the saved values and Save locks them again.
   var profileDirty = false;
+  var profileEditing = false;
+  var savedProfile = { name: "", company: "" };
+  function setProfileEditing(editing){
+    profileEditing = editing;
+    $("acc-name-input").readOnly = !editing;
+    $("acc-company-input").readOnly = !editing;
+    $("acc-edit-profile").style.display = editing ? "none" : "";
+    $("acc-cancel-profile").style.display = editing ? "" : "none";
+    $("acc-save-profile").style.display = editing ? "" : "none";
+  }
   function applyProfile(u){
     $("greeting").textContent = u.name
       ? "Welcome, " + u.name.split(" ")[0] + "." : "Your checks.";
@@ -1234,9 +1247,10 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       hc.textContent = "";
       hc.style.display = "none";
     }
-    if (!profileDirty) {
-      $("acc-name-input").value = u.name || "";
-      $("acc-company-input").value = u.company || "";
+    savedProfile = { name: u.name || "", company: u.company || "" };
+    if (!profileEditing) {
+      $("acc-name-input").value = savedProfile.name;
+      $("acc-company-input").value = savedProfile.company;
     }
   }
   ["acc-name-input", "acc-company-input"].forEach(function(id){
@@ -1244,6 +1258,18 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       profileDirty = true;
       $("acc-profile-status").textContent = "";
     });
+  });
+  $("acc-edit-profile").addEventListener("click", function(){
+    setProfileEditing(true);
+    $("acc-profile-status").textContent = "";
+    $("acc-name-input").focus();
+  });
+  $("acc-cancel-profile").addEventListener("click", function(){
+    $("acc-name-input").value = savedProfile.name;
+    $("acc-company-input").value = savedProfile.company;
+    profileDirty = false;
+    $("acc-profile-status").textContent = "";
+    setProfileEditing(false);
   });
   $("acc-save-profile").addEventListener("click", function(){
     var btn = $("acc-save-profile");
@@ -1255,7 +1281,7 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       $("acc-name-input").focus();
       return;
     }
-    btn.disabled = true; btn.textContent = "Saving…";
+    btn.disabled = true; btn.textContent = "Saving…"; $("acc-cancel-profile").disabled = true;
     status.textContent = "";
     fetch("/api/account/profile", { method:"POST",
       headers:{ "Content-Type":"application/json" },
@@ -1264,12 +1290,13 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       .then(function(res){
         if (!res.ok) throw new Error(res.d.error || "Could not save your profile.");
         profileDirty = false;
+        setProfileEditing(false);
         applyProfile(res.d.user);
         if (lastDash) lastDash.user = res.d.user;
         status.textContent = "Profile saved.";
       })
       .catch(function(e){ status.textContent = e.message; })
-      .finally(function(){ btn.disabled = false; btn.textContent = "Save profile"; });
+      .finally(function(){ btn.disabled = false; btn.textContent = "Save profile"; $("acc-cancel-profile").disabled = false; });
   });
 
   function load(){
