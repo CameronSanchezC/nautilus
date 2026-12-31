@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accept your invite | Nautilus</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#f4f5f3;--ink:#08131a;--teal:#2e5a5e;--teal-soft:#e3ecea;--muted:#5a6a6e;--line:#dde2de;--card:#fff;--red:#a33b2e;--shadow:0 18px 44px rgba(8,19,26,.09),0 2px 8px rgba(8,19,26,.05);--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+header{border-bottom:1px solid var(--line)}
+.header-in{max-width:1120px;margin:0 auto;padding:0 28px;height:68px;display:flex;align-items:center}
+.brand{display:flex;align-items:center;gap:12px}
+
+
+.brand-name{font-size:14px;letter-spacing:.24em;font-weight:700}
+.brand-sub{font-size:11px;letter-spacing:.24em;color:var(--muted);font-weight:600}
+main{max-width:560px;margin:0 auto;padding:72px 28px 90px}
+.eyebrow{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--teal);font-weight:600;margin-bottom:14px}
+h1{font-family:var(--serif);font-weight:500;font-size:42px;line-height:1.12;margin-bottom:14px}
+.sub{color:#3c4c51;margin-bottom:34px}
+.panel{background:var(--card);border-radius:24px;box-shadow:var(--shadow);padding:40px}
+label{display:block;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#33454b;margin:0 0 8px}
+input{width:100%;border:1px solid #c9d2cd;border-radius:12px;padding:13px 16px;font-size:15.5px;font-family:var(--sans);background:#fbfcfb;color:var(--ink)}
+input:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal)}
+.field{margin-bottom:20px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:560px){.two{grid-template-columns:1fr}.panel{padding:30px 24px}}
+.hint{font-size:13px;color:var(--muted);margin-top:6px}
+.btn{display:inline-block;width:100%;text-align:center;border-radius:999px;padding:14px 28px;font-size:15px;font-weight:600;cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:#fff;font-family:var(--sans)}
+.btn:hover{background:var(--teal);border-color:var(--teal)}
+.btn[disabled]{opacity:.55;cursor:wait}
+.err{color:var(--red);font-size:14.5px;font-weight:600;margin-top:16px;display:none}
+.switch{margin-top:26px;text-align:center;color:#3c4c51;font-size:15px}
+.switch a{color:var(--teal);font-weight:700}
+
+/* Italic serif wordmark */
+.brand{gap:0;text-decoration:none;color:inherit}
+.brand-name{display:inline-block;font-family:var(--serif,Georgia,"Times New Roman",serif);font-style:italic;font-weight:500;font-size:29px;line-height:1;letter-spacing:-.01em;text-transform:none;color:inherit;white-space:nowrap}
+.brand:hover footer .brand-name{font-size:33px}
+@media(max-width:640px){.brand-name{font-size:25px}footer .brand-name{font-size:28px}}
+@media(prefers-reduced-motion:reduce){}
+</style>
+</head>
+<body>
+<header><div class="header-in">
+  <a class="brand" href="https://nautiluscx.com/" aria-label="Nautilus home">
+    <span class="brand-name">Nautilus</span>
+  </a>
+</div></header>
+<main>
+  <div class="eyebrow">Team invite</div>
+  <h1 id="title">Join the team.</h1>
+  <p class="sub" id="sub">Loading your invite…</p>
+  <div class="panel">
+    <form id="signup-form">
+      <div class="field" id="name-field"><label for="name">Your name</label>
+        <input id="name" type="text" autocomplete="name" required></div>
+      <div class="field"><label for="email">Work email</label>
+        <input id="email" type="email" autocomplete="email" readonly required></div>
+      <div class="field" id="password-field"><label for="password">Choose a password</label>
+        <input id="password" type="password" autocomplete="new-password" minlength="8" required>
+        <div class="hint">At least 8 characters.</div></div>
+      <button class="btn" id="btn" type="submit">Accept invite</button>
+      <p class="hint" style="text-align:center;margin-top:14px">By creating an account you agree to our <a href="/terms" style="color:var(--teal);font-weight:700">Terms of Service</a> and <a href="/privacy" style="color:var(--teal);font-weight:700">Privacy Policy</a>.</p>
+      <div class="err" id="err"></div>
+    </form>
+  </div>
+  <p class="switch">Already have an account? <a href="/login">Log in</a></p>
+</main>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var token = new URLSearchParams(location.search).get("token") || "";
+  var invite = null;
+  function fail(msg){
+    var err = $("err"); err.textContent = msg; err.style.display = "block";
+  }
+  if (!token) { $("sub").textContent = "This invite link is incomplete."; $("btn").disabled = true; }
+  else fetch("/api/team/invite?token=" + encodeURIComponent(token))
+    .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
+    .then(function(res){
+      if (!res.ok) throw new Error(res.d.error || "This invite link is not valid.");
+      invite = res.d.invite;
+      var team = invite.company ? "the " + invite.company + " team" : "the team";
+      $("title").textContent = "Join " + team + ".";
+      $("email").value = invite.email;
+      if (invite.accepted) { $("sub").textContent = "This invite was already accepted. Log in to open your dashboard."; $("btn").disabled = true; return; }
+      if (invite.expired) { $("sub").textContent = "This invite expired. Ask for a fresh invite."; $("btn").disabled = true; return; }
+      if (invite.signedInAsInvitee) {
+        $("sub").textContent = "You are signed in as " + invite.email + ". Accept to join as " + invite.role + " and share the team plan, checks, and history.";
+        $("name-field").style.display = "none"; $("name").required = false;
+        $("password-field").style.display = "none"; $("password").required = false;
+      } else if (invite.accountExists) {
+        $("sub").textContent = "An account with " + invite.email + " already exists. Log in first, then open this invite link again.";
+        $("name-field").style.display = "none"; $("name").required = false;
+        $("password-field").style.display = "none"; $("password").required = false;
+        $("btn").textContent = "Log in";
+      } else {
+        $("sub").textContent = "Accept to join as " + invite.role + ". Your seat shares the team plan, monthly checks, and check history.";
+      }
+    })
+    .catch(function(e){ $("sub").textContent = e.message; $("btn").disabled = true; });
+  $("signup-form").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var err = $("err"); err.style.display = "none";
+    if (invite && invite.accountExists && !invite.signedInAsInvitee) {
+      location.href = "/login"; return;
+    }
+    var btn = $("btn"); btn.disabled = true; btn.textContent = "Joining…";
+    fetch("/api/team/accept", { method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({
+        token: token,
+        name: $("name").value.trim(),
+        password: $("password").value
+      }) })
+      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
+      .then(function(res){
+        if (!res.ok) throw new Error(res.d.error || "Could not accept this invite.");
+        location.href = "/dashboard";
+      })
+      .catch(function(e){ fail(e.message); })
+      .finally(function(){ btn.disabled = false; btn.textContent = "Accept invite"; });
+  });
+})();
+</script>
+</body>
+</html>

@@ -42,6 +42,12 @@ h2{font-family:var(--serif);font-weight:500;font-size:28px;margin-bottom:18px}
 .kicker{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--teal);font-weight:700;margin-bottom:14px}
 .note{color:var(--text-3);font-size:14.5px}
 /* Notification toggles: label and plain description left, switch right. */
+.team-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 0;border-top:1px solid var(--line)}
+.team-row:first-child{border-top:0}
+.team-who{flex:1;min-width:200px}
+.team-who strong{display:block;color:var(--ink)}
+.team-who span{display:block;font-size:14px;color:var(--text-3)}
+.team-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .notify-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 0;border-top:1px solid var(--line)}
 .notify-row:first-of-type{border-top:0}
 .notify-copy{min-width:0}
@@ -595,6 +601,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   <div class="side-label">Settings</div>
   <button class="side-item" type="button" data-nav="billing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19"/></svg>Billing</button>
   <button class="side-item" type="button" data-nav="account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-3.6 4.5-5.5 8-5.5s6.5 1.9 8 5.5"/></svg>Account</button>
+  <button class="side-item" type="button" data-nav="team"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 15.2c2.4.3 4.3 1.9 5 4.3"/></svg>Team</button>
   <a class="side-item" href="/admin" id="admin-nav" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/></svg>Admin</a>
   <button class="side-item theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false"><svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4L19 19M19 5l-1.6 1.6M6.6 17.4L5 19"/></svg>Night mode<span class="theme-state" id="theme-state">Off</span></button>
   <button class="side-item" id="logout" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>Log out</button>
@@ -964,6 +971,39 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     </div>
   </div>
 </section>
+<section class="section" data-section="team">
+  <div class="section-head"><div class="eyebrow2">Team</div><h1>Team seats.</h1><p>Everyone here shares the same plan, monthly checks, and check history. Each person signs in with their own email and password.</p></div>
+  <div class="panel" id="team-panel">
+    <div class="kicker">Team</div>
+    <div class="panel-head">
+      <span class="ic ic-sky" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 15.2c2.4.3 4.3 1.9 5 4.3"/></svg></span>
+      <h2>People</h2>
+    </div>
+    <p class="note" id="team-summary" style="margin:10px 0 18px">Loading your team…</p>
+    <div id="team-members"><p class="empty">Loading…</p></div>
+    <div id="team-invites-wrap" style="display:none">
+      <h3 style="font-family:var(--sans);font-weight:500;letter-spacing:-.02em;font-size:22px;margin:30px 0 6px">Pending invites</h3>
+      <div id="team-invites"></div>
+    </div>
+    <div id="team-invite-form" style="display:none">
+      <h3 style="font-family:var(--sans);font-weight:500;letter-spacing:-.02em;font-size:22px;margin:30px 0 6px">Invite a teammate</h3>
+      <p class="note">They get an email link, set their own password, and land in this dashboard. Admins can invite people and manage integrations. Members can run checks and see history. Only the owner can change billing or roles.</p>
+      <div class="billing-actions" style="align-items:center">
+        <input type="email" id="team-invite-email" placeholder="teammate@yourstore.com" maxlength="254" aria-label="Teammate email" style="flex:1;min-width:220px">
+        <select id="team-invite-role" aria-label="Teammate role">
+          <option value="member">Member</option>
+          <option value="admin">Admin</option>
+        </select>
+        <button class="btn" type="button" id="team-invite-send">Send invite</button>
+      </div>
+      <p class="note" id="team-invite-link" style="margin-top:10px;word-break:break-all"></p>
+    </div>
+    <p class="note" id="team-status" role="status" aria-live="polite" style="margin-top:14px"></p>
+    <div class="billing-actions" id="team-leave-wrap" style="display:none">
+      <button class="btn btn-ghost btn-sm" type="button" id="team-leave">Leave this team</button>
+    </div>
+  </div>
+</section>
 </main>
 </div>
 <div class="drawer-scrim" id="drawer-scrim"></div>
@@ -999,7 +1039,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   var feedbackOverrides = {};
 
   // ---------- sidebar nav + hash routing ----------
-  var SECTIONS = ["overview", "check", "history", "integrations", "billing", "account"];
+  var SECTIONS = ["overview", "check", "history", "integrations", "billing", "team", "account"];
   function showSection(name, push){
     if (SECTIONS.indexOf(name) === -1) name = "overview";
     document.querySelectorAll("[data-section]").forEach(function(s){
@@ -1149,6 +1189,11 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   function applyIntegrationLock(u){
     integrationsLocked = !(u && u.integrationsAccess);
     if (!integrationsLocked) return;
+    if (u && u.team && u.team.role === "member") {
+      $("integrations-locked").querySelector("p").innerHTML =
+        "<strong>Integrations are managed by owners and admins.</strong> " +
+        "Your seat can run checks and see history. Ask an owner or admin to connect Gorgias or create API keys.";
+    }
     $("integrations-locked").style.display = "";
     ["key-name", "key-create", "gorgias-subdomain", "gorgias-email",
      "gorgias-api-key", "gorgias-save", "gorgias-test"].forEach(function(id){
@@ -1257,7 +1302,8 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         riskCell = '<div class="risk"><span class="meter"><i style="width:' + r + "%;background:" + col + '"></i></span>' +
           '<span class="num">' + esc(c.risk) + " / 100</span></div>";
       }
-      var src = esc(c.source || "dashboard") + (c.ticketId ? " · #" + esc(c.ticketId) : "");
+      var src = esc(c.source || "dashboard") + (c.ticketId ? " · #" + esc(c.ticketId) : "") +
+        (c.checkedByEmail ? " · " + esc(c.checkedByEmail) : "");
       var fb = c.feedback
         ? '<span class="fb-chip ' + esc(c.feedback.label) + '">' +
           (c.feedback.label === "wrong" ? "Reported wrong" : "Marked correct") + "</span>"
@@ -1317,6 +1363,14 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     $("acc-status").textContent = cap(status);
     var box = $("billing-actions");
     box.innerHTML = "";
+    if (u.team && u.team.role !== "owner") {
+      $("billing-summary").textContent = "Your team is on the " + cap(u.plan) +
+        " plan (" + d.usage.limit.toLocaleString("en-US") +
+        " checks/month, shared by the whole team).";
+      $("billing-note").textContent =
+        "Only the account owner (" + u.team.ownerEmail + ") can change the plan or billing.";
+      return;
+    }
     var planName = cap(u.plan);
     var scalePrice = (u.plan === "scale" && u.scaleAmountCents)
       ? " at " + planPriceLabel({ scale: {
@@ -1395,7 +1449,9 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     $("acc-name-input").readOnly = !editing;
     $("acc-company-input").readOnly = !editing;
     $("acc-name-input").style.display = editing ? "" : "none";
-    $("acc-company-input").style.display = editing ? "" : "none";
+    var isSeat = lastDash && lastDash.user && lastDash.user.team &&
+      lastDash.user.team.role !== "owner";
+    $("acc-company-input").style.display = editing && !isSeat ? "" : "none";
     $("acc-name-value").style.display = editing ? "none" : "";
     $("acc-company-value").style.display = editing ? "none" : "";
     $("acc-edit-profile").style.display = editing ? "none" : "";
@@ -1458,7 +1514,9 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     status.textContent = "";
     fetch("/api/account/profile", { method:"POST",
       headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ name: name, company: company }) })
+      body: JSON.stringify(lastDash && lastDash.user && lastDash.user.team &&
+        lastDash.user.team.role !== "owner"
+        ? { name: name } : { name: name, company: company }) })
       .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
       .then(function(res){
         if (!res.ok) throw new Error(res.d.error || "Could not save your profile.");
@@ -1625,6 +1683,133 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       });
     });
 
+  // ---------- team seats ----------
+  var lastTeam = null;
+  function teamRoleLabel(role){
+    return role === "owner" ? "Owner" : role === "admin" ? "Admin" : "Member";
+  }
+  function renderTeam(team){
+    lastTeam = team;
+    var me = lastDash && lastDash.user;
+    $("team-summary").textContent =
+      team.seatsUsed + " of " + team.seatLimit + " seats used on the " +
+      cap(team.plan) + " plan. You are " +
+      (team.role === "owner" ? "the owner" : "a " + team.role) + ".";
+    $("team-members").innerHTML = team.members.map(function(m){
+      var isMe = me && String(m.id) === String(me.id);
+      var controls = "";
+      if (team.role === "owner" && m.role !== "owner") {
+        controls =
+          '<select data-team-role="' + esc(m.id) + '" aria-label="Role for ' + esc(m.email) + '">' +
+          '<option value="member"' + (m.role === "member" ? " selected" : "") + '>Member</option>' +
+          '<option value="admin"' + (m.role === "admin" ? " selected" : "") + '>Admin</option></select>' +
+          '<button class="btn btn-ghost btn-sm" type="button" data-team-remove="' + esc(m.id) + '">Remove</button>';
+      } else if (team.canManage && !isMe && m.role === "member") {
+        controls = '<button class="btn btn-ghost btn-sm" type="button" data-team-remove="' + esc(m.id) + '">Remove</button>';
+      }
+      return '<div class="team-row"><div class="team-who"><strong>' +
+        esc(m.name || m.email) + (isMe ? " (you)" : "") + "</strong>" +
+        '<span>' + esc(m.email) + "</span></div>" +
+        '<span class="src-chip">' + teamRoleLabel(m.role) + "</span>" +
+        '<span class="team-controls">' + controls + "</span></div>";
+    }).join("");
+    var invitesWrap = $("team-invites-wrap");
+    if (team.canManage && team.invites.length) {
+      invitesWrap.style.display = "";
+      $("team-invites").innerHTML = team.invites.map(function(inv){
+        return '<div class="team-row"><div class="team-who"><strong>' +
+          esc(inv.email) + "</strong><span>Invited as " + esc(inv.role) +
+          ", expires " + esc(new Date(inv.expiresAt).toLocaleDateString("en-US",
+            { month:"short", day:"numeric" })) + "</span></div>" +
+          '<span class="team-controls">' +
+          '<button class="btn btn-ghost btn-sm" type="button" data-invite-resend="' + esc(inv.id) + '">Resend</button>' +
+          '<button class="btn btn-ghost btn-sm" type="button" data-invite-revoke="' + esc(inv.id) + '">Revoke</button>' +
+          "</span></div>";
+      }).join("");
+    } else {
+      invitesWrap.style.display = "none";
+      $("team-invites").innerHTML = "";
+    }
+    $("team-invite-form").style.display = team.canManage ? "" : "none";
+    $("team-leave-wrap").style.display = team.role === "owner" ? "none" : "";
+    bindTeamControls();
+  }
+  function teamPost(path, body, done){
+    var status = $("team-status");
+    fetch(path, { method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify(body || {}) })
+      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
+      .then(function(res){
+        if (!res.ok) throw new Error(res.d.error || "That did not work.");
+        if (done) done(res.d);
+        if (res.d.team) renderTeam(res.d.team);
+      })
+      .catch(function(e){ status.textContent = e.message; });
+  }
+  function bindTeamControls(){
+    document.querySelectorAll("[data-team-role]").forEach(function(sel){
+      sel.addEventListener("change", function(){
+        teamPost("/api/team/members/" + encodeURIComponent(sel.getAttribute("data-team-role")) + "/role",
+          { role: sel.value },
+          function(){ $("team-status").textContent = "Role updated."; });
+      });
+    });
+    document.querySelectorAll("[data-team-remove]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if (!confirm("Remove this seat? They keep their login as a free account, but lose this team's plan and history.")) return;
+        teamPost("/api/team/members/" + encodeURIComponent(btn.getAttribute("data-team-remove")) + "/remove", {},
+          function(){ $("team-status").textContent = "Seat removed."; });
+      });
+    });
+    document.querySelectorAll("[data-invite-resend]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        teamPost("/api/team/invites/" + encodeURIComponent(btn.getAttribute("data-invite-resend")) + "/resend", {},
+          function(d){
+            $("team-status").textContent = d.emailSent
+              ? "Invite resent." : "Invite link refreshed. Email is not configured, so send them the link below.";
+            $("team-invite-link").textContent = d.inviteUrl || "";
+          });
+      });
+    });
+    document.querySelectorAll("[data-invite-revoke]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        fetch("/api/team/invites/" + encodeURIComponent(btn.getAttribute("data-invite-revoke")),
+          { method:"DELETE" })
+          .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
+          .then(function(res){
+            if (!res.ok) throw new Error(res.d.error || "Could not revoke that invite.");
+            renderTeam(res.d.team);
+            $("team-status").textContent = "Invite revoked.";
+          })
+          .catch(function(e){ $("team-status").textContent = e.message; });
+      });
+    });
+  }
+  function loadTeam(){
+    fetch("/api/team").then(function(r){
+      return r.ok ? r.json() : null;
+    }).then(function(team){
+      if (team) renderTeam(team);
+    }).catch(function(){});
+  }
+  $("team-invite-send").addEventListener("click", function(){
+    var email = $("team-invite-email").value.trim();
+    if (!email) { $("team-status").textContent = "Enter their work email."; return; }
+    teamPost("/api/team/invites",
+      { email: email, role: $("team-invite-role").value },
+      function(d){
+        $("team-invite-email").value = "";
+        $("team-status").textContent = d.emailSent
+          ? "Invite sent to " + email + "."
+          : "Invite created. Email is not configured, so send them the link below.";
+        $("team-invite-link").textContent = d.inviteUrl || "";
+      });
+  });
+  $("team-leave").addEventListener("click", function(){
+    if (!confirm("Leave this team? Your login becomes its own free account and you lose the team plan and history.")) return;
+    teamPost("/api/team/leave", {}, function(){ location.reload(); });
+  });
+
   function load(){
     fetch("/api/dashboard").then(function(r){
       if (r.status === 401) { location.href = "/login"; return null; }
@@ -1659,6 +1844,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       renderUsage(d.usage);
       renderBilling(d);
       renderHistory(d.checks);
+      loadTeam();
     }).catch(function(){
       $("history").innerHTML = '<p class="empty">Could not load your dashboard. Refresh to try again.</p>';
       $("breakdown").innerHTML = '<p class="empty">Could not load your checks. Refresh to try again.</p>';

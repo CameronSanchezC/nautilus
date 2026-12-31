@@ -364,6 +364,10 @@ html[data-theme="dark"] html[data-theme="dark"] .drawer-scrim{background:rgba(0,
 .theme-toggle{margin-top:14px}
 .theme-state{margin-left:auto;font-size:12.5px;font-weight:700;color:var(--sage-dark)}
 html[data-theme="dark"] .theme-state{color:var(--sage)}
+.party-state{margin-left:auto;font-size:12.5px;font-weight:700;color:var(--sage-dark)}
+html[data-theme="dark"] .party-state{color:var(--sage)}
+.party-toggle[aria-pressed="true"]{color:#ff2e88}
+.party-lasers{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:200}
 .theme-toggle .ic-sun{display:none}
 html[data-theme="dark"] .theme-toggle .ic-sun{display:block}
 html[data-theme="dark"] .theme-toggle .ic-moon{display:none}
@@ -715,6 +719,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   <a class="side-item" href="/dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/></svg>Back to dashboard</a>
   <a class="side-item" href="https://nautiluscx.com/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>View website</a>
   <button class="side-item theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false"><svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4L19 19M19 5l-1.6 1.6M6.6 17.4L5 19"/></svg>Night mode<span class="theme-state" id="theme-state">Off</span></button>
+  <button class="side-item party-toggle" id="party-toggle" type="button" aria-label="Turn party mode on" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="2.4"/></svg>Party mode<span class="party-state" id="party-state">Off</span></button>
   <button class="side-item" id="logout" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>Log out</button>
   <div class="side-foot">Nautilus admin.<br>Only your email gets in here.</div>
 </nav>
@@ -1771,6 +1776,19 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       "<dt>Renews</dt><dd>" + esc(c.currentPeriodEnd ? date(c.currentPeriodEnd) : "-") + "</dd>" +
       "<dt>Usage</dt><dd>" + esc(c.usageThisMonth) + " / " + esc(c.checksLimit) +
         " this month · " + esc(c.checksAllTime) + " all time</dd>" +
+      "<dt>Team</dt><dd>" + (c.team
+        ? esc(c.team.members.length + c.team.invites.length) + " of " +
+          esc(c.team.seatLimit) + " seats" +
+          (c.team.members.length > 1
+            ? ": " + c.team.members.map(function(m){
+                return esc(m.email) + " (" + esc(m.role) + ")";
+              }).join(", ")
+            : "") +
+          (c.team.invites.length
+            ? " · " + esc(c.team.invites.length) + " pending invite" +
+              (c.team.invites.length === 1 ? "" : "s")
+            : "")
+        : "Seat on another account") + "</dd>" +
       "<dt>Two-factor</dt><dd>" + (c.twoFactorEnabled
         ? "On · " + esc(c.recoveryCodesRemaining || 0) + " recovery codes left"
         : "Off") + "</dd>" +
@@ -2885,6 +2903,97 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     sync();
   });
   sync();
+})();
+</script>
+<script>
+/* Party mode: admin only. Lasers everywhere, purely decorative.
+   The canvas never blocks clicks, and Esc turns it off. */
+(function(){
+  var btn=document.getElementById("party-toggle");
+  if(!btn)return;
+  var state=document.getElementById("party-state");
+  var canvas=null,ctx=null,raf=null,on=false;
+  var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var colors=["#ff2e88","#00e5ff","#76ff03","#ffea00","#d500f9","#ff6d00","#2979ff","#00e676"];
+  function resize(){
+    if(!canvas)return;
+    var dpr=Math.min(window.devicePixelRatio||1,2);
+    canvas.width=Math.floor(window.innerWidth*dpr);
+    canvas.height=Math.floor(window.innerHeight*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  function beam(x,y,angle,len,color,width){
+    var x2=x+Math.cos(angle)*len,y2=y+Math.sin(angle)*len;
+    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap="round";
+    ctx.shadowColor=color;ctx.shadowBlur=18;
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke();
+    ctx.shadowBlur=0;
+    ctx.fillStyle=color;
+    ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(x2,y2,3,0,Math.PI*2);ctx.fill();
+  }
+  function draw(t){
+    if(!on)return;
+    var w=window.innerWidth,h=window.innerHeight;
+    var diag=Math.hypot(w,h);
+    var time=reduced?0:t/1000;
+    ctx.clearRect(0,0,w,h);
+    ctx.globalCompositeOperation="lighter";
+    ctx.globalAlpha=0.85;
+    var emitters=[
+      [0,0],[w,0],[0,h],[w,h],
+      [w/2,0],[w/2,h],[0,h/2],[w,h/2]
+    ];
+    for(var i=0;i<emitters.length;i++){
+      var base=Math.atan2(h/2-emitters[i][1],w/2-emitters[i][0]);
+      for(var j=0;j<3;j++){
+        var sweep=Math.sin(time*(0.7+j*0.35)+i*1.7+j*2.1)*0.85;
+        beam(emitters[i][0],emitters[i][1],base+sweep,diag,colors[(i+j)%colors.length],j===0?3:1.6);
+      }
+    }
+    /* Sparkles drifting through the beams. */
+    for(var k=0;k<70;k++){
+      var sx=(k*137.5+time*(18+(k%5)*7))%(w+40)-20;
+      var sy=(k*89.3+Math.sin(time*1.4+k)*26)%(h+40);
+      if(sy<0)sy+=h+40;
+      ctx.fillStyle=colors[k%colors.length];
+      ctx.globalAlpha=0.35+0.45*Math.abs(Math.sin(time*2.2+k));
+      ctx.beginPath();ctx.arc(sx,sy,1.8,0,Math.PI*2);ctx.fill();
+    }
+    ctx.globalAlpha=1;
+    ctx.globalCompositeOperation="source-over";
+    if(!reduced)raf=requestAnimationFrame(draw);
+  }
+  function setParty(next){
+    on=next;
+    btn.setAttribute("aria-pressed",on?"true":"false");
+    btn.setAttribute("aria-label",on?"Turn party mode off":"Turn party mode on");
+    if(state)state.textContent=on?"On":"Off";
+    if(on){
+      if(!canvas){
+        canvas=document.createElement("canvas");
+        canvas.className="party-lasers";
+        canvas.setAttribute("aria-hidden","true");
+        document.body.appendChild(canvas);
+        ctx=canvas.getContext("2d");
+        window.addEventListener("resize",resize);
+      }
+      canvas.style.display="block";
+      resize();
+      raf=requestAnimationFrame(draw);
+    }else{
+      if(raf)cancelAnimationFrame(raf);
+      raf=null;
+      if(canvas){
+        canvas.style.display="none";
+        if(ctx)ctx.clearRect(0,0,window.innerWidth,window.innerHeight);
+      }
+    }
+  }
+  btn.addEventListener("click",function(){setParty(!on);});
+  document.addEventListener("keydown",function(e){
+    if(on&&(e.key==="Escape"||e.key==="Esc"))setParty(false);
+  });
 })();
 </script>
 </body>
