@@ -164,7 +164,17 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   values are trimmed with inner whitespace collapsed, and anything over
   120 characters is a 400. Unauthenticated is a 401.
 - Sessions are opaque tokens in an httpOnly, SameSite=Lax cookie (Secure on
-  HTTPS), stored server-side as SHA-256 hashes, 30-day sliding expiry (activity renews it, like Shopify; only 30 days of inactivity logs you out).
+  HTTPS), stored server-side as SHA-256 hashes in Postgres, 30-day sliding
+  expiry (activity renews it, like Shopify; only 30 days of inactivity logs
+  you out). Deploys do not log anyone out: sessions are not in process
+  memory, boot migrations run under an advisory lock so overlapping
+  instances cannot race them, transient Postgres drops retry once on
+  session reads/writes, SIGTERM drains in-flight requests, and the
+  dashboard retries a deploy-switchover 502 instead of treating it as a
+  logout (only a 401 goes to login). If `DATABASE_URL` ever goes missing
+  on Render the app refuses to boot rather than fall back to the ephemeral
+  file store, which a deploy would wipe; `ALLOW_EPHEMERAL_STORE=1`
+  overrides that guard deliberately.
 - Two hosts, one app: `nautiluscx.com` is the marketing site and
   `app.nautiluscx.com` is login, signup, dashboard, and admin. The
   session cookie is host-only (no `Domain`), so signing in on the app

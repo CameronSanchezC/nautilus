@@ -7,6 +7,11 @@ services:
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
+      # Sessions and accounts live in Postgres. Without this the app
+      # refuses to boot on Render rather than fall back to the
+      # ephemeral file store, which a deploy would wipe.
+      - key: DATABASE_URL
+        sync: false
       - key: OPENAI_API_KEY
         sync: false
       - key: STRIPE_SECRET_KEY
@@ -21,10 +26,10 @@ services:
         value: gpt-6.2-sol
       - key: APP_URL
         value: https://nautiluscx.com
-      # Flip to "1" in the Render dashboard only after
-      # app.nautiluscx.com serves HTTPS (custom domain + DNS CNAME).
+      # app.nautiluscx.com is live (custom domain + DNS CNAME done
+      # Dec 30, 2026), so this matches the Render dashboard value.
       - key: APP_SUBDOMAIN_LIVE
-        value: "0"
+        value: "1"
       # Transactional email. Auto picks Resend when its key is set,
       # otherwise Google Workspace SMTP with an app password. With
       # neither set, sends are logged as skipped and nothing breaks.

@@ -4470,3 +4470,24 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, () => console.log('[nautilus] listening on port', PORT,
   process.env.DATABASE_URL ? '(postgres)' : '(file store)'));
+
+// Deploy shutdown: Render SIGTERMs the old instance once the new
+// one is healthy. Stop taking new requests, let in-flight ones
+// finish (a cut login response never delivers its session cookie,
+// so the customer looks logged out), then close the pool. Sessions
+// themselves live in Postgres and survive either way.
+let shuttingDown = false;
+function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log('[nautilus] ' + signal + ', draining connections');
+  const force = setTimeout(() => process.exit(0), 10000);
+  force.unref();
+  server.close(async () => {
+    await store.close().catch(() => {});
+    process.exit(0);
+  });
+  if (server.closeIdleConnections) server.closeIdleConnections();
+}
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
