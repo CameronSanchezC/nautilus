@@ -1,5 +1,6 @@
-// Photo-source phase 1 tests: internal reuse fingerprints, EXIF, and
-// screenshot signals. Local only, mock OpenAI, no external calls.
+// Local photo-source tests: internal reuse fingerprints, EXIF, and
+// screenshot signals. Google web matching is covered separately with
+// mocks in tests/google-vision.test.js.
 // Run: node --test tests/photo-source.test.js
 const test = require('node:test');
 const assert = require('node:assert');
@@ -187,6 +188,8 @@ test('reuse across accounts, recheck handling, demo never indexed', async (t) =>
       DATABASE_URL: '',
       OPENAI_API_KEY: 'test-key',
       OPENAI_BASE_URL: 'http://127.0.0.1:' + openAiPort + '/v1',
+      GOOGLE_CLOUD_VISION_API_KEY: '',
+      GOOGLE_CLOUD_VISION_API_BASE: '',
       INTEGRATION_SECRET_KEY: 'test-integration-secret',
       ADMIN_EMAILS: 'admin@example.com',
     },
@@ -317,7 +320,7 @@ test('reuse across accounts, recheck handling, demo never indexed', async (t) =>
 
 test('duplicate detection is built copy, privacy discloses fingerprints', () => {
   const html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
-  const at = html.indexOf('Duplicate photo detection');
+  const at = html.indexOf('Duplicate and web photo detection');
   assert.ok(at > -1);
   assert.ok(!html.slice(at, at + 120).includes('Coming soon'));
   assert.match(html, /photo fingerprint \(hashes, not the photo\)/);
@@ -325,9 +328,11 @@ test('duplicate detection is built copy, privacy discloses fingerprints', () => 
     path.join(root, 'public/privacy.html'), 'utf8');
   assert.match(privacy, /photo fingerprint/);
   assert.match(privacy, /do not identify the other account/);
+  assert.match(privacy, /Google Cloud Vision/);
+  assert.match(privacy, /metadata stripped/);
   for (const file of ['public/index.html', 'public/dashboard.html',
     'public/admin.html', 'public/privacy.html', 'server.js',
-    'lib/photo-source.js', 'lib/store.js']) {
+    'lib/photo-source.js', 'lib/google-vision.js', 'lib/store.js']) {
     const text = fs.readFileSync(path.join(root, file), 'utf8');
     assert.ok(!text.includes('—'), file + ' contains an em dash');
   }

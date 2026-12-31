@@ -88,7 +88,7 @@ test('pricing facts preserved', () => {
     'Every account gets 20 free checks a month, no card. ' +
       'Paid plans are founding prices: early teams lock them in ' +
       'and help decide what we build next.',
-    'Duplicate photo detection', '25 team seats',
+    'Duplicate and web photo detection', '25 team seats',
     'Custom rules for your team', 'API on Scale',
   ]) assert.ok(html.includes(fact), fact);
 });
