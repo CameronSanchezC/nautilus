@@ -793,6 +793,23 @@ html[data-theme="dark"] .side-item.active .badge{background:rgba(255,255,255,.16
  .drawer{top:73px;height:calc(100dvh - 73px);border-radius:0}
  body:has(.sidebar.open) header{z-index:96}
 }
+
+/* ---------- no outer frame on mobile (Dec 31 2026) ----------
+   Final word, last in the stylesheet so it wins the cascade.
+   Root cause of the inset rounded frame: html had no background
+   (only body did) and .layout/main were transparent, so iOS
+   painted its white canvas around the --bg body. Every shell
+   layer is now flush and the same color; padding lives inside
+   the active section only. */
+html{background:var(--bg)}
+@media(max-width:900px){
+ html,body{width:100%;max-width:100%;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;outline:0;background:var(--bg)}
+ body{min-height:100dvh}
+ header{width:100%;max-width:none;margin:0;padding:0;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;outline:0;background:var(--bg)}
+ .layout{width:100%;max-width:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;outline:0;background:var(--bg)}
+ main{width:100%;max-width:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;outline:0;background:var(--bg)}
+ main>.section.active{margin:0;border:0;border-radius:0;box-shadow:none;outline:0;background:var(--bg);padding:22px 16px 64px}
+}
 </style>
 </head>
 <body>

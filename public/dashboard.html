@@ -1180,6 +1180,29 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
  body.settings-open.settings-detail main>.section.active{min-height:calc(100dvh - 73px)}
  main>.section.active{margin:0;border:0;border-radius:0;background:transparent}
 }
+
+/* ---------- no outer frame on mobile (Dec 31 2026) ----------
+   Final word, last in the stylesheet so it wins the cascade.
+   Root cause of the inset rounded frame: html had no background
+   (only body did) and .layout/main were transparent, so iOS
+   painted its white canvas around the --bg body. Every shell
+   layer is now flush and the same color; padding lives inside
+   the active section only. */
+html{background:var(--bg)}
+@media(max-width:900px){
+ html,body{width:100%;max-width:100%;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;outline:0;background:var(--bg)}
+ body{min-height:100dvh}
+ header{width:100%;max-width:none;margin:0;padding:0;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;outline:0;background:var(--bg)}
+ .layout{width:100%;max-width:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;outline:0;background:var(--bg)}
+ main{width:100%;max-width:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;outline:0;background:var(--bg)}
+ main>.section.active{margin:0;border:0;border-radius:0;box-shadow:none;outline:0;background:var(--bg);padding:22px 16px 64px}
+}
+
+@media(max-width:900px){
+ body.settings-open main{margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:var(--bg)}
+ body.settings-open .settings-nav{margin:0;border:0;border-radius:0;box-shadow:none;background:var(--bg)}
+ body.settings-open.settings-detail main>.section.active{padding:14px 14px 56px;background:var(--bg)}
+}
 </style>
 </head>
 <body>
@@ -1469,7 +1492,7 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
         <button class="btn btn-ghost btn-xs" type="button" id="acc-edit-profile">Edit profile</button>
       </div>
       <div class="field">
-        <label>Company logo</label>
+        <label id="logo-label">Company logo</label>
         <div class="logo-row">
           <span class="logo-preview" id="logo-preview" aria-hidden="true"></span>
           <span>
@@ -1477,7 +1500,7 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
               <button class="btn btn-ghost btn-xs" type="button" id="logo-upload-btn">Upload logo</button>
               <button class="btn btn-ghost btn-xs" type="button" id="logo-remove-btn" style="display:none">Remove</button>
             </span>
-            <span class="logo-note" id="logo-note">PNG, JPG, or WebP. Square works best; it shows in the sidebar for your whole team.</span>
+            <span class="logo-note" id="logo-note" style="display:none">PNG, JPG, or WebP. Square works best; it shows in the sidebar for your whole team.</span>
           </span>
         </div>
         <input id="logo-file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
@@ -2649,12 +2672,20 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
   // values and Save locks them back to plain text.
   var profileDirty = false;
   var profileEditing = false;
-  // Replace/Remove logo buttons live under Edit profile: read-only
-  // Profile shows the logo and note only. Members never get them.
+  // Replace/Remove logo buttons and the format note live under
+  // Edit profile: read-only Profile shows the logo only. Members
+  // never get the buttons; their note shows while editing too.
   var logoCanEdit = false;
   function syncLogoActions(){
     $("logo-actions").style.display =
       logoCanEdit && profileEditing ? "" : "none";
+    $("logo-note").style.display = profileEditing ? "" : "none";
+  }
+  // Label names the customer's own company: "Nautilus logo".
+  // Blank company falls back to plain "Company logo".
+  function syncLogoLabel(company){
+    var name = (company || "").trim();
+    $("logo-label").textContent = name ? name + " logo" : "Company logo";
   }
   var savedProfile = { name: "", company: "" };
   function setProfileEditing(editing){
@@ -2735,6 +2766,7 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
       preview.textContent = label ? companyInitials(label) : "?";
       preview.style.background = "";
     }
+    syncLogoLabel(u.company);
     var canEdit = !u.team || u.team.role !== "member";
     logoCanEdit = canEdit;
     syncLogoActions();
@@ -2835,6 +2867,7 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
     $(id).addEventListener("input", function(){
       profileDirty = true;
       $("acc-profile-status").textContent = "";
+      if (id === "acc-company-input") syncLogoLabel(this.value);
     });
   });
   $("acc-edit-profile").addEventListener("click", function(){
@@ -2845,6 +2878,7 @@ main:not([data-settings-page="profile"]) #account-danger-zone{display:none!impor
   $("acc-cancel-profile").addEventListener("click", function(){
     $("acc-name-input").value = savedProfile.name;
     $("acc-company-input").value = savedProfile.company;
+    syncLogoLabel(savedProfile.company);
     profileDirty = false;
     $("acc-profile-status").textContent = "";
     setProfileEditing(false);
