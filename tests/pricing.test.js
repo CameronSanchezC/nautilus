@@ -40,8 +40,11 @@ test('landing pricing cards: new limits, honest feature lists', () => {
     '100 team seats']) {
     assert.ok(html.includes(line), line);
   }
-  // Unbuilt features carry a coming soon label.
-  for (const line of ['Duplicate photo detection', 'Custom rules for your team']) {
+  // Duplicate photo detection is built; unbuilt features carry a
+  // coming soon label.
+  assert.ok(!html.slice(html.indexOf('Duplicate photo detection'),
+    html.indexOf('Duplicate photo detection') + 120).includes('Coming soon'));
+  for (const line of ['Custom rules for your team']) {
     const at = html.indexOf(line);
     assert.ok(at > -1, line);
     assert.ok(html.slice(at, at + 120).includes('Coming soon'), line + ' labelled coming soon');

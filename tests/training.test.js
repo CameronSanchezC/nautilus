@@ -31,8 +31,8 @@ test('admin page separates Training from Customer feedback', () => {
     '/api/admin/customer-feedback/export?format=json',
     '/api/admin/customer-feedback/export?format=csv',
     'value="reported_wrong"',
-    'Only your own training uploads live here',
-    'separate from your Training uploads',
+    'Your uploads only, scored on their own.',
+    'Reports and regular checks.',
     'id="training-upload-file"',
     'id="training-upload-truth"',
     'value="ai_generated"',
@@ -47,9 +47,9 @@ test('admin page separates Training from Customer feedback', () => {
     "Your dashboard, API, and Gorgias checks stay",
     "Other customers' checks and feedback stay",
     'Train with your own photo',
-    'training runs do not use plan checks',
-    'Photos are not stored here',
-    'Open Gorgias ticket to view photo',
+    'Does not use plan checks.',
+    'Photos are not stored.',
+    'open the ticket to see the photo',
     'c.ticketUrl',
     'rel="noopener noreferrer"',
     'False positives',
@@ -266,7 +266,13 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
   assert.strictEqual(edited.verdict, 'likely_ai_edited');
   assert.strictEqual(edited.risk, 90);
   assert.strictEqual(edited.source, 'dashboard');
-  assert.deepStrictEqual(edited.evidence, ['Garbled text on the seal.']);
+  // Same photo as the first case under a different claim, so photo
+  // reuse evidence rides along with the garbled-text evidence.
+  assert.strictEqual(edited.evidence.length, 2);
+  assert.match(edited.evidence[0],
+    /exact photo was already checked in your account/i);
+  assert.strictEqual(edited.evidence[1], 'Garbled text on the seal.');
+  assert.strictEqual(edited.photoSource.status, 'seen_before');
   assert.strictEqual(edited.feedback, null);
   assert.strictEqual(edited.ticketUrl, null, 'no ticket, no link');
 
@@ -318,7 +324,11 @@ test('training API is admin-only and labels drive stats and exports', async (t) 
   const exportedEdited = jsonExport.data.checks.find(
     (c) => c.claimContext === 'case-edited-wrong');
   assert.strictEqual(exportedEdited.feedbackLabel, 'wrong');
-  assert.deepStrictEqual(exportedEdited.evidence, ['Garbled text on the seal.']);
+  assert.strictEqual(exportedEdited.evidence.length, 2);
+  assert.match(exportedEdited.evidence[0],
+    /exact photo was already checked in your account/i);
+  assert.strictEqual(exportedEdited.evidence[1], 'Garbled text on the seal.');
+  assert.strictEqual(exportedEdited.photoSource.status, 'seen_before');
   assert.ok(!('email' in exportedEdited), 'export omits account email');
   assert.ok(!JSON.stringify(jsonExport.data).includes('imageBase64'));
   assert.ok(!JSON.stringify(jsonExport.data).includes('admin@example.com'));

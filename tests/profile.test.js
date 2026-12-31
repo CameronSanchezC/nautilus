@@ -81,7 +81,7 @@ test('admin drawer edits email; dashboard email stays read-only', () => {
     '$("acc-name-input").value = savedProfile.name;',
     'setProfileEditing(false);',
     'fetch("/api/account/profile"',
-    'Email is your login and cannot be changed here. Contact <a href="mailto:support@nautiluscx.com">support@nautiluscx.com</a> to change it.',
+    'To change your login email, contact <a href="mailto:support@nautiluscx.com">support@nautiluscx.com</a>.',
     'maxlength="120"',
     '<div class="profile-head">',
     'class="btn btn-ghost btn-xs" type="button" id="acc-edit-profile">Edit profile</button>',

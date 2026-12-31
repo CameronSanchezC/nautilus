@@ -58,7 +58,7 @@ test('notification templates and UI wiring, no em dashes', () => {
     'id="admin-notify-usage"',
     'id="admin-notify-failure"',
     'Customer usage alerts',
-    'separate from your own customer alerts',
+    'Admin email alerts.',
     'fetch("/api/admin/notifications"',
     '"notifications"]',
   ]) assert.ok(admin.includes(line), 'admin: ' + line);

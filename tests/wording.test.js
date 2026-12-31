@@ -92,3 +92,69 @@ test('pricing facts preserved', () => {
     'Custom rules for your team', 'API on Scale',
   ]) assert.ok(html.includes(fact), fact);
 });
+
+test('admin copy is trimmed, key facts kept', () => {
+  const admin = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'admin.html'), 'utf8');
+  for (const gone of [
+    'plus helping customers when someone needs a hand',
+    'The latest signups, demo emails, and checks.',
+    'Thirty days of activity, demo to paid',
+    'All checks, by result.', 'Every step, all time.',
+    'Where accounts sit today.',
+    'Search, click a name to see the detail',
+    'Teams who asked for access',
+    'Work emails people gave to try the live demo.',
+    'The latest checks across the demo',
+    'cannot skew this benchmark',
+    'with no email sent',
+    'Sent through Gmail or Resend, managed here.',
+    'separate from your own customer alerts',
+    'Customers control their own alerts',
+    'Highest tier. Custom price and checks for this customer only.',
+    'Secrets stay in the server environment.',
+    'the donut fills in with the first verdict',
+  ]) assert.ok(!admin.includes(gone), gone);
+  for (const kept of [
+    'Existing subscribers never get a worse deal.',
+    'Free stays 20 checks a month.',
+    'Daily checks (bars) and signups (line).',
+    'Most checks this month, closest to their limit first.',
+    'Your uploads only, scored on their own. Photos are not stored.',
+    'For Gorgias, open the ticket to see the photo.',
+    'Email when a customer hits 80% and 100%',
+    'At most once an hour per source.',
+  ]) assert.ok(admin.includes(kept), kept);
+  assert.ok(!admin.includes('\u2014'));
+});
+
+test('customer dashboard copy is trimmed, key facts kept', () => {
+  const dashboard = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'dashboard.html'), 'utf8');
+  for (const gone of [
+    'hero-sub', 'keep an eye on this month',
+    'evidence behind the call',
+    'Your plan, how many checks you get',
+    'Pick a platform to see how to connect it',
+    'Connect Gorgias once below',
+    'skipped quietly', 'Tell us you need Zendesk',
+    'Tell us you need Kustomer',
+    'Who this account belongs to',
+    'Each person signs in with their own email',
+    'Run your first one and the split lands here',
+    'Your first verdict will land here',
+  ]) assert.ok(!dashboard.includes(gone), gone);
+  for (const kept of [
+    'Damage claims only.',
+    'do not count toward your limit',
+    'The customer never sees it.',
+    'stored encrypted and never shown again',
+    'Each damage-claim photo is checked once',
+    'Checks from a connection count toward your monthly limit.',
+    'Account and billing emails always send.',
+    'All checks count toward the same monthly limit. Resets on the 1st.',
+    'Only the owner can change billing or roles.',
+    'Your result will appear here.',
+  ]) assert.ok(dashboard.includes(kept), kept);
+  assert.ok(!dashboard.includes('\u2014'));
+});

@@ -36,9 +36,9 @@ test('dashboard and admin pages expose user feedback controls', () => {
     'c.userFeedback',
     'uf.reportedBy',
     'user reports',
-    'User reports from the dashboard land here, with no email sent.',
+    'Reports and regular checks. Photos are not stored.',
     'data-section="customer-feedback"',
-    'Only your own training uploads live here',
+    'Your uploads only, scored on their own.',
     'Open Gorgias ticket to view photo',
     'id="training-upload-run"',
   ]) assert.ok(admin.includes(line), line);
