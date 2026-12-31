@@ -838,6 +838,57 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       </div>
       <p class="note" id="acc-verify-status" role="status" aria-live="polite" style="margin-top:10px"></p>
     </div>
+    <div class="card" id="two-factor-card">
+      <div class="kicker">Security</div>
+      <h2 style="margin:0 0 8px">Two-factor authentication</h2>
+      <p class="note" id="two-factor-status">Loading…</p>
+      <div id="two-factor-off" style="display:none">
+        <p class="note">Add an authenticator app code on top of your password. Optional, and recommended for admin accounts.</p>
+        <div class="field" style="margin-top:14px">
+          <label for="two-factor-setup-password">Confirm your password</label>
+          <input id="two-factor-setup-password" type="password" autocomplete="current-password">
+        </div>
+        <div class="billing-actions">
+          <button class="btn btn-sm" type="button" id="two-factor-setup">Set up two-factor</button>
+        </div>
+        <div id="two-factor-setup-panel" style="display:none;margin-top:18px">
+          <p class="note">Scan this with your authenticator app, then enter the 6-digit code it shows.</p>
+          <div id="two-factor-qr" style="width:220px;max-width:100%;margin:14px 0;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:#fff"></div>
+          <p class="note">Cannot scan? Enter this secret by hand:</p>
+          <p class="mono" id="two-factor-secret" style="font-weight:700;overflow-wrap:anywhere;margin:6px 0 14px"></p>
+          <div class="field">
+            <label for="two-factor-enable-code">6-digit code</label>
+            <input id="two-factor-enable-code" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="6">
+          </div>
+          <div class="billing-actions">
+            <button class="btn btn-sm" type="button" id="two-factor-enable">Turn on two-factor</button>
+          </div>
+        </div>
+      </div>
+      <div id="two-factor-on" style="display:none">
+        <p class="note" id="two-factor-recovery-count"></p>
+        <div class="field" style="margin-top:14px">
+          <label for="two-factor-change-password">Confirm your password</label>
+          <input id="two-factor-change-password" type="password" autocomplete="current-password">
+        </div>
+        <div class="field">
+          <label for="two-factor-change-code">Authenticator or recovery code</label>
+          <input id="two-factor-change-code" type="text" autocomplete="one-time-code" placeholder="6-digit code or recovery code">
+        </div>
+        <div class="billing-actions">
+          <button class="btn btn-ghost btn-sm" type="button" id="two-factor-regenerate">New recovery codes</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="two-factor-disable">Turn off two-factor</button>
+        </div>
+      </div>
+      <div id="two-factor-recovery-panel" style="display:none;margin-top:18px">
+        <p class="note"><strong>Save these recovery codes now.</strong> Each works once if you lose your authenticator. They will not be shown again.</p>
+        <p class="mono" id="two-factor-recovery-codes" style="font-weight:700;line-height:1.9;margin:10px 0"></p>
+        <div class="billing-actions">
+          <button class="btn btn-ghost btn-sm" type="button" id="two-factor-copy-codes">Copy codes</button>
+        </div>
+      </div>
+      <p class="note" id="two-factor-message" role="status" aria-live="polite" style="margin-top:12px"></p>
+    </div>
     <div class="card">
       <div class="kicker">Your checks</div>
       <p class="note">Checks from here, Gorgias, and your own system all count toward the same monthly limit. Your checks reset on the 1st of each month.</p>
@@ -1343,6 +1394,105 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       .finally(function(){ btn.disabled = false; btn.textContent = "Resend verification email"; });
   });
 
+  // ---------- two-factor authentication ----------
+  function twoFactorPost(path, body){
+    return fetch(path, { method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify(body || {}) })
+      .then(function(r){ return r.json().then(function(d){
+        if (!r.ok) throw new Error(d.error || "Something went wrong.");
+        return d;
+      }); });
+  }
+  function applyTwoFactor(u){
+    var on = Boolean(u && u.twoFactorEnabled);
+    $("two-factor-status").textContent = on
+      ? "On. Login asks for your password, then an authenticator code."
+      : "Off. Login asks for your password only.";
+    $("two-factor-off").style.display = on ? "none" : "";
+    $("two-factor-on").style.display = on ? "" : "none";
+    if (on) {
+      $("two-factor-recovery-count").textContent =
+        (u.recoveryCodesRemaining || 0) + " recovery codes left. " +
+        "Generating new codes replaces the old set.";
+    }
+  }
+  function showRecoveryCodes(codes){
+    $("two-factor-recovery-codes").textContent = codes.join("  ");
+    $("two-factor-recovery-panel").style.display = "";
+  }
+  $("two-factor-setup").addEventListener("click", function(){
+    var btn = $("two-factor-setup");
+    var msg = $("two-factor-message"); msg.textContent = "";
+    btn.disabled = true; btn.textContent = "Preparing…";
+    twoFactorPost("/api/account/2fa/setup",
+      { password: $("two-factor-setup-password").value })
+      .then(function(d){
+        $("two-factor-qr").innerHTML = d.qrSvg;
+        $("two-factor-secret").textContent = d.secretGrouped;
+        $("two-factor-setup-panel").style.display = "";
+        $("two-factor-enable-code").focus();
+      })
+      .catch(function(e){ msg.textContent = e.message; })
+      .finally(function(){ btn.disabled = false; btn.textContent = "Set up two-factor"; });
+  });
+  $("two-factor-enable").addEventListener("click", function(){
+    var btn = $("two-factor-enable");
+    var msg = $("two-factor-message"); msg.textContent = "";
+    btn.disabled = true; btn.textContent = "Turning on…";
+    twoFactorPost("/api/account/2fa/enable",
+      { code: $("two-factor-enable-code").value.trim() })
+      .then(function(d){
+        applyTwoFactor(d.user);
+        $("two-factor-setup-panel").style.display = "none";
+        $("two-factor-setup-password").value = "";
+        $("two-factor-enable-code").value = "";
+        showRecoveryCodes(d.recoveryCodes || []);
+        msg.textContent = "Two-factor authentication is on.";
+      })
+      .catch(function(e){ msg.textContent = e.message; })
+      .finally(function(){ btn.disabled = false; btn.textContent = "Turn on two-factor"; });
+  });
+  $("two-factor-disable").addEventListener("click", function(){
+    if (!confirm("Turn off two-factor authentication? Login will ask for your password only.")) return;
+    var btn = $("two-factor-disable");
+    var msg = $("two-factor-message"); msg.textContent = "";
+    btn.disabled = true; btn.textContent = "Turning off…";
+    twoFactorPost("/api/account/2fa/disable", {
+      password: $("two-factor-change-password").value,
+      code: $("two-factor-change-code").value.trim(),
+    }).then(function(d){
+      applyTwoFactor(d.user);
+      $("two-factor-recovery-panel").style.display = "none";
+      $("two-factor-change-password").value = "";
+      $("two-factor-change-code").value = "";
+      msg.textContent = "Two-factor authentication is off.";
+    }).catch(function(e){ msg.textContent = e.message; })
+      .finally(function(){ btn.disabled = false; btn.textContent = "Turn off two-factor"; });
+  });
+  $("two-factor-regenerate").addEventListener("click", function(){
+    if (!confirm("Generate new recovery codes? The old codes stop working.")) return;
+    var btn = $("two-factor-regenerate");
+    var msg = $("two-factor-message"); msg.textContent = "";
+    btn.disabled = true; btn.textContent = "Generating…";
+    twoFactorPost("/api/account/2fa/recovery-codes", {
+      password: $("two-factor-change-password").value,
+      code: $("two-factor-change-code").value.trim(),
+    }).then(function(d){
+      applyTwoFactor(d.user);
+      $("two-factor-change-password").value = "";
+      $("two-factor-change-code").value = "";
+      showRecoveryCodes(d.recoveryCodes || []);
+      msg.textContent = "New recovery codes generated.";
+    }).catch(function(e){ msg.textContent = e.message; })
+      .finally(function(){ btn.disabled = false; btn.textContent = "New recovery codes"; });
+  });
+  $("two-factor-copy-codes").addEventListener("click", function(){
+    var text = $("two-factor-recovery-codes").textContent.trim().split(/\s+/).join("\n");
+    if (navigator.clipboard) navigator.clipboard.writeText(text);
+    $("two-factor-message").textContent = "Recovery codes copied.";
+  });
+
   function load(){
     fetch("/api/dashboard").then(function(r){
       if (r.status === 401) { location.href = "/login"; return null; }
@@ -1360,6 +1510,7 @@ html[data-theme="dark"] .code{background:#000;border:1px solid rgba(255,255,255,
       $("acc-email-verified").textContent = u.emailVerified ? "Yes" : "Not yet";
       $("acc-verify-actions").style.display = u.emailVerified ? "none" : "";
       $("acc-plan").textContent = cap(u.plan) + ": " + u.checksLimit + " checks/mo";
+      applyTwoFactor(u);
       $("stat-plan").textContent = cap(u.plan);
       $("stat-plan-sub").textContent = u.checksLimit + " checks/month";
       if (u.currentPeriodEnd) {

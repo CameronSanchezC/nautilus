@@ -1553,6 +1553,9 @@ html[data-theme="dark"] .email-template-btn.active{background:#fff;border-color:
       "<dt>Renews</dt><dd>" + esc(c.currentPeriodEnd ? date(c.currentPeriodEnd) : "-") + "</dd>" +
       "<dt>Usage</dt><dd>" + esc(c.usageThisMonth) + " / " + esc(c.checksLimit) +
         " this month · " + esc(c.checksAllTime) + " all time</dd>" +
+      "<dt>Two-factor</dt><dd>" + (c.twoFactorEnabled
+        ? "On · " + esc(c.recoveryCodesRemaining || 0) + " recovery codes left"
+        : "Off") + "</dd>" +
       '<dt>Stripe customer</dt><dd class="mono">' + esc(c.stripeCustomerId || "-") + "</dd>" +
       '<dt>Stripe subscription</dt><dd class="mono">' + esc(c.stripeSubscriptionId || "-") + "</dd>" +
       "</dl>" +
@@ -1574,6 +1577,10 @@ html[data-theme="dark"] .email-template-btn.active{background:#fff;border-color:
       '<h4 id="manage-security-heading">Security</h4>' +
       '<div class="manage-row manage-row-single">' +
       '<button class="btn btn-ghost btn-sm" type="button" id="detail-password-reset">Password reset link</button>' +
+      "</div>" +
+      '<div class="manage-row manage-row-single">' +
+      '<button class="btn btn-ghost btn-sm" type="button" id="detail-reset-2fa"' +
+      (c.twoFactorEnabled ? "" : " disabled") + '>Reset two-factor</button>' +
       "</div>" +
       '<div id="reset-link-slot"></div>' +
       "</section>" +
@@ -1686,6 +1693,15 @@ html[data-theme="dark"] .email-template-btn.active{background:#fff;border-color:
             else document.execCommand("copy");
             notice("ok", "Reset link copied.");
           });
+        });
+    });
+    $("detail-reset-2fa").addEventListener("click", function(){
+      if (!confirm("Reset two-factor for " + c.email +
+          "? Their authenticator and recovery codes stop working, and password alone will log them in.")) return;
+      post("/api/admin/users/" + encodeURIComponent(id) + "/reset-2fa")
+        .then(function(res){
+          if (!res.ok) { notice("warn", res.d.error || "Could not reset two-factor."); return; }
+          refresh("Two-factor reset for " + c.email + ".");
         });
     });
     $("detail-suspend").addEventListener("click", function(){

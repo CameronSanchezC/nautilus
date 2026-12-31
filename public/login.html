@@ -57,6 +57,12 @@ input:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--
         <input id="email" type="email" autocomplete="email" required></div>
       <div class="field"><label for="password">Password</label>
         <input id="password" type="password" autocomplete="current-password" required></div>
+      <div class="field" id="two-factor-field" style="display:none">
+        <label for="two-factor-code">Authenticator code</label>
+        <input id="two-factor-code" type="text" autocomplete="one-time-code"
+          inputmode="numeric" placeholder="6-digit code or recovery code">
+        <p style="color:var(--muted);font-size:14px;margin-top:8px">Two-factor authentication is on for this account. Enter the code from your authenticator app, or one recovery code.</p>
+      </div>
       <button class="btn" id="btn" type="submit">Log in</button>
       <p style="text-align:center;margin-top:16px"><a href="/forgot-password" style="color:var(--teal);font-weight:700">Forgot your password?</a></p>
       <div class="err" id="err"></div>
@@ -68,19 +74,44 @@ input:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--
 (function(){
   var $ = function(id){ return document.getElementById(id); };
   fetch("/api/auth/me").then(function(r){ if (r.ok) location.href = "/dashboard"; }).catch(function(){});
+  var twoFactorStep = false;
   $("login-form").addEventListener("submit", function(ev){
     ev.preventDefault();
     var err = $("err"); err.style.display = "none";
-    var btn = $("btn"); btn.disabled = true; btn.textContent = "Logging in…";
-    fetch("/api/auth/login", { method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({ email: $("email").value.trim(), password: $("password").value }) })
+    var btn = $("btn"); btn.disabled = true;
+    btn.textContent = twoFactorStep ? "Verifying…" : "Logging in…";
+    var request = twoFactorStep
+      ? fetch("/api/auth/login/2fa", { method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body: JSON.stringify({ code: $("two-factor-code").value.trim() }) })
+      : fetch("/api/auth/login", { method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body: JSON.stringify({ email: $("email").value.trim(),
+            password: $("password").value }) });
+    request
       .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
       .then(function(res){
-        if (!res.ok) throw new Error(res.d.error || "Could not log in.");
+        if (!res.ok) {
+          if (res.d.code === "two_factor_expired") {
+            twoFactorStep = false;
+            $("two-factor-field").style.display = "none";
+            $("two-factor-code").value = "";
+          }
+          throw new Error(res.d.error || "Could not log in.");
+        }
+        if (res.d.twoFactorRequired) {
+          twoFactorStep = true;
+          $("two-factor-field").style.display = "";
+          $("two-factor-code").focus();
+          return;
+        }
         location.href = "/dashboard";
       })
       .catch(function(e){ err.textContent = e.message; err.style.display = "block"; })
-      .finally(function(){ btn.disabled = false; btn.textContent = "Log in"; });
+      .finally(function(){
+        btn.disabled = false;
+        btn.textContent = twoFactorStep ? "Verify code" : "Log in";
+      });
   });
 })();
 </script>
