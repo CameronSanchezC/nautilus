@@ -422,7 +422,7 @@ const isMarketingHost = (req) =>
 const ACCOUNT_PAGES = new Set([
   '/login', '/signup', '/dashboard', '/admin', '/two-factor-setup',
   '/forgot-password', '/reset-password', '/verify-email',
-  '/accept-invite',
+  '/accept-invite', '/magic-login',
 ]);
 // Origin for anything a customer clicks to reach their account:
 // email verify/reset links, welcome/billing dashboard links, Stripe
@@ -453,13 +453,16 @@ async function recordEmailLog(entry) {
   }
 }
 
-async function sendEmailContent({ template, to, content, subjectPrefix = '' }) {
+async function sendEmailContent({
+  template, templateId = '', to, content, subjectPrefix = '',
+}) {
   const subject = subjectPrefix + content.subject;
   const result = await emailService.send({
-    template, to, ...content, subject,
+    template, to, subject, text: content.text, html: content.html,
   });
   const log = await recordEmailLog({
     template,
+    templateId,
     recipient: normEmail(to),
     subject,
     provider: result.provider || emailService.provider,
@@ -471,9 +474,26 @@ async function sendEmailContent({ template, to, content, subjectPrefix = '' }) {
 }
 
 async function sendTemplateEmail(template, to, data, options = {}) {
-  const content = emailLib.templates[template](data);
+  const templateId = emailLib.catalogIdForTemplate(template, data);
+  let content = null;
+  if (templateId) {
+    // Admin-edited subject/body, when saved, render inside the
+    // default shell. A broken override or store hiccup falls back
+    // to defaults: an email edit must never break signup, billing,
+    // or a two-factor code.
+    try {
+      const override = await store.getEmailTemplateOverride(templateId);
+      content = emailLib.renderEmailTemplate(templateId, data, override);
+    } catch (err) {
+      console.error('[nautilus] email override failed:', templateId,
+        err.message);
+      content = null;
+    }
+  }
+  if (!content) content = emailLib.templates[template](data);
   return sendEmailContent({
     template: options.logTemplate || template,
+    templateId: templateId || '',
     to,
     content,
     subjectPrefix: options.subjectPrefix || '',
@@ -809,14 +829,21 @@ async function handleLogin(req, res) {
   if (!user || !ok) {
     return sendJson(res, 401, { error: 'That email and password combination does not match.' });
   }
+  return finishLogin(req, res, user);
+}
+
+// Shared tail of password and magic-link login. The first factor
+// (password or emailed link) never starts a full session by itself
+// when two-factor is on: a short-lived challenge cookie ties the
+// code step to this login. Email-only accounts get a code right
+// away; accounts with both methods ask for the authenticator first
+// and can request an email code from the challenge step instead.
+// With no method on, startSession issues the setup-only session and
+// the router gate holds the account on the setup page.
+async function finishLogin(req, res, user) {
   if (user.isSuspended || !(await withAccount(user))) {
     return sendJson(res, 403, { error: 'This account is suspended. Contact support to restore access.' });
   }
-  // Second factor: password alone does not start a full session.
-  // A short-lived challenge cookie ties the code step to this login.
-  // Email-only accounts get a code right away; accounts with both
-  // methods ask for the authenticator first and can request an email
-  // code from the challenge step instead.
   const state = await store.getTwoFactorState(user.id);
   if (state && (state.enabled || state.emailEnabled)) {
     const challengeToken = auth.newSessionToken();
@@ -838,6 +865,94 @@ async function handleLogin(req, res) {
     }, { 'Set-Cookie': auth.challengeCookie(req, challengeToken) });
   }
   return startSession(req, res, user);
+}
+
+// Magic sign-in link: replaces the password step only, never the
+// second factor. The response is identical whether or not the
+// account exists, and rate limits and the resend cooldown answer
+// the same generic way, so the endpoint cannot probe emails. One
+// live link per account: a fresh request after the cooldown
+// invalidates the previous link. Existing accounts only; a link
+// never creates an account.
+const MAGIC_LINK_MINUTES = 15;
+const MAGIC_LINK_COOLDOWN_MS = 60 * 1000;
+const MAGIC_LINK_MESSAGE =
+  'If an account uses that email, a sign-in link is on its way. ' +
+  'It works once and expires in 15 minutes.';
+
+async function handleMagicLinkRequest(req, res) {
+  const body = await readBody(req);
+  const email = normEmail(body.email);
+  if (!EMAIL_RE.test(email)) {
+    return sendJson(res, 400, { error: 'Enter a valid work email.' });
+  }
+  const generic = () => sendJson(res, 200, {
+    ok: true, message: MAGIC_LINK_MESSAGE, retryAfterSeconds: 60,
+  });
+  if (rateLimited('magic-link|' + email + '|' + clientIp(req),
+        5, LOGIN_WINDOW_MS) ||
+      rateLimited('magic-link-ip|' + clientIp(req),
+        LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
+    return generic();
+  }
+  const user = await store.getUserByEmail(email);
+  if (user && !user.isSuspended && await withAccount(user)) {
+    const existing = await store.getMagicLoginLinkState(user.id);
+    const coolingDown = existing && existing.lastSentAt &&
+      Date.now() - new Date(existing.lastSentAt).getTime() <
+        MAGIC_LINK_COOLDOWN_MS &&
+      existing.expiresAt && new Date(existing.expiresAt) > new Date();
+    if (!coolingDown) {
+      const token = auth.newSessionToken();
+      const expiresAt = new Date(
+        Date.now() + MAGIC_LINK_MINUTES * 60 * 1000);
+      await store.createMagicLoginLink(
+        user.id, auth.hashToken(token), expiresAt);
+      const result = await sendTemplateEmail('signInLink', user.email, {
+        name: user.name,
+        signInUrl: accountOrigin(req) + '/magic-login?token=' +
+          encodeURIComponent(token),
+      });
+      if (!result.ok) {
+        // Nothing reached the inbox: do not leave a live link
+        // behind or block the retry with the cooldown.
+        await store.deleteMagicLoginLink(user.id);
+      }
+    }
+  }
+  console.log('[nautilus] sign-in link requested:', email);
+  return generic();
+}
+
+// Consuming the link is a POST from the landing page, never the
+// email click itself, so inbox link scanners that prefetch URLs
+// cannot burn the single use. Success lands exactly where password
+// login lands: two-factor challenge, setup-only session, or full
+// session. Suspended and deleted accounts cannot use a link.
+async function handleMagicLinkConsume(req, res) {
+  const body = await readBody(req);
+  const token = String(body.token || '');
+  if (rateLimited('magic-link-consume|' + clientIp(req),
+      LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
+    return sendJson(res, 429, {
+      error: 'Too many attempts. Try again in a few minutes.',
+    });
+  }
+  if (!token) {
+    return sendJson(res, 400, {
+      error: 'This sign-in link is invalid or has expired. Request a new one from the login page.',
+      code: 'magic_link_invalid',
+    });
+  }
+  const user = await store.consumeMagicLoginLink(auth.hashToken(token));
+  if (!user) {
+    return sendJson(res, 400, {
+      error: 'This sign-in link is invalid, expired, or already used. Request a new one from the login page.',
+      code: 'magic_link_invalid',
+    });
+  }
+  console.log('[nautilus] sign-in link used:', user.email);
+  return finishLogin(req, res, user);
 }
 
 // Account security notice for two-factor changes. Awaited so the
@@ -2285,6 +2400,7 @@ async function handleAnalyze(req, res) {
       };
       recordEmailLog({
         template: 'demoResult',
+        templateId: 'demoResult',
         recipient: email,
         subject: 'Your Nautilus demo result',
         provider: emailService.provider,
@@ -3787,29 +3903,139 @@ async function handleAdminOverview(req, res, url) {
 }
 
 // Admin Email section: secret-free config status, template catalog
-// and previews, recent delivery logs, and a rate-limited test send.
-// Logs hold metadata only, never an email body or secret link.
+// with editable subject/body, recipient delivery logs, and a
+// rate-limited test send. Logs hold metadata only, never an email
+// body, code, or secret link, so who a message went to is visible
+// without the message itself becoming a second copy of a secret.
+function emailTemplateLabel(templateId, fallbackTemplate) {
+  const definition = emailLib.emailTemplateDefinition(templateId);
+  if (definition) return definition.label;
+  const byTemplate = emailLib.listEmailTemplates()
+    .find((t) => t.template === fallbackTemplate);
+  return byTemplate ? byTemplate.label : (fallbackTemplate || 'Email');
+}
+
+function withEmailLogLabel(log) {
+  return {
+    ...log,
+    templateLabel: emailTemplateLabel(log.templateId, log.template),
+  };
+}
+
 async function handleAdminEmail(req, res, url) {
   if (!(await requireAdmin(req, res))) return;
   const limit = Number(url.searchParams.get('limit')) || 100;
-  const [logs, stats] = await Promise.all([
-    store.listEmailLogs(limit),
+  const filters = {
+    q: url.searchParams.get('q') || '',
+    template: url.searchParams.get('template') || '',
+    status: url.searchParams.get('status') || '',
+  };
+  const [logs, stats, overrides, summaries] = await Promise.all([
+    store.listEmailLogs(limit, filters),
     store.emailLogStats(),
+    store.getEmailTemplateOverrides(),
+    store.emailTemplateLogSummary(),
   ]);
+  const overrideById = new Map(overrides.map((o) => [o.templateId, o]));
+  const summaryById = new Map(summaries.map((row) => [row.templateId, row]));
+  const templates = emailLib.listEmailTemplates().map((template) => {
+    const override = overrideById.get(template.id) || null;
+    const summary = summaryById.get(template.id) || null;
+    return {
+      ...template,
+      customized: Boolean(override),
+      editableSubject: override ? override.subject : template.defaultSubject,
+      editableBody: override ? override.body : template.defaultBody,
+      overrideUpdatedAt: override ? override.updatedAt : null,
+      overrideUpdatedBy: override ? override.updatedBy : '',
+      sentCount: summary ? summary.sent : 0,
+      totalCount: summary ? summary.total : 0,
+      lastRecipient: summary ? summary.lastRecipient : null,
+      lastSentAt: summary ? summary.lastSentAt : null,
+      lastStatus: summary ? summary.lastStatus : null,
+    };
+  });
   sendJson(res, 200, {
     ok: true,
     config: emailLib.adminEmailConfig(),
-    templates: emailLib.listEmailTemplates(),
-    logs,
+    templates,
+    logs: logs.map(withEmailLogLabel),
     stats,
+    filters,
   });
 }
 
 async function handleAdminEmailPreview(req, res, templateId) {
   if (!(await requireAdmin(req, res))) return;
-  const preview = emailLib.previewEmailTemplate(templateId, accountOrigin(req));
+  const override = await store.getEmailTemplateOverride(templateId);
+  const preview = emailLib.previewEmailTemplate(
+    templateId, accountOrigin(req), override);
   if (!preview) return sendJson(res, 404, { error: 'Email template not found.' });
   sendJson(res, 200, { ok: true, preview });
+}
+
+async function handleAdminEmailTemplateSave(req, res, templateId) {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  if (!emailLib.emailTemplateDefinition(templateId)) {
+    return sendJson(res, 404, { error: 'Email template not found.' });
+  }
+  if (rateLimited('admin-email-edit|' + admin.id + '|' + clientIp(req),
+    60, ANALYZE_WINDOW_MS)) {
+    return sendJson(res, 429, {
+      error: 'Email edit limit reached for this hour. Try again later.',
+    });
+  }
+  const body = await readBody(req);
+  const checked = emailLib.validateEmailTemplateOverride(
+    templateId, body.subject, body.body);
+  if (!checked.ok) return sendJson(res, 400, { error: checked.error });
+  const override = await store.setEmailTemplateOverride(templateId, {
+    subject: checked.subject,
+    body: checked.body,
+    updatedBy: admin.email,
+  });
+  console.log('[nautilus] admin email template edited:', admin.email,
+    templateId);
+  const preview = emailLib.previewEmailTemplate(
+    templateId, accountOrigin(req), override);
+  sendJson(res, 200, { ok: true, override, preview });
+}
+
+async function handleAdminEmailTemplateReset(req, res, templateId) {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  if (!emailLib.emailTemplateDefinition(templateId)) {
+    return sendJson(res, 404, { error: 'Email template not found.' });
+  }
+  if (rateLimited('admin-email-edit|' + admin.id + '|' + clientIp(req),
+    60, ANALYZE_WINDOW_MS)) {
+    return sendJson(res, 429, {
+      error: 'Email edit limit reached for this hour. Try again later.',
+    });
+  }
+  const removed = await store.deleteEmailTemplateOverride(templateId);
+  console.log('[nautilus] admin email template reset:', admin.email,
+    templateId, removed ? '(override removed)' : '(already default)');
+  const preview = emailLib.previewEmailTemplate(
+    templateId, accountOrigin(req), null);
+  sendJson(res, 200, { ok: true, removed, preview });
+}
+
+// One log row in full. Metadata only by design: the body is not
+// stored, so there is no code or one-time link to show here.
+async function handleAdminEmailLogDetail(req, res, logId) {
+  if (!(await requireAdmin(req, res))) return;
+  const log = await store.getEmailLog(logId);
+  if (!log) return sendJson(res, 404, { error: 'Email log not found.' });
+  sendJson(res, 200, {
+    ok: true,
+    log: {
+      ...withEmailLogLabel(log),
+      bodyStored: false,
+      detailNote: 'Email bodies are not stored, so codes and one-time links never appear here.',
+    },
+  });
 }
 
 async function handleAdminEmailTest(req, res) {
@@ -3818,7 +4044,9 @@ async function handleAdminEmailTest(req, res) {
   const body = await readBody(req);
   const templateId = String(body.template || '').trim();
   const to = normEmail(body.to || admin.email);
-  const preview = emailLib.previewEmailTemplate(templateId, accountOrigin(req));
+  const override = await store.getEmailTemplateOverride(templateId);
+  const preview = emailLib.previewEmailTemplate(
+    templateId, accountOrigin(req), override);
   if (!preview) return sendJson(res, 400, { error: 'Choose an email template to test.' });
   if (!EMAIL_RE.test(to)) return sendJson(res, 400, { error: 'Enter a valid test recipient email.' });
   if (rateLimited('admin-email-test|' + admin.id + '|' + clientIp(req), 10, ANALYZE_WINDOW_MS)) {
@@ -3828,6 +4056,7 @@ async function handleAdminEmailTest(req, res) {
   }
   const result = await sendEmailContent({
     template: preview.id,
+    templateId: preview.id,
     to,
     content: preview,
     subjectPrefix: '[Test] ',
@@ -3843,7 +4072,7 @@ async function handleAdminEmailTest(req, res) {
     template: preview.id,
     to,
     error: result.error || null,
-    log: result.log || null,
+    log: result.log ? withEmailLogLabel(result.log) : null,
   };
   return sendJson(res, result.ok || result.skipped ? 200 : 502, payload);
 }
@@ -4021,6 +4250,188 @@ async function handleAdminSetPlan(req, res, userId) {
   sendJson(res, 200, { ok: true, user: publicUser(user) });
 }
 
+// Creates a fresh Stripe Checkout payment link for pending Scale
+// terms and stores it on the customer. Shared by Scale assignment
+// and resending an expired link, so both mint links the same way
+// and neither duplicates the assignment: terms stay as stored,
+// only the link and expiry move.
+async function createScalePaymentLink(req, user, terms, priceId, productId) {
+  let customerId = user.stripeCustomerId;
+  if (!customerId) {
+    const customer = await stripe.stripeRequest('POST', '/v1/customers', {
+      email: user.email,
+      name: user.name || undefined,
+      metadata: { user_id: String(user.id) },
+    });
+    customerId = customer.id;
+    await store.updateUserBilling(user.id, { stripeCustomerId: customerId });
+  }
+  const origin = accountOrigin(req);
+  const expiresAtSec = Math.floor(Date.now() / 1000) + 23 * 60 * 60;
+  const scaleMeta = {
+    user_id: String(user.id), plan: 'scale',
+    checks_limit: String(terms.checksLimit),
+    amount_cents: String(terms.amountCents),
+  };
+  const session = await stripe.stripeRequest('POST', '/v1/checkout/sessions', {
+    mode: 'subscription',
+    customer: customerId,
+    client_reference_id: String(user.id),
+    line_items: [{ price: priceId, quantity: 1 }],
+    success_url: origin + '/dashboard?billing=success',
+    cancel_url: origin + '/dashboard?billing=cancelled',
+    expires_at: expiresAtSec,
+    metadata: scaleMeta,
+    subscription_data: { metadata: scaleMeta },
+  });
+  const checkoutExpiresAt = session.expires_at
+    ? new Date(session.expires_at * 1000)
+    : new Date(expiresAtSec * 1000);
+  const updated = await store.updateUserBilling(user.id, {
+    scaleAmountCents: terms.amountCents,
+    scaleChecksLimit: terms.checksLimit,
+    scaleStatus: 'pending',
+    scaleStripePriceId: priceId,
+    scaleStripeProductId: productId,
+    scaleCheckoutUrl: session.url,
+    scaleCheckoutExpiresAt: checkoutExpiresAt,
+  });
+  return { updated, checkoutUrl: session.url, checkoutExpiresAt };
+}
+
+// Emails the pending Scale payment link to the customer. An
+// unexpired link is reused as-is; an expired or missing one is
+// regenerated for the same stored terms first. The admin confirms
+// recipient and amount in the UI, and the server checks that
+// confirmation still matches the stored terms so a stale drawer
+// cannot mail the wrong deal. Send failure is plain and the link
+// stays copyable in the drawer.
+async function handleAdminScaleSendLink(req, res, userId) {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  if (rateLimited('admin-scale-send|' + admin.id + '|' + clientIp(req),
+      20, ANALYZE_WINDOW_MS)) {
+    return sendJson(res, 429, {
+      error: 'Scale payment link send limit reached for this hour. Try again later.',
+    });
+  }
+  const body = await readBody(req);
+  const user = await store.getUserById(userId);
+  if (!user) return sendJson(res, 404, { error: 'User not found.' });
+  if (user.teamOwnerId) {
+    return sendJson(res, 400, {
+      error: 'That login is a team seat. Scale belongs to the account owner.',
+    });
+  }
+  if (user.isSuspended) {
+    return sendJson(res, 400, {
+      error: 'That account is suspended. Reactivate it before sending a payment link.',
+    });
+  }
+  if (user.scaleStatus !== 'pending' ||
+      user.scaleAmountCents == null || !user.scaleChecksLimit) {
+    return sendJson(res, 400, {
+      error: 'No pending Scale payment link for this customer. Save Scale first.',
+    });
+  }
+  if (body.email !== undefined &&
+      normEmail(body.email) !== normEmail(user.email)) {
+    return sendJson(res, 409, {
+      error: 'Recipient changed since this page loaded. Refresh and confirm again.',
+    });
+  }
+  if (body.amountCents !== undefined &&
+      Number(body.amountCents) !== user.scaleAmountCents) {
+    return sendJson(res, 409, {
+      error: 'Scale price changed since this page loaded. Refresh and confirm again.',
+    });
+  }
+  const terms = {
+    amountCents: user.scaleAmountCents,
+    checksLimit: user.scaleChecksLimit,
+  };
+  let checkoutUrl = user.scaleCheckoutUrl;
+  let checkoutExpiresAt = user.scaleCheckoutExpiresAt
+    ? new Date(user.scaleCheckoutExpiresAt) : null;
+  let reusedLink = Boolean(checkoutUrl && checkoutExpiresAt &&
+    checkoutExpiresAt.getTime() > Date.now());
+  if (!reusedLink) {
+    if (!stripe.billingConfigured()) {
+      return sendJson(res, 503, {
+        error: 'Their payment link expired and Stripe is not configured here, so a fresh one cannot be made. Configure Stripe first.',
+        sent: false,
+        checkoutUrl: checkoutUrl || null,
+        checkoutExpiresAt: checkoutExpiresAt
+          ? checkoutExpiresAt.toISOString() : null,
+      });
+    }
+    let made = null;
+    let priceId = user.scaleStripePriceId || null;
+    let productId = user.scaleStripeProductId || null;
+    try {
+      if (!priceId) {
+        made = await stripe.createScalePrice(user, terms);
+        priceId = made.priceId;
+        productId = made.productId;
+      }
+      const created = await createScalePaymentLink(
+        req, user, terms, priceId, productId);
+      checkoutUrl = created.checkoutUrl;
+      checkoutExpiresAt = created.checkoutExpiresAt;
+    } catch (err) {
+      if (made) {
+        await stripe.stripeRequest(
+          'POST', '/v1/prices/' + made.priceId, { active: false })
+          .catch(() => {});
+      }
+      return sendJson(res, err.status || 502, {
+        error: 'Could not make a fresh payment link: ' + err.message,
+        sent: false,
+        checkoutUrl: checkoutUrl || null,
+        checkoutExpiresAt: checkoutExpiresAt
+          ? checkoutExpiresAt.toISOString() : null,
+      });
+    }
+  }
+  const result = await sendTemplateEmail('scalePaymentLink', user.email, {
+    name: user.name,
+    amountCents: terms.amountCents,
+    currency: 'usd',
+    checksLimit: terms.checksLimit,
+    checkoutUrl,
+    expiresAt: checkoutExpiresAt,
+  });
+  const payload = {
+    sent: result.ok,
+    skipped: result.skipped,
+    configured: emailService.configured,
+    provider: result.provider,
+    to: user.email,
+    amountCents: terms.amountCents,
+    checksLimit: terms.checksLimit,
+    checkoutUrl,
+    checkoutExpiresAt: checkoutExpiresAt.toISOString(),
+    reusedLink,
+    log: result.log ? withEmailLogLabel(result.log) : null,
+  };
+  if (!result.ok) {
+    console.log('[nautilus] admin scale payment link email failed:',
+      admin.email, '->', user.email);
+    return sendJson(res, 502, {
+      ...payload,
+      ok: false,
+      error: result.skipped
+        ? 'Email is not configured yet, so the payment link was not sent. Copy the link below and send it yourself.'
+        : 'The payment link email did not send. Copy the link below and send it yourself, or try again.',
+    });
+  }
+  console.log('[nautilus] admin scale payment link emailed:',
+    admin.email, '->', user.email,
+    '$' + (terms.amountCents / 100) + '/mo,', terms.checksLimit,
+    'checks/mo', reusedLink ? '(existing link)' : '(fresh link)');
+  return sendJson(res, 200, { ok: true, ...payload });
+}
+
 // Assign Scale (highest tier, custom price and checks) to one customer.
 // Stripe only: if they already have a live Stripe subscription, it moves
 // to a new Scale price (new price from the next renewal, no proration,
@@ -4173,68 +4584,25 @@ async function handleAdminScale(req, res, userId) {
   }
 
   // No live subscription: payment link. Scale starts on payment.
-  let customerId = user.stripeCustomerId;
-  if (!customerId) {
-    try {
-      const customer = await stripe.stripeRequest('POST', '/v1/customers', {
-        email: user.email,
-        name: user.name || undefined,
-        metadata: { user_id: String(user.id) },
-      });
-      customerId = customer.id;
-      await store.updateUserBilling(user.id, { stripeCustomerId: customerId });
-    } catch (err) {
-      await rollback();
-      return sendJson(res, err.status || 502, { error: err.message });
-    }
-  }
-  const origin = accountOrigin(req);
-  const expiresAtSec = Math.floor(Date.now() / 1000) + 23 * 60 * 60;
-  const scaleMeta = {
-    user_id: String(user.id), plan: 'scale',
-    checks_limit: String(terms.checksLimit),
-    amount_cents: String(terms.amountCents),
-  };
-  let session;
+  let created;
   try {
-    session = await stripe.stripeRequest('POST', '/v1/checkout/sessions', {
-      mode: 'subscription',
-      customer: customerId,
-      client_reference_id: String(user.id),
-      line_items: [{ price: priceId, quantity: 1 }],
-      success_url: origin + '/dashboard?billing=success',
-      cancel_url: origin + '/dashboard?billing=cancelled',
-      expires_at: expiresAtSec,
-      metadata: scaleMeta,
-      subscription_data: { metadata: scaleMeta },
-    });
+    created = await createScalePaymentLink(req, user, terms, priceId, productId);
   } catch (err) {
     await rollback();
     return sendJson(res, err.status || 502, { error: err.message });
   }
-  const checkoutExpiresAt = session.expires_at
-    ? new Date(session.expires_at * 1000)
-    : new Date(expiresAtSec * 1000);
-  const updated = await store.updateUserBilling(user.id, {
-    scaleAmountCents: terms.amountCents,
-    scaleChecksLimit: terms.checksLimit,
-    scaleStatus: 'pending',
-    scaleStripePriceId: priceId,
-    scaleStripeProductId: productId,
-    scaleCheckoutUrl: session.url,
-    scaleCheckoutExpiresAt: checkoutExpiresAt,
-  });
+  const { updated, checkoutUrl, checkoutExpiresAt } = created;
   if (user.scaleStripePriceId && user.scaleStripePriceId !== priceId) {
     await archivePrice(user.scaleStripePriceId);
   }
-  console.log('[nautilus] admin scale:', admin.email, 'sent', user.email,
+  console.log('[nautilus] admin scale:', admin.email, 'assigned', user.email,
     'a Scale payment link $' + (terms.amountCents / 100) + '/mo,',
     terms.checksLimit, 'checks/mo (starts when they pay)');
   return sendJson(res, 200, {
     ok: true, user: publicUser(updated),
     scale: {
       status: 'pending', mode,
-      checkoutUrl: session.url,
+      checkoutUrl,
       checkoutExpiresAt: checkoutExpiresAt.toISOString(),
       stripePriceId: priceId,
     },
@@ -4748,6 +5116,7 @@ const PAGES = {
   '/forgot-password': 'forgot-password.html',
   '/verify-email': 'verify-email.html',
   '/accept-invite': 'accept-invite.html',
+  '/magic-login': 'magic-login.html',
   '/two-factor-setup': 'two-factor-setup.html',
   '/plans': 'plans.html',
   '/compare': 'plans.html',
@@ -4782,6 +5151,8 @@ const SETUP_ONLY_ALLOWED = new Set([
   'POST /api/auth/login/2fa',
   'POST /api/auth/login/2fa/email',
   'POST /api/auth/forgot-password',
+  'POST /api/auth/magic-link',
+  'POST /api/auth/magic-link/consume',
   'POST /api/auth/reset-password',
   'POST /api/auth/verify-email',
   'GET /api/team/invite',
@@ -4888,6 +5259,8 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/account/2fa/email/disable') return await handleEmailTwoFactorDisable(req, res);
     if (req.method === 'POST' && url.pathname === '/api/auth/logout') return await handleLogout(req, res);
     if (req.method === 'POST' && url.pathname === '/api/auth/forgot-password') return await handleForgotPassword(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/auth/magic-link') return await handleMagicLinkRequest(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/auth/magic-link/consume') return await handleMagicLinkConsume(req, res);
     if (req.method === 'POST' && url.pathname === '/api/auth/reset-password') return await handleResetPassword(req, res);
     if (req.method === 'POST' && url.pathname === '/api/auth/verify-email') return await handleVerifyEmail(req, res);
     if (req.method === 'POST' && url.pathname === '/api/auth/resend-verification') return await handleResendVerification(req, res);
@@ -4939,6 +5312,22 @@ const server = http.createServer(async (req, res) => {
       return await handleAdminEmailPreview(
         req, res, decodeURIComponent(adminEmailPreviewMatch[1]));
     }
+    const adminEmailResetMatch = url.pathname.match(/^\/api\/admin\/email\/templates\/([^/]+)\/reset$/);
+    if (adminEmailResetMatch && req.method === 'POST') {
+      return await handleAdminEmailTemplateReset(
+        req, res, decodeURIComponent(adminEmailResetMatch[1]));
+    }
+    const adminEmailTemplateMatch = url.pathname.match(/^\/api\/admin\/email\/templates\/([^/]+)$/);
+    if (adminEmailTemplateMatch &&
+        (req.method === 'PUT' || req.method === 'POST')) {
+      return await handleAdminEmailTemplateSave(
+        req, res, decodeURIComponent(adminEmailTemplateMatch[1]));
+    }
+    const adminEmailLogMatch = url.pathname.match(/^\/api\/admin\/email\/logs\/([^/]+)$/);
+    if (adminEmailLogMatch && req.method === 'GET') {
+      return await handleAdminEmailLogDetail(
+        req, res, decodeURIComponent(adminEmailLogMatch[1]));
+    }
     if (req.method === 'GET' && url.pathname === '/api/admin/training') return await handleAdminTraining(req, res, url);
     if (req.method === 'GET' && url.pathname === '/api/admin/training/export') return await handleAdminTrainingExport(req, res, url);
     if (req.method === 'POST' && url.pathname === '/api/admin/training/clear-my-training-checks') return await handleAdminClearMyTrainingChecks(req, res);
@@ -4956,6 +5345,11 @@ const server = http.createServer(async (req, res) => {
         req, res, decodeURIComponent(adminCustomerMatch[1]));
     }
     if (req.method === 'POST' && url.pathname === '/api/admin/users') return await handleAdminCreateUser(req, res);
+    const adminScaleSendMatch = url.pathname.match(/^\/api\/admin\/users\/([^/]+)\/scale\/send-link$/);
+    if (adminScaleSendMatch && req.method === 'POST') {
+      return await handleAdminScaleSendLink(
+        req, res, decodeURIComponent(adminScaleSendMatch[1]));
+    }
     const adminUserMatch = url.pathname.match(/^\/api\/admin\/users\/([^/]+)(?:\/(plan|scale|suspend|reset-usage|notes|profile|password-reset|reset-2fa|delete))?$/);
     if (adminUserMatch) {
       const targetId = decodeURIComponent(adminUserMatch[1]);

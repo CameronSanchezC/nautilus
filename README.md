@@ -253,9 +253,26 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   Pricing-section buttons go to Stripe Checkout when logged in, `/signup`
   when logged out. Without `STRIPE_SECRET_KEY`, billing endpoints return a
   clear 503 and the UI says paid plans are not open yet.
-- Magic-link login is not built yet. The auth module is structured so
-  it can be added (issue a single-use token, email the link, exchange
-  it for a session) now that email sending exists.
+- Magic-link login: "Email me a sign-in link" on the login page
+  (`POST /api/auth/magic-link` `{ email }`) replaces the password
+  step only; enforced two-factor still applies after the link.
+  The response is identical whether or not the account exists
+  (rate limits and the 60-second resend cooldown answer the same
+  generic way), existing accounts only, and a link never creates an
+  account. Tokens are crypto-random, hashed at rest, single-use,
+  and expire in 15 minutes; one live link per account, so a fresh
+  request invalidates the previous link, and password-reset
+  issuance or completion, a login-email change, and suspension kill
+  a live link. The emailed link lands on `/magic-login` on the app
+  host, which consumes it with
+  `POST /api/auth/magic-link/consume` `{ token }` (a POST, so inbox
+  link scanners prefetching the URL cannot burn the single use) and
+  lands exactly where password login lands: two-factor challenge,
+  setup-only session, or full session. Suspended and deleted
+  accounts cannot use a link. Consuming proves the inbox, so an
+  unverified email becomes verified. The sign-in link email is in
+  the admin template catalog and editable like every other
+  template; recipient logs show it with the token redacted.
 
 ## Admin view
 
@@ -315,16 +332,36 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 - Email section: config status (provider, from/reply-to, SMTP host,
   port, TLS mode, and whether the SMTP user/password and Resend key
   are set, never their values), the full template catalog with
-  triggers, an HTML and plain-text preview with sample data, a test
-  send (subject prefixed `[Test]`, sample data only, 10 per admin per
-  hour), and recent email logs with sent/skipped/failed stats. APIs,
-  all admin-only: `GET /api/admin/email?limit=100` (config, templates,
-  logs, stats), `GET /api/admin/email/templates/:id/preview`, and
+  triggers, and an HTML and plain-text preview with sample data. Each
+  template's subject and body are editable in place (read-only with a
+  small Edit email button, then Cancel/Save, plus Reset to default):
+  dynamic values stay locked placeholders like `{{name}}`, required
+  ones cannot be deleted, unknown ones are rejected with a plain
+  error, edited HTML is escaped, and the heading, button and its
+  link, and trademark footer are automatic. Saved overrides persist
+  (Postgres `email_template_overrides`, file-store twin) and apply to
+  real sends, previews, and test sends; no override means the
+  default wording. A test send is subject-prefixed `[Test]`, sample
+  data only, 10 per admin per hour, and logged like a real send. The
+  recipient log sits in a collapsed "Who emails went to" section,
+  closed by default, with recipient/subject search plus template and
+  status filters inside it; rows show recipient, template label,
+  subject, status, and time, clicking one shows metadata detail, and
+  each template row summarizes sent count and last recipient. Log
+  rows are metadata only: bodies are never stored, and codes, token
+  links, bearer tokens, and key-shaped values are redacted from
+  subject, provider ID, and error before storage and on read. APIs,
+  all admin-only: `GET /api/admin/email?limit=100&q=&template=&status=`
+  (config, templates with override and sent summary, logs, stats),
+  `GET /api/admin/email/templates/:id/preview`,
+  `POST /api/admin/email/templates/:id` `{ subject, body }` (save
+  override, 400 with a plain placeholder error),
+  `POST /api/admin/email/templates/:id/reset`,
+  `GET /api/admin/email/logs/:id`, and
   `POST /api/admin/email/test` `{ template, to? }` (defaults to the
   admin's own email; invalid template or recipient is a 400, an
   unconfigured provider returns `skipped: true`, and a provider
-  failure is a 502 with the log entry). Test sends are logged like
-  real sends.
+  failure is a 502 with the log entry).
 - Training upload: admins can upload their own photo in the Training
   section, label it `real`, `ai_generated`, or `ai_edited`, add an
   optional claim and note, and run the checker. The photo is checked
@@ -450,7 +487,15 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   expiry); active Scale counts in paid users and estimated
   MRR at their custom price. Moving a customer off Scale, or a canceled
   Scale subscription, clears the custom terms. A failed Stripe step
-  archives any price just created and saves nothing.
+  archives any price just created and saves nothing. The pending
+  payment link can be emailed from the same Scale section with
+  **Send payment link** (`POST /api/admin/users/:id/scale/send-link`),
+  after confirming recipient and amount; the copy link stays. An
+  unexpired link is reused, an expired one is regenerated for the
+  same terms before sending, and a send failure is plain with the
+  link still copyable. The Scale payment link email is editable in
+  Admin > Email; the checkout link never appears in the recipient
+  log.
 - `STRIPE_PRICE_STARTER` / `STRIPE_PRICE_GROWTH` env Price IDs override
   admin pricing for checkout, so an admin save for that plan is refused
   (409) while the env var is set. Leave them unset to manage pricing in
