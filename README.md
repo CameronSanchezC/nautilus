@@ -32,7 +32,7 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 - `public/login.html`, `public/signup.html`, `public/dashboard.html`,
   `public/forgot-password.html`, `public/verify-email.html`,
   `public/reset-password.html`: customer accounts and dashboard.
-- `render.yaml`: Render Blueprint: free web service, health check `/api/health`.
+- `render.yaml`: Render Blueprint: Starter web service, health check `/api/health` (readiness: migrations complete and database answering).
 - `package.json`: `npm start` runs `node server.js`.
 
 ## Accounts & dashboard
@@ -85,7 +85,7 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   invite accepts land on setup before the dashboard. Turning off
   the last method is blocked (409 `two_factor_required`); turning
   off one of two still works. Setup also lives in the dashboard
-  Account section. Authenticator:
+  Settings. Authenticator:
   `POST /api/account/2fa/setup` `{ password }` returns a one-time
   setup secret, otpauth URL, and QR SVG (pending setup expires in
   10 minutes); `POST /api/account/2fa/enable` `{ code }` confirms
@@ -123,7 +123,7 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   with a 24-hour verification link. `GET /verify-email?token=...` plus
   `POST /api/auth/verify-email` `{ token }` marks the address verified
   (single-use, hashed at rest); `POST /api/auth/resend-verification`
-  (logged in) sends a fresh link, and the dashboard Account section
+  (logged in) sends a fresh link, and the dashboard Settings
   shows verification status with a resend button. Login is not blocked
   while unverified. Accounts created before verification existed are
   treated as verified.
@@ -149,7 +149,7 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   not get this email. The analyze response carries `demoEmail`
   (`queued`, `rateLimited`, `configured`) for anonymous calls.
 - Notification alerts: customers control usage and check-failure
-  email toggles in the dashboard Account section
+  email toggles in the dashboard Settings
   (`POST /api/account/notifications` `{ usageEmail?, failureEmail? }`,
   booleans only). Admins have a separate pair in Admin, then
   Notifications (`POST /api/admin/notifications`, admin only): customer
@@ -201,7 +201,11 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
 - `GET /dashboard` / `GET /api/dashboard`: account info, usage this month
   vs plan limit, and the last 50 checks (verdict, risk, claim, date).
 - `POST /api/account/profile` `{ name?, company? }`: the signed-in owner
-  edits their own name and company from the dashboard Account section.
+  edits their own name and company from the dashboard Settings.
+  The company name also sits at the sidebar bottom (initials tile
+  plus name, below Settings, Log out still last); clicking it opens
+  Settings > Profile. Empty company falls back to account name, then
+  login email.
   Profile fields show as plain text until Edit profile reveals the
   inputs; Cancel restores the saved values and Save locks them back
   to plain text.
@@ -335,13 +339,19 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   triggers, and an HTML and plain-text preview with sample data. Each
   template's subject and body are editable in place (read-only with a
   small Edit email button, then Cancel/Save, plus Reset to default):
-  dynamic values stay locked placeholders like `{{name}}`, required
-  ones cannot be deleted, unknown ones are rejected with a plain
+  every sentence is real editable text and placeholders are only
+  true dynamic values like `{{name}}` or `{{planName}}` (conditional
+  copy gets its own template row, such as welcome signup vs admin
+  created or usage 80% vs 100%); required placeholders cannot be
+  deleted, unknown ones are rejected with a plain
   error, edited HTML is escaped, and the heading, button and its
   link, and trademark footer are automatic. Saved overrides persist
   (Postgres `email_template_overrides`, file-store twin) and apply to
   real sends, previews, and test sends; no override means the
-  default wording. A test send is subject-prefixed `[Test]`, sample
+  default wording. Overrides saved before the variant split, with
+  sentence placeholders like `{{welcomeLine}}`, migrate by expanding
+  to the variant's real sentences and keep applying until that
+  variant is saved or reset. A test send is subject-prefixed `[Test]`, sample
   data only, 10 per admin per hour, and logged like a real send. The
   recipient log sits in a collapsed "Who emails went to" section,
   closed by default, with recipient/subject search plus template and
@@ -379,6 +389,15 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   rate limited to 60 uploads per admin per hour. The response shows
   the result, ground truth, expected verdict, outcome, unchanged plan
   usage, and updated stats.
+- Check history: full detail drawer (summary, evidence, next step,
+  reply draft, Copy reply / Copy evidence), search by claim or ticket
+  ID, verdict/source/teammate/date filters, server-side pagination
+  with Load more, and CSV export of the filtered view (formula
+  injection neutralized, no photo). Team-scoped: seats share the
+  owner's history, other teams get nothing. API:
+  `GET /api/checks?q&verdict&source&checkedBy&from&to&limit&offset`,
+  `GET /api/checks/:checkId`, `GET /api/checks/export.csv` (same
+  filters, 10,000 row cap). Sidebar badge is the real team total.
 - User verdict feedback: on the dashboard result and in check history
   detail, the account owner can mark their own verdict `correct` or
   `wrong` (report an error), with an optional note, and can change or
@@ -639,8 +658,12 @@ Not yet verified against a live Gorgias account.
 
 ## Other APIs
 
-- `GET /api/health`: `{ ok, service, checkerConfigured,
-  billingConfigured, storage }`.
+- `GET /api/health`: readiness check Render gates deploys on.
+  200 with `{ ok, ready, migrations: "complete", database: "ok",
+  service, checkerConfigured, billingConfigured, storage }` only
+  when migrations are done and the database answers (ping cached
+  a few seconds). 503 while booting or if the database is down.
+  No secrets in the response.
 - `POST /api/unlock` `{ email }`: records a demo unlock for a work
   email (personal domains rejected; tagged
   `demo-unlock`, distinct from waitlist signups).
@@ -755,17 +778,43 @@ is for local dev only. Signups are also console-logged
 
 ## Deploy on Render
 
-1. Push this folder to the GitHub repo (`CameronSanchezC/nautilus`); the
-   service auto-deploys on commit.
-2. `DATABASE_URL` is set on the web service (internal connection string from
-   the free Postgres instance). `npm install` runs as the build command so
-   `pg` is available.
-3. Leave `OPENAI_API_KEY` unset until ready to pay per check; the site,
-   accounts, and dashboard all work without it, and the checker returns a
-   clear "not configured" message.
+Batch deploys: queue changes and ship them together instead of
+deploying every few minutes. Every deploy is a restart window
+customers can feel.
 
-Free-tier notes: the web service sleeps after inactivity, so the first
-request after idle takes ~30–60 seconds.
+1. Run the full test suite locally. All green before pushing.
+2. Push to the GitHub repo (`CameronSanchezC/nautilus`); the service
+   auto-deploys on commit.
+3. Render starts the new instance beside the old one and gates
+   traffic on `GET /api/health` (`healthCheckPath` in
+   `render.yaml`). The new instance only takes traffic after
+   health returns 200: migrations complete and Postgres
+   answering. If health never passes, Render cancels the deploy
+   and the old instance keeps serving.
+4. Verify in the Render Dashboard (service Settings, Health
+   Checks) that the health check path is `/api/health`, the
+   instance type is Starter (paid), and no persistent disk is
+   attached. A disk or a free instance disables zero-downtime
+   deploys. Blueprint and dashboard settings can drift if the
+   service was created by hand, so check the dashboard, not just
+   `render.yaml`.
+5. After the deploy shows live in Render, run the smoke check
+   before calling it live:
+
+   ```bash
+   node scripts/deploy-smoke.js
+   ```
+
+   It verifies health readiness, the landing page, login, and
+   plans, and exits nonzero on failure.
+6. `DATABASE_URL` is set on the web service (internal connection
+   string from the Postgres instance). `npm install` runs as the
+   build command so `pg` is available.
+
+Frontend safety net: dashboard, admin, login, and setup pages
+load `public/assets/reliability.js`. Safe reads retry with
+backoff behind a Reconnecting banner during deploy windows.
+Writes (checks, payments, sends) are never auto-retried.
 
 ## Run locally
 

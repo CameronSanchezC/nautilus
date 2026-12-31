@@ -43,10 +43,37 @@ const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 
 const store = createStore();
 const emailService = emailLib.createEmailService();
-const storeReady = store.init().catch((err) => {
+// Readiness state for /api/health. Render gates deploys on that
+// path, so it must say 503 until migrations finish and the
+// database answers, and 200 only when this instance can really
+// serve. The ping result is cached briefly and concurrent probes
+// share one query, so health checks cannot hammer Postgres.
+let storeInitState = 'pending'; // pending | ready | failed
+const storeReady = store.init().then(() => {
+  storeInitState = 'ready';
+}).catch((err) => {
+  storeInitState = 'failed';
   console.error('[nautilus] storage init failed:', err.message);
   throw err;
 });
+let healthCache = { at: 0, ok: false };
+let healthInFlight = null;
+async function databaseReady() {
+  const now = Date.now();
+  const ttl = healthCache.ok ? 5000 : 2000;
+  if (now - healthCache.at < ttl) return healthCache.ok;
+  if (!healthInFlight) {
+    healthInFlight = store.ping()
+      .then(() => true)
+      .catch(() => false)
+      .then((ok) => {
+        healthCache = { at: Date.now(), ok };
+        healthInFlight = null;
+        return ok;
+      });
+  }
+  return healthInFlight;
+}
 
 // ---------- helpers ----------
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -473,6 +500,17 @@ async function sendEmailContent({
   return { ...result, log };
 }
 
+// Overrides saved before conditional copy split into variant rows
+// live under a shared legacy id. They still apply (lib/email expands
+// their old sentence placeholders) until that variant is saved or
+// reset on its own.
+async function getEmailOverrideWithLegacy(templateId) {
+  const override = await store.getEmailTemplateOverride(templateId);
+  if (override) return override;
+  const legacyId = emailLib.legacyEmailTemplateId(templateId);
+  return legacyId ? store.getEmailTemplateOverride(legacyId) : null;
+}
+
 async function sendTemplateEmail(template, to, data, options = {}) {
   const templateId = emailLib.catalogIdForTemplate(template, data);
   let content = null;
@@ -482,7 +520,7 @@ async function sendTemplateEmail(template, to, data, options = {}) {
     // to defaults: an email edit must never break signup, billing,
     // or a two-factor code.
     try {
-      const override = await store.getEmailTemplateOverride(templateId);
+      const override = await getEmailOverrideWithLegacy(templateId);
       content = emailLib.renderEmailTemplate(templateId, data, override);
     } catch (err) {
       console.error('[nautilus] email override failed:', templateId,
@@ -1733,9 +1771,10 @@ async function handleAdminUpdateNotifications(req, res) {
 async function handleDashboard(req, res) {
   const user = await currentUser(req);
   if (!user) return sendJson(res, 401, { error: 'Log in to see your dashboard.' });
-  const [usage, checks, pricing] = await Promise.all([
+  const [usage, checks, historyTotal, pricing] = await Promise.all([
     usageFor(user),
     store.listChecks(user.id, 50),
+    store.countTeamChecks(user.id),
     stripe.getPricing(store),
   ]);
   sendJson(res, 200, {
@@ -1744,10 +1783,86 @@ async function handleDashboard(req, res) {
     usage,
     pricing,
     checks,
+    historyTotal,
     checkerConfigured: checkerConfigured(),
     billingConfigured: stripe.billingConfigured(),
     ...emailLib.publicEmailConfig(),
   });
+}
+
+// History search/filter/pagination. Team-scoped in the store, so a
+// seat sees the shared history and nobody sees another team's.
+function checkFiltersFromUrl(url) {
+  const get = (name) => url.searchParams.get(name) || '';
+  return {
+    q: get('q'),
+    verdict: get('verdict'),
+    source: get('source'),
+    checkedBy: get('checkedBy'),
+    from: get('from'),
+    to: get('to'),
+    limit: get('limit'),
+    offset: get('offset'),
+  };
+}
+
+async function handleListChecks(req, res, url) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to see your history.' });
+  const filters = checkFiltersFromUrl(url);
+  // Page size cap for the list; export has its own larger cap.
+  filters.limit = Math.max(1, Math.min(100,
+    Number.parseInt(filters.limit, 10) || 25));
+  const result = await store.searchChecks(user.id, filters);
+  sendJson(res, 200, { ok: true, ...result });
+}
+
+async function handleCheckDetail(req, res, checkId) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to see this check.' });
+  const check = await store.getCheckDetail(user.id, checkId);
+  if (!check) return sendJson(res, 404, { error: 'Check not found.' });
+  sendJson(res, 200, { ok: true, check });
+}
+
+// CSV cell: quote when needed, and neutralize spreadsheet formula
+// injection from claim text or ticket ids a customer controls.
+function csvCell(value) {
+  let text = String(value == null ? '' : value);
+  if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
+  if (/[",\r\n]/.test(text)) {
+    text = '"' + text.replace(/"/g, '""') + '"';
+  }
+  return text;
+}
+
+async function handleChecksExport(req, res, url) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to export your history.' });
+  const filters = checkFiltersFromUrl(url);
+  filters.limit = 10000;
+  filters.offset = 0;
+  const { checks, total } = await store.searchChecks(user.id, filters);
+  const lines = [[
+    'date', 'verdict', 'risk_score', 'claim', 'source', 'ticket_id',
+    'checked_by',
+  ].join(',')];
+  for (const c of checks) {
+    lines.push([
+      c.createdAt || '', c.verdict || '',
+      c.risk == null ? '' : c.risk, c.claimContext || '',
+      c.source || '', c.ticketId || '', c.checkedByEmail || '',
+    ].map(csvCell).join(','));
+  }
+  res.writeHead(200, {
+    'Content-Type': 'text/csv; charset=utf-8',
+    'Content-Disposition':
+      'attachment; filename="nautilus-check-history.csv"',
+    'Cache-Control': 'no-store',
+    'X-Nautilus-Export-Total': String(total),
+    'X-Nautilus-Export-Rows': String(checks.length),
+  });
+  res.end(lines.join('\r\n') + '\r\n');
 }
 
 // Dashboard verdict feedback: the account owner marks their own check
@@ -3939,8 +4054,14 @@ async function handleAdminEmail(req, res, url) {
   const overrideById = new Map(overrides.map((o) => [o.templateId, o]));
   const summaryById = new Map(summaries.map((row) => [row.templateId, row]));
   const templates = emailLib.listEmailTemplates().map((template) => {
-    const override = overrideById.get(template.id) || null;
-    const summary = summaryById.get(template.id) || null;
+    const legacyId = emailLib.legacyEmailTemplateId(template.id);
+    const rawOverride = overrideById.get(template.id) ||
+      (legacyId ? overrideById.get(legacyId) : null) || null;
+    const override = rawOverride
+      ? emailLib.migrateEmailTemplateOverride(template.id, rawOverride)
+      : null;
+    const summary = summaryById.get(template.id) ||
+      (legacyId ? summaryById.get(legacyId) : null) || null;
     return {
       ...template,
       customized: Boolean(override),
@@ -3967,7 +4088,7 @@ async function handleAdminEmail(req, res, url) {
 
 async function handleAdminEmailPreview(req, res, templateId) {
   if (!(await requireAdmin(req, res))) return;
-  const override = await store.getEmailTemplateOverride(templateId);
+  const override = await getEmailOverrideWithLegacy(templateId);
   const preview = emailLib.previewEmailTemplate(
     templateId, accountOrigin(req), override);
   if (!preview) return sendJson(res, 404, { error: 'Email template not found.' });
@@ -4014,7 +4135,28 @@ async function handleAdminEmailTemplateReset(req, res, templateId) {
       error: 'Email edit limit reached for this hour. Try again later.',
     });
   }
-  const removed = await store.deleteEmailTemplateOverride(templateId);
+  let removed = await store.deleteEmailTemplateOverride(templateId);
+  const legacyId = emailLib.legacyEmailTemplateId(templateId);
+  if (legacyId) {
+    const legacy = await store.getEmailTemplateOverride(legacyId);
+    if (legacy) {
+      // Keep sibling variants customized: save their migrated copy
+      // under their own id before the shared legacy row goes away,
+      // so resetting this variant does not reset the others.
+      for (const sibling of emailLib.listEmailTemplates()) {
+        if (sibling.id === templateId) continue;
+        if (emailLib.legacyEmailTemplateId(sibling.id) !== legacyId) continue;
+        if (await store.getEmailTemplateOverride(sibling.id)) continue;
+        const migrated = emailLib.migrateEmailTemplateOverride(
+          sibling.id, legacy);
+        await store.setEmailTemplateOverride(sibling.id, {
+          subject: migrated.subject, body: migrated.body,
+          updatedBy: legacy.updatedBy || admin.email,
+        });
+      }
+      removed = (await store.deleteEmailTemplateOverride(legacyId)) || removed;
+    }
+  }
   console.log('[nautilus] admin email template reset:', admin.email,
     templateId, removed ? '(override removed)' : '(already default)');
   const preview = emailLib.previewEmailTemplate(
@@ -4044,7 +4186,7 @@ async function handleAdminEmailTest(req, res) {
   const body = await readBody(req);
   const templateId = String(body.template || '').trim();
   const to = normEmail(body.to || admin.email);
-  const override = await store.getEmailTemplateOverride(templateId);
+  const override = await getEmailOverrideWithLegacy(templateId);
   const preview = emailLib.previewEmailTemplate(
     templateId, accountOrigin(req), override);
   if (!preview) return sendJson(res, 400, { error: 'Choose an email template to test.' });
@@ -5159,9 +5301,44 @@ const SETUP_ONLY_ALLOWED = new Set([
   'POST /api/team/accept',
 ]);
 
+async function handleHealth(req, res) {
+  const base = {
+    service: 'nautilus',
+    checkerConfigured: checkerConfigured(),
+    billingConfigured: stripe.billingConfigured(),
+    ...emailLib.publicEmailConfig(),
+    storage: process.env.DATABASE_URL ? 'postgres' : 'file',
+    appSubdomainLive: appSubdomainLive(),
+  };
+  if (storeInitState !== 'ready') {
+    return sendJson(res, 503, {
+      ...base, ok: false, ready: false,
+      migrations: storeInitState === 'failed' ? 'failed' : 'pending',
+      database: 'unavailable',
+    }, { 'Cache-Control': 'no-store' });
+  }
+  const dbOk = await databaseReady();
+  if (!dbOk) {
+    return sendJson(res, 503, {
+      ...base, ok: false, ready: false,
+      migrations: 'complete', database: 'unavailable',
+    }, { 'Cache-Control': 'no-store' });
+  }
+  return sendJson(res, 200, {
+    ...base, ok: true, ready: true,
+    migrations: 'complete', database: 'ok',
+  }, { 'Cache-Control': 'no-store' });
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   try {
+    // Health answers before the store wait and host redirects:
+    // a booting instance reports 503 instead of hanging the
+    // probe, and Render can gate the deploy on it.
+    if (req.method === 'GET' && url.pathname === '/api/health') {
+      return await handleHealth(req, res);
+    }
     await storeReady;
     // Canonical host: www and the apex would otherwise hold separate
     // session cookies, which reads as being logged out.
@@ -5218,17 +5395,6 @@ const server = http.createServer(async (req, res) => {
       if (gateUser && !hasTwoFactor(gateUser)) {
         return sendTwoFactorSetupRequired(res);
       }
-    }
-    if (req.method === 'GET' && url.pathname === '/api/health') {
-      return sendJson(res, 200, {
-        ok: true,
-        service: 'nautilus',
-        checkerConfigured: checkerConfigured(),
-        billingConfigured: stripe.billingConfigured(),
-        ...emailLib.publicEmailConfig(),
-        storage: process.env.DATABASE_URL ? 'postgres' : 'file',
-        appSubdomainLive: appSubdomainLive(),
-      });
     }
     if (req.method === 'POST' && url.pathname === '/api/unlock') return await handleUnlock(req, res);
     if (req.method === 'POST' && url.pathname === '/api/waitlist') return await handleWaitlist(req, res);
@@ -5289,6 +5455,17 @@ const server = http.createServer(async (req, res) => {
       return await handleRemoveTeamMember(req, res, decodeURIComponent(teamMemberMatch[1]));
     }
     if (req.method === 'POST' && url.pathname === '/api/admin/notifications') return await handleAdminUpdateNotifications(req, res);
+    if (req.method === 'GET' && url.pathname === '/api/checks') {
+      return await handleListChecks(req, res, url);
+    }
+    if (req.method === 'GET' && url.pathname === '/api/checks/export.csv') {
+      return await handleChecksExport(req, res, url);
+    }
+    const checkDetailMatch = url.pathname.match(/^\/api\/checks\/([^/]+)$/);
+    if (checkDetailMatch && req.method === 'GET') {
+      return await handleCheckDetail(
+        req, res, decodeURIComponent(checkDetailMatch[1]));
+    }
     const checkFeedbackMatch = url.pathname.match(/^\/api\/checks\/([^/]+)\/feedback$/);
     if (checkFeedbackMatch && req.method === 'POST') {
       return await handleCheckFeedback(
@@ -5422,12 +5599,12 @@ const server = http.createServer(async (req, res) => {
       }
     }
     if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname.startsWith('/assets/')) {
-      const ASSET_TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
+      const ASSET_TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.js': 'text/javascript; charset=utf-8' };
       const type = ASSET_TYPES[path.extname(url.pathname).toLowerCase()];
       const filePath = path.join(PUBLIC_DIR, 'assets', path.basename(url.pathname));
       if (!type || !fs.existsSync(filePath)) { sendJson(res, 404, { error: 'Not found' }); return; }
       const data = fs.readFileSync(filePath);
-      res.writeHead(200, { 'Content-Type': type, 'Content-Length': data.length, 'Cache-Control': 'public, max-age=86400' });
+      res.writeHead(200, { 'Content-Type': type, 'Content-Length': data.length, 'Cache-Control': type.startsWith('text/javascript') ? 'public, max-age=300' : 'public, max-age=86400' });
       return res.end(req.method === 'HEAD' ? undefined : data);
     }
     if (req.method === 'GET' && PAGES[url.pathname]) {

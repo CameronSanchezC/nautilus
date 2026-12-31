@@ -2,9 +2,18 @@ services:
   - type: web
     name: nautilus
     runtime: node
-    plan: free
+    # Paid Starter instance (matches the live service). Zero
+    # downtime deploys need a paid instance with no persistent
+    # disk attached; free instances are replaced in place.
+    plan: starter
     buildCommand: npm install
     startCommand: npm start
+    # Render gates traffic on this path: the new instance gets
+    # no traffic until /api/health returns 200, which requires
+    # migrations complete and Postgres answering. Verify in the
+    # Render Dashboard under the service Settings, Health Checks,
+    # that the path is /api/health (blueprint and dashboard can
+    # drift if the service was created by hand).
     healthCheckPath: /api/health
     envVars:
       # Sessions and accounts live in Postgres. Without this the app
