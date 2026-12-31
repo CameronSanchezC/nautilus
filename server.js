@@ -785,14 +785,16 @@ async function handleUpdateProfile(req, res) {
 async function handleDashboard(req, res) {
   const user = await currentUser(req);
   if (!user) return sendJson(res, 401, { error: 'Log in to see your dashboard.' });
-  const [usage, checks] = await Promise.all([
+  const [usage, checks, pricing] = await Promise.all([
     usageFor(user),
     store.listChecks(user.id, 50),
+    stripe.getPricing(store),
   ]);
   sendJson(res, 200, {
     ok: true,
     user: publicUser(user),
     usage,
+    pricing,
     checks,
     checkerConfigured: checkerConfigured(),
     billingConfigured: stripe.billingConfigured(),
@@ -2210,7 +2212,7 @@ async function applySubscription(sub) {
   };
   if (['active', 'trialing', 'past_due'].includes(status) && plan && stripe.PLANS[plan]) {
     fields.plan = plan;
-    fields.checksLimit = stripe.PLANS[plan].checksLimit;
+    fields.checksLimit = (await stripe.getPricing(store))[plan].checksLimit;
   } else if (['canceled', 'unpaid', 'incomplete_expired'].includes(status)) {
     fields.plan = 'free';
     fields.checksLimit = stripe.PLANS.free.checksLimit;
@@ -2285,7 +2287,9 @@ async function handleStripeWebhook(req, res) {
         } else if (userId && obj.metadata && stripe.PLANS[obj.metadata.plan]) {
           const plan = obj.metadata.plan;
           const updated = await store.updateUserBilling(userId, {
-            plan, checksLimit: stripe.PLANS[plan].checksLimit, subscriptionStatus: 'active',
+            plan,
+            checksLimit: (await stripe.getPricing(store))[plan].checksLimit,
+            subscriptionStatus: 'active',
           });
           if (updated) applied = { user: updated, plan, status: 'active' };
         }
@@ -2464,6 +2468,61 @@ async function handleAdminEmailTest(req, res) {
   return sendJson(res, result.ok || result.skipped ? 200 : 502, payload);
 }
 
+
+// Admin Pricing section: live Starter/Growth price and checks. Saving
+// creates a new Stripe monthly Price per changed plan (see
+// stripe.updatePricing); existing subscriptions keep their old price.
+async function pricingPayload() {
+  const pricing = await stripe.getPricing(store);
+  const stripePriceIds = {};
+  const envOverrides = {};
+  for (const plan of stripe.PAID_PLANS) {
+    stripePriceIds[plan] = await store.getSetting('stripe_price_' + plan) || null;
+    envOverrides[plan] = Boolean(process.env['STRIPE_PRICE_' + plan.toUpperCase()]);
+  }
+  return {
+    pricing,
+    billingConfigured: stripe.billingConfigured(),
+    stripePriceIds,
+    envOverrides,
+  };
+}
+
+async function handleAdminPricing(req, res) {
+  if (!(await requireAdmin(req, res))) return;
+  sendJson(res, 200, { ok: true, ...(await pricingPayload()) });
+}
+
+async function handleAdminPricingSave(req, res) {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  if (rateLimited('admin-pricing|' + admin.id + '|' + clientIp(req), 20, ANALYZE_WINDOW_MS)) {
+    return sendJson(res, 429, { error: 'Pricing save limit reached for this hour. Try again later.' });
+  }
+  const body = await readBody(req);
+  let result;
+  try {
+    result = await stripe.updatePricing(store, body);
+  } catch (err) {
+    if (err.status) return sendJson(res, err.status, { error: err.message });
+    throw err;
+  }
+  for (const plan of result.changed) {
+    console.log('[nautilus] admin pricing:', admin.email, 'set', plan,
+      'to $' + (result.pricing[plan].amountCents / 100) + '/mo,',
+      result.pricing[plan].checksLimit, 'checks/mo',
+      result.stripePriceIds[plan] ? '(new Stripe price ' + result.stripePriceIds[plan] + ')' : '(no Stripe price created)',
+      result.updatedUsers[plan] + ' existing users moved to the new limit');
+  }
+  sendJson(res, 200, {
+    ok: true,
+    ...(await pricingPayload()),
+    changed: result.changed,
+    newStripePriceIds: result.stripePriceIds,
+    updatedUsers: result.updatedUsers,
+  });
+}
+
 // Strong, copy-friendly temporary password: 4 groups of 4 from an
 // unambiguous alphabet (~93 bits). Returned to the admin exactly once.
 function generateTempPassword() {
@@ -2500,15 +2559,15 @@ async function handleAdminCreateUser(req, res) {
   if (providedPassword.length > 128) return sendJson(res, 400, { error: 'That password is too long.' });
   const tempPassword = providedPassword ? null : generateTempPassword();
   const passwordHash = await auth.hashPassword(providedPassword || tempPassword);
+  const checksLimit = (await stripe.getPricing(store))[plan].checksLimit;
   const user = await store.createUser({
-    email, passwordHash, name, company,
-    plan, checksLimit: stripe.PLANS[plan].checksLimit,
+    email, passwordHash, name, company, plan, checksLimit,
   });
   if (!user) {
     return sendJson(res, 409, { error: 'An account with that email already exists.' });
   }
   console.log('[nautilus] admin create customer:', admin.email, '->', user.email,
-    '(' + plan + ', ' + stripe.PLANS[plan].checksLimit + ' checks/mo' +
+    '(' + plan + ', ' + checksLimit + ' checks/mo' +
     (tempPassword ? ', temporary password generated' : '') + ')');
   const welcome = await sendWelcomeEmail(req, user, {
     adminCreated: true,
@@ -2535,10 +2594,11 @@ async function handleAdminSetPlan(req, res, userId) {
   if (!stripe.PLANS[plan]) {
     return sendJson(res, 400, { error: 'Plan must be free, starter, or growth.' });
   }
-  const user = await store.setUserPlan(userId, plan, stripe.PLANS[plan].checksLimit);
+  const checksLimit = (await stripe.getPricing(store))[plan].checksLimit;
+  const user = await store.setUserPlan(userId, plan, checksLimit);
   if (!user) return sendJson(res, 404, { error: 'User not found.' });
   console.log('[nautilus] admin plan override:', admin.email, 'set', user.email,
-    'to', plan, '(' + stripe.PLANS[plan].checksLimit + ' checks/mo)');
+    'to', plan, '(' + checksLimit + ' checks/mo)');
   sendJson(res, 200, { ok: true, user: publicUser(user) });
 }
 
@@ -3073,10 +3133,17 @@ const server = http.createServer(async (req, res) => {
       return await handleCheckFeedback(
         req, res, decodeURIComponent(checkFeedbackMatch[1]));
     }
+    if (req.method === 'GET' && url.pathname === '/api/pricing') {
+      return sendJson(res, 200,
+        { ok: true, pricing: await stripe.getPricing(store) },
+        { 'Cache-Control': 'no-store' });
+    }
     if (req.method === 'POST' && url.pathname === '/api/billing/checkout') return await handleBillingCheckout(req, res);
     if (req.method === 'POST' && url.pathname === '/api/billing/portal') return await handleBillingPortal(req, res);
     if (req.method === 'POST' && url.pathname === '/api/stripe/webhook') return await handleStripeWebhook(req, res);
     if (req.method === 'GET' && url.pathname === '/api/admin/overview') return await handleAdminOverview(req, res, url);
+    if (req.method === 'GET' && url.pathname === '/api/admin/pricing') return await handleAdminPricing(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/admin/pricing') return await handleAdminPricingSave(req, res);
     if (req.method === 'GET' && url.pathname === '/api/admin/email') return await handleAdminEmail(req, res, url);
     if (req.method === 'POST' && url.pathname === '/api/admin/email/test') return await handleAdminEmailTest(req, res);
     const adminEmailPreviewMatch = url.pathname.match(/^\/api\/admin\/email\/templates\/([^/]+)\/preview$/);

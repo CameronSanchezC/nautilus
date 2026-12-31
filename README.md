@@ -284,10 +284,23 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   `subscription_status`, and `current_period_end` in sync. Active/trialing
   (and past_due while Stripe retries) keep the paid plan; canceled/unpaid
   drop to Free (20 checks/mo) so the product stays usable.
-- Prices: set `STRIPE_PRICE_STARTER` / `STRIPE_PRICE_GROWTH` to pre-made
-  Price IDs, or leave them unset and the first checkout creates the
-  Product + recurring Price ($49 / $149 monthly) and caches the IDs in the
-  `settings` table.
+- Prices: defaults are Starter $49/mo (1,000 checks) and Growth $149/mo
+  (5,000 checks). Edit them in **Admin > Pricing**
+  (`GET/POST /api/admin/pricing`): saving stores the new price and checks
+  in `settings` (`pricing_<plan>_amount_cents` / `_checks_limit`), creates
+  a new Stripe monthly Price for each changed plan, and the landing page
+  and dashboard read the live values from `GET /api/pricing`. Existing
+  subscriptions keep the price they signed up on; replaced Price IDs are
+  kept in `stripe_price_history_<plan>` so their webhooks still map to the
+  plan. Customers on the old standard checks limit move to the new one;
+  custom limits are left alone. If billing is not configured, the save
+  still stores the pricing and clears the cached Price ID so the first
+  checkout creates a price at the new amount.
+- `STRIPE_PRICE_STARTER` / `STRIPE_PRICE_GROWTH` env Price IDs override
+  admin pricing for checkout, so an admin save for that plan is refused
+  (409) while the env var is set. Leave them unset to manage pricing in
+  the admin; the first checkout then creates the Product + recurring
+  Price and caches the IDs in the `settings` table.
 
 ### Stripe setup (do test mode first)
 
@@ -474,7 +487,8 @@ Not yet verified against a live Gorgias account.
 - `STRIPE_SECRET_KEY`: required for billing; unset = billing 503s cleanly.
 - `STRIPE_WEBHOOK_SECRET`: required to accept Stripe webhooks.
 - `STRIPE_PRICE_STARTER` / `STRIPE_PRICE_GROWTH`: optional pre-made Price
-  IDs; auto-created and cached when absent.
+  IDs; auto-created and cached when absent. When set, they override
+  Admin > Pricing for checkout and block admin saves for that plan.
 - `EMAIL_PROVIDER`: `auto` (default), `smtp`, `resend`, or `none`.
   Auto uses Resend when `RESEND_API_KEY` is set, otherwise SMTP when
   `SMTP_USER` + `SMTP_PASS` are set, otherwise email is skipped and
