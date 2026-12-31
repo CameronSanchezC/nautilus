@@ -63,7 +63,14 @@ async function databaseReady() {
   const ttl = healthCache.ok ? 5000 : 2000;
   if (now - healthCache.at < ttl) return healthCache.ok;
   if (!healthInFlight) {
-    healthInFlight = store.ping()
+    // Defensive: deploys can briefly pair a new server.js with an
+    // older lib/store.js (per-folder upload commits). A store
+    // without ping must not wedge health forever; migrations
+    // completing already proved the database answered at boot.
+    const probe = typeof store.ping === 'function'
+      ? Promise.resolve().then(() => store.ping())
+      : Promise.resolve(true);
+    healthInFlight = probe
       .then(() => true)
       .catch(() => false)
       .then((ok) => {
