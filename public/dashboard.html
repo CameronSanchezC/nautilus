@@ -771,13 +771,13 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       <div class="int-item">
         <button class="int-head" type="button" id="int-head-gorgias" aria-expanded="false" aria-controls="int-panel-gorgias">
           <span class="int-mark" aria-hidden="true">G</span>
-          <span class="int-head-text"><h3>Gorgias</h3><p>Results as internal notes and tags on the ticket.</p></span>
+          <span class="int-head-text"><h3>Gorgias</h3><p>Results as private notes and tags on the ticket.</p></span>
           <span class="int-status avail">Available</span>
           <svg class="int-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </button>
         <div class="int-panel" id="int-panel-gorgias" role="region" aria-labelledby="int-head-gorgias" inert>
           <div class="int-panel-in"><div class="int-body">
-            <p class="note">Verdicts post back as a private internal note with a tag. The customer never sees it.</p>
+            <p class="note">Verdicts post back as a private note with a tag. The customer never sees it.</p>
             <p class="note"><strong>Damage claims only.</strong> Tickets mentioning damage or a refund (damaged, broken, cracked, leaking, spilled, defective, refund, or replacement) get checked. Others are skipped and do not count toward your limit. Dashboard and API checks always run.</p>
             <p class="note" id="gorgias-status">Loading connection…</p>
             <div class="gorgias-form">
@@ -847,7 +847,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         </button>
         <div class="int-panel" id="int-panel-zendesk" role="region" aria-labelledby="int-head-zendesk" inert>
           <div class="int-panel-in"><div class="int-body">
-            <p class="note">Coming soon. Use your own system above for now.</p>
+            <p class="note">Use your own system above.</p>
           </div></div>
         </div>
       </div>
@@ -860,7 +860,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         </button>
         <div class="int-panel" id="int-panel-kustomer" role="region" aria-labelledby="int-head-kustomer" inert>
           <div class="int-panel-in"><div class="int-body">
-            <p class="note">Coming soon. Use your own system above for now.</p>
+            <p class="note">Use your own system above.</p>
           </div></div>
         </div>
       </div>
@@ -918,7 +918,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       <h2 style="margin:0 0 8px">Two-factor authentication</h2>
       <p class="note" id="two-factor-status">Loading…</p>
       <div id="two-factor-off" style="display:none">
-        <p class="note">Optional. Recommended for admin accounts.</p>
+        <p class="note">Optional. Adds a code from your authenticator app.</p>
         <div class="field" style="margin-top:14px">
           <label for="two-factor-setup-password">Confirm your password</label>
           <input id="two-factor-setup-password" type="password" autocomplete="current-password">
@@ -1402,7 +1402,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     var u = d.user;
     var status = u.subscriptionStatus
       ? u.subscriptionStatus.replace(/_/g, " ")
-      : (u.plan === "free" ? "Free tier" : "Active");
+      : (u.plan === "free" ? "Free plan" : "Active");
     if (u.currentPeriodEnd) {
       status += " · renews " + new Date(u.currentPeriodEnd).toLocaleDateString("en-US",
         { month:"short", day:"numeric", year:"numeric" });
@@ -1440,7 +1440,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         box.appendChild(manageScale);
       }
       $("billing-note").textContent =
-        "Scale is custom pricing agreed with us. Contact us to change your price or checks.";
+        "Contact us to change your Scale price or checks.";
       return;
     }
     if (!d.billingConfigured) {
@@ -1449,7 +1449,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         b.className = "btn btn-ghost"; b.type = "button"; b.textContent = p[0]; b.disabled = true;
         box.appendChild(b);
       });
-      $("billing-note").textContent = "Paid plans are not open yet, payments are being set up. Your free checks still work.";
+      $("billing-note").textContent = "Checkout is unavailable right now. Your free checks still work. Contact support@nautiluscx.com for help.";
       return;
     }
     var subscribed = u.plan === "starter" || u.plan === "growth";
@@ -2153,7 +2153,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         if (!res.ok) {
           stopScan();
           box.innerHTML = '<div class="verdict-label">' +
-            (res.status === 503 ? "Checking is not switched on yet" : "Could not check that photo") + "</div>" +
+            (res.status === 503 ? "Check unavailable right now" : "Could not check that photo") + "</div>" +
             "<p>" + esc(res.d.error || "Something went wrong. Try again.") + "</p>";
           if (res.d.usage) renderUsage(res.d.usage);
           return;

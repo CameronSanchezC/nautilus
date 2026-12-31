@@ -180,7 +180,7 @@ section{padding:96px 0}
 .sec-black{background-color:#05090b;background-image:radial-gradient(920px 560px at 96% -12%,rgba(46,90,94,.24),transparent 60%),linear-gradient(180deg,#08131a,#05090b);color:#f2f7f4}
 .seam{border-radius:0;margin-top:0;position:relative;z-index:1;box-shadow:none}
 .sec-head{max-width:880px;margin-bottom:44px}
-.sec-head h2,.wait-grid h2{font-size:clamp(44px,5.4vw,72px);line-height:.98}
+.sec-head h2{font-size:clamp(44px,5.4vw,72px);line-height:.98}
 .sec-num{display:inline-flex;align-items:center;gap:10px;padding:8px 13px;margin-bottom:24px;border:1px solid #cfd9d3;border-radius:999px;background:rgba(255,255,255,.58);box-shadow:inset 0 1px 0 rgba(255,255,255,.75);font-size:11.5px;letter-spacing:.24em;font-weight:700;color:var(--sage-dark)}
 
 .sec-teal .sec-num,.sec-black .sec-num{color:#cfe0d9;border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.06);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
@@ -338,13 +338,6 @@ input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 8px 22px rgba(0,0
 .price.featured .btn:hover{background:var(--sand)}
 #pricing-note{text-align:left;color:var(--sage-dark);font-size:14.5px;margin-top:30px}
 .compare-link{margin-top:28px;font-size:15px;font-weight:650}.compare-link a{text-decoration:underline;text-underline-offset:4px}.compare-link a:hover{color:var(--coral)}
-/* waitlist */
-.wait-grid{display:grid;grid-template-columns:1fr 1.05fr;gap:72px;align-items:start}
-.wait-grid h2{margin-bottom:24px}
-.wait-copy{color:#3c4c51;font-size:18.5px;line-height:1.65;max-width:510px;text-wrap:pretty}
-.wait-grid .panel{padding:44px;border-radius:28px;background:radial-gradient(560px 360px at 100% -12%,rgba(46,90,94,.10),transparent 60%),linear-gradient(180deg,#fff,#f8faf8)}
-.wait-grid .btn{box-shadow:0 16px 34px rgba(5,9,11,.16)}
-.form-2col{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 /* faq */
 .faq-list{display:grid;gap:12px}
 .faq-item{border:1px solid rgba(217,224,218,.95);border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.58));box-shadow:inset 0 1px 0 #fff;transition:border-color .24s,box-shadow .24s,background .24s}
@@ -391,7 +384,7 @@ footer li a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px
   .hero-ctas .btn{flex:1 1 160px}
   .seam{border-radius:0;margin-top:0}
   .sec-head{margin-bottom:34px}
-  .sec-head h2,.wait-grid h2{font-size:clamp(40px,11vw,54px)}
+  .sec-head h2{font-size:clamp(40px,11vw,54px)}
   .faq-q{padding:24px 20px}
   .faq-a{padding:0 20px 26px}
   nav.main{display:none}
@@ -425,14 +418,11 @@ footer li a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px
   .row-item,.step,.crm-row{grid-template-columns:1fr;gap:14px;margin:0;padding:28px 22px}
   .row-item:hover,.step:hover,.crm-row:hover{box-shadow:none}
   .step .n{font-size:44px}
-  .demo-grid,.econ,.wait-grid{grid-template-columns:minmax(0,1fr)}
+  .demo-grid,.econ{grid-template-columns:minmax(0,1fr)}
   .demo-grid{gap:30px}
-  .wait-grid{gap:40px}
   .panel{padding:32px 22px;border-radius:24px}
-  .wait-grid .panel{padding:32px 22px}
   .drop{min-height:214px;padding:34px 22px}
   .verdict-box{padding:26px 22px;min-height:220px}
-  .form-2col{grid-template-columns:1fr}
   .price-grid{grid-template-columns:repeat(2,1fr);gap:16px}
   .price{padding:36px 28px}
   .price.featured{padding:40px 28px}
@@ -610,7 +600,7 @@ body:has(header.menu-open){overflow:hidden}
   .hero{padding-top:124px}
   .hero h1{font-size:clamp(40px,12vw,48px)}
   .hero-ctas .btn{flex:1 1 100%}
-  .sec-head h2,.wait-grid h2{font-size:38px}
+  .sec-head h2{font-size:38px}
   .final-cta h2{font-size:44px}
   .stats{gap:8px}
   .econ-out .big{font-size:52px}
@@ -685,7 +675,7 @@ body:has(header.menu-open){overflow:hidden}
     <div class="stats" aria-label="Nautilus at a glance">
       <div class="stat stat-risk"><span class="tag">Example verdict</span><div class="n">85<i>.</i><small>/ 100</small></div><div class="motif"><div class="risk-meter" aria-hidden="true"><div class="risk-track"><div class="risk-fill"></div></div><div class="risk-scale"><span>Low risk</span><span>High risk</span></div></div></div><p>For a photo that looked real.</p></div>
       <div class="stat stat-free"><span class="tag">Free</span><div class="n">20<small>checks</small></div><div class="motif"><div class="free-dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></div><p>Every month. No card.</p></div>
-      <div class="stat stat-price"><span class="tag">Starter</span><div class="n"><span data-price="starter">$49</span><small>/ month</small></div><div class="motif"><span class="price-chip"><svg width="13" height="13" viewBox="0 0 12 12" fill="none" stroke="#9fe0bb" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 6.5 4.8 9 10 3"/></svg>1 caught fake = covered</span></div><p><span data-checks="starter">1,000</span> checks a month. <a class="u-link" href="#pricing">See pricing</a></p></div>
+      <div class="stat stat-price"><span class="tag">Starter</span><div class="n"><span data-price="starter">$49</span><small>/ month</small></div><div class="motif"><span class="price-chip"><svg width="13" height="13" viewBox="0 0 12 12" fill="none" stroke="#9fe0bb" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 6.5 4.8 9 10 3"/></svg>Gorgias and API included</span></div><p><span data-checks="starter">1,000</span> checks a month. <a class="u-link" href="#pricing">See pricing</a></p></div>
       <div class="stat stat-zero"><span class="tag"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>Privacy</span><div class="n">0</div><div class="motif"><div class="zero-line" aria-hidden="true">photos kept</div></div><p>Only the verdict and evidence are kept.</p></div>
     </div>
   </div>
@@ -743,7 +733,7 @@ body:has(header.menu-open){overflow:hidden}
               </div>
               <input type="file" id="photo-input" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none">
             </div>
-            <div class="checker-step"><span class="step-n">2</span> Tell us the claim</div>
+            <div class="checker-step"><span class="step-n">2</span> Add the claim</div>
             <div class="field">
               <label class="claim-label" for="claim-context"><span>What is the customer claiming?</span><span class="optional">Optional</span></label>
               <textarea id="claim-context" rows="3" placeholder="e.g. Hoodie arrived with a torn seam, wants a refund"></textarea>
@@ -771,10 +761,10 @@ body:has(header.menu-open){overflow:hidden}
     <div class="sec-head reveal">
       <div class="sec-num">04 - INTEGRATIONS</div>
       <h2>Works where your team already works.</h2>
-      <p>Results land on the ticket. <strong>Gorgias is live.</strong> API available. <a href="#waitlist">Tell us what to build next</a>.</p>
+      <p>Results land on the ticket. Gorgias and API are available.</p>
     </div>
     <div class="crm-list">
-      <div class="crm-row crm-live reveal"><h3><img class="gorgias-logo" src="/assets/gorgias-logo.svg" alt="Gorgias" width="176" height="48" loading="lazy"></h3><span class="soon live">Available now</span><p>Connect from your dashboard. Each checked photo adds a private note and tag. <strong>Only damage claims checked. No wasted checks, no customer photos touched otherwise.</strong></p></div>
+      <div class="crm-row crm-live reveal"><h3><img class="gorgias-logo" src="/assets/gorgias-logo.svg" alt="Gorgias" width="176" height="48" loading="lazy"></h3><span class="soon live">Available</span><p>Connect from your dashboard. Each checked photo adds a private note and tag. <strong>Only damage claims checked. No wasted checks, no customer photos touched otherwise.</strong></p></div>
       <div class="crm-row reveal"><h3><img class="zendesk-logo" src="/assets/zendesk-logo.svg" alt="Zendesk" width="78" height="56" loading="lazy"></h3><span class="soon">Coming soon</span><p>Verdict and evidence in the sidebar.</p></div>
       <div class="crm-row reveal"><h3><img class="kustomer-logo" src="/assets/kustomer-logo.png" alt="Kustomer" width="2214" height="401" loading="lazy"></h3><span class="soon">Coming soon</span><p>Verdict and evidence on the conversation.</p></div>
     </div>
@@ -822,8 +812,7 @@ body:has(header.menu-open){overflow:hidden}
   <div class="wrap">
     <div class="sec-head reveal">
       <div class="sec-num">06 - PRICING</div>
-      <h2>Simple pricing. Start free.</h2>
-      <p>Every account gets 20 free checks a month, no card. Paid plans are founding prices: early teams lock them in and help decide what we build next.</p>
+      <h2>Pricing</h2>
     </div>
     <div class="price-grid">
       <div class="price reveal">
@@ -843,9 +832,10 @@ body:has(header.menu-open){overflow:hidden}
         <div class="tier">Starter</div>
         <div class="amt"><span data-price="starter">$49</span><span> / month</span></div>
         <div class="checks"><span data-checks="starter">1,000</span> checks included</div>
-        <p>Gorgias notes for smaller teams.</p>
+        <p>Gorgias and API for smaller teams.</p>
         <ul>
           <li>Verdict notes inside your Gorgias tickets</li>
+          <li>API access</li>
           <li>10 team seats</li>
           <li>Dashboard with your check history</li>
           <li>Email support</li>
@@ -853,7 +843,7 @@ body:has(header.menu-open){overflow:hidden}
         <button class="btn btn-ghost plan-btn" type="button" data-plan="starter">Start with Starter</button>
       </div>
       <div class="price featured reveal reveal-d1">
-        <div class="tier">Growth · <span class="pop-badge">Most popular</span></div>
+        <div class="tier">Growth</div>
         <div class="amt"><span data-price="growth">$149</span><span> / month</span></div>
         <div class="checks"><span data-checks="growth">5,000</span> checks included</div>
         <p>For checking every claim photo.</p>
@@ -868,13 +858,11 @@ body:has(header.menu-open){overflow:hidden}
       <div class="price reveal">
         <div class="tier">Scale</div>
         <div class="amt">Custom</div>
-        <div class="checks">Custom volume + API</div>
+        <div class="checks">Custom checks and seats</div>
         <p>Custom volume and setup.</p>
         <ul>
           <li>Everything in Growth</li>
           <li>100 team seats</li>
-          <li>API for your own system</li>
-          <li>Custom rules for your team<span class="soon">Coming soon</span></li>
           <li>Priority support</li>
         </ul>
         <a class="btn btn-ghost" href="mailto:support@nautiluscx.com?subject=Nautilus%20Scale%20plan">Contact us</a>
@@ -885,48 +873,11 @@ body:has(header.menu-open){overflow:hidden}
   </div>
 </section>
 
-<section id="waitlist" class="sec-white seam">
-  <div class="wrap wait-grid">
-    <div class="reveal">
-      <div class="sec-num">07 - WAITLIST</div>
-      <h2>Get early access.</h2>
-      <p class="wait-copy">Tell us your help desk. That decides what we build next.</p>
-    </div>
-    <div class="panel reveal" style="box-shadow:0 24px 60px rgba(8,19,26,.12);border:1px solid var(--line)">
-      <form id="waitlist-form">
-        <div class="form-2col">
-          <div class="field"><label for="wl-name">Name</label><input type="text" id="wl-name" autocomplete="name" placeholder="Your name"></div>
-          <div class="field"><label for="wl-email">Work email</label><input type="email" id="wl-email" autocomplete="email" placeholder="you@company.com" required></div>
-        </div>
-        <div class="form-2col">
-          <div class="field"><label for="wl-company">Company</label><input type="text" id="wl-company" autocomplete="organization" placeholder="Company"></div>
-          <div class="field"><label for="wl-team">Team size</label>
-            <select id="wl-team">
-              <option value="">Select…</option>
-              <option>1–5</option><option>6–20</option><option>21–50</option><option>51–200</option><option>200+</option>
-            </select>
-          </div>
-        </div>
-        <div class="field"><label for="wl-crm">Which help desk should we build for next?</label>
-          <select id="wl-crm">
-            <option value="">Select…</option>
-            <option>Zendesk</option><option>Kustomer</option>
-            <option>Gorgias</option><option>Other</option>
-          </select>
-        </div>
-        <button class="btn btn-dark" type="submit" id="wl-btn" style="width:100%">Join the waitlist</button>
-        <div class="form-err" id="wl-err"></div>
-        <div class="form-ok" id="wl-ok"></div>
-        <p class="form-note">Joining unlocks the demo.</p>
-      </form>
-    </div>
-  </div>
-</section>
 
 <section id="faq" class="sec-light seam">
   <div class="wrap">
     <div class="sec-head reveal">
-      <div class="sec-num">08 - FAQ</div>
+      <div class="sec-num">07 - FAQ</div>
       <h2>Straight answers.</h2>
     </div>
     <div class="faq-list">
@@ -941,9 +892,9 @@ body:has(header.menu-open){overflow:hidden}
       <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">Do you check every customer photo?<span class="chev">+</span></button>
         <div class="faq-a">No. Only damage claims checked. No wasted checks, no customer photos touched otherwise. In Gorgias, non-damage photos are skipped and use no check.</div></div>
       <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">Which help desks do you work with?<span class="chev">+</span></button>
-        <div class="faq-a">Gorgias and API today. Zendesk and Kustomer are coming. Founding teams set the order.</div></div>
+        <div class="faq-a">Gorgias and API are available. Zendesk and Kustomer are coming soon.</div></div>
       <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">What does it cost?<span class="chev">+</span></button>
-        <div class="faq-a">Free: 20 dashboard checks a month, no card. Starter: <span data-price="starter">$49</span> a month for <span data-checks="starter">1,000</span> checks with Gorgias. Growth: <span data-price="growth">$149</span> for <span data-checks="growth">5,000</span>. API on Scale.</div></div>
+        <div class="faq-a">Free: 20 dashboard checks a month, no card. Starter: <span data-price="starter">$49</span> a month for <span data-checks="starter">1,000</span> checks with Gorgias and API. Growth: <span data-price="growth">$149</span> for <span data-checks="growth">5,000</span> with photo source checks.</div></div>
     </div>
   </div>
 </section>
@@ -954,7 +905,7 @@ body:has(header.menu-open){overflow:hidden}
     <p>Try a real ticket photo.</p>
     <div class="hero-ctas">
       <a class="btn btn-white" href="#demo">Run a free check</a>
-      <a class="btn btn-outline" href="#waitlist">Get early access</a>
+      <a class="btn btn-outline" href="/signup">Start free</a>
     </div>
   </div>
 </div>
@@ -978,13 +929,12 @@ body:has(header.menu-open){overflow:hidden}
       <div><h4>Company</h4><ul>
         <li><a href="#problem">The problem</a></li>
         <li><a href="#economics">The math</a></li>
-        <li><a href="#waitlist">Waitlist</a></li>
         <li><a href="#faq">FAQ</a></li>
       </ul></div>
       <div><h4>Account</h4><ul>
         <li><a href="/login">Log in</a></li>
         <li><a href="/signup">Sign up</a></li>
-        <li><a href="#waitlist">Get early access</a></li>
+        <li><a href="/signup">Start free</a></li>
       </ul></div>
       <div><h4>Legal</h4><ul>
         <li><a href="/terms">Terms of Service</a></li>
@@ -1311,10 +1261,9 @@ body:has(header.menu-open){overflow:hidden}
       .then(function(res){
         if (res.status === 503) {
           stopScan();
-          box.innerHTML = '<span class="verdict-stamp uncertain">Not switched on yet</span>' +
-            '<div class="verdict-label">Checker is not switched on yet</div>' +
-            '<p>No verdict was produced, and your photo was not stored. ' +
-            'Join the waitlist below and we will let you know the moment it is live.</p>';
+          box.innerHTML = '<span class="verdict-stamp uncertain">Unavailable</span>' +
+            '<div class="verdict-label">Check unavailable right now</div>' +
+            '<p>No verdict was produced, and your photo was not stored. Try again in a few minutes.</p>';
           return;
         }
         if (res.status === 429 && (res.d.code === "demo_limit_reached" ||
@@ -1483,35 +1432,6 @@ body:has(header.menu-open){overflow:hidden}
   }
   ["claims","avg","pct"].forEach(function(id){ $(id).addEventListener("input", econ); });
   econ();
-
-  /* ---------- waitlist ---------- */
-  $("waitlist-form").addEventListener("submit", function(ev){
-    ev.preventDefault();
-    var err = $("wl-err"), ok = $("wl-ok");
-    err.style.display = "none"; ok.style.display = "none";
-    var btn = $("wl-btn"); btn.disabled = true; btn.textContent = "Joining…";
-    var payload = {
-      name: $("wl-name").value.trim(),
-      email: $("wl-email").value.trim(),
-      company: $("wl-company").value.trim(),
-      teamSize: $("wl-team").value,
-      crm: $("wl-crm").value
-    };
-    fetch("/api/waitlist", { method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify(payload) })
-      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
-      .then(function(res){
-        if (!res.ok) throw new Error(res.d.error || "Could not join the waitlist.");
-        ok.textContent = res.d.alreadyKnown
-          ? "You\u2019re already on the list. Details updated."
-          : "You\u2019re on the list.";
-        ok.style.display = "block";
-        try { localStorage.setItem("nautilus-unlocked-email", payload.email); } catch(e){}
-        showChecker(payload.email);
-      })
-      .catch(function(e){ err.textContent = plainError(e, "That did not go through. Check your connection and try again."); err.style.display = "block"; })
-      .finally(function(){ btn.disabled = false; btn.textContent = "Join the waitlist"; });
-  });
 
   /* ---------- auth link + pricing ---------- */
   var loggedIn = false;
