@@ -456,8 +456,10 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   per-user Gorgias subdomain + agent email + REST API key. Responses only
   ever show the key masked by last 4.
 - Response: `{ ok, checkId, verdict, verdictLabel, risk, confidence,
-  summary, evidence[], recommendedAction, customerReply, noteText, tag,
-  ticketId, source, usage: { used, limit, remaining, plan } }`.
+  summary, provenance, photoSource, evidence[], recommendedAction,
+  customerReply, noteText, tag, ticketId, source,
+  usage: { used, limit, remaining, plan } }`. Optional `fileName` /
+  `file_name` is pattern-matched for screenshot tells and never stored.
   `noteText` is a ready-to-post internal note; `tag` looks like
   `nautilus-likely-ai-edited`. `confidence` is qualitative
   (high/medium/low), derived from how far the risk score sits from 50.
@@ -544,7 +546,16 @@ Not yet verified against a live Gorgias account.
   C2PA manifest never counts). Only when the local reader finds nothing
   does the OpenAI provenance check run as backup for SynthID-style
   watermarks. A detected stamp overrides real/uncertain at risk 90+;
-  not_detected changes nothing. Images capped at ~8MB; anonymous demo
+  not_detected changes nothing. Every check also gets local photo-source
+  signals (`lib/photo-source.js`, no external call): EXIF/XMP camera
+  metadata, screenshot tells (filename, screen dimensions, no camera
+  data), and, for signed-in dashboard/API/Gorgias checks, reuse matching
+  against earlier checks. Only a small fingerprint is stored (exact-file
+  hash plus coarse perceptual hashes in `photo_fingerprints`), never the
+  photo; demo and training uploads are never indexed or matched, and a
+  match from another account is reported without identifying it.
+  Missing EXIF never raises risk and camera EXIF never lowers it.
+  Images capped at ~8MB; anonymous demo
   capped at 2 checks per email+IP per rolling 24 hours, plus a global
   cap of 50 demo checks per rolling 24 hours to protect the OpenAI
   credit (tune with `DEMO_DAILY_LIMIT` / `DEMO_GLOBAL_DAILY_LIMIT`).

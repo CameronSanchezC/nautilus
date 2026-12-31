@@ -14,6 +14,7 @@ const totp = require('./lib/totp');
 const { qrSvg } = require('./lib/qr');
 const gorgias = require('./lib/gorgias');
 const { readLocalProvenance } = require('./lib/c2pa');
+const { analyzePhotoSource } = require('./lib/photo-source');
 const { TEXT_AUDIT_PROMPT, prepareImage, makeQuadrantCrops, normalizeFinding, mergeTextAudit, applyTextGuardrail, badTextFindings } = require('./lib/text-audit');
 
 const PORT = process.env.PORT || 3000;
@@ -1526,7 +1527,221 @@ function applyProvenance(result, provenance) {
   return result;
 }
 
-async function runAnalysis({ imageBase64, mimeType, claimContext }) {
+// ---------- photo source: reuse, EXIF, screenshot ----------
+// Phase 1 is fully local: fingerprint matching against earlier Nautilus
+// checks, camera metadata, and screenshot tells. It answers a different
+// question from the AI verdict (is this the customer's own photo?), so
+// it never relabels a real photo as AI-made. Strong reuse raises the
+// overall risk and changes the next step instead. Missing EXIF and
+// camera EXIF never move the score: one proves nothing, the other can
+// be copied.
+const plainDate = (value) => {
+  const date = new Date(value || '');
+  if (!Number.isFinite(date.getTime())) return '';
+  return date.toLocaleDateString('en-US',
+    { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+};
+const normalizeClaimText = (value) => String(value || '')
+  .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+async function finalizePhotoSource(local, context = {}) {
+  if (!local) return null;
+  const { fingerprint, ...source } = local;
+  source.reuse = {
+    checked: false,
+    match: 'none',
+    scope: null,
+    matchCount: 0,
+    firstSeenAt: null,
+    previousCheckId: null,
+    ticketId: '',
+  };
+  let riskFloor = 0;
+  const bullets = [];
+
+  if (context.reuse && context.accountOwnerId && fingerprint) {
+    try {
+      const found = await store.findPhotoReuse(fingerprint, {
+        accountOwnerId: context.accountOwnerId,
+        ticketId: context.ticketId || '',
+      });
+      source.reuse.checked = true;
+      source.reuse.matchCount = found.matchCount || 0;
+      const nowMs = Date.now();
+      const scored = (found.matches || []).map((match) => {
+        let relationship = match.sameAccount ? 'same_account' : 'other_account';
+        let floor = 0;
+        if (!match.sameAccount) {
+          floor = match.match === 'exact' ? 88
+            : match.match === 'near' ? 82 : 55;
+        } else {
+          const ageDays = match.createdAt
+            ? (nowMs - new Date(match.createdAt).getTime()) / 86400000
+            : Infinity;
+          const differentTicket = Boolean(context.ticketId && match.ticketId &&
+            String(context.ticketId) !== String(match.ticketId));
+          const currentClaim = normalizeClaimText(context.claimContext);
+          const previousClaim = normalizeClaimText(match.claimContext);
+          const differentClaim = Boolean(currentClaim && previousClaim &&
+            currentClaim !== previousClaim);
+          if (!differentTicket && !differentClaim && ageDays <= 7) {
+            relationship = 'same_account_recheck';
+            floor = match.match === 'possible' ? 35 : 0;
+          } else {
+            floor = match.match === 'exact' ? 80
+              : match.match === 'near' ? 74 : 50;
+          }
+        }
+        return { ...match, relationship, floor };
+      }).sort((a, b) => b.floor - a.floor);
+      const best = scored[0] || null;
+      if (best) {
+        const sameDates = scored
+          .filter((m) => m.sameAccount && m.createdAt)
+          .map((m) => m.createdAt).sort();
+        source.reuse = {
+          checked: true,
+          match: best.match,
+          scope: best.relationship,
+          matchCount: found.matchCount || scored.length,
+          // Same-account detail only. Another account's check is never
+          // identified by date, ticket, or id.
+          firstSeenAt: best.sameAccount ? (sameDates[0] || best.createdAt) : null,
+          previousCheckId: best.sameAccount ? best.previousCheckId : null,
+          ticketId: best.sameAccount ? (best.ticketId || '') : '',
+        };
+        riskFloor = Math.max(riskFloor, best.floor);
+        const seenWhen = best.sameAccount && source.reuse.firstSeenAt
+          ? ' First checked ' + plainDate(source.reuse.firstSeenAt) + '.' : '';
+        const seenTicket = best.sameAccount && best.ticketId
+          ? ' on ticket #' + best.ticketId : '';
+        let detail;
+        if (best.relationship === 'other_account') {
+          detail = best.match === 'exact'
+            ? 'This exact photo has already been checked in an earlier Nautilus claim.'
+            : best.match === 'near'
+              ? 'This photo is a near match to one already checked in an earlier Nautilus claim, after resize or recompression.'
+              : 'This photo may match one checked in an earlier Nautilus claim. Treat it as a prompt to verify, not a match.';
+        } else if (best.relationship === 'same_account_recheck') {
+          detail = 'This photo was already checked in your account recently' +
+            seenTicket + '.' + seenWhen +
+            ' It reads as a recheck of the same claim.';
+        } else {
+          detail = (best.match === 'exact'
+            ? 'This exact photo was already checked in your account'
+            : best.match === 'near'
+              ? 'This photo is a near match to one already checked in your account'
+              : 'This photo may match one already checked in your account') +
+            seenTicket + '.' + seenWhen;
+        }
+        source.signals = [{
+          code: best.match === 'possible' ? 'possible_reuse' : 'photo_reuse',
+          severity: best.floor >= 74 ? 'high'
+            : best.floor >= 50 ? 'medium' : 'info',
+          label: best.match === 'possible'
+            ? 'Possible earlier photo' : 'Photo seen before',
+          detail,
+        }, ...(source.signals || [])];
+        if (best.floor >= 50) bullets.push(detail);
+        if (best.match === 'exact' || best.match === 'near') {
+          source.status = 'seen_before';
+          source.label = 'Photo seen before';
+          source.summary = detail +
+            ' Ask for a fresh photo of the item before deciding.';
+        } else if (source.status !== 'screenshot_likely') {
+          source.status = 'possible_reuse';
+          source.label = 'Possible earlier photo';
+          source.summary = detail;
+        }
+      }
+    } catch (err) {
+      // Reuse is best effort: a lookup failure loses the signal, never
+      // the check.
+      console.error('[nautilus] photo reuse lookup failed, ignoring:', err.message);
+    }
+  }
+
+  for (const signal of source.signals || []) {
+    if (signal.code === 'screenshot_filename' ||
+        signal.code === 'screenshot_dimensions') {
+      riskFloor = Math.max(riskFloor, 45);
+      bullets.push('This looks like a screenshot, not the original camera photo.');
+    } else if (signal.code === 'future_capture_date') {
+      riskFloor = Math.max(riskFloor, 55);
+      bullets.push(signal.detail);
+    } else if (signal.code === 'old_capture_date') {
+      riskFloor = Math.max(riskFloor,
+        source.metadata && source.metadata.capturedAgeDays > 365 ? 50 : 42);
+      bullets.push(signal.detail);
+    } else if (signal.code === 'editing_software') {
+      riskFloor = Math.max(riskFloor, 40);
+    }
+  }
+  source.riskFloor = riskFloor;
+  source._bullets = [...new Set(bullets)];
+  // The fingerprint rides along non-enumerably: callers can hand it to
+  // addCheck for the reuse index, but it never serializes into a
+  // response, an email, or result_json.
+  Object.defineProperty(source, '_fingerprint', {
+    value: fingerprint || null,
+    enumerable: false,
+  });
+  return source;
+}
+
+function applyPhotoSource(result, source) {
+  if (!source) {
+    result.photoSource = { checked: false, status: 'unknown',
+      label: 'Source unclear', summary: 'Photo source was not checked.',
+      reuse: { checked: false, match: 'none', scope: null, matchCount: 0 },
+      screenshot: { likely: false, confidence: 'none', signals: [] },
+      signals: [] };
+    return result;
+  }
+  const bullets = source._bullets || [];
+  delete source._bullets;
+  result.photoSource = source;
+  Object.defineProperty(result, '_photoFingerprint', {
+    value: source._fingerprint || null,
+    enumerable: false,
+  });
+  if (bullets.length) {
+    const existing = (Array.isArray(result.evidenceSignals)
+      ? result.evidenceSignals : [])
+      .map((e) => String(e || '').trim()).filter(Boolean);
+    const provenanceBullets = existing.filter((e) =>
+      e.startsWith('AI stamp found in this file'));
+    const rest = existing.filter((e) =>
+      !e.startsWith('AI stamp found in this file') && !bullets.includes(e));
+    result.evidenceSignals =
+      [...provenanceBullets, ...bullets, ...rest].slice(0, 5);
+  }
+  if (source.riskFloor) {
+    result.riskScore = Math.max(Number(result.riskScore) || 0, source.riskFloor);
+  }
+  const strongReuse = source.reuse &&
+    (source.reuse.match === 'exact' || source.reuse.match === 'near') &&
+    source.reuse.scope !== 'same_account_recheck';
+  if (strongReuse) {
+    result.summary = 'Photo seen before. ' + source.summary;
+    result.recommendedNextStep =
+      'Ask the customer for a fresh photo of the item and packaging, ' +
+      'taken now, before deciding. Do not accuse them based on this alone.';
+    result.customerReply =
+      'Thanks for sending this over. Could you share one fresh photo of ' +
+      'the item and its packaging, taken today, so we can finish ' +
+      'reviewing your claim?';
+  } else if (source.screenshot && source.screenshot.likely &&
+      (result.verdict === 'likely_real' || result.verdict === 'uncertain')) {
+    result.recommendedNextStep =
+      'Ask the customer for the original photo file, not a screenshot, ' +
+      'if this claim needs proof.';
+  }
+  return result;
+}
+
+async function runAnalysis({ imageBase64, mimeType, claimContext,
+    photoSourceContext }) {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
     throw Object.assign(
@@ -1551,9 +1766,20 @@ async function runAnalysis({ imageBase64, mimeType, claimContext }) {
     : runProvenanceCheck({
       apiKey, baseUrl, imageBuffer: originalBuffer, mimeType,
     });
-  // Best-effort pass: swallow here so a rejection landing before
+  // Photo source also needs the original bytes: EXIF, dimensions, and
+  // the exact-file fingerprint all describe the file as submitted, not
+  // the downscaled copy the model sees. Fully local, no external cost.
+  const sourceContext = photoSourceContext || {};
+  const photoSourcePass = analyzePhotoSource(originalBuffer, {
+    filename: sourceContext.filename || '',
+  }).then((local) => finalizePhotoSource(local, {
+    ...sourceContext,
+    claimContext,
+  }));
+  // Best-effort passes: swallow here so a rejection landing before
   // Promise.allSettled below can never crash the process.
   provenancePass.catch(() => {});
+  photoSourcePass.catch(() => {});
   originalBuffer = null;
 
   // Memory: downscale once (max 1600px, JPEG q85) and run both model
@@ -1601,8 +1827,8 @@ async function runAnalysis({ imageBase64, mimeType, claimContext }) {
   const pass2 = crops
     ? runTextAuditPass({ apiKey, baseUrl, model, crops })
     : Promise.reject(cropError || new Error('cropping failed'));
-  const [pass1Settled, pass2Settled, provenanceSettled] =
-    await Promise.allSettled([pass1, pass2, provenancePass]);
+  const [pass1Settled, pass2Settled, provenanceSettled, photoSourceSettled] =
+    await Promise.allSettled([pass1, pass2, provenancePass, photoSourcePass]);
 
   const auditFindings = pass2Settled.status === 'fulfilled' ? pass2Settled.value : null;
   if (pass2Settled.status === 'rejected') {
@@ -1617,12 +1843,21 @@ async function runAnalysis({ imageBase64, mimeType, claimContext }) {
   if (provenanceSettled.status === 'rejected') {
     console.error('[nautilus] provenance check failed, ignoring:', provenanceSettled.reason && provenanceSettled.reason.message);
   }
+  const photoSource = photoSourceSettled.status === 'fulfilled'
+    ? photoSourceSettled.value : null;
+  if (photoSourceSettled.status === 'rejected') {
+    console.error('[nautilus] photo source check failed, ignoring:',
+      photoSourceSettled.reason && photoSourceSettled.reason.message);
+  }
 
   if (pass1Settled.status === 'rejected') {
     // Pass 1 died. Garbled or mirrored text from the zoom audit, or a
     // detected provenance signal, is enough alone for an edited verdict;
     // otherwise surface the error.
     const badText = auditFindings && badTextFindings(auditFindings).length;
+    // Photo-source reuse alone does not synthesize a verdict here: a
+    // checker failure stays a failure (no usage, no Gorgias note), and
+    // the reuse signal lands on the next successful check.
     if (badText || (provenance && provenance.detected)) {
       console.error('[nautilus] pass 1 failed, synthesizing verdict from other signals:', pass1Settled.reason && pass1Settled.reason.message);
       const synthesized = {
@@ -1639,7 +1874,7 @@ async function runAnalysis({ imageBase64, mimeType, claimContext }) {
       const merged = auditFindings
         ? mergeTextAudit(synthesized, auditFindings)
         : applyTextGuardrail(synthesized);
-      return applyProvenance(merged, provenance);
+      return applyPhotoSource(applyProvenance(merged, provenance), photoSource);
     }
     throw pass1Settled.reason;
   }
@@ -1649,7 +1884,7 @@ async function runAnalysis({ imageBase64, mimeType, claimContext }) {
     result.verdict = 'uncertain';
   }
   const merged = auditFindings ? mergeTextAudit(result, auditFindings) : applyTextGuardrail(result);
-  return applyProvenance(merged, provenance);
+  return applyPhotoSource(applyProvenance(merged, provenance), photoSource);
 }
 
 async function handleAnalyze(req, res) {
@@ -1711,7 +1946,17 @@ async function handleAnalyze(req, res) {
   const claimContext = String(body.claimContext || '').slice(0, 500);
   let result;
   try {
-    result = await runAnalysis({ ...image, claimContext });
+    result = await runAnalysis({
+      ...image,
+      claimContext,
+      photoSourceContext: {
+        // Demo checks get EXIF/screenshot signals only. They are never
+        // matched against, or added to, the reuse index.
+        reuse: Boolean(user),
+        accountOwnerId: user ? accountOf(user).id : null,
+        filename: String(body.fileName || body.filename || '').slice(0, 200),
+      },
+    });
   } catch (err) {
     if (user && isAlertableFailure(err)) {
       queueFailureNotification({
@@ -1734,6 +1979,8 @@ async function handleAnalyze(req, res) {
     claimContext,
     result,
     source: user ? 'dashboard' : 'demo',
+    photoFingerprint: user ? result._photoFingerprint : null,
+    accountOwnerId: user ? accountOf(user).id : null,
   });
   const payload = { ok: true, result, check };
   if (demoCap) payload.demo = demoCap;
@@ -2248,7 +2495,9 @@ const WEAK_EVIDENCE = /\b(brand name|product (name|description)|packaging|label 
 function evidenceStrength(text) {
   const s = String(text || '');
   if (/ai stamp found in this file|provenance signal detected/i.test(s)) return 100;
+  if (/exact photo has already|exact photo was already|near match to one/i.test(s)) return 95;
   if (/garbled|mirrored|nonsense text|reversed (text|letters)/i.test(s)) return 90;
+  if (/screenshot|camera data dates/i.test(s)) return 65;
   if (/distorted|melted|warped|unnatural|inconsistent|impossible|duplicated|merged/i.test(s)) return 70;
   if (/unreadable/i.test(s)) return 40;
   return 50;
@@ -2297,6 +2546,11 @@ function apiCheckResponse(result, { check, usage, ticketId, source }) {
     'Nautilus: ' + (VERDICT_LABELS[result.verdict] || 'Uncertain') +
       (risk == null ? '' : ' · risk ' + risk + '/100'),
   ];
+  if (result.photoSource &&
+      ['seen_before', 'possible_reuse', 'screenshot_likely']
+        .includes(result.photoSource.status)) {
+    noteLines.push('Photo source: ' + result.photoSource.label + '.');
+  }
   if (evidence.length) {
     noteLines.push('', 'Why:', ...evidence.map((e) => '• ' + e));
   }
@@ -2314,6 +2568,7 @@ function apiCheckResponse(result, { check, usage, ticketId, source }) {
     confidence,
     summary: result.summary || '',
     provenance: result.provenance || null,
+    photoSource: result.photoSource || null,
     evidence,
     recommendedAction: result.recommendedNextStep || '',
     customerReply: result.customerReply || '',
@@ -2341,12 +2596,18 @@ function extractCheckInput(body) {
   const claim = b.claim || b.claimContext || b.claim_context || b.message ||
     b.body || b.subject || ticket.subject || '';
   const ticketId = b.ticketId || b.ticket_id || ticket.id || b.id || '';
+  const filename = b.fileName || b.filename || b.file_name ||
+    (b.attachment && b.attachment.name) ||
+    (Array.isArray(b.attachments) && b.attachments[0] &&
+      b.attachments[0].name) || '';
   return {
     imageUrl: String(imageUrl || '').trim(),
     imageBase64: String(imageBase64 || ''),
     mimeType: String(mimeType || ''),
     claim: String(claim || '').slice(0, 500),
     ticketId: ticketId === '' || ticketId == null ? '' : String(ticketId).slice(0, 120),
+    // Pattern-matched for screenshot tells only; never stored.
+    filename: String(filename || '').slice(0, 200),
   };
 }
 
@@ -2604,6 +2865,7 @@ async function executeApiCheck(job) {
   let creds = job.creds || null;
   let image;
   let attachmentKey = job.attachmentKey || '';
+  let filename = input.filename || '';
   if (pullFromGorgias) {
     const located = await gorgias.locateTicketImage(creds, input.ticketId);
     if (!located) {
@@ -2631,6 +2893,7 @@ async function executeApiCheck(job) {
       input.claim = subject.slice(0, 500);
     }
     attachmentKey = located.attachmentKey;
+    filename = located.attachmentName || filename;
     job.claimKey = gorgiasClaimKey(user.id, input.ticketId, attachmentKey);
     if (await store.hasGorgiasAttachmentCheck(user.id, input.ticketId, attachmentKey) ||
         !claimGorgiasPhoto(job.claimKey)) {
@@ -2656,7 +2919,17 @@ async function executeApiCheck(job) {
       : await fetchImageUrl(input.imageUrl);
   }
   input.imageBase64 = null; // free the duplicate multi-MB string
-  const result = await runAnalysis({ ...image, claimContext: input.claim });
+  const accountOwnerId = user.teamOwnerId || user.id;
+  const result = await runAnalysis({
+    ...image,
+    claimContext: input.claim,
+    photoSourceContext: {
+      reuse: true,
+      accountOwnerId,
+      ticketId: input.ticketId,
+      filename,
+    },
+  });
   if (attachmentKey) result.gorgiasAttachmentKey = attachmentKey;
   const check = await store.addCheck({
     userId: user.id,
@@ -2667,6 +2940,8 @@ async function executeApiCheck(job) {
     result,
     source,
     ticketId: input.ticketId,
+    photoFingerprint: result._photoFingerprint,
+    accountOwnerId,
   });
   console.log('[nautilus] api check:', source, user.email, result.verdict, result.riskScore,
     input.ticketId ? 'ticket ' + input.ticketId : '');
@@ -4024,7 +4299,16 @@ async function handleAdminTrainingUpload(req, res) {
   const note = String(body.note || '').trim().slice(0, 2000);
   let result;
   try {
-    result = await runAnalysis({ ...image, claimContext });
+    result = await runAnalysis({
+      ...image,
+      claimContext,
+      // Training photos are labeled test data: EXIF/screenshot signals
+      // only, never reuse matching or indexing.
+      photoSourceContext: {
+        reuse: false,
+        filename: String(body.fileName || body.filename || '').slice(0, 200),
+      },
+    });
   } catch (err) {
     const message = err.code === 'checker_not_configured'
       ? 'The checker is not configured yet (missing OPENAI_API_KEY on the server).'
@@ -4079,7 +4363,8 @@ function trainingCsv(rows) {
     'check_id', 'created_at', 'verdict', 'risk', 'source', 'ground_truth', 'ticket_id', 'ticket_url',
     'claim_context', 'summary', 'evidence', 'text_findings',
     'claim_region', 'recommended_next_step', 'provenance_detected',
-    'provenance_method', 'feedback_label', 'feedback_note',
+    'provenance_method', 'photo_source_status', 'photo_reuse_match',
+    'photo_reuse_scope', 'screenshot_likely', 'feedback_label', 'feedback_note',
     'feedback_source', 'user_feedback_label', 'user_feedback_note',
     'user_feedback_at', 'reviewed_at',
   ];
@@ -4102,6 +4387,10 @@ function trainingCsv(rows) {
       row.recommendedNextStep,
       row.provenance ? row.provenance.detected : '',
       row.provenance ? row.provenance.method : '',
+      row.photoSource ? row.photoSource.status : '',
+      row.photoSource ? row.photoSource.reuseMatch : '',
+      row.photoSource ? (row.photoSource.reuseScope || '') : '',
+      row.photoSource ? row.photoSource.screenshotLikely : '',
       row.feedbackLabel,
       row.feedbackNote,
       row.feedbackSource || '',
@@ -4177,6 +4466,8 @@ const PAGES = {
   '/forgot-password': 'forgot-password.html',
   '/verify-email': 'verify-email.html',
   '/accept-invite': 'accept-invite.html',
+  '/plans': 'plans.html',
+  '/compare': 'plans.html',
   '/terms': 'terms.html',
   '/privacy': 'privacy.html',
   '/refunds': 'refunds.html',
