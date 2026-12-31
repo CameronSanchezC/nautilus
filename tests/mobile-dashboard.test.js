@@ -173,9 +173,9 @@ test('every mobile settings page shares one cohesive pattern', () => {
     'body.settings-open input,body.settings-open select,body.settings-open textarea{width:100%;max-width:100%;min-width:0;min-height:44px;padding:10px 12px;'));
   assert.ok(tail.includes('border-radius:12px;'));
   assert.ok(tail.includes(
-    'body.settings-open .btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 16px;'));
+    'body.settings-open .btn{display:inline-flex;align-items:center;justify-content:center;height:36px;min-height:36px;padding:0 14px;'));
   assert.ok(tail.includes(
-    'body.settings-open .status-pill,body.settings-open .verified-pill,body.settings-open .int-status{display:inline-flex;align-items:center;flex:none;min-height:24px;padding:2px 10px;'));
+    'body.settings-open .status-pill,body.settings-open .verified-pill,body.settings-open .int-status{display:inline-flex;align-items:center;flex:none;height:22px;min-height:22px;padding:0 8px;'));
   // Profile, Security, Notifications, Reply drafts.
   assert.ok(tail.includes(
     'body.settings-open .profile-rows .field{grid-template-columns:92px minmax(0,1fr);align-items:center;gap:12px;padding:11px 0;margin:0}'));
@@ -204,4 +204,60 @@ test('every mobile settings page shares one cohesive pattern', () => {
   // Narrow phones keep the same scale, buttons stack clean.
   assert.ok(tail.includes('@media(max-width:380px){'));
   assert.ok(tail.includes('body.settings-open .billing-actions .btn{flex:1 1 100%}'));
+});
+
+// Hamburger in Settings (Dec 31 2026): Settings hides the main
+// sidebar with display:none, so toggling .open showed nothing.
+// It must leave Settings for Home first, then open the drawer.
+test('hamburger in Settings exits to Home and opens the drawer', () => {
+  const handler = dash.slice(dash.indexOf('$("nav-toggle").addEventListener'));
+  const body = handler.slice(0, handler.indexOf('window.addEventListener("resize"'));
+  assert.ok(body.includes('document.body.classList.contains("settings-open")'));
+  assert.ok(body.indexOf('showSection("overview")') <
+    body.indexOf('setSidebar(true)'), 'leaves Settings before opening');
+  assert.ok(body.includes('setSidebar(!sidebar.classList.contains("open"))'),
+    'toggles normally outside Settings');
+  // aria-expanded and label stay in sync on open and close.
+  assert.ok(dash.includes('function setSidebar(open){'));
+  assert.ok(dash.includes(
+    '$("nav-toggle").setAttribute("aria-expanded", open ? "true" : "false")'));
+  assert.ok(dash.includes('open ? "Close navigation" : "Open navigation"'));
+  assert.ok(dash.includes('function closeSidebar(){ setSidebar(false); }'));
+  // Scrim, Escape, nav clicks (via showSection), and resize to
+  // desktop all close it.
+  assert.ok(dash.includes(
+    '$("drawer-scrim").addEventListener("click", function(){ closeDrawer(); closeSidebar(); })'));
+  assert.ok(dash.includes('if (e.key === "Escape") { closeDrawer(); closeSidebar(); }'));
+  assert.ok(dash.includes('if (window.innerWidth > 900) closeSidebar()'));
+});
+
+// Pill/button ratio + email truncation (Dec 31 2026 Profile
+// screenshot): Edit profile / Replace / Remove and the Verified pill
+// were tall and chunky vs their text, and the email truncated to
+// "camerons..." because the row sat in the dl grid's auto column.
+test('mobile settings buttons and pills are slim, email full width', () => {
+  const tail = dash.slice(dash.indexOf('mobile Settings cohesion (Dec 31 2026)'));
+  // Every settings button: 36px tall, 0/14px padding, 14px text.
+  assert.ok(tail.includes(
+    'body.settings-open .btn{display:inline-flex;align-items:center;justify-content:center;height:36px;min-height:36px;padding:0 14px;border-radius:999px;font-size:14px;'));
+  assert.ok(tail.includes(
+    'body.settings-open .billing-actions .btn{flex:1 1 auto;max-width:100%;height:36px;min-height:36px;padding:0 14px;font-size:14px}'));
+  assert.ok(tail.includes(
+    'body.settings-open .profile-head .btn,body.settings-open .logo-actions .btn{flex:none;height:36px;min-height:36px;padding:0 14px;font-size:14px}'));
+  // Every status pill: 22px tall, 0/8px padding, 12px text.
+  assert.ok(tail.includes(
+    'body.settings-open .status-pill,body.settings-open .verified-pill,body.settings-open .int-status{display:inline-flex;align-items:center;flex:none;height:22px;min-height:22px;padding:0 8px;border-radius:999px;font-size:12px;'));
+  // Desktop status pills share the slim ratio.
+  assert.ok(dash.includes(
+    '.verified-pill{display:inline-flex;align-items:center;height:22px;margin-left:10px;border-radius:999px;padding:0 8px;'));
+  assert.ok(dash.includes(
+    '.status-pill{display:inline-flex;align-items:center;flex:none;height:22px;border-radius:999px;padding:0 8px;'));
+  // Email row spans the full dl width on desktop and mobile, so the
+  // address shows in full; ellipsis only if it alone overflows.
+  assert.ok(dash.includes(
+    '.profile-static{display:grid;grid-column:1/-1;width:100%;box-sizing:border-box;'));
+  assert.ok(dash.includes(
+    '.profile-static dd{font-weight:600;color:var(--ink);width:100%;min-width:0;'));
+  assert.ok(tail.includes(
+    'body.settings-open .profile-static dd.break-any{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 8px;width:100%;min-width:0;font-size:15px;'));
 });
