@@ -9,6 +9,7 @@ const { createStore } = require('./lib/store');
 const { fetchImageUrl } = require('./lib/image-fetch');
 const auth = require('./lib/auth');
 const stripe = require('./lib/stripe');
+const companyLogo = require('./lib/company-logo');
 const emailLib = require('./lib/email');
 const totp = require('./lib/totp');
 const email2fa = require('./lib/email-2fa');
@@ -284,6 +285,12 @@ function publicUser(user) {
     email: user.email,
     name: user.name,
     company: account.company,
+    // Versioned URL, never the data itself: dashboard payloads stay
+    // small and the browser caches the image privately.
+    companyLogoUrl: account.companyLogo
+      ? '/api/account/company-logo?v=' +
+        companyLogo.companyLogoVersion(account.companyLogo)
+      : null,
     plan: account.plan,
     checksLimit: account.checksLimit,
     team: {
@@ -1665,6 +1672,68 @@ async function handleUpdateProfile(req, res) {
   if (!updated) return sendJson(res, 404, { error: 'Account not found.' });
   console.log('[nautilus] profile updated:', updated.email);
   sendJson(res, 200, { ok: true, user: publicUser(updated) });
+}
+
+// Company logo: owner and team admins upload/replace/remove it on
+// the account owner row, so the whole team sees the same logo in
+// the sidebar. Members can view it (it is their company row too)
+// but cannot change it. Validation lives in lib/company-logo.js:
+// raster only, square, at most 256px, byte-capped.
+async function handleUpdateCompanyLogo(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to change the company logo.' });
+  if (teamRoleOf(user) === 'member') {
+    return sendJson(res, 403, {
+      error: 'Only the owner and team admins can change the company logo.',
+    });
+  }
+  const body = await readBody(req);
+  let parsed;
+  try {
+    parsed = companyLogo.parseCompanyLogo(body && body.image);
+  } catch (err) {
+    return sendJson(res, err.status || 400, { error: err.message });
+  }
+  const account = accountOf(user);
+  const updated = await store.updateCompanyLogo(account.id, parsed.dataUrl);
+  if (!updated) return sendJson(res, 404, { error: 'Account not found.' });
+  console.log('[nautilus] company logo updated:', account.email,
+    parsed.contentType, parsed.bytes + ' bytes');
+  const fresh = await withAccount(await store.getUserById(user.id));
+  sendJson(res, 200, { ok: true, user: publicUser(fresh || user) });
+}
+
+async function handleRemoveCompanyLogo(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to change the company logo.' });
+  if (teamRoleOf(user) === 'member') {
+    return sendJson(res, 403, {
+      error: 'Only the owner and team admins can change the company logo.',
+    });
+  }
+  await readBody(req).catch(() => ({})); // drain body if any
+  const account = accountOf(user);
+  const updated = await store.updateCompanyLogo(account.id, null);
+  if (!updated) return sendJson(res, 404, { error: 'Account not found.' });
+  console.log('[nautilus] company logo removed:', account.email);
+  const fresh = await withAccount(await store.getUserById(user.id));
+  sendJson(res, 200, { ok: true, user: publicUser(fresh || user) });
+}
+
+// Serve the account logo to anyone signed in on that account (owner,
+// admins, and members all see the same company row).
+async function handleGetCompanyLogo(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to see the company logo.' });
+  const decoded = companyLogo.decodeCompanyLogo(accountOf(user).companyLogo);
+  if (!decoded) return sendJson(res, 404, { error: 'No company logo yet.' });
+  res.writeHead(200, {
+    'Content-Type': decoded.contentType,
+    'Content-Length': decoded.body.length,
+    'Cache-Control': 'private, max-age=86400',
+    'X-Content-Type-Options': 'nosniff',
+  });
+  res.end(decoded.body);
 }
 
 // Notification toggles. Customer and admin sets are separate fields
@@ -3655,6 +3724,109 @@ async function handleApiCheck(req, res, source) {
 const billingNotConfigured = (res) =>
   sendJson(res, 503, { error: 'Billing is unavailable right now. Contact support@nautiluscx.com for help.' });
 
+
+// Settings > Billing overview: current plan and amount, next
+// billing date and amount, payment method brand/last4, and past
+// invoices from Stripe. Owner and team admins can view it; members
+// are locked out. Only the owner can change billing (checkout and
+// portal stay owner-only). Stripe failures degrade to a plain note
+// with the local plan facts, never a broken page: Manage billing
+// still works. The Stripe side is cached for a minute per account
+// so opening Billing repeatedly does not hammer Stripe; webhooks
+// clear it when the subscription changes.
+const billingOverviewCache = new Map();
+const BILLING_OVERVIEW_CACHE_MS = 60 * 1000;
+
+async function handleBillingOverview(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: 'Log in to see billing.' });
+  const role = teamRoleOf(user);
+  if (role === 'member') {
+    return sendJson(res, 403, {
+      error: 'Billing is only visible to the account owner and team admins.',
+      code: 'billing_locked',
+    });
+  }
+  const account = accountOf(user);
+  const pricing = await stripe.getPricing(store);
+  const plan = String(account.plan || 'free').toLowerCase();
+  const planCfg = pricing[plan] || stripe.PLANS.free;
+  const billing = {
+    plan,
+    planName: stripe.PLANS[plan] ? stripe.PLANS[plan].name : 'Free',
+    // Scale terms are per customer; paid plans use live pricing
+    // until Stripe reports the amount actually subscribed at.
+    amountCents: plan === 'scale'
+      ? (account.scaleAmountCents == null ? null : account.scaleAmountCents)
+      : planCfg.amountCents,
+    checksLimit: account.checksLimit,
+    status: account.subscriptionStatus ||
+      (plan === 'free' ? 'free' : 'active'),
+    currentPeriodEnd: account.currentPeriodEnd || null,
+    cancelAtPeriodEnd: false,
+    nextBilling: null,
+    paymentMethod: null,
+    invoices: [],
+    hasBillingAccount: Boolean(account.stripeCustomerId),
+    billingConfigured: stripe.billingConfigured(),
+    canManageBilling: role === 'owner',
+    role,
+    stripeError: null,
+  };
+  if (!account.stripeCustomerId) {
+    // Free (or never checked out): no invoices, plain state.
+    return sendJson(res, 200, { ok: true, billing },
+      { 'Cache-Control': 'no-store' });
+  }
+  if (!stripe.billingConfigured()) {
+    billing.stripeError =
+      'Billing details are unavailable right now. ' +
+      'Contact support@nautiluscx.com for help.';
+    return sendJson(res, 200, { ok: true, billing },
+      { 'Cache-Control': 'no-store' });
+  }
+  const cacheKey = String(account.id) + ':' + account.stripeCustomerId +
+    ':' + (account.stripeSubscriptionId || '');
+  const cached = billingOverviewCache.get(cacheKey);
+  let stripeSide = cached &&
+    Date.now() - cached.at < BILLING_OVERVIEW_CACHE_MS
+    ? cached.value : null;
+  if (!stripeSide) {
+    try {
+      stripeSide = await stripe.fetchBillingOverview(account);
+      billingOverviewCache.set(cacheKey,
+        { at: Date.now(), value: stripeSide });
+      if (billingOverviewCache.size > 500) {
+        billingOverviewCache.delete(
+          billingOverviewCache.keys().next().value);
+      }
+    } catch (err) {
+      console.error('[nautilus] billing overview stripe error:',
+        account.email, err.message);
+      billing.stripeError =
+        'Could not load invoices from Stripe right now. ' +
+        'Manage billing still works.';
+      return sendJson(res, 200, { ok: true, billing },
+        { 'Cache-Control': 'no-store' });
+    }
+  }
+  const sub = stripeSide.subscription;
+  if (sub) {
+    billing.status = sub.status || billing.status;
+    billing.currentPeriodEnd =
+      sub.currentPeriodEnd || billing.currentPeriodEnd;
+    billing.cancelAtPeriodEnd = sub.cancelAtPeriodEnd;
+    billing.nextBilling = sub.nextBilling;
+    // The amount actually subscribed at wins over live pricing, so
+    // a grandfathered price reads correctly.
+    if (sub.amountCents != null) billing.amountCents = sub.amountCents;
+  }
+  billing.paymentMethod = stripeSide.paymentMethod;
+  billing.invoices = stripeSide.invoices;
+  return sendJson(res, 200, { ok: true, billing },
+    { 'Cache-Control': 'no-store' });
+}
+
 async function handleBillingCheckout(req, res) {
   const user = await currentUser(req);
   if (!user) return sendJson(res, 401, { error: 'Log in to upgrade.' });
@@ -3812,6 +3984,13 @@ async function applySubscription(sub) {
     }
   }
   const updated = await store.updateUserBilling(user.id, fields);
+  // Subscription changed: the next Billing page load reads Stripe
+  // fresh instead of serving the minute-old cache.
+  for (const key of billingOverviewCache.keys()) {
+    if (key.startsWith(String(user.id) + ':')) {
+      billingOverviewCache.delete(key);
+    }
+  }
   console.log('[nautilus] billing:', user.email, 'plan', fields.plan || user.plan, 'status', status);
   return {
     user: updated || user,
@@ -5440,6 +5619,9 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/auth/me') return await handleMe(req, res);
     if (req.method === 'GET' && url.pathname === '/api/dashboard') return await handleDashboard(req, res);
     if (req.method === 'POST' && url.pathname === '/api/account/profile') return await handleUpdateProfile(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/account/company-logo') return await handleUpdateCompanyLogo(req, res);
+    if (req.method === 'DELETE' && url.pathname === '/api/account/company-logo') return await handleRemoveCompanyLogo(req, res);
+    if (req.method === 'GET' && url.pathname === '/api/account/company-logo') return await handleGetCompanyLogo(req, res);
     if (req.method === 'POST' && url.pathname === '/api/account/notifications') return await handleUpdateNotifications(req, res);
     if (req.method === 'POST' && url.pathname === '/api/account/reply-settings') return await handleUpdateReplySettings(req, res);
     if (req.method === 'GET' && url.pathname === '/api/team') return await handleGetTeam(req, res);
@@ -5483,6 +5665,7 @@ const server = http.createServer(async (req, res) => {
         { ok: true, pricing: await stripe.getPricing(store) },
         { 'Cache-Control': 'no-store' });
     }
+    if (req.method === 'GET' && url.pathname === '/api/billing/overview') return await handleBillingOverview(req, res);
     if (req.method === 'POST' && url.pathname === '/api/billing/checkout') return await handleBillingCheckout(req, res);
     if (req.method === 'POST' && url.pathname === '/api/billing/portal') return await handleBillingPortal(req, res);
     if (req.method === 'POST' && url.pathname === '/api/stripe/webhook') return await handleStripeWebhook(req, res);
