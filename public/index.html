@@ -3,6 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+/* Refresh always lands at the top, unless the URL names a section.
+   Without this the browser restores the old scroll position, so a
+   refresh from lower down reopens mid-page. A hash link (#pricing,
+   #demo, ...) is left alone so shared section links still work. */
+(function(){
+  if (window.location.hash) return;
+  if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
+  var userScrolled = false;
+  ["wheel","touchmove","keydown"].forEach(function(type){
+    window.addEventListener(type, function(){ userScrolled = true; }, { passive:true, once:true });
+  });
+  var toTop = function(){
+    if (userScrolled || window.location.hash) return;
+    var root = document.documentElement;
+    var prev = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
+    window.scrollTo(0, 0);
+    root.style.scrollBehavior = prev;
+  };
+  toTop();
+  document.addEventListener("DOMContentLoaded", toTop);
+  window.addEventListener("load", toTop);
+  window.addEventListener("pageshow", function(e){
+    if (e.persisted) { userScrolled = false; toTop(); }
+  });
+})();
+</script>
 <title>Nautilus | Fraud Prevention</title>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <meta name="description" content="Check damaged-item photos for AI fakes and edits before you refund. See the evidence in plain words.">
