@@ -26,8 +26,6 @@ header{position:sticky;top:0;background:var(--header-bg);backdrop-filter:blur(14
 .header-right{margin-left:auto;display:flex;align-items:center;gap:20px;font-size:14.5px}
 .header-right a{font-weight:600}
 .header-right a:hover{color:var(--teal)}
-.logout{background:none;border:1px solid var(--border-strong);color:var(--ink);border-radius:999px;padding:8px 20px;font-size:14px;font-weight:600;cursor:pointer;font-family:var(--sans);transition:background .18s ease,color .18s ease}
-.logout:hover{background:var(--ink-solid);color:#fff}
 .nav-toggle{display:none;background:none;border:1px solid var(--line);border-radius:11px;width:40px;height:40px;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);flex:none}
 .nav-toggle svg{width:20px;height:20px}
 /* sidebar layout */
@@ -344,18 +342,17 @@ html[data-theme="dark"] .side-item.active svg{color:var(--coral)}
 html[data-theme="dark"] .side-item.active .badge{background:rgba(0,0,0,.12);color:#050505}
 html[data-theme="dark"] .btn:hover:not([disabled]){background:#fff;border-color:#fff;box-shadow:0 12px 26px rgba(0,0,0,.4)}
 html[data-theme="dark"] .btn-ghost:hover:not([disabled]){color:#fff}
-html[data-theme="dark"] .logout:hover{background:#f2f2f2;color:#050505}
-html[data-theme="dark"] .drawer-scrim{background:rgba(0,0,0,.6)}
+html[data-theme="dark"] html[data-theme="dark"] .drawer-scrim{background:rgba(0,0,0,.6)}
 
 /* ---------- theme toggle ---------- */
-.theme-toggle{background:none;border:1px solid var(--line);border-radius:50%;width:40px;height:40px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);flex:none;transition:background .16s ease,color .16s ease,border-color .16s ease}
-.theme-toggle:hover{background:var(--hover-2);border-color:var(--border-strong)}
-.theme-toggle svg{width:19px;height:19px}
+.theme-toggle{margin-top:14px}
+.theme-state{margin-left:auto;font-size:12.5px;font-weight:700;color:var(--sage-dark)}
+html[data-theme="dark"] .theme-state{color:var(--sage)}
 .theme-toggle .ic-sun{display:none}
 html[data-theme="dark"] .theme-toggle .ic-sun{display:block}
 html[data-theme="dark"] .theme-toggle .ic-moon{display:none}
-body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health-pill,input,textarea,select,.btn,.btn-ghost,.logout,.side-item,.theme-toggle{transition:background-color .25s ease,color .25s ease,border-color .25s ease}
-@media(prefers-reduced-motion:reduce){body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health-pill,input,textarea,select,.btn,.btn-ghost,.logout,.side-item,.theme-toggle{transition:none}}
+body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health-pill,input,textarea,select,.btn,.btn-ghost,.side-item,.theme-toggle{transition:background-color .25s ease,color .25s ease,border-color .25s ease}
+@media(prefers-reduced-motion:reduce){body,.panel,.card,.a-card,.sidebar,.drawer,.drawer-head,header,.int-item,.health-pill,input,textarea,select,.btn,.btn-ghost,.side-item,.theme-toggle{transition:none}}
 
 /* ===== Landing design system (shared dashboard + admin) =====
    Warm black / teal / sage, huge light type, square tinted stats,
@@ -377,9 +374,7 @@ header{background:var(--header-bg);backdrop-filter:none;-webkit-backdrop-filter:
 
 
 
-.logout:hover{background:var(--black);color:#fff}
-html[data-theme="dark"] .logout:hover{background:#fff;color:var(--black)}
-/* sidebar */
+html[data-theme="dark"] /* sidebar */
 .sidebar{top:72px;height:calc(100vh - 72px)}
 .side-label{color:var(--sage-dark);letter-spacing:.24em}
 html[data-theme="dark"] .side-label{color:var(--sage)}
@@ -609,9 +604,8 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   html,body{overflow-x:hidden}
   .header-in{gap:12px;padding:0 18px}
   .header-right{gap:10px;min-width:0}
-  .nav-toggle,.theme-toggle{width:44px;height:44px;flex:none}
-  .logout{min-height:44px;padding:9px 16px;flex:none}
-  .side-item{min-height:48px}
+  .nav-toggle{width:44px;height:44px;flex:none}.sidebar .side-item{min-height:44px}
+    .side-item{min-height:48px}
   .drawer{width:min(460px,100vw)}
   .drawer-close{width:44px;height:44px}
   .btn-sm{min-height:44px}
@@ -646,8 +640,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   .header-in{gap:8px;padding:0 12px}
   .header-right{gap:8px}
   .brand-name{font-size:23px}
-  .logout{padding:9px 12px}
-  main{padding-left:12px;padding-right:12px}
+    main{padding-left:12px;padding-right:12px}
   .panel{padding:20px 14px}
   .card{padding:18px}
   .hero{padding:24px 18px}
@@ -686,8 +679,6 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   </a>
   <div class="header-right">
     <a href="/dashboard">Dashboard</a>
-    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false" title="Toggle dark mode"><svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4L19 19M19 5l-1.6 1.6M6.6 17.4L5 19"/></svg></button>
-    <button class="logout" id="logout" type="button">Log out</button>
   </div>
 </div></header>
 <div class="layout">
@@ -706,6 +697,8 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   <div class="side-label">Your account</div>
   <a class="side-item" href="/dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/></svg>Back to dashboard</a>
   <a class="side-item" href="https://nautiluscx.com/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>View website</a>
+  <button class="side-item theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false"><svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4L19 19M19 5l-1.6 1.6M6.6 17.4L5 19"/></svg>Night mode<span class="theme-state" id="theme-state">Off</span></button>
+  <button class="side-item" id="logout" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>Log out</button>
   <div class="side-foot">Nautilus admin.<br>Only your email gets in here.</div>
 </nav>
 <main>
@@ -2785,6 +2778,8 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
     var dark=document.documentElement.getAttribute("data-theme")==="dark";
     btn.setAttribute("aria-pressed",dark?"true":"false");
     btn.setAttribute("aria-label",dark?"Switch to light mode":"Switch to dark mode");
+    var state=document.getElementById("theme-state");
+    if(state)state.textContent=dark?"On":"Off";
   }
   btn.addEventListener("click",function(){
     var next=document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark";
