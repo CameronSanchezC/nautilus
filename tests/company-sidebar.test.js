@@ -44,8 +44,14 @@ test('company row is a tile plus name, hidden until known', () => {
   assert.ok(sidebar.includes('id="side-company" type="button" aria-haspopup="menu"'));
   assert.ok(!sidebar.includes('<span class="side-text">Settings</span>'),
     'no separate Settings row');
-  assert.ok(sidebar.includes('class="side-company-gear" aria-hidden="true"'));
-  assert.ok(dash.includes('.side-company-gear{display:flex;flex:none;margin-left:auto'));
+  // Gear is its own button: straight to Settings, no popup.
+  assert.ok(sidebar.includes('id="side-company-gear" type="button" aria-label="Settings" title="Settings"'));
+  assert.ok(dash.includes('.side-company-gear{display:flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px'));
+  assert.ok(dash.includes('@media(max-width:900px){.side-company-gear{width:44px;height:44px'));
+  assert.ok(dash.includes('$("side-company-gear").addEventListener("click", function(e){'));
+  assert.ok(dash.includes('e.stopPropagation();'));
+  assert.ok(dash.includes('showSection("settings");'));
+  assert.ok(dash.includes('class="side-company-row" id="side-company-row"'), 'separate buttons, no nesting');
   assert.ok(dash.includes('id="profile-card"'));
   // Tile styling: clean rounded square, name truncates, never wraps.
   assert.ok(dash.includes('.company-tile{width:28px;height:28px'));
@@ -65,9 +71,9 @@ test('label is company, then name, then email, never a placeholder', () => {
     'profile load and save both refresh the row');
   // Tooltip and accessible name carry the real label, which is also
   // what the collapsed icon rail shows on hover.
-  assert.ok(dash.includes('row.title = label + " Settings";'));
+  assert.ok(dash.includes('$("side-company").title = label;'));
   assert.ok(dash.includes(
-    'row.setAttribute("aria-label", label + ", Settings");'));
+    '$("side-company").setAttribute("aria-label", label + ", company menu");'));
 });
 
 test('initials: one word takes three letters, many take word initials', () => {

@@ -81,7 +81,7 @@ test('mobile settings list matches the main sidebar, no pills or strip', () => {
   // Every settings row, both back rows, carries a sidebar-style icon.
   const nav = dash.slice(dash.indexOf('<aside class="settings-nav"'),
     dash.indexOf('</aside>'));
-  assert.strictEqual((nav.match(/class="settings-nav-icon"/g) || []).length, 8,
+  assert.strictEqual((nav.match(/class="settings-nav-icon[ "]/g) || []).length, 8,
     'back row plus seven settings items have icons');
   for (const label of ['Profile', 'Security', 'Notifications',
     'Reply drafts', 'Billing', 'Team', 'Integrations']) {
@@ -92,10 +92,11 @@ test('mobile settings list matches the main sidebar, no pills or strip', () => {
   assert.ok(tail.includes(
     'body.settings-open .settings-nav-icon{display:block;width:18px;height:18px;flex:none}'));
   // Back to list on detail pages, same row style.
-  assert.ok(dash.includes('id="settings-list-back">'));
-  assert.ok(dash.includes('<span class="settings-nav-text">Settings</span></button>'));
+  assert.ok(dash.includes('id="settings-list-back" aria-label="Back to Settings" title="Back to Settings"'));
+  assert.ok(!dash.includes('<span class="settings-nav-text">Settings</span></button>'), 'arrow only, no visible text');
+  assert.ok(tail.includes('body.settings-open .settings-back,body.settings-open.settings-detail-view .settings-list-back{width:44px;min-height:44px;padding:0 0 0 10px;justify-content:flex-start}'), '44px arrow tap targets');
   assert.ok(tail.includes(
-    'body.settings-open.settings-detail-view .settings-list-back{width:calc(100% - 24px);margin:12px 12px 0}'));
+    'body.settings-open.settings-detail-view .settings-list-back{margin:12px 12px 0}'));
   // Routing state: Settings opens list, row tap and deep links open detail.
   assert.ok(dash.includes('settingsListView = true; }'));
   assert.ok(dash.includes('if (b.classList.contains("settings-nav-item")) settingsListView = false;'));

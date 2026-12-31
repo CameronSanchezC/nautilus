@@ -47,8 +47,10 @@ test('settings left nav reaches every existing feature', () => {
   assert.ok(dash.includes('body.settings-open .sidebar{display:none}'), 'Settings replaces main sidebar');
   assert.ok(dash.includes('body.settings-open main{display:grid;grid-template-columns:240px minmax(0,1fr)'));
   assert.ok(dash.includes('background:#ece9e2'), 'beige settings bar');
-  assert.ok(dash.includes('class="settings-back" type="button" data-nav="overview"'), 'back to dashboard');
-  assert.ok(dash.includes('Back to dashboard'));
+  assert.ok(dash.includes('class="settings-back" type="button" data-nav="overview" aria-label="Back to dashboard" title="Back to dashboard"'), 'arrow-only back, accessible name');
+  assert.ok(!dash.includes('<span class="settings-nav-text">Back to dashboard</span>'), 'no visible back text');
+  assert.ok(dash.includes('.settings-back{display:flex;align-items:center;justify-content:flex-start;width:40px;height:36px'), 'desktop arrow button');
+  assert.ok(dash.includes('.settings-back:hover{background:rgba(8,19,26,.06);color:var(--ink)}'), 'hover highlight');
   assert.ok(dash.includes('.settings-nav-item.active{background:#e0ddd4'));
   assert.ok(dash.includes('if (name === "settings") { name = "account"; settingsPage = "profile"; settingsListView = true; }'), 'Settings defaults to Profile on desktop, list on mobile');
   assert.ok(dash.includes('body.settings-open main{display:block;min-height:0}'), 'mobile single column');
@@ -115,7 +117,8 @@ test('no summary card or status text in settings nav, Home rename', () => {
     dash.indexOf('</aside>'));
   assert.ok(!nav.includes('settings-summary'), 'no summary card');
   assert.ok(!nav.includes('settings-row-status'), 'no status text');
-  assert.ok(nav.includes('Back to dashboard'));
+  assert.ok(nav.includes('aria-label="Back to dashboard"'));
+  assert.ok(!nav.includes('settings-nav-text">Back to dashboard'));
   assert.ok(dash.includes('class="verified-pill" id="acc-email-verified"'));
   assert.ok(!dash.includes('<dt>Email verified</dt>'), 'no split email row');
 });
