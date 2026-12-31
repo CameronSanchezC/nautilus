@@ -117,6 +117,10 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   120 characters is a 400. Unauthenticated is a 401.
 - Sessions are opaque tokens in an httpOnly, SameSite=Lax cookie (Secure on
   HTTPS), stored server-side as SHA-256 hashes, 30-day sliding expiry (activity renews it, like Shopify; only 30 days of inactivity logs you out).
+- Signed-in users do not see the marketing site: `/` and `/index.html`
+  redirect customers to `/dashboard` and admins to `/admin` (302,
+  no-store). Anonymous visitors still get the marketing page, and the
+  legal pages stay reachable while signed in.
 - Logged-in `POST /api/analyze` counts toward the monthly limit, is saved to
   check history, and returns `usage`. Over the limit it returns 429 with a
   clear message. The anonymous email-gated demo flow is unchanged.

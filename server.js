@@ -3563,6 +3563,22 @@ const server = http.createServer(async (req, res) => {
         return res.end();
       }
     }
+    // Signed-in users do not see the marketing site. The homepage
+    // sends customers to their dashboard and admins to the admin
+    // dashboard; anonymous visitors still get the marketing page.
+    // 302 (not 301) because the destination depends on auth state.
+    if (req.method === 'GET' &&
+        (url.pathname === '/' || url.pathname === '/index.html')) {
+      const user = await currentUser(req);
+      if (user) {
+        res.writeHead(302, {
+          Location: isAdmin(user) ? '/admin' : '/dashboard',
+          'Cache-Control': 'no-store',
+          Vary: 'Cookie',
+        });
+        return res.end();
+      }
+    }
     if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname.startsWith('/assets/')) {
       const ASSET_TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
       const type = ASSET_TYPES[path.extname(url.pathname).toLowerCase()];
@@ -3574,7 +3590,14 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && PAGES[url.pathname]) {
       const html = fs.readFileSync(path.join(PUBLIC_DIR, PAGES[url.pathname]));
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': html.length });
+      const headers = { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': html.length };
+      // The homepage response depends on the session cookie (marketing
+      // page vs redirect), so it must never be served from cache.
+      if (url.pathname === '/' || url.pathname === '/index.html') {
+        headers['Cache-Control'] = 'no-store';
+        headers.Vary = 'Cookie';
+      }
+      res.writeHead(200, headers);
       return res.end(html);
     }
     if (req.method === 'GET' && url.pathname === '/favicon.ico') { res.writeHead(204); return res.end(); }
