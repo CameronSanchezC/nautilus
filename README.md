@@ -47,6 +47,15 @@ One npm dependency (`pg`); everything else is Node built-ins (Node 18+).
   Gorgias connection, and `/api/v1/*` return 403 `upgrade_required` on
   Free, including the site admin's own account. Revoking a
   key and disconnecting Gorgias stay allowed on Free for cleanup.
+  Custom reply drafts are paid only too: `POST
+  /api/account/reply-settings` `{ voice, policy, signOff }` saves the
+  account's voice (300 chars), policy (1,000), and sign-off (200) on
+  the owner row, shared by the team and editable by owner/admins.
+  Paid checks (dashboard, API, Gorgias) shape `customerReply` with
+  them, with the sign-off appended if the model leaves it out; Free
+  and demo keep the standard draft, and saved settings stop applying
+  on downgrade. Settings never move the verdict or evidence, and
+  replies stay non-accusatory whatever the settings say.
   Passwords are hashed with scrypt; minimum 8 characters.
 - `GET /login` / `POST /api/auth/login` `{ email, password }`: generic error
   on failure; rate-limited to 10 attempts per email+IP per 15 minutes.
