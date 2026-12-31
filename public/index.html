@@ -351,9 +351,10 @@ input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 8px 22px rgba(0,0
 .price .tier{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--sage-dark);font-weight:700;margin-bottom:24px}
 .price.featured .tier{color:var(--sage)}
 .pop-badge{display:inline-block;padding:5px 9px;margin-left:4px;border:1px solid rgba(232,135,95,.34);border-radius:999px;background:rgba(200,80,46,.16);color:#f0a183;font-size:10.5px;letter-spacing:.12em;font-weight:800;vertical-align:2px}
-.price .amt{font-size:52px;font-variant-numeric:tabular-nums;font-weight:300;letter-spacing:-.05em;line-height:1}
-.price .amt span{font-size:16px;color:var(--sage-dark);letter-spacing:0}
-.price.featured .amt span{color:var(--sage)}
+.price .amt{font-size:52px;font-variant-numeric:tabular-nums;font-weight:350;letter-spacing:-.05em;line-height:1}
+.price .amt [data-price]{font:inherit;letter-spacing:inherit}
+.price .amt span:not([data-price]){font-size:16px;color:var(--sage-dark);letter-spacing:0}
+.price.featured .amt span:not([data-price]){color:var(--sage)}
 .price .checks{align-self:flex-start;padding:7px 11px;margin:20px 0 14px;border-radius:999px;background:#e7efeb;color:var(--teal);font-size:13.5px;font-weight:700}
 .price.featured .checks{background:rgba(255,255,255,.09);color:#e3ede8;border:1px solid rgba(255,255,255,.12)}
 .price p{color:#3c4c51;font-size:15.5px;line-height:1.65;text-wrap:pretty}

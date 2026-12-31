@@ -38,8 +38,9 @@ tbody th{font-weight:550;text-align:left;color:#24363c}
 tbody th small{display:block;color:var(--sage-dark);font-size:13px;font-weight:400}
 td{color:#3c4c51;text-align:center}
 .plan-name{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--sage-dark);font-weight:750}
-.plan-price{font-size:36px;font-weight:300;letter-spacing:-.04em;line-height:1;margin:14px 0 16px;font-variant-numeric:tabular-nums}
-.plan-price span{font-size:13px;color:var(--sage-dark);letter-spacing:0}
+.plan-price{font-size:36px;font-weight:350;letter-spacing:-.04em;line-height:1;margin:14px 0 16px;font-variant-numeric:tabular-nums}
+.plan-price [data-price]{font:inherit;letter-spacing:inherit}
+.plan-price span:not([data-price]){font-size:13px;color:var(--sage-dark);letter-spacing:0}
 thead .btn{width:100%}
 .growth-col{background:rgba(18,63,66,.045)}
 .yes{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;border-radius:50%;background:#e2f2e7;color:var(--green);font-weight:800}
@@ -80,9 +81,9 @@ main{padding:34px 0 52px}h1{font-size:42px}.sub{font-size:16px;margin:10px 0 24p
 .mobile-plan.growth .mobile-plan-note{color:#b9cdc5}
 .mobile-plan{background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 12px 32px rgba(8,19,26,.07)}
 .mobile-plan.growth{background:#0b2b2e;border-color:#0b2b2e;color:#fff}
-.mobile-plan.growth .plan-name,.mobile-plan.growth .plan-price span,.mobile-plan.growth .mobile-features span:first-child{color:#b9cdc5}
+.mobile-plan.growth .plan-name,.mobile-plan.growth .plan-price span:not([data-price]),.mobile-plan.growth .mobile-features span:first-child{color:#b9cdc5}
 .mobile-plan-top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
-.mobile-plan .plan-price{font-size:40px;margin:8px 0 0}
+.mobile-plan .plan-price{font-size:38px;font-weight:350;margin:8px 0 0}
 .mobile-features{list-style:none;margin:18px 0;border-top:1px solid #e3e9e3}
 .mobile-plan.growth .mobile-features{border-top-color:rgba(255,255,255,.16)}
 .mobile-features li{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:11px 0;border-bottom:1px solid #e3e9e3;font-size:15px}
