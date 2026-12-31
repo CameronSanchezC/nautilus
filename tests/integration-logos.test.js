@@ -39,7 +39,7 @@ test('landing shows both logos as coming soon', () => {
       alt + ' labelled coming soon');
   }
   assert.ok(!crm.includes('>Z</span>Zendesk'), 'no letter tile left');
-  assert.ok(index.includes('<option>Kustomer</option>'));
+  assert.ok(!/waitlist/i.test(index), 'no waitlist form on landing');
 });
 
 test('dashboard shows both logos as coming soon', () => {
@@ -57,8 +57,8 @@ test('only Gorgias, Zendesk, Kustomer plus API remain', () => {
     assert.ok(!index.includes(gone), gone + ' off landing');
     assert.ok(!dashboard.includes(gone), gone + ' off dashboard');
   }
-  assert.ok(index.includes('Zendesk and Kustomer are coming.'));
-  assert.ok(index.includes('<option>Gorgias</option>'));
+  assert.ok(index.includes('Zendesk and Kustomer are coming soon.'));
+  assert.ok(index.includes('Gorgias and API are available.'));
 });
 
 test('no em dashes in changed files', () => {

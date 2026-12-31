@@ -32,7 +32,7 @@ test('landing pricing cards: new limits, honest feature lists', () => {
     'Dashboard with your check history',
     'Email support',
     'Reply drafts you can send as is',
-    'API for your own system',
+    'API access',
     'Priority support',
   ]) assert.ok(html.includes(line), line);
   // Team seats are built, with per-plan limits on the cards.
@@ -40,15 +40,11 @@ test('landing pricing cards: new limits, honest feature lists', () => {
     '100 team seats']) {
     assert.ok(html.includes(line), line);
   }
-  // Duplicate and web photo detection is built; unbuilt features carry a
-  // coming soon label.
+  // Duplicate and web photo detection is built. Unavailable features
+  // are not sold on the pricing cards.
   assert.ok(!html.slice(html.indexOf('Duplicate and web photo detection'),
     html.indexOf('Duplicate and web photo detection') + 120).includes('Coming soon'));
-  for (const line of ['Custom rules for your team']) {
-    const at = html.indexOf(line);
-    assert.ok(at > -1, line);
-    assert.ok(html.slice(at, at + 120).includes('Coming soon'), line + ' labelled coming soon');
-  }
+  assert.ok(!html.includes('Custom rules for your team'));
 });
 
 test('no stale limits in dashboard, admin, terms, README', () => {

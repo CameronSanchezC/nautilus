@@ -18,54 +18,49 @@ function rowCells(html, label) {
   return html.slice(at, end);
 }
 
-test('comparison page shows every plan and the Growth photo source line', () => {
+test('comparison page is short and shows every plan', () => {
   const html = read('public/plans.html');
   for (const line of [
     'Compare plans | Nautilus',
-    'Same checker.',
-    'Every plan uses the same checker model.',
-    'Growth and Scale add photo source checks',
+    '<h1>Compare plans</h1>',
+    'Same checker on every plan. No photos stored.',
     '>Free</div>',
     '>Starter</div>',
-    'Growth <span class="pop-badge">Most popular</span>',
+    '>Growth</div>',
     '>Scale</div>',
     'data-price="starter">$49</span>',
     'data-price="growth">$149</span>',
     'data-checks="starter">1,000</span>',
     'data-checks="growth">5,000</span>',
-    'Photo source · Growth and Scale',
-    'Reused photo detection',
+    'Checks / month',
+    'Team seats',
+    'AI photo check',
+    'Photo source checks',
     'Web photo match',
-    'Screenshot signs',
-    'Camera date and file data',
-    'No match does not prove a photo is original.',
-    'Founding prices',
+    'Gorgias',
+    '>API</th>',
+    'Support',
   ]) assert.ok(html.includes(line), line);
 
-  // Photo source is presented as Growth and Scale only: the first two
-  // plan cells are dashes and the last two are included checks.
-  for (const label of [
-    'Reused photo detection',
-    'Web photo match',
-    'Screenshot signs',
-    'Camera date and file data',
-  ]) {
-    const row = rowCells(html, label);
-    assert.strictEqual((row.match(/aria-label="Not included"/g) || []).length, 2, label);
-    assert.strictEqual((row.match(/aria-label="Included"/g) || []).length, 2, label);
-    assert.ok(row.indexOf('Not included') < row.indexOf('Included'), label);
-  }
+  // Quick to scan: one header row plus seven feature rows, no hero,
+  // notes cards, or final call to action.
+  assert.strictEqual((html.match(/<tr>/g) || []).length, 8);
+  for (const gone of [
+    'class="hero"', 'class="notes"', 'class="final"',
+    'Compare every plan.', 'Why Growth?',
+    'What photo source cannot prove', 'founding',
+  ]) assert.ok(!html.toLowerCase().includes(gone.toLowerCase()), gone);
 
-  // The same model row is included on all four plans.
-  const modelRow = rowCells(html, 'Same checker model');
-  assert.strictEqual((modelRow.match(/aria-label="Included"/g) || []).length, 4);
-  assert.ok(!modelRow.includes('Not included'));
+  // Photo source is Growth and Scale only.
+  const source = rowCells(html, 'Photo source checks');
+  assert.strictEqual((source.match(/aria-label="Not included"/g) || []).length, 2);
+  assert.strictEqual((source.match(/aria-label="Included"/g) || []).length, 2);
+  assert.ok(source.indexOf('Not included') < source.indexOf('Included'));
 
-  // Coming soon features stay labelled. The web-match row is built
-  // copy, presented as Growth and Scale like the rest of photo source.
-  assert.match(rowCells(html, 'Zendesk and Kustomer'), /Coming soon/);
-  assert.match(rowCells(html, 'Custom rules for your team'), /Coming soon/);
-  assert.match(html, /already appears on public web pages/);
+  // AI check is on all four plans.
+  const ai = rowCells(html, 'AI photo check');
+  assert.strictEqual((ai.match(/aria-label="Included"/g) || []).length, 4);
+  assert.ok(!ai.includes('Not included'));
   assert.ok(!html.includes('—'), 'comparison page has no em dash');
 });
 
@@ -90,6 +85,8 @@ test('comparison page is linked and uses live pricing', () => {
   assert.ok(index.includes(contact), 'landing Scale card says Contact us');
   assert.ok(plans.includes(contact), 'comparison Scale column says Contact us');
   assert.ok(!plans.includes('/#waitlist'), 'comparison page does not send Scale to the waitlist');
+  assert.ok(!/founding prices/i.test(plans), 'no founding prices copy');
+  assert.ok(!/founding prices/i.test(index), 'no founding prices copy on landing');
 
   const server = read('server.js');
   assert.ok(server.includes("'/plans': 'plans.html'"));
@@ -124,7 +121,7 @@ test('comparison routes serve the page', async (t) => {
     const res = await fetch(base + route);
     assert.strictEqual(res.status, 200, route);
     const html = await res.text();
-    assert.match(html, /Compare every plan\./, route);
-    assert.match(html, /Photo source · Growth and Scale/, route);
+    assert.match(html, /<h1>Compare plans<\/h1>/, route);
+    assert.match(html, /Photo source checks/, route);
   }
 });

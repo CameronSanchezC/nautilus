@@ -48,8 +48,11 @@ test('no filler or repeated sales lines', () => {
   for (const phrase of [
     'walking out', 'many times over', 'from at $49',
     'no sales call', 'Photos stored. Ever.',
-    'help decide what we build next</p>',
+    'help decide what we build next',
     'join the founding teams',
+    'Simple pricing. Start free.',
+    'Paid plans are founding prices',
+    'early teams lock them in',
   ]) assert.ok(!html.includes(phrase), phrase);
   const count = (phrase) => html.split(phrase).length - 1;
   assert.ok(count('never stored') <= 1, 'never stored repeats');
@@ -85,11 +88,9 @@ test('pricing facts preserved', () => {
   for (const fact of [
     '$0', '$49', '$149', '20 checks included',
     '>1,000</span> checks included', '>5,000</span> checks included',
-    'Every account gets 20 free checks a month, no card. ' +
-      'Paid plans are founding prices: early teams lock them in ' +
-      'and help decide what we build next.',
+    '<h2>Pricing</h2>',
     'Duplicate and web photo detection', '25 team seats',
-    'Custom rules for your team', 'API on Scale',
+    'API access', 'photo source checks',
   ]) assert.ok(html.includes(fact), fact);
 });
 
@@ -157,4 +158,43 @@ test('customer dashboard copy is trimmed, key facts kept', () => {
     'Your result will appear here.',
   ]) assert.ok(dashboard.includes(kept), kept);
   assert.ok(!dashboard.includes('\u2014'));
+});
+
+
+test('customer pages carry no founder or internal copy', () => {
+  const read = (name) => fs.readFileSync(
+    path.join(__dirname, '..', 'public', name), 'utf8');
+  const pages = [
+    'index.html', 'plans.html', 'dashboard.html', 'login.html',
+    'signup.html', 'accept-invite.html', 'forgot-password.html',
+    'reset-password.html', 'verify-email.html', 'terms.html',
+    'privacy.html', 'refunds.html',
+  ];
+  const banned = [
+    'founding', 'early access', 'build next', 'Most popular',
+    'Customer login', 'Recommended for admin accounts',
+    'not switched on yet', 'not open yet', 'Tell us what',
+    'No weaker model', 'CX teams', 'API on Scale',
+    'Custom rules for your team', '1 caught fake = covered',
+  ];
+  for (const page of pages) {
+    const text = read(page);
+    for (const phrase of banned) {
+      assert.ok(!text.toLowerCase().includes(phrase.toLowerCase()),
+        page + ': ' + phrase);
+    }
+    assert.ok(!text.includes('\u2014'), page + ' has no em dash');
+  }
+  // The waitlist form is gone from the customer site. Privacy still
+  // discloses retention of existing waitlist records.
+  for (const page of ['index.html', 'plans.html', 'dashboard.html']) {
+    assert.ok(!/waitlist/i.test(read(page)), page + ' has no waitlist');
+  }
+  assert.ok(html.includes('Gorgias and API are available.'));
+  assert.ok(html.includes('<a class="btn btn-outline" href="/signup">Start free</a>'));
+  assert.ok(read('login.html').includes('Account login'));
+  for (const page of ['terms.html', 'privacy.html', 'refunds.html']) {
+    assert.ok(read(page).includes('support@nautiluscx.com'), page);
+    assert.ok(!read(page).includes('[contact email]'), page);
+  }
 });
