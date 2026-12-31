@@ -59,3 +59,31 @@ test('privacy has its own section before FAQ', () => {
   assert.ok(html.includes('<h2>Straight answers.</h2>'));
   assert.ok(!html.includes('\u2014'));
 });
+
+test('landing non-button labels are plain text, not pills', () => {
+  const rule = (selector) => {
+    const start = html.indexOf(selector);
+    assert.notStrictEqual(start, -1, selector);
+    return html.slice(start, html.indexOf('}', start));
+  };
+  for (const selector of ['.stat .tag{', '.price-chip{', '.soon{',
+    '.live-chip{', '.row-item .kicker{', '.price .checks{',
+    '.claim-label .optional{', '.slider-row .val{']) {
+    const css = rule(selector);
+    assert.ok(!css.includes('border-radius:999px'), selector);
+    assert.ok(!css.includes('background:'), selector);
+    assert.ok(!css.includes('border:'), selector);
+  }
+  for (const gone of ['.pop-badge{', '.never-stored{',
+    '.price li .soon{']) {
+    assert.ok(!html.includes(gone), gone);
+  }
+  // Info stays, buttons and the verdict stamp keep their shape.
+  for (const kept of ['Example verdict', 'Helpdesk integration and API included',
+    '<span class="soon live">Available</span>', 'Live estimate',
+    'checks included', '<span class="stamp">Likely AI-edited</span>',
+    '.btn{', '.verdict-stamp{']) {
+    assert.ok(html.includes(kept), kept);
+  }
+  assert.ok(rule('.btn{').includes('border-radius:999px'));
+});
