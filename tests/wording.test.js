@@ -234,3 +234,22 @@ test('no small business personal email exception copy', () => {
     assert.ok(!text.includes('we will set them up'), rel);
   }
 });
+
+test('landing has no numbered section eyebrow pills', () => {
+  const plans = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'plans.html'), 'utf8');
+  for (const page of [html, plans]) {
+    assert.ok(!page.includes('sec-num'));
+    assert.ok(!/0[1-8] - (THE PROBLEM|HOW IT WORKS|LIVE DEMO|INTEGRATIONS|THE MATH|PRICING|PRIVACY|FAQ)/.test(page));
+  }
+  // Headings and functional pills stay.
+  for (const kept of [
+    '<h2>Photos used to prove it. Now anyone can fake one.</h2>',
+    '<h2>We show our work. Then you decide.</h2>',
+    '<h2>Pricing</h2>',
+    '<h2>Checked. Not kept.</h2>',
+    '<h2>Straight answers.</h2>',
+    '<span class="stamp">Likely AI-edited</span>',
+    '<span class="soon live">Available</span>',
+  ]) assert.ok(html.includes(kept), kept);
+});

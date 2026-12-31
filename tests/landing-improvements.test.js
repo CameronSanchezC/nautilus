@@ -52,10 +52,10 @@ test('verdict badges are straight', () => {
 test('privacy has its own section before FAQ', () => {
   const privacy = html.slice(html.indexOf('id="privacy"'),
     html.indexOf('id="faq"'));
-  for (const text of ['07 - PRIVACY', 'Checked. Not kept.',
+  for (const text of ['Checked. Not kept.',
     'No photos stored', 'Only damage claims',
     'Evidence, not proof', 'Named processors',
     'href="/privacy"']) assert.ok(privacy.includes(text), text);
-  assert.ok(html.includes('08 - FAQ'));
+  assert.ok(html.includes('<h2>Straight answers.</h2>'));
   assert.ok(!html.includes('\u2014'));
 });
