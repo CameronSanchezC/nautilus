@@ -29,6 +29,11 @@ input:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--
 .btn{display:inline-block;width:100%;text-align:center;border-radius:999px;padding:14px 28px;font-size:15px;font-weight:600;cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:#fff;font-family:var(--sans)}
 .btn:hover{background:var(--teal);border-color:var(--teal)}
 .btn[disabled]{opacity:.55;cursor:wait}
+.btn-ghost{background:transparent;color:var(--ink)}
+.btn-ghost:hover{background:var(--teal-soft);border-color:var(--teal)}
+.divider{display:flex;align-items:center;gap:14px;margin:22px 0;color:var(--muted);font-size:13px;font-weight:600}
+.divider::before,.divider::after{content:"";flex:1;border-top:1px solid var(--line)}
+.magic-status{color:#3c4c51;font-size:14.5px;margin-top:14px;display:none}
 .err{color:var(--red);font-size:14.5px;font-weight:600;margin-top:16px;display:none}
 .switch{margin-top:26px;text-align:center;color:#3c4c51;font-size:15px}
 .switch a{color:var(--teal);font-weight:700}
@@ -70,6 +75,9 @@ input:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--
           style="color:var(--muted);font-size:14px;margin-top:8px"></p>
       </div>
       <button class="btn" id="btn" type="submit">Log in</button>
+      <div class="divider" aria-hidden="true">or</div>
+      <button class="btn btn-ghost" id="magic-btn" type="button">Email me a sign-in link</button>
+      <p class="magic-status" id="magic-status" role="status" aria-live="polite"></p>
       <p style="text-align:center;margin-top:16px"><a href="/forgot-password" style="color:var(--teal);font-weight:700">Forgot your password?</a></p>
       <div class="err" id="err"></div>
     </form>
@@ -147,6 +155,53 @@ input:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--
       .catch(function(e){
         status.textContent = e.message;
         btn.disabled = false;
+      });
+  });
+  var magicCooldownTimer = null;
+  $("magic-btn").addEventListener("click", function(){
+    var btn = $("magic-btn");
+    var status = $("magic-status");
+    var err = $("err");
+    var email = $("email").value.trim();
+    err.style.display = "none";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      err.textContent = "Enter your work email first, then tap Email me a sign-in link.";
+      err.style.display = "block";
+      $("email").focus();
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = "Sending…";
+    status.style.display = "none";
+    fetch("/api/auth/magic-link", { method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ email: email }) })
+      .then(function(r){ return r.json().then(function(d){
+        return { ok:r.ok, d:d }; }); })
+      .then(function(res){
+        if (!res.ok) throw new Error(res.d.error || "Could not send the link.");
+        status.textContent = res.d.message ||
+          "If an account uses that email, a sign-in link is on its way. It works once and expires in 15 minutes.";
+        status.style.display = "block";
+        var left = Math.max(1, Math.ceil(res.d.retryAfterSeconds || 60));
+        btn.textContent = "Resend link in " + left + "s";
+        if (magicCooldownTimer) clearInterval(magicCooldownTimer);
+        magicCooldownTimer = setInterval(function(){
+          left -= 1;
+          if (left <= 0) {
+            clearInterval(magicCooldownTimer);
+            btn.disabled = false;
+            btn.textContent = "Email me a sign-in link";
+          } else {
+            btn.textContent = "Resend link in " + left + "s";
+          }
+        }, 1000);
+      })
+      .catch(function(e){
+        err.textContent = e.message;
+        err.style.display = "block";
+        btn.disabled = false;
+        btn.textContent = "Email me a sign-in link";
       });
   });
   $("login-form").addEventListener("submit", function(ev){

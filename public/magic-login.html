@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Sign in | Nautilus</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#f4f5f3;--ink:#08131a;--teal:#2e5a5e;--teal-soft:#e3ecea;--muted:#5a6a6e;--line:#dde2de;--card:#fff;--red:#a33b2e;--shadow:0 18px 44px rgba(8,19,26,.09),0 2px 8px rgba(8,19,26,.05);--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+header{border-bottom:1px solid var(--line)}
+.header-in{max-width:1120px;margin:0 auto;padding:0 28px;height:68px;display:flex;align-items:center}
+.brand{display:flex;align-items:center;gap:12px}
+main{max-width:520px;margin:0 auto;padding:72px 28px 90px}
+.eyebrow{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--teal);font-weight:600;margin-bottom:14px}
+h1{font-family:var(--serif);font-weight:500;font-size:42px;line-height:1.12;margin-bottom:14px}
+.sub{color:#3c4c51;margin-bottom:34px}
+.panel{background:var(--card);border-radius:24px;box-shadow:var(--shadow);padding:40px}
+label{display:block;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#33454b;margin:0 0 8px}
+input{width:100%;border:1px solid #c9d2cd;border-radius:12px;padding:13px 16px;font-size:15.5px;font-family:var(--sans);background:#fbfcfb;color:var(--ink)}
+input:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal)}
+.field{margin-bottom:20px}
+.btn{display:inline-block;width:100%;text-align:center;border-radius:999px;padding:14px 28px;font-size:15px;font-weight:600;cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:#fff;font-family:var(--sans)}
+.btn:hover{background:var(--teal);border-color:var(--teal)}
+.btn[disabled]{opacity:.55;cursor:wait}
+.err{color:var(--red);font-size:14.5px;font-weight:600;margin-top:16px;display:none}
+.status{color:#3c4c51;font-size:15px}
+.switch{margin-top:26px;text-align:center;color:#3c4c51;font-size:15px}
+.switch a{color:var(--teal);font-weight:700}
+.brand{gap:0;text-decoration:none;color:inherit}
+.brand-name{display:inline-block;font-family:var(--serif,Georgia,"Times New Roman",serif);font-style:italic;font-weight:500;font-size:29px;line-height:1;letter-spacing:-.01em;text-transform:none;color:inherit;white-space:nowrap}
+@media(max-width:640px){.brand-name{font-size:25px}}
+</style>
+</head>
+<body>
+<header><div class="header-in">
+  <a class="brand" href="https://nautiluscx.com/" aria-label="Nautilus home">
+    <span class="brand-name">Nautilus</span>
+  </a>
+</div></header>
+<main>
+  <div class="eyebrow">Account login</div>
+  <h1 id="title">Signing you in.</h1>
+  <p class="sub" id="sub">One moment while we check your sign-in link.</p>
+  <div class="panel">
+    <p class="status" id="status" role="status" aria-live="polite">Checking your link…</p>
+    <form id="two-factor-form" style="display:none">
+      <div class="field">
+        <label for="two-factor-code" id="two-factor-label">Two-factor code</label>
+        <input id="two-factor-code" type="text" autocomplete="one-time-code"
+          inputmode="numeric" placeholder="6-digit code or recovery code">
+        <p id="two-factor-hint" style="color:var(--muted);font-size:14px;margin-top:8px"></p>
+        <p id="two-factor-email-row" style="display:none;margin-top:10px">
+          <button type="button" id="two-factor-email-btn"
+            style="background:none;border:none;padding:0;color:var(--teal);font-weight:700;font-size:15px;cursor:pointer;font-family:var(--sans)">Email me a code instead</button>
+        </p>
+        <p id="two-factor-email-status" role="status" aria-live="polite"
+          style="color:var(--muted);font-size:14px;margin-top:8px"></p>
+      </div>
+      <button class="btn" id="btn" type="submit">Verify code</button>
+    </form>
+    <div class="err" id="err"></div>
+  </div>
+  <p class="switch">Link not working? <a href="/login">Log in another way</a></p>
+</main>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var token = new URLSearchParams(location.search).get("token") || "";
+  // Keep the one-time token out of history and referrers once read.
+  if (window.history && history.replaceState) {
+    history.replaceState(null, "", "/magic-login");
+  }
+  function fail(message){
+    $("title").textContent = "That link did not work.";
+    $("sub").textContent = "Sign-in links work once and expire in 15 minutes.";
+    $("status").textContent = "";
+    $("two-factor-form").style.display = "none";
+    var err = $("err");
+    err.textContent = message;
+    err.style.display = "block";
+  }
+  function goNext(d){
+    var next = d.user && d.user.isAdmin ? "/admin" : "/dashboard";
+    location.href = d.twoFactorSetupRequired
+      ? "/two-factor-setup?next=" + next : next;
+  }
+  var emailCooldownTimer = null;
+  function startEmailCooldown(seconds){
+    var btn = $("two-factor-email-btn");
+    var left = Math.max(0, Math.ceil(seconds || 0));
+    if (emailCooldownTimer) clearInterval(emailCooldownTimer);
+    if (!left) { btn.disabled = false; return; }
+    btn.disabled = true;
+    btn.textContent = "Resend code in " + left + "s";
+    emailCooldownTimer = setInterval(function(){
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(emailCooldownTimer);
+        btn.disabled = false;
+        btn.textContent = "Resend code";
+      } else {
+        btn.textContent = "Resend code in " + left + "s";
+      }
+    }, 1000);
+  }
+  function showTwoFactor(d){
+    var methods = d.twoFactorMethods || {};
+    $("title").textContent = "One more step.";
+    $("sub").textContent = "Your link worked. Two-factor authentication still applies to this account.";
+    $("status").textContent = "";
+    $("two-factor-form").style.display = "";
+    $("two-factor-email-row").style.display = methods.email ? "" : "none";
+    $("two-factor-email-btn").textContent = methods.authenticator
+      ? "Email me a code instead" : "Resend code";
+    $("two-factor-label").textContent = methods.authenticator
+      ? "Authenticator code" : "Email code";
+    $("two-factor-hint").textContent = methods.authenticator
+      ? "Enter the code from your authenticator app, or one recovery code."
+      : "We emailed a 6-digit code to your account email. Enter it here, or use a recovery code.";
+    $("two-factor-email-status").textContent = d.emailCodeSent
+      ? "Code sent. Check your email, it works for 10 minutes."
+      : (!methods.authenticator && methods.email
+        ? "We could not send the code. Tap Resend code, or use a recovery code."
+        : "");
+    if (d.emailCodeSent) startEmailCooldown(60);
+    $("two-factor-code").focus();
+  }
+  $("two-factor-email-btn").addEventListener("click", function(){
+    var btn = $("two-factor-email-btn");
+    var status = $("two-factor-email-status");
+    btn.disabled = true;
+    status.textContent = "Sending…";
+    fetch("/api/auth/login/2fa/email", { method:"POST",
+      headers:{"Content-Type":"application/json"}, body:"{}" })
+      .then(function(r){ return r.json().then(function(d){
+        return { ok:r.ok, d:d }; }); })
+      .then(function(res){
+        if (!res.ok) {
+          if (res.d.code === "two_factor_expired") {
+            fail("This login step expired. Request a new sign-in link from the login page.");
+          }
+          throw new Error(res.d.error || "Could not send the code.");
+        }
+        status.textContent = res.d.alreadySent
+          ? "A code was already sent. Check your email, it works for 10 minutes."
+          : "Code sent. Check your email, it works for 10 minutes.";
+        $("two-factor-code").focus();
+        startEmailCooldown(res.d.retryAfterSeconds || 60);
+      })
+      .catch(function(e){
+        status.textContent = e.message;
+        btn.disabled = false;
+      });
+  });
+  $("two-factor-form").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var err = $("err"); err.style.display = "none";
+    var btn = $("btn"); btn.disabled = true;
+    btn.textContent = "Verifying…";
+    fetch("/api/auth/login/2fa", { method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ code: $("two-factor-code").value.trim() }) })
+      .then(function(r){ return r.json().then(function(d){
+        return { ok:r.ok, d:d }; }); })
+      .then(function(res){
+        if (!res.ok) {
+          if (res.d.code === "two_factor_expired") {
+            fail("This login step expired. Request a new sign-in link from the login page.");
+            return;
+          }
+          throw new Error(res.d.error || "Could not verify that code.");
+        }
+        goNext(res.d);
+      })
+      .catch(function(e){ err.textContent = e.message; err.style.display = "block"; })
+      .finally(function(){
+        btn.disabled = false;
+        btn.textContent = "Verify code";
+      });
+  });
+  if (!token) {
+    fail("This sign-in link is invalid or has expired. Request a new one from the login page.");
+    return;
+  }
+  // POST, not GET, so email link scanners prefetching the URL cannot
+  // burn the single use before the person clicks.
+  fetch("/api/auth/magic-link/consume", { method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({ token: token }) })
+    .then(function(r){ return r.json().then(function(d){
+      return { ok:r.ok, d:d }; }); })
+    .then(function(res){
+      if (!res.ok) {
+        fail(res.d.error ||
+          "This sign-in link is invalid, expired, or already used. Request a new one from the login page.");
+        return;
+      }
+      if (res.d.twoFactorRequired) { showTwoFactor(res.d); return; }
+      goNext(res.d);
+    })
+    .catch(function(){
+      fail("Could not reach the server. Check your connection, then request a new link if this one expired.");
+    });
+})();
+</script>
+</body>
+</html>

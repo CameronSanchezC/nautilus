@@ -572,6 +572,31 @@ html[data-theme="dark"] .email-template-btn.active{background:#fff;border-color:
 .email-preview-frame{width:100%;height:620px;border:1px solid var(--line);border-radius:20px;background:#f4f5f3;margin-top:16px}
 .email-preview-text{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface-2);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px;color:var(--text-2);font:13.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;max-height:420px;overflow:auto}
 .email-test-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:16px}
+.email-editor{margin-top:20px;border-top:1px solid var(--line);padding-top:18px}
+.email-editor-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.email-editor-head h3{margin:0;font-size:16px}
+.email-editor .profile-value{white-space:pre-wrap;overflow-wrap:anywhere;font-weight:500}
+.email-editor-rows{display:flex;flex-direction:column;gap:9px;font-size:15px}
+.email-editor textarea{width:100%;min-height:220px;resize:vertical;line-height:1.55}
+.email-placeholders{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.email-placeholder{font:12.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--text-2)}
+.email-placeholder.required{border-color:var(--border-strong);font-weight:700;color:var(--ink)}
+.email-editor-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+.email-template-meta{display:block;color:var(--muted);font-size:12.5px;line-height:1.45;margin-top:4px}
+.email-template-btn.active .email-template-meta{color:inherit;opacity:.72}
+details.email-log-details{margin-top:22px}
+details.email-log-details>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:12px;font-weight:750;color:var(--ink)}
+details.email-log-details>summary::-webkit-details-marker{display:none}
+details.email-log-details>summary .email-log-chevron{margin-left:auto;color:var(--muted);font-size:13px;font-weight:600}
+details.email-log-details[open]>summary .email-log-chevron::after{content:"Hide"}
+details.email-log-details:not([open])>summary .email-log-chevron::after{content:"Show"}
+.email-log-filters{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,.7fr);gap:10px;margin:18px 0 6px}
+.email-log-filters input,.email-log-filters select{min-width:0;width:100%}
+.email-log-row{cursor:pointer}
+.email-log-row:hover td{background:var(--surface-2)}
+.email-log-detail{margin-top:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface-2);padding:18px}
+.email-log-detail:empty{display:none}
+@media(max-width:640px){.email-log-filters{grid-template-columns:minmax(0,1fr)}}
 .email-test-row input{min-width:0}
 .pill-sent{background:var(--green-soft);color:var(--green)}
 .pill-skipped{background:var(--amber-soft);color:var(--amber-deep)}
@@ -970,29 +995,69 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
           <h2 id="email-preview-title">Preview</h2>
         </div>
         <div id="email-preview-meta" class="email-preview-meta">Choose a template to preview it with sample data.</div>
-        <div class="field" style="margin-top:18px">
-          <label for="email-test-to">Send a test to</label>
-          <div class="email-test-row">
-            <input type="email" id="email-test-to" autocomplete="email" maxlength="254" placeholder="you@example.com">
-            <button class="btn btn-sm" type="button" id="email-test-send">Send test</button>
+        <div class="email-editor" id="email-editor">
+          <div class="email-editor-head">
+            <h3>Subject and body</h3>
+            <button class="btn btn-ghost btn-xs" type="button" id="email-template-edit" disabled>Edit email</button>
           </div>
-          <div class="hint">Sample data. Subject starts with [Test]. Max 10 an hour.</div>
-          <div class="training-saved" id="email-test-status" role="status" style="margin-top:10px"></div>
+          <div class="email-editor-rows">
+            <div class="profile-row field"><label for="email-template-subject">Subject</label>
+              <div class="profile-cell"><div class="profile-value" id="email-template-subject-value">Choose a template.</div>
+              <input type="text" id="email-template-subject" maxlength="200" readonly style="display:none"></div></div>
+            <div class="profile-row field"><label for="email-template-body">Body</label>
+              <div class="profile-cell"><div class="profile-value" id="email-template-body-value"></div>
+              <textarea id="email-template-body" maxlength="5000" readonly style="display:none"></textarea>
+              <div class="hint" id="email-template-body-hint" style="display:none">Plain text. Blank line starts a new paragraph. The heading, button, link, and footer are added automatically.</div></div></div>
+            <div class="profile-row field"><label>Placeholders</label>
+              <div class="profile-cell"><div class="email-placeholders" id="email-template-placeholders"></div>
+              <div class="hint">Bold placeholders must stay in the subject or body. They fill in with real values when the email sends.</div></div></div>
+          </div>
+          <p class="stat-note" id="email-template-custom-note" style="display:none"></p>
+          <div class="email-editor-actions" id="email-template-actions" style="display:none">
+            <button class="btn btn-ghost btn-xs" type="button" id="email-template-cancel">Cancel</button>
+            <button class="btn btn-xs" type="button" id="email-template-save">Save email</button>
+            <button class="btn btn-ghost btn-xs" type="button" id="email-template-reset" style="display:none">Reset to default</button>
+          </div>
+          <div class="training-saved" id="email-template-status" role="status" style="margin-top:10px"></div>
         </div>
         <iframe class="email-preview-frame" id="email-preview-frame" title="Email template preview" sandbox=""></iframe>
         <details>
           <summary class="training-meta" style="cursor:pointer;margin-top:16px">Plain text version</summary>
           <pre class="email-preview-text" id="email-preview-text"></pre>
         </details>
+        <div class="field" style="margin-top:18px">
+          <label for="email-test-to">Send a test to</label>
+          <div class="email-test-row">
+            <input type="email" id="email-test-to" autocomplete="email" maxlength="254" placeholder="you@example.com">
+            <button class="btn btn-sm" type="button" id="email-test-send">Send test</button>
+          </div>
+          <div class="hint">Sample data, with your saved wording. Subject starts with [Test]. Max 10 an hour.</div>
+          <div class="training-saved" id="email-test-status" role="status" style="margin-top:10px"></div>
+        </div>
       </div>
     </div>
-    <div class="panel" style="margin-top:22px">
-      <div class="panel-head">
+    <details class="panel email-log-details" id="email-log-details">
+      <summary>
         <span class="ic ic-coral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v16H5z"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/></svg></span>
-        <h2>Recent email logs</h2>
+        <span>Who emails went to</span>
+        <span class="email-log-chevron" aria-hidden="true"></span>
+      </summary>
+      <div class="email-log-filters">
+        <div class="field"><label for="email-log-search">Search recipient or subject</label>
+          <input type="search" id="email-log-search" autocomplete="off" placeholder="name@example.com"></div>
+        <div class="field"><label for="email-log-template-filter">Template</label>
+          <select id="email-log-template-filter"><option value="">All templates</option></select></div>
+        <div class="field"><label for="email-log-status-filter">Status</label>
+          <select id="email-log-status-filter">
+            <option value="">All statuses</option>
+            <option value="sent">Sent</option>
+            <option value="skipped">Skipped</option>
+            <option value="failed">Failed</option>
+          </select></div>
       </div>
       <div id="email-logs" style="margin-top:16px"><p class="empty">Loading…</p></div>
-    </div>
+      <div id="email-log-detail" class="email-log-detail" aria-live="polite"></div>
+    </details>
   </section>
   <section class="section" data-section="pricing">
     <div class="section-head"><div class="eyebrow2">Pricing</div><h1>What each plan costs.</h1><p>Saving creates a new Stripe price and updates the site. Existing subscribers never get a worse deal. Scale is custom per customer, assigned from their customer page.</p></div>
@@ -1855,11 +1920,15 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       (scaleLinkValid
         ? '<div class="reset-link"><input id="detail-scale-link" readonly value="' +
           esc(c.scaleCheckoutUrl) + '">' +
-          '<button class="btn btn-sm" type="button" id="copy-scale-link">Copy payment link</button></div>' +
-          '<p class="stat-note">Send this link to the customer. It expires ' +
-          esc(date(c.scaleCheckoutExpiresAt)) + ".</p>"
+          '<button class="btn btn-sm" type="button" id="copy-scale-link">Copy payment link</button>' +
+          '<button class="btn btn-sm" type="button" id="send-scale-link">Send payment link</button></div>' +
+          '<p class="stat-note">Email this link to the customer, or copy it and send it yourself. It expires ' +
+          esc(date(c.scaleCheckoutExpiresAt)) + ". Scale starts when they pay.</p>"
         : (c.scaleStatus === "pending"
-          ? '<p class="stat-note">Their payment link expired. Save Scale again to make a new one.</p>' : "")) +
+          ? '<p class="stat-note">Their payment link expired.</p>' +
+            '<div class="actions"><button class="btn btn-sm" type="button" id="send-scale-link">Send payment link</button></div>' +
+            '<p class="stat-note">Sending makes a fresh link for the same terms and emails it.</p>'
+          : "")) +
       '<div class="actions profile-actions" id="detail-scale-actions" style="display:none">' +
       '<button class="btn btn-ghost btn-xs" type="button" id="detail-cancel-scale" style="display:none">Cancel</button>' +
       '<button class="btn btn-xs" type="button" id="detail-save-scale" style="display:none">Save Scale</button></div>' +
@@ -2000,6 +2069,44 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       else document.execCommand("copy");
       notice("ok", "Scale payment link copied.");
     });
+    var sendScaleLink = $("send-scale-link");
+    if (sendScaleLink) sendScaleLink.addEventListener("click", function(){
+      var terms = money(c.scaleAmountCents) + "/mo for " +
+        Number(c.scaleChecksLimit || 0).toLocaleString("en-US") + " checks";
+      var expiryNote = scaleLinkValid
+        ? "The link expires " + date(c.scaleCheckoutExpiresAt) + "."
+        : "Their old link expired, so a fresh link will be made for the same terms.";
+      if (!confirm("Send the Scale payment link to " + c.email +
+          " for " + terms + "? " + expiryNote +
+          " Scale starts when they pay.")) return;
+      var status = $("detail-scale-status");
+      sendScaleLink.disabled = true;
+      sendScaleLink.textContent = "Sending…";
+      status.textContent = "";
+      post("/api/admin/users/" + encodeURIComponent(id) + "/scale/send-link", {
+        email: c.email,
+        amountCents: c.scaleAmountCents
+      }).then(function(res){
+        sendScaleLink.disabled = false;
+        sendScaleLink.textContent = "Send payment link";
+        if (!res.ok || !res.d.sent) {
+          // Plain failure, and the link stays right here to copy.
+          status.textContent = res.d.error ||
+            "The payment link email did not send. Copy the link and send it yourself.";
+          notice("warn", "Scale payment link email did not send to " + c.email + ".");
+          if (res.d.checkoutUrl && !$("detail-scale-link")) {
+            refresh(status.textContent);
+          }
+          return;
+        }
+        refresh("Scale payment link emailed to " + res.d.to + " (" +
+          money(res.d.amountCents) + "/mo). Scale starts when they pay.");
+      }).catch(function(){
+        sendScaleLink.disabled = false;
+        sendScaleLink.textContent = "Send payment link";
+        status.textContent = "Could not reach the server. The link above still works to copy.";
+      });
+    });
     $("detail-save-scale").addEventListener("click", function(){
       var btn = $("detail-save-scale");
       var status = $("detail-scale-status");
@@ -2039,7 +2146,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
           refresh("Scale unchanged for " + c.email + " (" + terms + ").");
         } else if (res.d.scale && res.d.scale.status === "pending") {
           refresh("Scale payment link ready for " + c.email + " (" + terms +
-            "). Copy it below and send it to them. Scale starts when they pay.");
+            "). Send it below, or copy it. Scale starts when they pay.");
         } else {
           refresh(c.email + " is now on Scale (" + terms +
             "). Their Stripe subscription moves to the new price from its next renewal.");
@@ -2430,6 +2537,9 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
   var emailLoading = false;
   var emailTemplates = [];
   var selectedEmailTemplate = "";
+  var emailPreview = null;
+  var emailEditing = false;
+  var emailLogFilterTimer = null;
   function emailStatusPill(status){
     var label = status === "sent" ? "Sent"
       : status === "skipped" ? "Skipped" : "Failed";
@@ -2477,6 +2587,16 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       (config.configured ? ""
         : '<p class="stat-note">Set SMTP_USER and SMTP_PASS for Google Workspace, or RESEND_API_KEY for Resend. Until then, sends are logged as skipped and account flows keep working.</p>');
   }
+  function emailTemplateSummary(t){
+    var parts = [];
+    if (t.customized) parts.push("Custom wording");
+    parts.push((t.sentCount || 0) + " sent");
+    if (t.lastRecipient) {
+      parts.push("last to " + t.lastRecipient +
+        (t.lastSentAt ? " on " + dateOnly(t.lastSentAt) : ""));
+    }
+    return parts.join(" · ");
+  }
   function renderEmailTemplates(templates){
     emailTemplates = templates || [];
     if (!selectedEmailTemplate && emailTemplates.length) {
@@ -2489,7 +2609,9 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
           '" type="button" data-email-template="' + esc(t.id) + '">' +
           '<span><span class="t">' + esc(t.label) + '</span>' +
           '<span class="d">' + esc(t.description) + " Trigger: " +
-          esc(t.trigger) + ".</span></span></button>";
+          esc(t.trigger) + ".</span>" +
+          '<span class="email-template-meta">' +
+          esc(emailTemplateSummary(t)) + "</span></span></button>";
       }).join("")
       : emptyState("No email templates found.");
     document.querySelectorAll("[data-email-template]").forEach(function(btn){
@@ -2497,27 +2619,142 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         selectEmailTemplate(btn.getAttribute("data-email-template"));
       });
     });
+    var filter = $("email-log-template-filter");
+    var current = filter.value;
+    filter.innerHTML = '<option value="">All templates</option>' +
+      emailTemplates.map(function(t){
+        return '<option value="' + esc(t.id) + '">' + esc(t.label) +
+          "</option>";
+      }).join("");
+    filter.value = current;
+  }
+  function renderEmailEditor(){
+    var p = emailPreview;
+    var editBtn = $("email-template-edit");
+    editBtn.disabled = !p;
+    editBtn.style.display = emailEditing ? "none" : "";
+    $("email-template-subject-value").textContent = p ? p.editableSubject : "Choose a template.";
+    $("email-template-body-value").textContent = p ? p.editableBody : "";
+    $("email-template-subject-value").style.display = emailEditing ? "none" : "";
+    $("email-template-body-value").style.display = emailEditing ? "none" : "";
+    var subjectInput = $("email-template-subject");
+    var bodyInput = $("email-template-body");
+    subjectInput.style.display = emailEditing ? "" : "none";
+    bodyInput.style.display = emailEditing ? "" : "none";
+    subjectInput.readOnly = !emailEditing;
+    bodyInput.readOnly = !emailEditing;
+    $("email-template-body-hint").style.display = emailEditing ? "" : "none";
+    $("email-template-actions").style.display = emailEditing ? "" : "none";
+    $("email-template-reset").style.display =
+      p && p.customized ? "" : "none";
+    $("email-template-placeholders").innerHTML = p
+      ? (p.placeholders || []).map(function(ph){
+        return '<span class="email-placeholder' +
+          (ph.required ? " required" : "") + '" title="' +
+          esc(ph.label + (ph.required ? " (must stay)" : "")) + '">{{' +
+          esc(ph.key) + "}}</span>";
+      }).join("")
+      : "";
+    var note = $("email-template-custom-note");
+    if (p && p.customized) {
+      note.style.display = "";
+      note.textContent = "Custom wording saved" +
+        (p.overrideUpdatedBy ? " by " + p.overrideUpdatedBy : "") +
+        (p.overrideUpdatedAt ? " on " + date(p.overrideUpdatedAt) : "") +
+        ". Real sends, preview, and test sends use it.";
+    } else {
+      note.style.display = "none";
+      note.textContent = "";
+    }
+  }
+  function setEmailEditing(editing){
+    emailEditing = Boolean(editing && emailPreview);
+    if (emailEditing) {
+      $("email-template-subject").value = emailPreview.editableSubject;
+      $("email-template-body").value = emailPreview.editableBody;
+      $("email-template-status").textContent = "";
+    }
+    renderEmailEditor();
+    if (emailEditing) $("email-template-subject").focus();
+  }
+  function applyEmailPreview(p){
+    emailPreview = p;
+    emailEditing = false;
+    $("email-preview-title").textContent = p.label;
+    $("email-preview-meta").innerHTML =
+      '<div class="email-preview-subject">Subject: ' + esc(p.subject) +
+      "</div><div>" + esc(p.description) + " Trigger: " +
+      esc(p.trigger) + ".</div>";
+    $("email-preview-frame").srcdoc = p.html;
+    $("email-preview-text").textContent = p.text;
+    renderEmailEditor();
   }
   function renderEmailLogs(logs){
     $("email-logs").innerHTML = table(
       ["Date", "Status", "Template", "Recipient", "Subject", "Provider", "Detail"],
       (logs || []).map(function(log){
-        return '<tr><td class="date-cell">' + dateCell(log.createdAt) + "</td>" +
+        return '<tr class="email-log-row" tabindex="0" data-email-log="' +
+          esc(log.id) + '" title="Show detail"><td class="date-cell">' +
+          dateCell(log.createdAt) + "</td>" +
           "<td>" + emailStatusPill(log.status) + "</td>" +
-          '<td class="wrap">' + esc(log.template || "-") + "</td>" +
+          '<td class="wrap">' + esc(log.templateLabel || log.template || "-") + "</td>" +
           '<td class="email-cell" title="' + esc(log.recipient || "") + '">' +
           esc(log.recipient || "-") + "</td>" +
           '<td class="wrap">' + esc(log.subject || "-") + "</td>" +
           "<td>" + esc(log.provider || "-") + "</td>" +
           '<td class="wrap">' + esc(log.error || log.providerId || "-") +
           "</td></tr>";
-      }), "No email sends logged yet.");
+      }), "No emails match. Try a different recipient, template, or status.");
+    document.querySelectorAll("[data-email-log]").forEach(function(row){
+      var open = function(){ loadEmailLogDetail(row.getAttribute("data-email-log")); };
+      row.addEventListener("click", open);
+      row.addEventListener("keydown", function(event){
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          open();
+        }
+      });
+    });
+  }
+  function loadEmailLogDetail(id){
+    var box = $("email-log-detail");
+    box.innerHTML = '<p class="empty">Loading detail…</p>';
+    fetch("/api/admin/email/logs/" + encodeURIComponent(id))
+      .then(function(r){
+        return r.json().then(function(d){ return { ok: r.ok, d: d }; });
+      }).then(function(res){
+        if (!res.ok || !res.d.log) {
+          throw new Error(res.d.error || "Could not load that log.");
+        }
+        var log = res.d.log;
+        var rows = [
+          ["Recipient", log.recipient || "-"],
+          ["Template", log.templateLabel || log.template || "-"],
+          ["Subject", log.subject || "-"],
+          ["Status", log.status || "-"],
+          ["Sent", log.createdAt ? date(log.createdAt) : "-"],
+          ["Provider", log.provider || "-"],
+          ["Provider ID", log.providerId || "-"],
+          ["Error", log.error || "-"]
+        ];
+        box.innerHTML = "<h3 style=\"margin:0 0 12px\">Email detail</h3>" +
+          '<dl class="email-config" style="margin-top:0">' +
+          rows.map(function(r){
+            return "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd>";
+          }).join("") + "</dl>" +
+          '<p class="stat-note">' + esc(log.detailNote || "") + "</p>";
+      }).catch(function(err){
+        box.innerHTML = '<p class="empty">' +
+          esc(err.message || "Could not load that log.") + "</p>";
+      });
   }
   function selectEmailTemplate(id){
     selectedEmailTemplate = id;
+    emailEditing = false;
     renderEmailTemplates(emailTemplates);
     $("email-preview-title").textContent = "Preview";
     $("email-preview-meta").textContent = "Loading preview…";
+    $("email-template-status").textContent = "";
     fetch("/api/admin/email/templates/" + encodeURIComponent(id) + "/preview")
       .then(function(r){
         return r.json().then(function(d){ return { ok: r.ok, d: d }; });
@@ -2525,23 +2762,26 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         if (!res.ok || !res.d.preview) {
           throw new Error(res.d.error || "Could not load that preview.");
         }
-        var p = res.d.preview;
-        $("email-preview-title").textContent = p.label;
-        $("email-preview-meta").innerHTML =
-          '<div class="email-preview-subject">Subject: ' + esc(p.subject) +
-          "</div><div>" + esc(p.description) + " Trigger: " +
-          esc(p.trigger) + ".</div>";
-        $("email-preview-frame").srcdoc = p.html;
-        $("email-preview-text").textContent = p.text;
+        applyEmailPreview(res.d.preview);
       }).catch(function(err){
         $("email-preview-meta").textContent =
           err.message || "Could not load that preview.";
       });
   }
+  function emailLogQuery(){
+    var params = new URLSearchParams({ limit: "100" });
+    var q = $("email-log-search").value.trim();
+    var template = $("email-log-template-filter").value;
+    var status = $("email-log-status-filter").value;
+    if (q) params.set("q", q);
+    if (template) params.set("template", template);
+    if (status) params.set("status", status);
+    return params.toString();
+  }
   function loadEmail(){
     if (emailLoading) return;
     emailLoading = true;
-    fetch("/api/admin/email?limit=100").then(function(r){
+    fetch("/api/admin/email?" + emailLogQuery()).then(function(r){
       if (r.status === 401) { location.href = "/login"; return null; }
       if (r.status === 403) { location.href = "/dashboard"; return null; }
       return r.json().then(function(d){ return { ok: r.ok, d: d }; });
@@ -2554,13 +2794,94 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
       renderEmailConfig(res.d.config);
       renderEmailTemplates(res.d.templates);
       renderEmailLogs(res.d.logs);
-      if (selectedEmailTemplate) selectEmailTemplate(selectedEmailTemplate);
+      if (selectedEmailTemplate && !emailEditing) {
+        selectEmailTemplate(selectedEmailTemplate);
+      }
     }).catch(function(err){
       emailLoading = false;
       notice("warn", err.message || "Could not load the Email section.");
     });
   }
+  function loadEmailLogsOnly(){
+    fetch("/api/admin/email?" + emailLogQuery())
+      .then(function(r){
+        return r.json().then(function(d){ return { ok: r.ok, d: d }; });
+      }).then(function(res){
+        if (!res.ok) throw new Error(res.d.error || "Could not load email logs.");
+        renderEmailStats(res.d.stats);
+        renderEmailTemplates(res.d.templates);
+        renderEmailLogs(res.d.logs);
+        $("email-log-detail").innerHTML = "";
+      }).catch(function(err){
+        notice("warn", err.message || "Could not load email logs.");
+      });
+  }
   $("email-refresh").addEventListener("click", loadEmail);
+  $("email-template-edit").addEventListener("click", function(){
+    setEmailEditing(true);
+  });
+  $("email-template-cancel").addEventListener("click", function(){
+    setEmailEditing(false);
+    $("email-template-status").textContent = "";
+  });
+  $("email-template-save").addEventListener("click", function(){
+    if (!selectedEmailTemplate) return;
+    var btn = $("email-template-save");
+    var status = $("email-template-status");
+    btn.disabled = true;
+    btn.textContent = "Saving…";
+    status.textContent = "";
+    post("/api/admin/email/templates/" +
+      encodeURIComponent(selectedEmailTemplate), {
+        subject: $("email-template-subject").value,
+        body: $("email-template-body").value
+      }).then(function(res){
+        btn.disabled = false;
+        btn.textContent = "Save email";
+        if (!res.ok || !res.d.preview) {
+          status.textContent = res.d.error || "Could not save that email.";
+          return;
+        }
+        applyEmailPreview(res.d.preview);
+        status.textContent = "Saved. Real sends now use this wording.";
+        notice("ok", "Email wording saved.");
+        loadEmailLogsOnly();
+      }).catch(function(){
+        btn.disabled = false;
+        btn.textContent = "Save email";
+        status.textContent = "Could not reach the server.";
+      });
+  });
+  $("email-template-reset").addEventListener("click", function(){
+    if (!selectedEmailTemplate || !emailPreview || !emailPreview.customized) return;
+    if (!window.confirm("Reset this email to the default wording?")) return;
+    var btn = $("email-template-reset");
+    var status = $("email-template-status");
+    btn.disabled = true;
+    status.textContent = "";
+    post("/api/admin/email/templates/" +
+      encodeURIComponent(selectedEmailTemplate) + "/reset", {})
+      .then(function(res){
+        btn.disabled = false;
+        if (!res.ok || !res.d.preview) {
+          status.textContent = res.d.error || "Could not reset that email.";
+          return;
+        }
+        applyEmailPreview(res.d.preview);
+        status.textContent = "Back to the default wording.";
+        notice("ok", "Email reset to default.");
+        loadEmailLogsOnly();
+      }).catch(function(){
+        btn.disabled = false;
+        status.textContent = "Could not reach the server.";
+      });
+  });
+  $("email-log-search").addEventListener("input", function(){
+    window.clearTimeout(emailLogFilterTimer);
+    emailLogFilterTimer = window.setTimeout(loadEmailLogsOnly, 300);
+  });
+  $("email-log-template-filter").addEventListener("change", loadEmailLogsOnly);
+  $("email-log-status-filter").addEventListener("change", loadEmailLogsOnly);
   $("email-test-send").addEventListener("click", function(){
     var btn = $("email-test-send");
     var status = $("email-test-status");
@@ -2594,7 +2915,7 @@ body:has(.sidebar.open),body:has(.drawer.open){overflow:hidden}
         status.textContent = res.d.error || "Test email failed.";
         notice("warn", res.d.error || "Test email failed.");
       }
-      loadEmail();
+      loadEmailLogsOnly();
     }).catch(function(){
       btn.disabled = false;
       btn.textContent = "Send test";
