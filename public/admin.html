@@ -1722,12 +1722,12 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
     var cards = [
       [ICONS.users, "Users", '<span data-count="' + t.users + '">' + esc(t.users) + "</span>", t.paidUsers + " paid", sparkFor("signups"), "ic-sky"],
       [ICONS.mrr, "Money each month", '<span data-count="' + t.estimatedMrr + '" data-prefix="$">$' + esc(t.estimatedMrr) + "</span>", (typeof adminPricing !== "undefined" && adminPricing ? "Starter " + money(adminPricing.starter.amountCents) + " · Growth " + money(adminPricing.growth.amountCents) + " · Scale custom" : "Starter $49 · Growth $149 · Scale custom"), "", "ic-green"],
-      [ICONS.checks, "Scans this month", '<span data-count="' + t.checksThisMonth + '">' + esc(t.checksThisMonth) + "</span>", t.checksAllTime + " all time", sparkFor("checks"), "ic-coral"],
+      [ICONS.scans, "Scans this month", '<span data-count="' + t.checksThisMonth + '">' + esc(t.checksThisMonth) + "</span>", t.checksAllTime + " all time", sparkFor("checks"), "ic-coral"],
       [ICONS.scanner, "Photo scanner", onOff(t.checkerConfigured), t.checkerConfigured ? "Key is set" : "No key set yet", "", "ic-sky"],
       [ICONS.billing, "Payments", onOff(t.billingConfigured), t.billingConfigured ? "Stripe key is set" : "No Stripe key yet", "", "ic-sand"]
     ];
     $("stats").innerHTML = cards.map(function(c){
-      return '<div class="card stat"><span class="ic ' + (c[5] || "ic-teal") + '" aria-hidden="true">' + c[0] + "</span>" +
+      return '<div class="card stat"><span class="ic ' + (c[5] || "ic-teal") + '" aria-hidden="true">' + (c[0] || "") + "</span>" +
         '<div><div class="v">' + c[2] + '</div><div class="l">' + esc(c[1]) + '</div>' +
         '<div class="s">' + esc(c[3]) + "</div>" + (c[4] || "") + "</div></div>";
     }).join("");
