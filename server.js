@@ -20,6 +20,49 @@ const { TEXT_AUDIT_PROMPT, prepareImage, makeQuadrantCrops, normalizeFinding, me
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
+// Build identity for /api/health and /api/version, so a deploy
+// can be verified as the intended code, not just "a server
+// answered". Render sets RENDER_GIT_COMMIT on git deploys.
+const APP_VERSION = (() => {
+  try {
+    return require('./package.json').version || 'unknown';
+  } catch { return 'unknown'; }
+})();
+const APP_COMMIT = String(process.env.RENDER_GIT_COMMIT ||
+  process.env.GIT_COMMIT || '').slice(0, 12) || null;
+const BOOTED_AT = new Date().toISOString();
+
+// Security headers on every response, set before routing so
+// pages, APIs, assets, and redirects all carry them. CSP still
+// allows inline script/style (the pages are single-file by
+// design) but blocks external scripts, objects, framing, and
+// form posts to other origins. Photos preview via blob:/data:.
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "connect-src 'self'",
+  "font-src 'self' data:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
+function setSecurityHeaders(req, res) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Content-Security-Policy', CONTENT_SECURITY_POLICY);
+  res.setHeader('Permissions-Policy',
+    'camera=(), microphone=(), geolocation=()');
+  const proto = String(req.headers['x-forwarded-proto'] || '')
+    .split(',')[0].trim();
+  if (req.socket.encrypted || proto === 'https') {
+    res.setHeader('Strict-Transport-Security',
+      'max-age=31536000; includeSubDomains');
+  }
+}
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024; // ~8MB decoded
 const MAX_BODY_BYTES = 12 * 1024 * 1024; // base64 overhead + JSON
 const ANALYZE_WINDOW_MS = 60 * 60 * 1000; // API key rate window
@@ -2311,15 +2354,9 @@ async function handleAdminCheck(req, res) {
   });
 }
 
-function csvCell(value) {
-  let text = String(value == null ? '' : value);
-  if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
-  if (/[",\r\n]/.test(text)) {
-    text = '"' + text.replace(/"/g, '""') + '"';
-  }
-  return text;
-}
-
+// csvCell is defined once, with the training export below. A
+// second copy here was dead code: function declarations hoist,
+// so the later definition silently won for every caller.
 async function handleChecksExport(req, res, url) {
   const user = await currentUser(req);
   if (!user) return sendJson(res, 401, { error: 'Log in to export your history.' });
@@ -5901,6 +5938,7 @@ const PAGES = {
 // anonymous demo visitors carry no session cookie and are unaffected.
 const SETUP_ONLY_ALLOWED = new Set([
   'GET /api/health',
+  'GET /api/version',
   'GET /api/auth/me',
   'POST /api/auth/logout',
   'POST /api/account/2fa/setup',
@@ -5927,9 +5965,21 @@ const SETUP_ONLY_ALLOWED = new Set([
   'POST /api/team/accept',
 ]);
 
+function handleVersion(req, res) {
+  return sendJson(res, 200, {
+    service: 'nautilus',
+    version: APP_VERSION,
+    commit: APP_COMMIT,
+    bootedAt: BOOTED_AT,
+  }, { 'Cache-Control': 'no-store' });
+}
+
 async function handleHealth(req, res) {
   const base = {
     service: 'nautilus',
+    version: APP_VERSION,
+    commit: APP_COMMIT,
+    bootedAt: BOOTED_AT,
     checkerConfigured: checkerConfigured(),
     billingConfigured: stripe.billingConfigured(),
     ...emailLib.publicEmailConfig(),
@@ -5959,11 +6009,15 @@ async function handleHealth(req, res) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   try {
+    setSecurityHeaders(req, res);
     // Health answers before the store wait and host redirects:
     // a booting instance reports 503 instead of hanging the
     // probe, and Render can gate the deploy on it.
     if (req.method === 'GET' && url.pathname === '/api/health') {
       return await handleHealth(req, res);
+    }
+    if (req.method === 'GET' && url.pathname === '/api/version') {
+      return handleVersion(req, res);
     }
     await storeReady;
     // Canonical host: www and the apex would otherwise hold separate

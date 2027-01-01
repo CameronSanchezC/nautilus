@@ -10,7 +10,10 @@
   "name": "nautilus",
   "private": true,
   "scripts": {
-    "start": "node --max-old-space-size=384 server.js"
+    "start": "node --max-old-space-size=384 server.js",
+    "test": "node --test tests/*.test.js",
+    "smoke": "node scripts/deploy-smoke.js",
+    "smoke:local": "node scripts/deploy-smoke.js --local"
   },
   "version": "0.3.0"
 }
