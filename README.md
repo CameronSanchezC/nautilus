@@ -756,21 +756,24 @@ Not yet verified against a live Gorgias account.
   JSON: verdict (`likely_real` / `likely_ai_generated` / `likely_ai_edited` /
   `uncertain`), risk score 0–100, text findings, claim-region assessment,
   evidence signals, areas to zoom, recommended next step, and a polite
-  non-accusatory customer reply. AI stamp/provenance is paused
-  (Dec 31, 2026): `PROVENANCE_ENABLED` unset or `0` means neither the
-  local stamp reader nor the OpenAI provenance backup runs, results
-  carry `provenance: { checked: false, detected: false,
-  method: "disabled" }`, and no evidence claims a stamp was found or
-  checked, so the verdict is the vision model alone. Set
-  `PROVENANCE_ENABLED=1` to re-enable: stamps are then read locally
-  first (`lib/c2pa.js` parses the original bytes for C2PA content
-  credentials, XMP digital source type, EXIF software fields, and PNG
-  generator text; no external call, no rate limit, and plain camera
-  EXIF or a camera-signed C2PA manifest never counts). Only when the
-  local reader finds nothing does the OpenAI provenance scan run as
-  backup for SynthID-style watermarks. A detected stamp overrides
-  real/uncertain at risk 90+; not_detected changes nothing.
-  `/api/health` reports `provenanceEnabled`. Images capped at ~8MB; anonymous demo
+  non-accusatory customer reply. AI stamp checks are split
+  (Dec 31, 2026): our local stamp reader is on by default
+  (`PROVENANCE_LOCAL_ENABLED` unset or `1`; `0` pauses it) and the
+  OpenAI provenance backup is paused separately
+  (`OPENAI_PROVENANCE_ENABLED=0`; set `1` to enable). Stamps are
+  read locally first (`lib/c2pa.js` parses the original bytes for
+  C2PA content credentials, XMP digital source type, EXIF software
+  fields, and PNG generator text; no external call, no rate limit,
+  and plain camera EXIF or a camera-signed C2PA manifest never
+  counts). Only when the backup is enabled and the local reader
+  finds nothing does the OpenAI provenance scan run for
+  SynthID-style watermarks. With both paused, results carry
+  `provenance: { checked: false, detected: false,
+  method: "disabled" }` and no evidence claims a stamp was found or
+  checked. A detected stamp overrides real/uncertain at risk 90+;
+  not_detected changes nothing. `/api/health` reports
+  `provenanceEnabled`, `provenanceLocalEnabled`, and
+  `openaiProvenanceEnabled`. Images capped at ~8MB; anonymous demo
   capped at 2 scans per email+IP per rolling 24 hours, plus a global
   cap of 50 demo scans per rolling 24 hours to protect the OpenAI
   credit (tune with `DEMO_DAILY_LIMIT` / `DEMO_GLOBAL_DAILY_LIMIT`).
@@ -800,11 +803,16 @@ Not yet verified against a live Gorgias account.
   the code default.
 - `OPENAI_BASE_URL`: optional API base override (tests/proxies);
   defaults to `https://api.openai.com/v1`.
-- `PROVENANCE_ENABLED`: AI stamp/provenance switch. Paused by
-  default: unset, `0`, `false`, or `off` runs neither the local
-  stamp reader nor the OpenAI provenance backup. Set to `1` (or
-  `true`/`on`/`yes`) to re-enable both. Live Render should carry
-  `PROVENANCE_ENABLED=0` while paused so the state is explicit.
+- `PROVENANCE_LOCAL_ENABLED`: our local AI stamp reader. On by
+  default: unset or `1` (or `true`/`on`/`yes`) runs it; set `0`
+  (or `false`/`off`/`no`) to pause it. Live Render should carry
+  `PROVENANCE_LOCAL_ENABLED=1` so the state is explicit.
+- `OPENAI_PROVENANCE_ENABLED`: OpenAI provenance backup. Paused by
+  default: unset or `0` never calls it; set `1` (or
+  `true`/`on`/`yes`) to enable it when the local reader finds
+  nothing. Live Render should carry `OPENAI_PROVENANCE_ENABLED=0`
+  while paused. The old single `PROVENANCE_ENABLED` switch is
+  retired and ignored; remove it from Render.
 - `STRIPE_SECRET_KEY`: required for billing; unset = billing 503s cleanly.
 - `STRIPE_WEBHOOK_SECRET`: required to accept Stripe webhooks.
 - `STRIPE_PRICE_STARTER` / `STRIPE_PRICE_GROWTH`: optional pre-made Price

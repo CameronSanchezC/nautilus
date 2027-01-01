@@ -2449,14 +2449,25 @@ function normalizeBase64Image(rawBase64, rawMime) {
 }
 
 const checkerConfigured = () => Boolean(process.env.OPENAI_API_KEY);
-// AI stamp/provenance is paused (Dec 31, 2026) so model quality can
-// be judged on the vision passes alone: local C2PA/XMP/EXIF reading
-// and the OpenAI provenance backup both stay off unless explicitly
-// re-enabled with PROVENANCE_ENABLED=1 (or true/on/yes). Unset, 0,
-// false, off, and anything else all mean paused.
+// AI stamp checks are split (Dec 31, 2026): our local
+// C2PA/XMP/EXIF reader is on by default (PROVENANCE_LOCAL_ENABLED
+// unset, or 1/true/on/yes; set 0/false/off/no to pause it), while
+// the rate-limited OpenAI provenance backup is paused separately
+// and only runs when OPENAI_PROVENANCE_ENABLED=1 (or true/on/yes).
+// The old single PROVENANCE_ENABLED switch is retired and ignored.
+const envFlag = (name) =>
+  String(process.env[name] || '').trim().toLowerCase();
+const localProvenanceEnabled = () =>
+  !['0', 'false', 'off', 'no'].includes(envFlag('PROVENANCE_LOCAL_ENABLED'));
+const openAiProvenanceEnabled = () =>
+  ['1', 'true', 'on', 'yes'].includes(envFlag('OPENAI_PROVENANCE_ENABLED'));
 const provenanceEnabled = () =>
-  ['1', 'true', 'on', 'yes'].includes(
-    String(process.env.PROVENANCE_ENABLED || '').trim().toLowerCase());
+  localProvenanceEnabled() || openAiProvenanceEnabled();
+const provenanceFlags = () => ({
+  provenanceEnabled: provenanceEnabled(),
+  provenanceLocalEnabled: localProvenanceEnabled(),
+  openaiProvenanceEnabled: openAiProvenanceEnabled(),
+});
 const disabledProvenance = () => ({
   checked: false,
   detected: false,
@@ -2464,7 +2475,8 @@ const disabledProvenance = () => ({
   c2paPresent: false,
   signals: [],
 });
-// While paused, no result may claim a stamp was found or checked:
+// While both stamp checks are paused, no result may claim a stamp
+// was found or checked:
 // strip stamp/provenance claims the model might invent from the
 // summary, evidence, and next steps. Visual evidence stays.
 const STAMP_CLAIM = /ai stamp|provenance|content credentials|c2pa|synthid|hidden file data|file metadata|metadata (says|shows|names|indicates)/i;
@@ -2798,7 +2810,7 @@ function combineProvenance(local, remote) {
     ...remote,
     method: 'openai',
     c2paPresent: Boolean(local && local.c2paPresent),
-    localChecked: true,
+    localChecked: Boolean(local),
   };
 }
 
@@ -2868,23 +2880,25 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
   const model = process.env.OPENAI_MODEL || 'gpt-6-luna';
   const baseUrl = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
 
-  // Provenance is paused unless PROVENANCE_ENABLED=1 (see above):
-  // neither the local stamp reader nor the OpenAI backup runs, so
-  // the verdict is the vision model alone. When re-enabled,
-  // provenance gets the ORIGINAL bytes (downscaling strips the C2PA
-  // metadata it looks for), local first, OpenAI backup only when
-  // local finds nothing, started now so it overlaps preparation.
+  // Stamp checks are split (see above): the local reader runs by
+  // default on the ORIGINAL bytes (downscaling strips the C2PA
+  // metadata it looks for); the OpenAI backup only runs when
+  // explicitly enabled and local found nothing (or local is
+  // paused), started now so it overlaps preparation.
   let originalBuffer = null;
   let localProvenance = null;
   let provenancePass = Promise.resolve(null);
   if (provenanceEnabled()) {
     originalBuffer = Buffer.from(String(imageBase64 || ''), 'base64');
-    localProvenance = readLocalProvenance(originalBuffer);
-    provenancePass = localProvenance.detected
-      ? Promise.resolve(null)
-      : runProvenanceCheck({
+    if (localProvenanceEnabled()) {
+      localProvenance = readLocalProvenance(originalBuffer);
+    }
+    if (openAiProvenanceEnabled() &&
+        !(localProvenance && localProvenance.detected)) {
+      provenancePass = runProvenanceCheck({
         apiKey, baseUrl, imageBuffer: originalBuffer, mimeType,
       });
+    }
     originalBuffer = null;
   }
 
@@ -4713,7 +4727,7 @@ async function handleAdminOverview(req, res, url) {
       ...(overview.analytics || {}),
       health: {
         checkerConfigured: checkerConfigured(),
-        provenanceEnabled: provenanceEnabled(),
+        ...provenanceFlags(),
         billingConfigured: stripe.billingConfigured(),
         ...emailLib.publicEmailConfig(),
         storage: process.env.DATABASE_URL ? 'postgres' : 'file',
@@ -6029,7 +6043,7 @@ async function handleHealth(req, res) {
     commit: APP_COMMIT,
     bootedAt: BOOTED_AT,
     checkerConfigured: checkerConfigured(),
-    provenanceEnabled: provenanceEnabled(),
+    ...provenanceFlags(),
     billingConfigured: stripe.billingConfigured(),
     ...emailLib.publicEmailConfig(),
     storage: process.env.DATABASE_URL ? 'postgres' : 'file',

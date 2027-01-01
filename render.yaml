@@ -33,10 +33,12 @@ services:
         generateValue: true
       - key: OPENAI_MODEL
         value: gpt-6-luna
-      # AI stamp/provenance paused Dec 31, 2026 so Luna is judged on
-      # vision alone. Set to "1" to re-enable local stamp reading
-      # plus the OpenAI provenance backup. Unset also means paused.
-      - key: PROVENANCE_ENABLED
+      # AI stamp checks split Dec 31, 2026: our local stamp reader
+      # is on by default; the OpenAI provenance backup is paused
+      # separately (set OPENAI_PROVENANCE_ENABLED to "1" to enable).
+      - key: PROVENANCE_LOCAL_ENABLED
+        value: "1"
+      - key: OPENAI_PROVENANCE_ENABLED
         value: "0"
       - key: APP_URL
         value: https://nautiluscx.com
