@@ -33,7 +33,7 @@ test('dashboard exposes detail copy and history controls', () => {
     '"/api/checks/" + encodeURIComponent(c.id)',
     '"/api/checks?" + params.toString()',
     '"/api/checks/export.csv"',
-    'No checks match those filters.',
+    'No scans match those filters.',
     'historyTotal',
   ]) assert.ok(dash.includes(line), line);
   assert.ok(!dash.includes('—'), 'dashboard: no em dash');
@@ -61,13 +61,42 @@ test('dashboard exposes detail copy and history controls', () => {
     store.split('async getCheckDetail(userId').length - 1, 2);
 });
 
+// Regression (Dec 31, 2026): the check -> scan rename changed the
+// history filter id arrays to "history-scanned-by" while the input
+// kept id="history-checked-by". $(id).addEventListener on null threw
+// during dashboard init, before load() and showSection(), so the
+// sidebar rendered and main stayed blank. Every element id the
+// dashboard/admin JS looks up must exist in the same page.
+test('every JS element id reference exists in dashboard and admin', () => {
+  for (const page of ['public/dashboard.html', 'public/admin.html']) {
+    const html = read(page);
+    const ids = new Set([...html.matchAll(/id="([^"]+)"/g)]
+      .map((m) => m[1]));
+    const refs = new Set();
+    for (const re of [
+      /\$\("([^"]+)"\)/g,
+      /getElementById\("([^"]+)"\)/g,
+      /querySelector(?:All)?\("#([A-Za-z0-9\-_]+)"\)/g,
+    ]) for (const m of html.matchAll(re)) refs.add(m[1]);
+    // Id arrays wired with $(id), e.g. ["history-q", ...].forEach.
+    for (const m of html.matchAll(
+      /\[((?:"[a-z0-9\-]+",?\s*)+)\]\s*(?:\n\s*)?\.forEach/g)) {
+      if (!html.slice(m.index, m.index + 400).includes('$(id)')) continue;
+      for (const r of m[1].matchAll(/"([a-z0-9\-]+)"/g)) refs.add(r[1]);
+    }
+    const missing = [...refs].filter((r) => !ids.has(r));
+    assert.deepStrictEqual(missing, [],
+      page + ' JS references missing element ids: ' + missing.join(', '));
+  }
+});
+
 test('history toolbar is one compact row, headings not repeated', () => {
   const dash = read('public/dashboard.html');
   // One clean heading, toolbar directly in the card.
   assert.ok(dash.includes(
     '<div class="section-head"><h1>History</h1>'));
-  assert.ok(!dash.includes('<h1>Check history.</h1>'));
-  assert.ok(!dash.includes('<h2>All checks</h2>'));
+  assert.ok(!dash.includes('<h1>Scan history.</h1>'));
+  assert.ok(!dash.includes('<h2>All scans</h2>'));
   assert.ok(dash.includes('<div class="panel history-panel">'));
   assert.ok(dash.includes('.history-panel{padding:20px}'));
   assert.ok(dash.includes('.history-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}'));
@@ -100,14 +129,14 @@ test('history toolbar is one compact row, headings not repeated', () => {
   // Same trim across dashboard: no eyebrow pills, no repeated
   // card titles under a heading that already says it.
   assert.ok(!dash.includes('class="eyebrow2"'), 'no eyebrow pills');
-  for (const gone of ['<h2>New check</h2>', '<h2>Plan &amp; payment</h2>',
+  for (const gone of ['<h2>New scan</h2>', '<h2>Plan &amp; payment</h2>',
     '<h2>API keys &amp; Gorgias</h2>', '<h2>People</h2>',
     '<div class="kicker">Billing</div>',
     '<div class="kicker">Integrations</div>',
     '<div class="kicker">Team</div>']) {
     assert.ok(!dash.includes(gone), gone);
   }
-  for (const head of ['Run a check', 'Billing',
+  for (const head of ['Run a scan', 'Billing',
     'Integrations', 'History', 'Team']) {
     assert.ok(dash.includes(
       '<div class="section-head"><h1>' + head + '</h1>'), head);

@@ -15,6 +15,24 @@ const sidebar = admin.slice(admin.indexOf('<nav class="sidebar"'),
 const settingsNav = admin.slice(admin.indexOf('<aside class="settings-nav"'),
   admin.indexOf('</aside>'));
 
+// Regression (Dec 31, 2026): the check -> scan rename ate a quote in
+// the admin growth chart title (`+  scans, " +`), a syntax error that
+// killed the whole admin script and blanked the page. Every inline
+// script on every public page must at least parse.
+test('every inline script on public pages parses', () => {
+  const pub = path.join(__dirname, '..', 'public');
+  for (const file of fs.readdirSync(pub).filter((f) => f.endsWith('.html'))) {
+    const html = fs.readFileSync(path.join(pub, file), 'utf8');
+    const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+      .map((m) => m[1]);
+    scripts.forEach((src, i) => {
+      assert.doesNotThrow(() => new Function(src),
+        file + ' inline script ' + i + ' must parse');
+    });
+  }
+  assert.ok(admin.includes('(d.checks || 0) + " scans, " +'));
+});
+
 test('main nav is operational only, Home label, hash unchanged', () => {
   const order = ['data-nav="overview"', 'data-nav="analytics"',
     'data-nav="customers"', 'data-nav="unlocks"', 'data-nav="checks"', 'data-nav="training"',
@@ -147,11 +165,11 @@ test('waitlist hidden in admin UI, backend untouched', () => {
 test('no eyebrow pills or duplicate card headings in admin', () => {
   assert.ok(!admin.includes('eyebrow'), 'no eyebrow pills or CSS');
   for (const dup of ['<h2>Customers</h2>', '<h2>Demo emails</h2>',
-    '<h2>Recent checks</h2>', '<h2>Email alerts</h2>']) {
+    '<h2>Recent scans</h2>', '<h2>Email alerts</h2>']) {
     assert.ok(!admin.includes(dup), dup);
   }
   for (const h of ['<h1>Customers</h1>', '<h1>Demo emails</h1>',
-    '<h1>Recent checks</h1>', '<h1>Email</h1>', '<h1>Pricing</h1>',
+    '<h1>Recent scans</h1>', '<h1>Email</h1>', '<h1>Pricing</h1>',
     '<h1>Notifications</h1>']) {
     assert.ok(admin.includes(h), h);
   }
