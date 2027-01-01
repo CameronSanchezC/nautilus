@@ -137,7 +137,7 @@ async function checkHealth(marketing) {
   return body;
 }
 
-// [label, base, route, expectedStatus, needle]
+// [label, base, route, expectedStatus, needle, expectedLocation?]
 function liveRoutes(marketing, app) {
   return [
     ['landing', marketing, '/', 200, 'Nautilus'],
@@ -149,7 +149,10 @@ function liveRoutes(marketing, app) {
     ['signup', app, '/signup', 200, 'Nautilus'],
     ['forgot-password', app, '/forgot-password', 200, 'Nautilus'],
     ['dashboard shell', app, '/dashboard', 200, 'error-boundary'],
-    ['admin shell', app, '/admin', 200, 'error-boundary'],
+    // Signed out, /admin correctly redirects to the dashboard
+    // shell (admins only get the admin page). Assert the redirect
+    // target instead of expecting the shell itself.
+    ['admin signed-out redirect', app, '/admin', 302, '', '/dashboard'],
     ['error-boundary asset', app, '/assets/error-boundary.js', 200,
       'NautilusErrorBoundary'],
     ['reliability asset', app, '/assets/reliability.js', 200,
@@ -179,13 +182,18 @@ async function checkLive(marketing, app) {
   if (lastError) throw lastError;
 
   const problems = [];
-  for (const [label, base, route, expected, needle]
+  for (const [label, base, route, expected, needle, expectedLocation]
     of liveRoutes(marketing, app)) {
     try {
-      const { status, text } = await get(base + route);
+      const { status, headers, text } = await get(base + route);
+      const location = headers && headers.get
+        ? headers.get('location') : null;
       if (status !== expected) {
         problems.push(label + ' ' + route + ': HTTP ' + status +
           ', expected ' + expected);
+      } else if (expectedLocation && location !== expectedLocation) {
+        problems.push(label + ' ' + route + ': Location ' +
+          (location || '(none)') + ', expected ' + expectedLocation);
       } else if (needle && !text.toLowerCase()
         .includes(needle.toLowerCase())) {
         problems.push(label + ' ' + route +
