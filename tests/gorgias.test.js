@@ -132,7 +132,7 @@ const readJson = (req) => new Promise((resolve) => {
   req.on('end', () => { try { resolve(text ? JSON.parse(text) : {}); } catch { resolve({}); } });
 });
 
-test('gorgias POST answers 202 fast, checks in background, dedupes', async (t) => {
+test('gorgias POST answers 202 fast, scans in background, dedupes', async (t) => {
   const jpeg = fs.readFileSync(path.join(__dirname, '..', 'hero-options', 'A-dark-courier.jpg'));
   const gorgiasCalls = [];
   let mockPort;
@@ -263,6 +263,7 @@ test('gorgias POST answers 202 fast, checks in background, dedupes', async (t) =
       DATABASE_URL: '',
       OPENAI_API_KEY: 'test-openai-key',
       OPENAI_BASE_URL: 'http://127.0.0.1:' + openAiPort + '/v1',
+      PROVENANCE_ENABLED: '1', // stamp path under test; paused by default
       INTEGRATION_SECRET_KEY: 'test-integration-secret',
       GORGIAS_NOTE_DELAY_MS: '800',
       GORGIAS_API_BASE_URL: 'http://127.0.0.1:' + mockPort,
@@ -355,8 +356,8 @@ test('gorgias POST answers 202 fast, checks in background, dedupes', async (t) =
     assert.strictEqual(res.status, 202);
     assert.deepStrictEqual(await res.json(), {});
   }
-  assert.ok(elapsed < 900, '202 took ' + elapsed + 'ms, checker needs 1000ms+');
-  assert.strictEqual(noteCount(), 0, 'note posted before checker finished');
+  assert.ok(elapsed < 900, '202 took ' + elapsed + 'ms, scanner needs 1000ms+');
+  assert.strictEqual(noteCount(), 0, 'note posted before scanner finished');
 
   // Check is recorded, then the note waits out GORGIAS_NOTE_DELAY_MS.
   for (let i = 0; i < 60 && (await usageUsed()) < 1; i++) {
@@ -441,7 +442,7 @@ test('gorgias POST answers 202 fast, checks in background, dedupes', async (t) =
   await new Promise((r) => setTimeout(r, 800));
   assert.strictEqual(noteCount(), 2, 'non-damage ticket posted a note');
   assert.strictEqual(await usageUsed(), 3, 'non-damage ticket counted usage');
-  assert.strictEqual(chatCalls, callsBeforeSkip, 'non-damage ticket ran the checker');
+  assert.strictEqual(chatCalls, callsBeforeSkip, 'non-damage ticket ran the scanner');
   assert.strictEqual(
     gorgiasCalls.filter((c) => c.path === '/photo.jpg').length,
     downloadsBeforeSkip, 'non-damage ticket downloaded the photo');
@@ -473,7 +474,7 @@ test('gorgias POST answers 202 fast, checks in background, dedupes', async (t) =
   const failingRetry = await gorgiasCheck({ ticket_id: '555', claim: 'FORCE_FAIL' });
   assert.strictEqual(failingRetry.status, 202);
   await new Promise((r) => setTimeout(r, 800));
-  assert.strictEqual(chatCalls, callsAfterFailure, 'retry re-ran the checker');
+  assert.strictEqual(chatCalls, callsAfterFailure, 'retry re-ran the scanner');
   assert.strictEqual(noteCount(), 4);
 
   // Disconnect clears it; ticket-only check then explains how to connect.

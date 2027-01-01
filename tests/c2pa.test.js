@@ -244,7 +244,7 @@ test('plain camera EXIF and ordinary editors are not AI', () => {
 test('captions and pixel data mentioning AI do not trigger', () => {
   const caption = readLocalProvenance(pngWith([
     pngText('Description', 'Photo of a ChatGPT logo on a laptop'),
-    pngText('Comment', 'customer says OpenAI made this, checking'),
+    pngText('Comment', 'customer says OpenAI made this, scanning'),
   ]));
   assert.strictEqual(caption.detected, false);
 
@@ -316,6 +316,7 @@ test('local stamp flips verdict at 90+, OpenAI provenance only as backup', async
       DATABASE_URL: '',
       OPENAI_API_KEY: 'test-key',
       OPENAI_BASE_URL: 'http://127.0.0.1:' + openAiPort + '/v1',
+      PROVENANCE_ENABLED: '1', // stamp path under test; paused by default
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
