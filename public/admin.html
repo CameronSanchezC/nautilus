@@ -1782,7 +1782,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
       parts.push('<rect x="' + (cx - barW / 2).toFixed(1) + '" y="' + y(d.checks || 0).toFixed(1) +
         '" width="' + barW.toFixed(1) + '" height="' + Math.max(bh, d.checks ? 2 : 0).toFixed(1) +
         '" rx="2.5" fill="#256d8a" opacity="0.85"><title>' + esc(d.date) + ": " +
-        (d.checks || 0) +  scans, " + (d.signups || 0) + " signups</title></rect>");
+        (d.checks || 0) + " scans, " + (d.signups || 0) + " signups</title></rect>");
     });
     var line = series.map(function(d, i){
       return (padL + slot * i + slot / 2).toFixed(1) + "," + y(d.signups || 0).toFixed(1);

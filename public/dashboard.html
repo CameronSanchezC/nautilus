@@ -2496,7 +2496,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     clearTimeout(historySearchTimer);
     historySearchTimer = setTimeout(function(){ loadHistory(true); }, 300);
   }
-  ["history-q", "history-scanned-by"].forEach(function(id){
+  ["history-q", "history-checked-by"].forEach(function(id){
     $(id).addEventListener("input", queueHistoryReload);
   });
   ["history-verdict", "history-source", "history-from", "history-to"]
@@ -2505,7 +2505,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     });
   $("history-clear").addEventListener("click", function(){
     ["history-q", "history-verdict", "history-source",
-     "history-scanned-by", "history-from", "history-to"].forEach(function(id){
+     "history-checked-by", "history-from", "history-to"].forEach(function(id){
       $(id).value = "";
     });
     loadHistory(true);
