@@ -1262,6 +1262,24 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
  body.settings-open .settings-nav{height:calc(100dvh - 72px)}
 }
 .side-company-row{position:sticky;bottom:0;z-index:5;background:var(--bg);box-shadow:0 14px 0 var(--bg)}
+
+/* App shell (Jan 1 2027): iPad Safari page scroll dragged the
+   sticky sidebar with it. Body no longer scrolls at all; the
+   header and sidebar are pinned to the dynamic viewport and
+   only main scrolls, so the company/settings row cannot move. */
+html,body{height:100dvh;overflow:hidden}
+body{display:flex;flex-direction:column}
+header{flex:none;position:relative;top:auto}
+.layout{flex:1;min-height:0;align-items:stretch}
+.sidebar{position:relative;top:auto;height:100%;max-height:none;overflow-y:auto;overscroll-behavior:contain}
+main{height:100%;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+body.settings-open main{height:100%;min-height:0}
+@media(min-width:901px){
+ body.settings-open .settings-nav{top:0;height:100%}
+}
+@media(max-width:900px){
+ .sidebar{position:fixed;top:0;height:100dvh}
+}
 </style>
 </head>
 <body>
@@ -1889,7 +1907,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
       try { history.replaceState(null, "", "#" + hashName); } catch (e) {}
     }
     closeSidebar();
-    window.scrollTo(0, 0);
+    var mainEl=document.querySelector("main");if(mainEl)mainEl.scrollTop=0;
   }
   document.querySelectorAll("[data-nav]").forEach(function(b){
     b.addEventListener("click", function(){
@@ -1907,7 +1925,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     document.body.classList.add("settings-list-view");
     document.body.classList.remove("settings-detail-view");
     try { history.replaceState(null, "", "#settings"); } catch (e) {}
-    window.scrollTo(0, 0);
+    var mainEl=document.querySelector("main");if(mainEl)mainEl.scrollTop=0;
   });
 
   // Company row popup: Settings, Profile, Billing, Admin (site
