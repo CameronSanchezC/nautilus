@@ -756,14 +756,21 @@ Not yet verified against a live Gorgias account.
   JSON: verdict (`likely_real` / `likely_ai_generated` / `likely_ai_edited` /
   `uncertain`), risk score 0–100, text findings, claim-region assessment,
   evidence signals, areas to zoom, recommended next step, and a polite
-  non-accusatory customer reply. Provenance stamps are read locally first
-  (`lib/c2pa.js` parses the original bytes for C2PA content credentials,
-  XMP digital source type, EXIF software fields, and PNG generator text;
-  no external call, no rate limit, and plain camera EXIF or a camera-signed
-  C2PA manifest never counts). Only when the local reader finds nothing
-  does the OpenAI provenance scan run as backup for SynthID-style
-  watermarks. A detected stamp overrides real/uncertain at risk 90+;
-  not_detected changes nothing. Images capped at ~8MB; anonymous demo
+  non-accusatory customer reply. AI stamp/provenance is paused
+  (Dec 31, 2026): `PROVENANCE_ENABLED` unset or `0` means neither the
+  local stamp reader nor the OpenAI provenance backup runs, results
+  carry `provenance: { checked: false, detected: false,
+  method: "disabled" }`, and no evidence claims a stamp was found or
+  checked, so the verdict is the vision model alone. Set
+  `PROVENANCE_ENABLED=1` to re-enable: stamps are then read locally
+  first (`lib/c2pa.js` parses the original bytes for C2PA content
+  credentials, XMP digital source type, EXIF software fields, and PNG
+  generator text; no external call, no rate limit, and plain camera
+  EXIF or a camera-signed C2PA manifest never counts). Only when the
+  local reader finds nothing does the OpenAI provenance scan run as
+  backup for SynthID-style watermarks. A detected stamp overrides
+  real/uncertain at risk 90+; not_detected changes nothing.
+  `/api/health` reports `provenanceEnabled`. Images capped at ~8MB; anonymous demo
   capped at 2 scans per email+IP per rolling 24 hours, plus a global
   cap of 50 demo scans per rolling 24 hours to protect the OpenAI
   credit (tune with `DEMO_DAILY_LIMIT` / `DEMO_GLOBAL_DAILY_LIMIT`).
@@ -793,6 +800,11 @@ Not yet verified against a live Gorgias account.
   the code default.
 - `OPENAI_BASE_URL`: optional API base override (tests/proxies);
   defaults to `https://api.openai.com/v1`.
+- `PROVENANCE_ENABLED`: AI stamp/provenance switch. Paused by
+  default: unset, `0`, `false`, or `off` runs neither the local
+  stamp reader nor the OpenAI provenance backup. Set to `1` (or
+  `true`/`on`/`yes`) to re-enable both. Live Render should carry
+  `PROVENANCE_ENABLED=0` while paused so the state is explicit.
 - `STRIPE_SECRET_KEY`: required for billing; unset = billing 503s cleanly.
 - `STRIPE_WEBHOOK_SECRET`: required to accept Stripe webhooks.
 - `STRIPE_PRICE_STARTER` / `STRIPE_PRICE_GROWTH`: optional pre-made Price
@@ -906,7 +918,8 @@ server never runs against an older lib it depends on.
 
    It re-runs the local page audit, waits for health readiness,
    then checks key marketing/app routes (landing, plans, legal,
-   login, signup, dashboard/admin shells, assets), the pricing
+   login, signup, dashboard shell, signed-out admin redirect to
+   /dashboard, assets), the pricing
    and version APIs, the signed-out auth answer, and a 404.
    Exits nonzero on any failure. A deploy is not "live" until
    smoke passes and the exact surface that changed is retested.

@@ -2449,6 +2449,45 @@ function normalizeBase64Image(rawBase64, rawMime) {
 }
 
 const checkerConfigured = () => Boolean(process.env.OPENAI_API_KEY);
+// AI stamp/provenance is paused (Dec 31, 2026) so model quality can
+// be judged on the vision passes alone: local C2PA/XMP/EXIF reading
+// and the OpenAI provenance backup both stay off unless explicitly
+// re-enabled with PROVENANCE_ENABLED=1 (or true/on/yes). Unset, 0,
+// false, off, and anything else all mean paused.
+const provenanceEnabled = () =>
+  ['1', 'true', 'on', 'yes'].includes(
+    String(process.env.PROVENANCE_ENABLED || '').trim().toLowerCase());
+const disabledProvenance = () => ({
+  checked: false,
+  detected: false,
+  method: 'disabled',
+  c2paPresent: false,
+  signals: [],
+});
+// While paused, no result may claim a stamp was found or checked:
+// strip stamp/provenance claims the model might invent from the
+// summary, evidence, and next steps. Visual evidence stays.
+const STAMP_CLAIM = /ai stamp|provenance|content credentials|c2pa|synthid|hidden file data|file metadata|metadata (says|shows|names|indicates)/i;
+function stripStampClaims(result) {
+  if (!result || typeof result !== 'object') return result;
+  const cleanText = (value) => String(value || '')
+    .split(/(?<=[.!?])\s+/)
+    .filter((sentence) => sentence && !STAMP_CLAIM.test(sentence))
+    .join(' ').trim();
+  if (Array.isArray(result.evidenceSignals)) {
+    result.evidenceSignals = result.evidenceSignals
+      .filter((e) => e && !STAMP_CLAIM.test(String(e)));
+  }
+  if (Array.isArray(result.areasToZoom)) {
+    result.areasToZoom = result.areasToZoom
+      .filter((e) => e && !STAMP_CLAIM.test(String(e)));
+  }
+  result.summary = cleanText(result.summary);
+  result.claimRegion = cleanText(result.claimRegion);
+  result.recommendedNextStep = cleanText(result.recommendedNextStep);
+  result.customerReply = cleanText(result.customerReply);
+  return result;
+}
 
 // Run the vision analyzer. Throws {status, code, message} on failure.
 // OPENAI_BASE_URL exists so tests (and proxies) can point at a stub.
@@ -2795,6 +2834,11 @@ function provenanceBullet(signal) {
 // claim-photo context that reads as AI-edited (a genuine base photo may
 // still sit underneath); an already-flagged verdict keeps its label.
 function applyProvenance(result, provenance, replySettings) {
+  if (!provenanceEnabled()) {
+    stripStampClaims(result);
+    result.provenance = disabledProvenance();
+    return finishCustomerReply(result, replySettings);
+  }
   if (!provenance) return finishCustomerReply(result, replySettings);
   result.provenance = provenance;
   if (!provenance.detected) return finishCustomerReply(result, replySettings);
@@ -2824,22 +2868,25 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
   const model = process.env.OPENAI_MODEL || 'gpt-6-luna';
   const baseUrl = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
 
-  // Provenance gets the ORIGINAL bytes: downscaling and re-encoding strip
-  // the C2PA metadata it looks for, so the prepared copy would blind it.
-  // Local stamp reader first, synchronously, on this server: free and
-  // unlimited. The OpenAI backup only runs when local finds nothing, so
-  // stamped photos never touch its rate limit. When it does run, start
-  // it now so it overlaps downscaling and cropping; it hashes the
-  // buffer and builds its upload body synchronously, then we drop our
-  // reference. Model passes below use only the downscaled copy.
-  let originalBuffer = Buffer.from(String(imageBase64 || ''), 'base64');
-  const localProvenance = readLocalProvenance(originalBuffer);
-  const provenancePass = localProvenance.detected
-    ? Promise.resolve(null)
-    : runProvenanceCheck({
-      apiKey, baseUrl, imageBuffer: originalBuffer, mimeType,
-    });
-  originalBuffer = null;
+  // Provenance is paused unless PROVENANCE_ENABLED=1 (see above):
+  // neither the local stamp reader nor the OpenAI backup runs, so
+  // the verdict is the vision model alone. When re-enabled,
+  // provenance gets the ORIGINAL bytes (downscaling strips the C2PA
+  // metadata it looks for), local first, OpenAI backup only when
+  // local finds nothing, started now so it overlaps preparation.
+  let originalBuffer = null;
+  let localProvenance = null;
+  let provenancePass = Promise.resolve(null);
+  if (provenanceEnabled()) {
+    originalBuffer = Buffer.from(String(imageBase64 || ''), 'base64');
+    localProvenance = readLocalProvenance(originalBuffer);
+    provenancePass = localProvenance.detected
+      ? Promise.resolve(null)
+      : runProvenanceCheck({
+        apiKey, baseUrl, imageBuffer: originalBuffer, mimeType,
+      });
+    originalBuffer = null;
+  }
 
   // Memory: downscale once (max 1600px, JPEG q85) and run both model
   // passes from that single buffer/base64 pair. If sharp fails, fall back
@@ -4666,6 +4713,7 @@ async function handleAdminOverview(req, res, url) {
       ...(overview.analytics || {}),
       health: {
         checkerConfigured: checkerConfigured(),
+        provenanceEnabled: provenanceEnabled(),
         billingConfigured: stripe.billingConfigured(),
         ...emailLib.publicEmailConfig(),
         storage: process.env.DATABASE_URL ? 'postgres' : 'file',
@@ -5981,6 +6029,7 @@ async function handleHealth(req, res) {
     commit: APP_COMMIT,
     bootedAt: BOOTED_AT,
     checkerConfigured: checkerConfigured(),
+    provenanceEnabled: provenanceEnabled(),
     billingConfigured: stripe.billingConfigured(),
     ...emailLib.publicEmailConfig(),
     storage: process.env.DATABASE_URL ? 'postgres' : 'file',

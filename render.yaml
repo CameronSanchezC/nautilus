@@ -33,6 +33,11 @@ services:
         generateValue: true
       - key: OPENAI_MODEL
         value: gpt-6-luna
+      # AI stamp/provenance paused Dec 31, 2026 so Luna is judged on
+      # vision alone. Set to "1" to re-enable local stamp reading
+      # plus the OpenAI provenance backup. Unset also means paused.
+      - key: PROVENANCE_ENABLED
+        value: "0"
       - key: APP_URL
         value: https://nautiluscx.com
       # app.nautiluscx.com is live (custom domain + DNS CNAME done
