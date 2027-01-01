@@ -2767,11 +2767,13 @@ async function runProvenanceCheck({ apiKey, baseUrl, imageBuffer, mimeType }) {
   // reference to the original buffer as soon as this returns a promise.
   const hash = crypto.createHash('sha256').update(image).digest('hex');
   const cached = provenanceCacheGet(hash);
-  if (cached) return cached;
+  if (cached) return { ...cached, cacheHit: true };
   if (Date.now() < provenanceCooldownUntil) {
     console.error('[nautilus] provenance skipped, rate-limit cooldown until ' +
       new Date(provenanceCooldownUntil).toISOString());
-    return null;
+    return { checked: false, detected: false, method: 'openai',
+      c2paPresent: false, signals: [], cooldown: true,
+      cooldownUntil: new Date(provenanceCooldownUntil).toISOString() };
   }
   const ext = PROVENANCE_EXTENSIONS[mimeType] || 'jpg';
   const boundary = '----nautilus' + crypto.randomBytes(16).toString('hex');
@@ -2805,7 +2807,9 @@ async function runProvenanceCheck({ apiKey, baseUrl, imageBuffer, mimeType }) {
       console.error('[nautilus] provenance rate limited, cooling down ' +
         Math.round(cooldownSecs) + 's until ' +
         new Date(provenanceCooldownUntil).toISOString());
-      return null;
+      return { checked: false, detected: false, method: 'openai',
+        c2paPresent: false, signals: [], rateLimited: true,
+        cooldownUntil: new Date(provenanceCooldownUntil).toISOString() };
     }
     throw new Error('provenance check returned ' + upstream.status + ': ' + detail.slice(0, 300));
   }
@@ -2831,7 +2835,7 @@ async function runProvenanceCheck({ apiKey, baseUrl, imageBuffer, mimeType }) {
       generatedAt,
     });
   }
-  const result = { scanned: true, detected: signals.length > 0, signals };
+  const result = { scanned: true, checked: true, detected: signals.length > 0, signals, cacheHit: false };
   provenanceCacheSet(hash, result);
   return result;
 }
@@ -2915,6 +2919,30 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
       { status: 503, code: 'checker_not_configured' });
   }
   const model = process.env.OPENAI_MODEL || 'gpt-6-luna';
+  // Admin scan diagnostics: metadata only, never the photo. Stored
+  // inside result_json so admin Scans can show what ran per photo;
+  // stripped from customer/demo responses before they are sent.
+  const scanStartedAt = Date.now();
+  const diagnostics = {
+    version: 1, model, startedAt: new Date(scanStartedAt).toISOString(),
+    durationMs: null, verdictBeforeSynth: null,
+    passes: {
+      localStamp: { status: 'unavailable', checked: false, detected: false,
+        c2paPresent: false, signals: [], durationMs: null },
+      lunaFull: { status: 'unavailable', verdict: null, riskScore: null, durationMs: null },
+      textAudit: { status: 'unavailable', findings: null, badFindings: null, durationMs: null },
+      damageZoom: { status: damageZoomEnabled() ? 'unavailable' : 'disabled',
+        overallScore: null, maxTileScore: null, strongTiles: null, tiles: [], durationMs: null },
+      synth: { status: 'unavailable', detected: false, cacheHit: false,
+        cooldownUntil: null, durationMs: null },
+    },
+  };
+  const finishDiagnostics = (result, verdictBeforeSynth) => {
+    diagnostics.durationMs = Date.now() - scanStartedAt;
+    diagnostics.verdictBeforeSynth = verdictBeforeSynth || diagnostics.verdictBeforeSynth;
+    result.diagnostics = diagnostics;
+    return result;
+  };
   const baseUrl = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
 
   // Sequence step 1: local stamp reader on the ORIGINAL bytes
@@ -2926,7 +2954,21 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
   if (provenanceEnabled()) {
     originalBuffer = Buffer.from(String(imageBase64 || ''), 'base64');
     if (localProvenanceEnabled()) {
+      const localStarted = Date.now();
       localProvenance = readLocalProvenance(originalBuffer);
+      diagnostics.passes.localStamp = {
+        status: localProvenance.detected ? 'detected' : 'not_detected',
+        checked: true, detected: Boolean(localProvenance.detected),
+        c2paPresent: Boolean(localProvenance.c2paPresent),
+        signals: (localProvenance.signals || []).slice(0, 4).map((sig) => ({
+          source: String(sig.source || '').slice(0, 60),
+          provider: sig.provider ? String(sig.provider).slice(0, 80) : null,
+          model: sig.model ? String(sig.model).slice(0, 80) : null,
+        })),
+        durationMs: Date.now() - localStarted,
+      };
+    } else {
+      diagnostics.passes.localStamp.status = 'disabled';
     }
     if (!openAiProvenanceEnabled() ||
         (localProvenance && localProvenance.detected)) {
@@ -2939,11 +2981,17 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
   // rate-limit cooldown inside runProvenanceCheck are preserved;
   // any failure is fail-soft and the Luna verdict stands.
   const finalProvenance = async (verdictSoFar) => {
-    if (localProvenance && localProvenance.detected) return localProvenance;
+    diagnostics.verdictBeforeSynth = verdictSoFar || null;
+    if (localProvenance && localProvenance.detected) {
+      diagnostics.passes.synth.status = 'skipped_local_detected';
+      return localProvenance;
+    }
     if (!openAiProvenanceEnabled() || !originalBuffer) {
+      diagnostics.passes.synth.status = 'skipped_disabled';
       return localProvenance;
     }
     if (isFlaggedVerdict(verdictSoFar)) {
+      diagnostics.passes.synth.status = 'skipped_ai_found';
       return {
         ...(localProvenance || {
           checked: false, detected: false, method: 'local',
@@ -2952,12 +3000,32 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
         openaiSkipped: 'ai_already_found',
       };
     }
+    const synthStarted = Date.now();
     try {
       const remote = await runProvenanceCheck({
         apiKey, baseUrl, imageBuffer: originalBuffer, mimeType,
       });
+      diagnostics.passes.synth.durationMs = Date.now() - synthStarted;
+      if (remote && remote.cooldown) {
+        diagnostics.passes.synth.status = 'cooldown';
+        diagnostics.passes.synth.cooldownUntil = remote.cooldownUntil || null;
+      } else if (remote && remote.rateLimited) {
+        diagnostics.passes.synth.status = 'rate_limited';
+        diagnostics.passes.synth.cooldownUntil = remote.cooldownUntil || null;
+      } else if (remote && remote.cacheHit) {
+        diagnostics.passes.synth.status = remote.detected
+          ? 'cache_hit_detected' : 'cache_hit_not_detected';
+        diagnostics.passes.synth.cacheHit = true;
+        diagnostics.passes.synth.detected = Boolean(remote.detected);
+      } else if (remote) {
+        diagnostics.passes.synth.status = remote.detected
+          ? 'fired_detected' : 'fired_not_detected';
+        diagnostics.passes.synth.detected = Boolean(remote.detected);
+      }
       return combineProvenance(localProvenance, remote);
     } catch (err) {
+      diagnostics.passes.synth.status = 'failed';
+      diagnostics.passes.synth.durationMs = Date.now() - synthStarted;
       console.error('[nautilus] provenance check failed, ignoring:',
         err && err.message);
       return localProvenance;
@@ -3024,9 +3092,45 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
       console.error('[nautilus] damage zoom tiling failed, skipping:', err.message);
     }
   }
+  const timed = (promise, key) => {
+    const started = Date.now();
+    return Promise.resolve(promise).then(
+      (value) => { diagnostics.passes[key].durationMs = Date.now() - started; return value; },
+      (err) => { diagnostics.passes[key].durationMs = Date.now() - started; throw err; });
+  };
   const [pass1Settled, pass2Settled, zoomSettled] =
-    await Promise.allSettled([pass1, pass2, zoomPass]);
+    await Promise.allSettled([
+      timed(pass1, 'lunaFull'), timed(pass2, 'textAudit'),
+      timed(zoomPass, 'damageZoom')]);
   const damageZoom = zoomSettled.status === 'fulfilled' ? zoomSettled.value : null;
+  if (damageZoomEnabled()) {
+    diagnostics.passes.damageZoom = {
+      ...diagnostics.passes.damageZoom,
+      status: damageZoom ? 'ok' : 'failed',
+      overallScore: damageZoom ? damageZoom.overallScore : null,
+      maxTileScore: damageZoom ? damageZoom.maxScore : null,
+      strongTiles: damageZoom ? damageZoom.strongTiles : null,
+      tiles: damageZoom ? (damageZoom.tiles || []).slice(0, 9).map((t) => ({
+        tile: t.tile, score: t.score })) : [],
+    };
+  }
+  diagnostics.passes.textAudit = {
+    ...diagnostics.passes.textAudit,
+    status: pass2Settled.status === 'fulfilled' ? 'ok' : 'failed',
+    findings: pass2Settled.status === 'fulfilled'
+      ? (pass2Settled.value || []).length : null,
+    badFindings: pass2Settled.status === 'fulfilled'
+      ? badTextFindings(pass2Settled.value || []).length : null,
+  };
+  diagnostics.passes.lunaFull = {
+    ...diagnostics.passes.lunaFull,
+    status: pass1Settled.status === 'fulfilled' ? 'ok' : 'failed',
+    verdict: pass1Settled.status === 'fulfilled'
+      ? String(pass1Settled.value.verdict || '') : null,
+    riskScore: pass1Settled.status === 'fulfilled' &&
+      Number.isFinite(pass1Settled.value.riskScore)
+      ? Math.round(pass1Settled.value.riskScore) : null,
+  };
   if (zoomSettled.status === 'rejected') {
     console.error('[nautilus] damage zoom pass failed, using other passes:', zoomSettled.reason && zoomSettled.reason.message);
   }
@@ -3064,7 +3168,7 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
       const merged = auditFindings
         ? mergeTextAudit(synthesized, auditFindings)
         : applyTextGuardrail(synthesized);
-      return applyProvenance(applyDamageZoom(merged, damageZoom), provenance, replySettings);
+      return finishDiagnostics(applyProvenance(applyDamageZoom(merged, damageZoom), provenance, replySettings));
     }
     throw pass1Settled.reason;
   }
@@ -3077,7 +3181,7 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
   const zoomed = applyDamageZoom(merged, damageZoom);
   // Final check: SynthID backup only when local + Luna found no AI.
   const provenance = await finalProvenance(zoomed.verdict);
-  return applyProvenance(zoomed, provenance, replySettings);
+  return finishDiagnostics(applyProvenance(zoomed, provenance, replySettings));
 }
 
 async function handleAnalyze(req, res) {
@@ -3170,7 +3274,8 @@ async function handleAnalyze(req, res) {
     result,
     source: user ? 'dashboard' : 'demo',
   });
-  const payload = { ok: true, result, check };
+  const { diagnostics: _diagnostics, ...publicResult } = result;
+  const payload = { ok: true, result: publicResult, check };
   if (user) {
     annotateEstimatedSaved(user, [check]);
     if (check.estimatedSaved != null) {
