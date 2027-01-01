@@ -17,6 +17,7 @@ const { qrSvg } = require('./lib/qr');
 const gorgias = require('./lib/gorgias');
 const { readLocalProvenance } = require('./lib/c2pa');
 const { TEXT_AUDIT_PROMPT, prepareImage, makeQuadrantCrops, normalizeFinding, mergeTextAudit, applyTextGuardrail, badTextFindings } = require('./lib/text-audit');
+const { DAMAGE_ZOOM_PROMPT, makeDamageTiles, normalizeDamageZoom, applyDamageZoom } = require('./lib/damage-zoom');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -2468,6 +2469,16 @@ const provenanceFlags = () => ({
   provenanceLocalEnabled: localProvenanceEnabled(),
   openaiProvenanceEnabled: openAiProvenanceEnabled(),
 });
+// Damage zoom pass (Jan 1, 2027): 3x3 overlapping tiles inspected
+// up close for painted damage the full-frame pass misses, like the
+// loose-stitching screenshot. On by default; DAMAGE_ZOOM_ENABLED=0
+// pauses it without a deploy.
+const damageZoomEnabled = () =>
+  !['0', 'false', 'off', 'no'].includes(envFlag('DAMAGE_ZOOM_ENABLED'));
+const scannerFlags = () => ({
+  ...provenanceFlags(),
+  damageZoomEnabled: damageZoomEnabled(),
+});
 const disabledProvenance = () => ({
   checked: false,
   detected: false,
@@ -2607,6 +2618,32 @@ async function runTextAuditPass({ apiKey, baseUrl, model, crops }) {
   const raw = Array.isArray(audit) ? audit : audit.textFindings;
   if (!Array.isArray(raw)) return null;
   return raw.map((f) => normalizeFinding(f)).filter(Boolean);
+}
+
+// Pass 2b: damage zoom. Nine overlapping tiles, one focused call.
+// Best-effort; any failure returns null and the other passes stand.
+async function runDamageZoomPass({ apiKey, baseUrl, model, tiles, claimContext }) {
+  const content = [{
+    type: 'text',
+    text: 'Nine overlapping zoomed tiles of one claim photo follow, in order: ' +
+      tiles.map((t, i) => 'tile ' + (i + 1) + ' ' + t.label).join(', ') +
+      '. Claim context from the customer: ' + (claimContext || '(none provided)') +
+      '. Inspect the damage in each tile up close and return the JSON object.',
+  }];
+  for (const tile of tiles) {
+    content.push({
+      type: 'image_url',
+      image_url: { url: 'data:image/jpeg;base64,' + tile.base64, detail: 'high' },
+    });
+  }
+  const zoom = await callChatJson({
+    apiKey, baseUrl, model, maxCompletionTokens: 1600,
+    messages: [
+      { role: 'system', content: DAMAGE_ZOOM_PROMPT },
+      { role: 'user', content },
+    ],
+  });
+  return normalizeDamageZoom(zoom);
 }
 
 // Pass 3: provenance stamps. First the local reader (lib/c2pa.js) scans
@@ -2947,8 +2984,24 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
   const pass2 = crops
     ? runTextAuditPass({ apiKey, baseUrl, model, crops })
     : Promise.reject(cropError || new Error('cropping failed'));
-  const [pass1Settled, pass2Settled, provenanceSettled] =
-    await Promise.allSettled([pass1, pass2, provenancePass]);
+  // Damage zoom runs in parallel with the other passes, so it adds
+  // cost but not serial latency. Tiles are built from the same
+  // prepared buffer; a crop failure just skips the pass.
+  let zoomPass = Promise.resolve(null);
+  if (damageZoomEnabled()) {
+    try {
+      const tiles = await makeDamageTiles(prepared.buffer, prepared.width, prepared.height);
+      zoomPass = runDamageZoomPass({ apiKey, baseUrl, model, tiles, claimContext });
+    } catch (err) {
+      console.error('[nautilus] damage zoom tiling failed, skipping:', err.message);
+    }
+  }
+  const [pass1Settled, pass2Settled, provenanceSettled, zoomSettled] =
+    await Promise.allSettled([pass1, pass2, provenancePass, zoomPass]);
+  const damageZoom = zoomSettled.status === 'fulfilled' ? zoomSettled.value : null;
+  if (zoomSettled.status === 'rejected') {
+    console.error('[nautilus] damage zoom pass failed, using other passes:', zoomSettled.reason && zoomSettled.reason.message);
+  }
 
   const auditFindings = pass2Settled.status === 'fulfilled' ? pass2Settled.value : null;
   if (pass2Settled.status === 'rejected') {
@@ -2968,7 +3021,9 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
     // detected provenance signal, is enough alone for an edited verdict;
     // otherwise surface the error.
     const badText = auditFindings && badTextFindings(auditFindings).length;
-    if (badText || (provenance && provenance.detected)) {
+    const strongZoom = damageZoom && damageZoom.strongTiles >= 2 &&
+      (damageZoom.overallScore || 0) >= 65;
+    if (badText || strongZoom || (provenance && provenance.detected)) {
       console.error('[nautilus] pass 1 failed, synthesizing verdict from other signals:', pass1Settled.reason && pass1Settled.reason.message);
       const synthesized = {
         verdict: 'uncertain',
@@ -2984,7 +3039,7 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
       const merged = auditFindings
         ? mergeTextAudit(synthesized, auditFindings)
         : applyTextGuardrail(synthesized);
-      return applyProvenance(merged, provenance, replySettings);
+      return applyProvenance(applyDamageZoom(merged, damageZoom), provenance, replySettings);
     }
     throw pass1Settled.reason;
   }
@@ -2994,7 +3049,7 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
     result.verdict = 'uncertain';
   }
   const merged = auditFindings ? mergeTextAudit(result, auditFindings) : applyTextGuardrail(result);
-  return applyProvenance(merged, provenance, replySettings);
+  return applyProvenance(applyDamageZoom(merged, damageZoom), provenance, replySettings);
 }
 
 async function handleAnalyze(req, res) {
@@ -4727,7 +4782,7 @@ async function handleAdminOverview(req, res, url) {
       ...(overview.analytics || {}),
       health: {
         checkerConfigured: checkerConfigured(),
-        ...provenanceFlags(),
+        ...scannerFlags(),
         billingConfigured: stripe.billingConfigured(),
         ...emailLib.publicEmailConfig(),
         storage: process.env.DATABASE_URL ? 'postgres' : 'file',
@@ -6043,7 +6098,7 @@ async function handleHealth(req, res) {
     commit: APP_COMMIT,
     bootedAt: BOOTED_AT,
     checkerConfigured: checkerConfigured(),
-    ...provenanceFlags(),
+    ...scannerFlags(),
     billingConfigured: stripe.billingConfigured(),
     ...emailLib.publicEmailConfig(),
     storage: process.env.DATABASE_URL ? 'postgres' : 'file',
