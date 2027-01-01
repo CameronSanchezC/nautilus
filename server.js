@@ -2646,15 +2646,15 @@ async function runDamageZoomPass({ apiKey, baseUrl, model, tiles, claimContext }
   return normalizeDamageZoom(zoom);
 }
 
-// Pass 3: provenance stamps. First the local reader (lib/c2pa.js) scans
-// the original bytes on this server for C2PA/XMP/EXIF AI markers: free,
-// unlimited, no rate limit. Only when it finds nothing does the OpenAI
-// content provenance scan run as backup, since it can also see
-// SynthID-style watermarks that cannot be read locally, and its
-// endpoint is rate limited. Best-effort either way: a detected signal
-// means AI tools processed the file, but not_detected proves nothing
-// (stamps can be stripped or never added), so it never lowers a
-// verdict. Any error is ignored by the caller.
+// Provenance stamps, sequenced to protect the rate-limited OpenAI
+// endpoint (Cameron, Jan 1, 2027): local reader first (free, unlimited),
+// then the Luna passes (full frame, text audit, damage zoom). The
+// OpenAI SynthID backup fires ONLY when local + Luna found no AI
+// (likely_real or uncertain), as the final check that can still catch
+// a screenshot edit Luna missed. When AI is already found, the backup
+// is skipped entirely so its small daily budget is spent on misses.
+// Best-effort either way: detected means AI tools processed the file,
+// not_detected proves nothing, so it never lowers a verdict.
 const PROVENANCE_EXTENSIONS = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
@@ -2917,27 +2917,54 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
   const model = process.env.OPENAI_MODEL || 'gpt-6-luna';
   const baseUrl = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
 
-  // Stamp checks are split (see above): the local reader runs by
-  // default on the ORIGINAL bytes (downscaling strips the C2PA
-  // metadata it looks for); the OpenAI backup only runs when
-  // explicitly enabled and local found nothing (or local is
-  // paused), started now so it overlaps preparation.
+  // Sequence step 1: local stamp reader on the ORIGINAL bytes
+  // (downscaling strips the C2PA metadata it looks for). The OpenAI
+  // backup is NOT started here; it runs last, only if local + Luna
+  // found no AI, so the original buffer is kept for that final call.
   let originalBuffer = null;
   let localProvenance = null;
-  let provenancePass = Promise.resolve(null);
   if (provenanceEnabled()) {
     originalBuffer = Buffer.from(String(imageBase64 || ''), 'base64');
     if (localProvenanceEnabled()) {
       localProvenance = readLocalProvenance(originalBuffer);
     }
-    if (openAiProvenanceEnabled() &&
-        !(localProvenance && localProvenance.detected)) {
-      provenancePass = runProvenanceCheck({
+    if (!openAiProvenanceEnabled() ||
+        (localProvenance && localProvenance.detected)) {
+      originalBuffer = null; // backup can never fire; free the bytes
+    }
+  }
+  // Sequence step 3 (final): OpenAI SynthID backup. Fires only when
+  // the verdict so far is likely_real or uncertain and local found
+  // nothing. AI already found -> skipped, budget saved. Cache and
+  // rate-limit cooldown inside runProvenanceCheck are preserved;
+  // any failure is fail-soft and the Luna verdict stands.
+  const finalProvenance = async (verdictSoFar) => {
+    if (localProvenance && localProvenance.detected) return localProvenance;
+    if (!openAiProvenanceEnabled() || !originalBuffer) {
+      return localProvenance;
+    }
+    if (isFlaggedVerdict(verdictSoFar)) {
+      return {
+        ...(localProvenance || {
+          checked: false, detected: false, method: 'local',
+          c2paPresent: false, signals: [],
+        }),
+        openaiSkipped: 'ai_already_found',
+      };
+    }
+    try {
+      const remote = await runProvenanceCheck({
         apiKey, baseUrl, imageBuffer: originalBuffer, mimeType,
       });
+      return combineProvenance(localProvenance, remote);
+    } catch (err) {
+      console.error('[nautilus] provenance check failed, ignoring:',
+        err && err.message);
+      return localProvenance;
+    } finally {
+      originalBuffer = null;
     }
-    originalBuffer = null;
-  }
+  };
 
   // Memory: downscale once (max 1600px, JPEG q85) and run both model
   // passes from that single buffer/base64 pair. If sharp fails, fall back
@@ -2958,8 +2985,9 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
   imageBase64 = null;
   const imageDataUrl = 'data:' + prepared.mimeType + ';base64,' + prepared.base64;
 
-  // Pass 1: full image. Pass 2: zoomed quadrant text audit. Pass 3
-  // (provenance) is already running above. All three settle together.
+  // Sequence step 2: Luna passes. Pass 1 full image, pass 2 zoomed
+  // quadrant text audit, pass 2b damage zoom, all in parallel. The
+  // OpenAI provenance backup deliberately waits for their verdict.
   let crops = null;
   let cropError = null;
   try {
@@ -2996,8 +3024,8 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
       console.error('[nautilus] damage zoom tiling failed, skipping:', err.message);
     }
   }
-  const [pass1Settled, pass2Settled, provenanceSettled, zoomSettled] =
-    await Promise.allSettled([pass1, pass2, provenancePass, zoomPass]);
+  const [pass1Settled, pass2Settled, zoomSettled] =
+    await Promise.allSettled([pass1, pass2, zoomPass]);
   const damageZoom = zoomSettled.status === 'fulfilled' ? zoomSettled.value : null;
   if (zoomSettled.status === 'rejected') {
     console.error('[nautilus] damage zoom pass failed, using other passes:', zoomSettled.reason && zoomSettled.reason.message);
@@ -3007,23 +3035,20 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
   if (pass2Settled.status === 'rejected') {
     console.error('[nautilus] text audit pass failed, using pass 1 only:', pass2Settled.reason && pass2Settled.reason.message);
   }
-  // Provenance is best-effort: an error or unsupported file type changes
-  // nothing and never fails the scan. Local detection stands even if
-  // the backup was skipped, rate limited, or failed.
-  const provenance = combineProvenance(
-    localProvenance,
-    provenanceSettled.status === 'fulfilled' ? provenanceSettled.value : null);
-  if (provenanceSettled.status === 'rejected') {
-    console.error('[nautilus] provenance check failed, ignoring:', provenanceSettled.reason && provenanceSettled.reason.message);
-  }
   if (pass1Settled.status === 'rejected') {
-    // Pass 1 died. Garbled or mirrored text from the zoom audit, or a
-    // detected provenance signal, is enough alone for an edited verdict;
-    // otherwise surface the error.
+    // Pass 1 died. Garbled text, strong zoom tiles, or a local stamp
+    // is enough alone for an edited verdict, and the OpenAI backup is
+    // skipped because AI is already found. With no AI signal at all,
+    // the backup fires as the final check and can still rescue the
+    // scan; only if it also finds nothing is the error surfaced.
     const badText = auditFindings && badTextFindings(auditFindings).length;
     const strongZoom = damageZoom && damageZoom.strongTiles >= 2 &&
       (damageZoom.overallScore || 0) >= 65;
-    if (badText || strongZoom || (provenance && provenance.detected)) {
+    const aiAlreadyFound = Boolean(badText || strongZoom ||
+      (localProvenance && localProvenance.detected));
+    const provenance = await finalProvenance(
+      aiAlreadyFound ? 'likely_ai_edited' : 'uncertain');
+    if (aiAlreadyFound || (provenance && provenance.detected)) {
       console.error('[nautilus] pass 1 failed, synthesizing verdict from other signals:', pass1Settled.reason && pass1Settled.reason.message);
       const synthesized = {
         verdict: 'uncertain',
@@ -3049,7 +3074,10 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
     result.verdict = 'uncertain';
   }
   const merged = auditFindings ? mergeTextAudit(result, auditFindings) : applyTextGuardrail(result);
-  return applyProvenance(applyDamageZoom(merged, damageZoom), provenance, replySettings);
+  const zoomed = applyDamageZoom(merged, damageZoom);
+  // Final check: SynthID backup only when local + Luna found no AI.
+  const provenance = await finalProvenance(zoomed.verdict);
+  return applyProvenance(zoomed, provenance, replySettings);
 }
 
 async function handleAnalyze(req, res) {
