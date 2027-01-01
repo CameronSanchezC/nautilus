@@ -995,6 +995,17 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
  body.settings-open .profile-row,body.settings-open .pricing-rows .profile-row{grid-template-columns:84px minmax(0,1fr);gap:10px}
 }
 
+/* iPad company bar (Jan 1 2027): above 900px the sidebar height
+   used 100vh, which in Safari is the large viewport under the
+   collapsing toolbar, so scrolling pushed the bottom company
+   row below the visible area. Dynamic viewport height tracks
+   the toolbar, and the row sticks to the sidebar bottom while
+   the nav list scrolls inside the drawer. */
+@media(min-width:901px){
+ .sidebar{height:calc(100dvh - 72px)}
+ body.settings-open .settings-nav{height:calc(100dvh - 72px)}
+}
+.side-company-row{position:sticky;bottom:0;z-index:5;background:var(--bg);box-shadow:0 14px 0 var(--bg)}
 </style>
 </head>
 <body>
