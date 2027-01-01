@@ -115,7 +115,14 @@ h2{font-family:var(--serif);font-weight:500;font-size:28px;margin-bottom:18px}
 .table-wrap{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
 table{width:100%;border-collapse:collapse;font-size:14.5px;min-width:760px}
 table.customers-table{min-width:920px}
-table.checks-table{min-width:820px}
+table.checks-table{min-width:980px}
+.scan-detail summary{cursor:pointer;color:var(--teal-deep);font-weight:650;white-space:nowrap}
+.scan-detail-body{margin-top:10px;min-width:300px;max-width:460px;white-space:normal}
+.scan-detail-body h4{margin:0 0 8px;font-size:14px}
+.scan-detail-body dl{display:grid;grid-template-columns:118px minmax(0,1fr);gap:5px 12px;margin:0;font-size:13px}
+.scan-detail-body dt{color:var(--muted);font-weight:650}
+.scan-detail-body dd{margin:0;overflow-wrap:break-word}
+.scan-detail-note{margin:8px 0 0;color:var(--muted);font-size:12px}
 th{text-align:left;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:16px 14px;border-bottom:1px solid var(--line);color:var(--text-2);vertical-align:middle}
 tbody tr{transition:background .15s ease}
@@ -2693,6 +2700,63 @@ body.settings-open main{height:100%;min-height:0}
     return { demo: "Demo", dashboard: "Dashboard", api: "API", gorgias: "Gorgias", training: "Training upload", admin: "Admin" }[source] ||
       cap(source || "dashboard");
   }
+  function scanDetailHtml(c){
+    var d = c.diagnostics || null;
+    var ms = function(v){ return v == null ? "unavailable" :
+      (v >= 1000 ? (Math.round(v / 100) / 10) + "s" : v + "ms"); };
+    var val = function(v){ return v == null || v === "" ? "unavailable" : v; };
+    var verdict = function(v){ return v ? (VERDICTS[v] || v) : "unavailable"; };
+    if (!d || !d.passes) {
+      return '<details class="scan-detail"><summary>What ran</summary>' +
+        '<div class="scan-detail-body"><h4>What ran on this photo</h4>' +
+        '<p class="scan-detail-note">Diagnostics unavailable for this scan. ' +
+        'Verdict ' + esc(verdict(c.verdict)) + ', risk ' +
+        esc(c.risk == null ? "unavailable" : c.risk + " / 100") +
+        ', source ' + esc(sourceLabel(c.source)) + ".</p></div></details>";
+    }
+    var p = d.passes;
+    var localSignals = (p.localStamp.signals || []).map(function(sig){
+      return [sig.source, sig.provider, sig.model].filter(Boolean).join(" / ");
+    }).filter(Boolean).join("; ");
+    var tiles = (p.damageZoom.tiles || []).map(function(t){
+      return "tile " + t.tile + ": " + t.score;
+    }).join(", ");
+    var rows = [
+      ["Verdict", verdict(c.verdict) + " · risk " +
+        (c.risk == null ? "unavailable" : c.risk + " / 100")],
+      ["Claim", c.claimContext || "none saved"],
+      ["Source", sourceLabel(c.source) + (c.ticketId ? " · ticket " + c.ticketId : "")],
+      ["Model", val(d.model)],
+      ["Total time", ms(d.durationMs)],
+      ["Local stamp", val(p.localStamp.status) +
+        (p.localStamp.c2paPresent ? " · C2PA present" : "") +
+        (localSignals ? " · " + localSignals : "") +
+        " · " + ms(p.localStamp.durationMs)],
+      ["Luna full", val(p.lunaFull.status) + " · " + verdict(p.lunaFull.verdict) +
+        " · risk " + val(p.lunaFull.riskScore) + " · " + ms(p.lunaFull.durationMs)],
+      ["Text audit", val(p.textAudit.status) + " · findings " +
+        val(p.textAudit.findings) + " · bad " + val(p.textAudit.badFindings) +
+        " · " + ms(p.textAudit.durationMs)],
+      ["Damage zoom", val(p.damageZoom.status) + " · overall " +
+        val(p.damageZoom.overallScore) + " · max tile " +
+        val(p.damageZoom.maxTileScore) + " · strong tiles " +
+        val(p.damageZoom.strongTiles) + " · " + ms(p.damageZoom.durationMs) +
+        (tiles ? " · " + tiles : "")],
+      ["Before Synth", verdict(d.verdictBeforeSynth)],
+      ["Synth", val(p.synth.status) +
+        (p.synth.cacheHit ? " · cache hit" : "") +
+        (p.synth.cooldownUntil ? " · cooldown until " + date(p.synth.cooldownUntil) : "") +
+        " · " + ms(p.synth.durationMs)]
+    ];
+    return '<details class="scan-detail"><summary>What ran</summary>' +
+      '<div class="scan-detail-body"><h4>What ran on this photo</h4><dl>' +
+      rows.map(function(row){
+        return "<dt>" + esc(row[0]) + "</dt><dd>" + esc(row[1]) + "</dd>";
+      }).join("") + "</dl>" +
+      (d.recorded ? "" :
+        '<p class="scan-detail-note">Older scan: only saved fields are shown, the rest is unavailable.</p>') +
+      "</div></details>";
+  }
   function reviewCard(scope, c){
     var feedback = c.feedback || null;
     var label = feedback ? feedback.label : "";
@@ -3091,6 +3155,9 @@ body.settings-open main{height:100%;min-height:0}
             esc(result.customerReply) + '</p>' +
             '<div class="training-actions"><button class="btn btn-ghost btn-sm" type="button" id="admin-check-copy-reply">Copy reply</button></div></div>'
           : "";
+        var detail = scanDetailHtml({ verdict: result.verdict,
+          risk: result.riskScore, claimContext: $("admin-check-claim").value.trim(),
+          source: "admin", diagnostics: result.diagnostics || null });
         status.textContent = "Done. Saved to Scans as Admin.";
         $("admin-check-result").innerHTML =
           '<div class="training-result">' + adminResultPhotoHtml("admin") +
@@ -3107,7 +3174,7 @@ body.settings-open main{height:100%;min-height:0}
             ? '<p class="training-summary"><strong>Next step:</strong> ' +
               esc(result.recommendedNextStep) + "</p>"
             : "") +
-          reply +
+          reply + detail +
           '<p class="training-empty-note">Plan usage unchanged (' +
           esc(d.usage ? d.usage.used + " / " + d.usage.limit : "-") + ").</p></div>";
         finishAdminPhoto("admin");
@@ -3783,14 +3850,15 @@ body.settings-open main{height:100%;min-height:0}
             '</td><td class="date-cell">' + dateCell(u.createdAt) + "</td></tr>";
         }), "No demo emails yet.");
       $("checks").innerHTML = table(
-        ["Date","Email","Source","Verdict","Risk","Claim"],
+        ["Date","Email","Source","Verdict","Risk","Claim","Detail"],
         d.recentChecks.map(function(c){
           return '<tr><td class="date-cell">' + dateCell(c.createdAt) +
             '</td><td class="email-cell" title="' + esc(c.email || "") + '">' + esc(c.email || "-") + "</td>" +
             "<td>" + esc(sourceLabel(c.source)) + "</td>" +
             '<td><span class="pill ' + pillClass(c.verdict) + '">' + esc(VERDICTS[c.verdict] || c.verdict || "-") + "</span></td>" +
             "<td>" + riskCell(c.risk) + "</td>" +
-            '<td class="wrap">' + esc(c.claimContext || "-") + "</td></tr>";
+            '<td class="wrap">' + esc(c.claimContext || "-") + "</td>" +
+            "<td>" + scanDetailHtml(c) + "</td></tr>";
         }), "No scans yet.", "checks-table");
     }).catch(function(){
       notice("warn", "Could not load the admin overview. Refresh to try again.");
