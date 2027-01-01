@@ -859,13 +859,26 @@ is for local dev only. Signups are also console-logged
 (`[nautilus] demo unlock: …`, `[nautilus] waitlist signup: …`,
 `[nautilus] signup: …`).
 
-## Deploy on Render
+## Deploy on Render (runbook)
 
-Batch deploys: queue changes and ship them together instead of
-deploying every few minutes. Every deploy is a restart window
-customers can feel.
+Deploy after each build (Cameron, Dec 31, 2026; batching paused).
+Upload order matters with per-folder GitHub commits: `lib/` first,
+then `server.js`, then `public/`, then tests/README, so a new
+server never runs against an older lib it depends on.
 
-1. Run the full test suite locally. All green before pushing.
+1. Run the full suite and the local page audit. All green before
+   pushing; never deploy on a red suite.
+
+   ```bash
+   npm test
+   npm run smoke:local
+   ```
+
+   `smoke:local` parses every inline script on every public page,
+   verifies every element id the JS looks up exists in the same
+   page, and requires the error boundary include. It exists
+   because the Dec 31, 2026 check-to-scan rename broke both and
+   blanked dashboard/admin while word-only tests stayed green.
 2. Push to the GitHub repo (`CameronSanchezC/nautilus`); the service
    auto-deploys on commit.
 3. Render starts the new instance beside the old one and gates
@@ -873,7 +886,10 @@ customers can feel.
    `render.yaml`). The new instance only takes traffic after
    health returns 200: migrations complete and Postgres
    answering. If health never passes, Render cancels the deploy
-   and the old instance keeps serving.
+   and the old instance keeps serving. Health and
+   `GET /api/version` report `version`, `commit`
+   (`RENDER_GIT_COMMIT`, short), and `bootedAt`, so confirm the
+   live build is the intended one, not just that a server answers.
 4. Verify in the Render Dashboard (service Settings, Health
    Scans) that the health scan path is `/api/health`, the
    instance type is Starter (paid), and no persistent disk is
@@ -881,23 +897,54 @@ customers can feel.
    deploys. Blueprint and dashboard settings can drift if the
    service was created by hand, so scan the dashboard, not just
    `render.yaml`.
-5. After the deploy shows live in Render, run the smoke scan
+5. After the deploy shows live in Render, run the full smoke
    before calling it live:
 
    ```bash
-   node scripts/deploy-smoke.js
+   npm run smoke
    ```
 
-   It verifies health readiness, the landing page, login, and
-   plans, and exits nonzero on failure.
+   It re-runs the local page audit, waits for health readiness,
+   then checks key marketing/app routes (landing, plans, legal,
+   login, signup, dashboard/admin shells, assets), the pricing
+   and version APIs, the signed-out auth answer, and a 404.
+   Exits nonzero on any failure. A deploy is not "live" until
+   smoke passes and the exact surface that changed is retested.
 6. `DATABASE_URL` is set on the web service (internal connection
    string from the Postgres instance). `npm install` runs as the
    build command so `pg` is available.
 
-Frontend safety net: dashboard, admin, login, and setup pages
-load `public/assets/reliability.js`. Safe reads retry with
+Frontend safety nets: every public page loads
+`public/assets/error-boundary.js` first; a page script error
+shows a plain "Something went wrong" fallback with a reload
+button instead of a blank page (a small notice if the page had
+already rendered). Dashboard, admin, login, and setup pages also
+load `public/assets/reliability.js`: safe reads retry with
 backoff behind a Reconnecting banner during deploy windows.
-Writes (scans, payments, sends) are never auto-retried.
+Writes (scans, payments, sends) are never auto-retried. Every
+response carries security headers (CSP, frame denial, nosniff,
+referrer and permissions policies; HSTS on HTTPS). CSP still
+allows inline script/style because pages are single-file; that
+is a known trade-off, not an oversight.
+
+If a page blanks or health fails after a deploy: do not stack
+another change on top. Check `/api/health` and `/api/version`
+(which build is actually serving), Render deploy logs, then
+re-run `npm run smoke:local` against the deployed files. Roll
+back by redeploying the previous commit in Render if the fix
+is not obvious in minutes.
+
+Known structural risks (audit, Dec 31, 2026): `server.js`
+(~6,300 lines), `lib/store.js` (~4,900), `lib/email.js`
+(~2,300), dashboard/admin HTML (~4,200/3,900) are single files;
+find/replace edits can hit code, not just copy, which is how
+the blank-page rename break happened. Internal names still say
+"check" (routes `/api/v1/check`, fields `checksLimit`, store
+methods) while customer copy says "scan"; that split is
+deliberate back-compat, do not rename internals casually.
+Server logs include account emails as an audit trail; no
+passwords, tokens, codes, or API keys are logged. Split files
+only behind the smoke/test net, never as a big-bang rewrite.
 
 ## Run locally
 
