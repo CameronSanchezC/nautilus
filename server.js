@@ -2924,7 +2924,7 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
   // stripped from customer/demo responses before they are sent.
   const scanStartedAt = Date.now();
   const diagnostics = {
-    version: 1, model, startedAt: new Date(scanStartedAt).toISOString(),
+    version: 1, recorded: true, model, startedAt: new Date(scanStartedAt).toISOString(),
     durationMs: null, verdictBeforeSynth: null,
     passes: {
       localStamp: { status: 'unavailable', checked: false, detected: false,
