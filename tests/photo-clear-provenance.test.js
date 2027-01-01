@@ -1,8 +1,8 @@
 // Dec 31, 2026: scanned photos move into the result and clear from
 // the upload area on mobile too (dashboard, admin scan + training,
 // landing demo), deploy smoke expects the signed-out /admin
-// redirect, and AI stamp/provenance is paused by default so Luna is
-// judged on vision alone.
+// redirect, and AI stamp checks are split: local reader on by
+// default, OpenAI provenance backup paused separately.
 // Run: node --test tests/photo-clear-provenance.test.js
 const test = require('node:test');
 const assert = require('node:assert');
@@ -103,20 +103,32 @@ test('smoke expects signed-out /admin redirect to /dashboard', () => {
   assert.ok(src.includes('expectedLocation'));
 });
 
-test('provenance paused by default, explicit opt-in only', () => {
+test('stamp split: local on by default, OpenAI backup opt-in only', () => {
   const server = read('server.js');
-  assert.ok(server.includes('PROVENANCE_ENABLED'));
   assert.ok(server.includes(
-    "['1', 'true', 'on', 'yes'].includes("));
-  assert.ok(server.includes('if (provenanceEnabled()) {'),
-    'local reader and OpenAI backup both gated');
+    "!['0', 'false', 'off', 'no'].includes(envFlag('PROVENANCE_LOCAL_ENABLED'))"),
+    'local reader defaults on');
+  assert.ok(server.includes(
+    "['1', 'true', 'on', 'yes'].includes(envFlag('OPENAI_PROVENANCE_ENABLED'))"),
+    'OpenAI backup defaults paused');
+  assert.ok(server.includes('if (localProvenanceEnabled()) {'));
+  assert.ok(server.includes('if (openAiProvenanceEnabled() &&'));
   assert.ok(server.includes("method: 'disabled'"));
   assert.ok(server.includes('stripStampClaims(result);'));
-  assert.ok(server.includes('provenanceEnabled: provenanceEnabled(),'),
-    'health reports the flag');
-  assert.ok(read('render.yaml').includes(
-    '- key: PROVENANCE_ENABLED\n        value: "0"'));
-  assert.ok(read('README.md').includes('PROVENANCE_ENABLED=1'));
+  assert.ok(server.includes('...provenanceFlags(),'),
+    'health reports the flags');
+  assert.ok(server.includes('provenanceLocalEnabled: localProvenanceEnabled(),'));
+  assert.ok(server.includes('openaiProvenanceEnabled: openAiProvenanceEnabled(),'));
+  const yaml = read('render.yaml');
+  assert.ok(yaml.includes(
+    '- key: PROVENANCE_LOCAL_ENABLED\n        value: "1"'));
+  assert.ok(yaml.includes(
+    '- key: OPENAI_PROVENANCE_ENABLED\n        value: "0"'));
+  assert.ok(!yaml.includes('- key: PROVENANCE_ENABLED\n'),
+    'retired single switch gone from render.yaml');
+  const readme = read('README.md');
+  assert.ok(readme.includes('PROVENANCE_LOCAL_ENABLED=1'));
+  assert.ok(readme.includes('OPENAI_PROVENANCE_ENABLED=0'));
 });
 
 const listen = (server) => new Promise((resolve) =>
@@ -127,7 +139,7 @@ const readJson = (req) => new Promise((resolve) => {
   req.on('end', () => { try { resolve(text ? JSON.parse(text) : {}); } catch { resolve({}); } });
 });
 
-test('paused: no provenance call, no stamp claims, model verdict stands', async (t) => {
+test('both paused: no provenance call, no stamp claims, model verdict stands', async (t) => {
   let provenanceCalls = 0;
   const mockOpenAi = http.createServer(async (req, res) => {
     const body = await readJson(req);
@@ -167,7 +179,8 @@ test('paused: no provenance call, no stamp claims, model verdict stands', async 
       DATABASE_URL: '',
       OPENAI_API_KEY: 'test-key',
       OPENAI_BASE_URL: 'http://127.0.0.1:' + openAiPort + '/v1',
-      PROVENANCE_ENABLED: '0',
+      PROVENANCE_LOCAL_ENABLED: '0',
+      OPENAI_PROVENANCE_ENABLED: '0',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -183,6 +196,8 @@ test('paused: no provenance call, no stamp claims, model verdict stands', async 
     await new Promise((r) => setTimeout(r, 200));
   }
   assert.strictEqual(health.provenanceEnabled, false);
+  assert.strictEqual(health.provenanceLocalEnabled, false);
+  assert.strictEqual(health.openaiProvenanceEnabled, false);
 
   const jpeg = fs.readFileSync(
     path.join(root, 'hero-options', 'A-dark-courier.jpg'));
@@ -215,4 +230,89 @@ test('paused: no provenance call, no stamp claims, model verdict stands', async 
   'no stamp claims anywhere in the result: ' + allText);
   assert.ok(result.evidenceSignals.includes(
     'The tear edges look painted on.'), 'visual evidence kept');
+});
+
+test('local on, OpenAI paused: local stamp read, zero backup calls', async (t) => {
+  let provenanceCalls = 0;
+  const mockOpenAi = http.createServer(async (req, res) => {
+    const body = await readJson(req);
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    if (req.url.includes('content_provenance_checks')) {
+      provenanceCalls += 1;
+      return res.end(JSON.stringify({ results: [{ outcome: 'detected' }] }));
+    }
+    const isAudit = JSON.stringify(body).includes('text-audit pass');
+    const verdict = {
+      verdict: 'likely_real', riskScore: 12,
+      summary: 'Looks like a real claim photo.',
+      textFindings: [], claimRegion: '',
+      evidenceSignals: ['Lighting and shadows line up.'],
+      areasToZoom: [],
+      recommendedNextStep: 'Proceed with the claim.',
+      customerReply: 'Thanks for sending this over.',
+    };
+    res.end(JSON.stringify({
+      choices: [{ message: { content: JSON.stringify(
+        isAudit ? { findings: [] } : verdict) } }],
+    }));
+  });
+  const openAiPort = await listen(mockOpenAi);
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nautilus-prov-local-'));
+  const appPort = 28000 + Math.floor(Math.random() * 2000);
+  const app = spawn(process.execPath, ['server.js'], {
+    cwd: root,
+    env: {
+      ...process.env,
+      NODE_ENV: 'test',
+      PORT: String(appPort),
+      DATA_DIR: dataDir,
+      DATABASE_URL: '',
+      OPENAI_API_KEY: 'test-key',
+      OPENAI_BASE_URL: 'http://127.0.0.1:' + openAiPort + '/v1',
+      // Empty = unset defaults: local reader on, OpenAI backup paused.
+      PROVENANCE_LOCAL_ENABLED: '',
+      OPENAI_PROVENANCE_ENABLED: '',
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  t.after(() => { app.kill(); mockOpenAi.close(); });
+  const base = 'http://127.0.0.1:' + appPort;
+  let health = null;
+  for (let i = 0; i < 50; i++) {
+    try {
+      const res = await fetch(base + '/api/health');
+      health = await res.json();
+      if (res.ok) break;
+    } catch { /* booting */ }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  assert.strictEqual(health.provenanceEnabled, true);
+  assert.strictEqual(health.provenanceLocalEnabled, true,
+    'local reader on by default');
+  assert.strictEqual(health.openaiProvenanceEnabled, false,
+    'OpenAI backup paused by default');
+
+  const jpeg = fs.readFileSync(
+    path.join(root, 'hero-options', 'A-dark-courier.jpg'));
+  assert.strictEqual((await fetch(base + '/api/unlock', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'b@example.com' }),
+  })).status, 200);
+  const res = await fetch(base + '/api/analyze', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email: 'b@example.com',
+      imageBase64: jpeg.toString('base64'),
+      mimeType: 'image/jpeg',
+    }),
+  });
+  assert.strictEqual(res.status, 200);
+  const result = (await res.json()).result;
+  assert.strictEqual(provenanceCalls, 0,
+    'OpenAI provenance backup never called while paused');
+  assert.strictEqual(result.provenance.checked, true,
+    'local reader checked the file');
+  assert.strictEqual(result.provenance.method, 'local');
+  assert.strictEqual(result.provenance.detected, false);
+  assert.strictEqual(result.verdict, 'likely_real');
 });

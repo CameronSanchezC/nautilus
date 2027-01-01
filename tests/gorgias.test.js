@@ -263,7 +263,7 @@ test('gorgias POST answers 202 fast, scans in background, dedupes', async (t) =>
       DATABASE_URL: '',
       OPENAI_API_KEY: 'test-openai-key',
       OPENAI_BASE_URL: 'http://127.0.0.1:' + openAiPort + '/v1',
-      PROVENANCE_ENABLED: '1', // stamp path under test; paused by default
+      OPENAI_PROVENANCE_ENABLED: '1', // backup under test; local reader on by default
       INTEGRATION_SECRET_KEY: 'test-integration-secret',
       GORGIAS_NOTE_DELAY_MS: '800',
       GORGIAS_API_BASE_URL: 'http://127.0.0.1:' + mockPort,

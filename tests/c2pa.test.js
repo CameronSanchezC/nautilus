@@ -316,7 +316,7 @@ test('local stamp flips verdict at 90+, OpenAI provenance only as backup', async
       DATABASE_URL: '',
       OPENAI_API_KEY: 'test-key',
       OPENAI_BASE_URL: 'http://127.0.0.1:' + openAiPort + '/v1',
-      PROVENANCE_ENABLED: '1', // stamp path under test; paused by default
+      OPENAI_PROVENANCE_ENABLED: '1', // backup under test; local reader on by default
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
