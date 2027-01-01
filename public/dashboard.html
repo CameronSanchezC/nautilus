@@ -510,7 +510,8 @@ html[data-theme="dark"] .drop .drop-ic{background:#fff;color:var(--black)}
 .result-photo img{display:block;width:100%;max-height:320px;object-fit:contain;background:var(--surface-2)}
 .result-photo figcaption{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;color:var(--muted);font-size:12.5px;line-height:1.35}
 .result-photo figcaption .btn{flex-shrink:0}
-@media(max-width:640px){.result-photo img{max-height:260px}.result-photo figcaption{align-items:flex-start;flex-direction:column}}
+.result-photo-actions{display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0}
+@media(max-width:640px){.result-photo img{max-height:260px}.result-photo figcaption{align-items:flex-start;flex-direction:column}.result-photo-actions{width:100%}.result-photo-actions .btn{flex:1;min-height:44px}}
 .scan-line{position:absolute;left:0;right:0;top:4%;height:3px;border-radius:99px;background:linear-gradient(90deg,transparent,#2e8a8f 18%,#7fd4c9 50%,#2e8a8f 82%,transparent);box-shadow:0 0 14px 3px rgba(64,180,170,.55),0 10px 24px rgba(64,180,170,.28);opacity:0;pointer-events:none}
 .scanning .scan-line{opacity:1;animation:scanSweep 2.2s ease-in-out infinite alternate}
 @keyframes scanSweep{from{top:4%}to{top:94%}}
@@ -3752,13 +3753,22 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     var caption = document.createElement("figcaption");
     var note = document.createElement("span");
     note.textContent = "Shown only with this result. Nautilus does not save the photo.";
+    var actions = document.createElement("span");
+    actions.className = "result-photo-actions";
     var remove = document.createElement("button");
     remove.className = "btn btn-ghost btn-sm";
     remove.type = "button";
     remove.textContent = "Remove photo";
     remove.addEventListener("click", removeResultPhoto);
+    var next = document.createElement("button");
+    next.className = "btn btn-ghost btn-sm";
+    next.type = "button";
+    next.textContent = "Scan another";
+    next.addEventListener("click", function(){ fileInput.click(); });
+    actions.appendChild(remove);
+    actions.appendChild(next);
     caption.appendChild(note);
-    caption.appendChild(remove);
+    caption.appendChild(actions);
     figure.appendChild(caption);
     $("verdict-box").prepend(figure);
   }
@@ -3860,7 +3870,7 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
     stopScan();
     scanBusy = true;
     drop.classList.add("scanning");
-    var steps = ["Reading the photo", "Scanning the words", "Looking for edits", "Verifying origin"];
+    var steps = ["Reading the photo", "Scanning the words", "Looking for edits", "Checking consistency"];
     box.innerHTML = '<div class="scan-head"><div class="verdict-label">Scanning your photo</div>' +
       '<span class="scan-time" aria-hidden="true">0.0s</span></div>' +
       '<p class="scan-note">Give it a few seconds. We show our work, then you decide.</p>' +
@@ -3940,6 +3950,12 @@ header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
           renderVerdict(res.d.result, res.d.check);
           moveCheckedPhotoToResult();
           clearCheckedPhoto();
+          if (window.matchMedia("(max-width: 900px)").matches) {
+            box.scrollIntoView({
+              behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+              block: "start"
+            });
+          }
           if (res.d.usage) renderUsage(res.d.usage);
           load();
         });

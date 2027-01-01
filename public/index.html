@@ -576,6 +576,12 @@ footer li a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px
 #checker .reply-box .lbl{color:#9fe0bb;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}
 .copy-reply{font-family:var(--sans);font-size:12.5px;font-weight:700;letter-spacing:0;text-transform:none;padding:8px 14px;border-radius:999px;border:1px solid rgba(159,224,187,.5);background:rgba(5,9,11,.35);color:#dff3e7;cursor:pointer;transition:background .18s,border-color .18s}
 .copy-reply:hover{background:rgba(5,9,11,.55);border-color:#9fe0bb}
+.result-photo{margin:0 0 22px;border:1px solid rgba(255,255,255,.14);border-radius:16px;overflow:hidden;background:rgba(255,255,255,.04)}
+.result-photo img{display:block;width:100%;max-height:300px;object-fit:contain;background:#05090b}
+.result-photo figcaption{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;color:#9db8b0;font-size:12.5px;line-height:1.35}
+.result-photo-actions{display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0}
+.result-photo-actions button{font-family:var(--sans);font-size:13px;font-weight:700;padding:9px 14px;border-radius:999px;cursor:pointer;border:1px solid rgba(159,224,187,.5);background:rgba(5,9,11,.35);color:#dff3e7}
+@media(max-width:640px){.result-photo img{max-height:240px}.result-photo figcaption{align-items:flex-start;flex-direction:column}.result-photo-actions{width:100%}.result-photo-actions button{flex:1;min-height:44px}}
 @media(max-width:900px){
   html,body{overflow-x:hidden}
   #demo .panel{padding:16px;border-radius:24px}
@@ -1149,13 +1155,60 @@ footer{padding-bottom:env(safe-area-inset-bottom)}
       '</ul></div>';
   }
   $("verdict-box").innerHTML = placeholderHtml();
-  function resetPhoto(){
+  var photoSelection = 0;
+  function clearUploadPhoto(){
+    photoSelection++;
     imageDataUrl = "";
     fileInput.value = "";
-    drop.classList.remove("has-photo", "drag");
+    drop.classList.remove("has-photo", "drag", "scanning");
     drop.innerHTML = emptyDropHtml;
     drop.setAttribute("aria-label", "Drop a photo here, or click to choose one");
     analyzeBtn.disabled = true;
+  }
+  function removeResultPhoto(){
+    var box = $("verdict-box");
+    var photo = box ? box.querySelector(".result-photo") : null;
+    if (!photo) return;
+    var img = photo.querySelector("img");
+    if (img) img.removeAttribute("src");
+    photo.remove();
+  }
+  // The scanned photo moves into the result (one copy, page only,
+  // not kept), then the upload area clears for the next photo.
+  function movePhotoToResult(){
+    var preview = drop.querySelector(".photo-preview img");
+    if (!preview) return;
+    removeResultPhoto();
+    var figure = document.createElement("figure");
+    figure.className = "result-photo";
+    preview.alt = "Scanned customer photo";
+    figure.appendChild(preview);
+    var caption = document.createElement("figcaption");
+    var note = document.createElement("span");
+    note.textContent = "Shown only with this result. Nautilus does not save the photo.";
+    var actions = document.createElement("span");
+    actions.className = "result-photo-actions";
+    var remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "Remove photo";
+    remove.addEventListener("click", removeResultPhoto);
+    actions.appendChild(remove);
+    if (!demoLimitHit) {
+      var next = document.createElement("button");
+      next.type = "button";
+      next.textContent = "Scan another";
+      next.addEventListener("click", function(){ fileInput.click(); });
+      actions.appendChild(next);
+    }
+    caption.appendChild(note);
+    caption.appendChild(actions);
+    figure.appendChild(caption);
+    $("verdict-box").prepend(figure);
+  }
+  window.addEventListener("pagehide", removeResultPhoto);
+  function resetPhoto(){
+    removeResultPhoto();
+    clearUploadPhoto();
     $("verdict-box").innerHTML = placeholderHtml();
   }
   drop.addEventListener("click", function(ev){
@@ -1191,8 +1244,11 @@ footer{padding-bottom:env(safe-area-inset-bottom)}
     if (file.size > 8 * 1024 * 1024) {
       err.textContent = "That image is over about 8MB. Try a smaller version."; err.style.display = "block"; return;
     }
+    removeResultPhoto();
+    var selection = ++photoSelection;
     var reader = new FileReader();
     reader.onload = function(){
+      if (selection !== photoSelection) return;
       imageDataUrl = reader.result;
       // Keep the original when it fits so the AI stamp scan can
       // read it. Only
@@ -1207,7 +1263,9 @@ footer{padding-bottom:env(safe-area-inset-bottom)}
             canvas.width = Math.round(img.naturalWidth * scale);
             canvas.height = Math.round(img.naturalHeight * scale);
             canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-            imageDataUrl = canvas.toDataURL("image/jpeg", 0.85);
+            if (selection === photoSelection) {
+              imageDataUrl = canvas.toDataURL("image/jpeg", 0.85);
+            }
           } catch (e) { /* keep original */ }
         };
         img.src = reader.result;
@@ -1262,7 +1320,7 @@ footer{padding-bottom:env(safe-area-inset-bottom)}
     stopScan();
     scanBusy = true;
     drop.classList.add("scanning");
-    var steps = ["Reading the photo", "Scanning the words", "Looking for edits", "Verifying origin"];
+    var steps = ["Reading the photo", "Scanning the words", "Looking for edits", "Checking consistency"];
     box.innerHTML = '<div class="scan-head"><div class="verdict-label">Scanning your photo</div>' +
       '<span class="scan-time" aria-hidden="true">0.0s</span></div>' +
       '<p>Give it a few seconds.</p>' +
@@ -1353,12 +1411,18 @@ footer{padding-bottom:env(safe-area-inset-bottom)}
           throw new Error(res.d.error || "The scan failed. Try again.");
         }
         completeScan(box, function(){
+          var limitHit = Boolean(res.d.demo && res.d.demo.remaining === 0);
+          if (limitHit) demoLimitHit = true;
           renderVerdict(res.d.result || {});
-          if (res.d.demo && res.d.demo.remaining === 0) {
-            showDemoLimitSignup(false);
-          } else {
-            analyzeBtn.disabled = !imageDataUrl;
-            analyzeBtn.innerHTML = 'Scan this photo <span class="btn-arrow" aria-hidden="true">&rarr;</span>';
+          movePhotoToResult();
+          clearUploadPhoto();
+          analyzeBtn.innerHTML = 'Scan this photo <span class="btn-arrow" aria-hidden="true">&rarr;</span>';
+          if (limitHit) showDemoLimitSignup(false);
+          if (window.matchMedia("(max-width: 900px)").matches) {
+            box.scrollIntoView({
+              behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+              block: "start"
+            });
           }
         });
       })

@@ -284,7 +284,11 @@ html[data-theme="dark"] .training-actions .btn-ghost[aria-pressed="true"]{backgr
 .training-preview.show{display:block}
 .training-result{margin-top:18px;border:1px solid var(--line);border-radius:18px;padding:20px;background:var(--surface-2)}
 .training-result .training-evidence{margin-top:10px}
-.admin-check-photo{display:block;max-width:100%;max-height:360px;border-radius:16px;border:1px solid var(--line);object-fit:contain;background:var(--surface-2);margin-bottom:16px}
+.result-photo{margin:0 0 16px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--surface-2)}
+.result-photo img{display:block;width:100%;max-height:360px;object-fit:contain;background:var(--surface-2)}
+.result-photo figcaption{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;color:var(--muted);font-size:12.5px;line-height:1.35}
+.result-photo-actions{display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0}
+@media(max-width:640px){.result-photo img{max-height:260px}.result-photo figcaption{align-items:flex-start;flex-direction:column}.result-photo-actions{width:100%}.result-photo-actions .btn{flex:1;min-height:44px}}
 .admin-check-reply{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--card)}
 .admin-check-reply p{margin:6px 0 0;color:var(--text-2);overflow-wrap:break-word;white-space:pre-wrap}
 @media(max-width:700px){.training-upload-grid{grid-template-columns:minmax(0,1fr)}}
@@ -1124,7 +1128,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
         <div class="wide"><img class="training-preview" id="admin-check-preview" alt="Photo preview"></div>
       </div>
       <div class="training-actions">
-        <button class="btn" type="button" id="admin-check-run">Scan this photo</button>
+        <button class="btn" type="button" id="admin-check-run" disabled>Scan this photo</button>
         <span class="training-saved" id="admin-check-status" role="status"></span>
       </div>
       <div id="admin-check-result"></div>
@@ -1172,7 +1176,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
         <div class="wide"><img class="training-preview" id="training-upload-preview" alt="Training photo preview"></div>
       </div>
       <div class="training-actions">
-        <button class="btn" type="button" id="training-upload-run">Run training scan</button>
+        <button class="btn" type="button" id="training-upload-run" disabled>Run training scan</button>
         <span class="training-saved" id="training-upload-status" role="status"></span>
       </div>
       <div id="training-upload-result"></div>
@@ -2788,22 +2792,114 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
     });
   }
 
-  var trainingPreviewUrl = "";
+
+  // Scanned photos move from the upload area into the result, on
+  // mobile too: one copy only, browser object URL only, never stored.
+  // Remove drops it; Scan another opens the picker and choosing the
+  // next photo drops the previous result photo. Errors keep the
+  // upload photo in place so the same scan can be retried.
+  var adminPhotoStates = {
+    training: { previewUrl: "", resultUrl: "" },
+    admin: { previewUrl: "", resultUrl: "" }
+  };
+  var adminPhotoIds = {
+    training: {
+      file: "training-upload-file", preview: "training-upload-preview",
+      hint: "training-upload-file-hint", run: "training-upload-run",
+      result: "training-upload-result"
+    },
+    admin: {
+      file: "admin-check-file", preview: "admin-check-preview",
+      hint: "admin-check-file-hint", run: "admin-check-run",
+      result: "admin-check-result"
+    }
+  };
+  function removeAdminResultPhoto(kind){
+    var state = adminPhotoStates[kind];
+    var box = $(adminPhotoIds[kind].result);
+    var photo = box ? box.querySelector(".result-photo") : null;
+    if (photo) {
+      var img = photo.querySelector("img");
+      if (img) img.removeAttribute("src");
+      photo.remove();
+    }
+    if (state.resultUrl) URL.revokeObjectURL(state.resultUrl);
+    state.resultUrl = "";
+  }
+  function clearAdminUploadPhoto(kind){
+    var ids = adminPhotoIds[kind];
+    $(ids.file).value = "";
+    var img = $(ids.preview);
+    img.classList.remove("show");
+    img.removeAttribute("src");
+    $(ids.hint).textContent = "Original file, up to 8 MB.";
+    $(ids.run).disabled = true;
+  }
+  function bindAdminPhotoPicker(kind){
+    var ids = adminPhotoIds[kind];
+    var state = adminPhotoStates[kind];
+    $(ids.file).addEventListener("change", function(){
+      var file = this.files && this.files[0];
+      removeAdminResultPhoto(kind);
+      if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
+      state.previewUrl = "";
+      if (!file) { clearAdminUploadPhoto(kind); return; }
+      state.previewUrl = URL.createObjectURL(file);
+      var img = $(ids.preview);
+      img.src = state.previewUrl;
+      img.classList.add("show");
+      $(ids.hint).textContent =
+        file.name + " (" + Math.max(1, Math.round(file.size / 1024)) +
+        " KB). Scanned in memory only, not stored.";
+      $(ids.run).disabled = false;
+    });
+  }
+  function adminResultPhotoHtml(kind){
+    var url = adminPhotoStates[kind].previewUrl;
+    if (!url) return "";
+    return '<figure class="result-photo"><img src="' + url +
+      '" alt="Scanned photo"><figcaption>' +
+      '<span>Shown only with this result. Nautilus does not save the photo.</span>' +
+      '<span class="result-photo-actions">' +
+      '<button class="btn btn-ghost btn-sm" type="button" data-photo-remove="' + kind + '">Remove photo</button>' +
+      '<button class="btn btn-ghost btn-sm" type="button" data-photo-next="' + kind + '">Scan another</button>' +
+      '</span></figcaption></figure>';
+  }
+  function finishAdminPhoto(kind){
+    var state = adminPhotoStates[kind];
+    var ids = adminPhotoIds[kind];
+    state.resultUrl = state.previewUrl;
+    state.previewUrl = "";
+    clearAdminUploadPhoto(kind);
+    var box = $(ids.result);
+    var remove = box.querySelector("[data-photo-remove]");
+    if (remove) remove.addEventListener("click", function(){
+      removeAdminResultPhoto(kind);
+    });
+    var next = box.querySelector("[data-photo-next]");
+    if (next) next.addEventListener("click", function(){
+      $(ids.file).click();
+    });
+    if (window.matchMedia("(max-width: 900px)").matches) {
+      box.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        block: "start"
+      });
+    }
+  }
+  window.addEventListener("pagehide", function(){
+    ["training", "admin"].forEach(function(kind){
+      removeAdminResultPhoto(kind);
+      var state = adminPhotoStates[kind];
+      if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
+      state.previewUrl = "";
+    });
+  });
+
   function trainingTruthName(v){
     return { real: "Real", ai_generated: "AI-generated", ai_edited: "AI-edited" }[v] || v;
   }
-  $("training-upload-file").addEventListener("change", function(){
-    var file = this.files && this.files[0];
-    var img = $("training-upload-preview");
-    if (trainingPreviewUrl) URL.revokeObjectURL(trainingPreviewUrl);
-    trainingPreviewUrl = "";
-    if (!file) { img.classList.remove("show"); img.removeAttribute("src"); return; }
-    trainingPreviewUrl = URL.createObjectURL(file);
-    img.src = trainingPreviewUrl;
-    img.classList.add("show");
-    $("training-upload-file-hint").textContent =
-      file.name + " (" + Math.max(1, Math.round(file.size / 1024)) + " KB). Scanned in memory only, not stored.";
-  });
+  bindAdminPhotoPicker("training");
   function runTrainingUpload(){
     var fileInput = $("training-upload-file");
     var file = fileInput.files && fileInput.files[0];
@@ -2816,10 +2912,11 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
     }
     button.disabled = true;
     status.textContent = "Scanning photo…";
+    removeAdminResultPhoto("training");
     $("training-upload-result").innerHTML = "";
     var reader = new FileReader();
     reader.onerror = function(){
-      button.disabled = false;
+      button.disabled = !fileInput.files.length;
       status.textContent = "Could not read that photo.";
     };
     reader.onload = function(){
@@ -2851,7 +2948,8 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
           ? "Correct. Saved to training."
           : "Wrong. Saved to training so it can be tuned.";
         $("training-upload-result").innerHTML =
-          '<div class="training-result"><div class="training-top">' +
+          '<div class="training-result">' + adminResultPhotoHtml("training") +
+          '<div class="training-top">' +
           '<span class="pill ' + pillClass(result.verdict) + '">' +
           esc(VERDICTS[result.verdict] || result.verdict || "-") + "</span>" +
           '<span class="training-meta">Risk ' +
@@ -2861,14 +2959,15 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
           "</div>" +
           (result.summary ? '<p class="training-summary">' + esc(result.summary) + "</p>" : "") +
           evidence +
-          '<p class="training-empty-note">Photo not stored. Plan usage unchanged (' +
+          '<p class="training-empty-note">Plan usage unchanged (' +
           esc(d.usage ? d.usage.used + " / " + d.usage.limit : "-") + ").</p></div>";
+        finishAdminPhoto("training");
         renderTrainingStats(d.stats);
         notice(d.outcome === "correct" ? "ok" : "warn",
           "Training scan saved as " + d.outcome + ".");
         loadTraining();
       }).catch(function(err){
-        button.disabled = false;
+        button.disabled = !fileInput.files.length;
         status.textContent = err.message || "Training scan failed.";
         notice("warn", err.message || "Training scan failed.");
       });
@@ -2897,6 +2996,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
       var d = res.d;
       status.textContent = "Cleared " + d.deletedChecks +
         " training scans and " + d.deletedFeedback + " feedback rows.";
+      removeAdminResultPhoto("training");
       $("training-upload-result").innerHTML = "";
       $("training-upload-status").textContent = "";
       renderTrainingStats(d.stats);
@@ -2910,19 +3010,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
   }
   $("training-upload-run").addEventListener("click", runTrainingUpload);
   // ---------- admin check (outside Training) ----------
-  var adminCheckPreviewUrl = "";
-  $("admin-check-file").addEventListener("change", function(){
-    var file = this.files && this.files[0];
-    var img = $("admin-check-preview");
-    if (adminCheckPreviewUrl) URL.revokeObjectURL(adminCheckPreviewUrl);
-    adminCheckPreviewUrl = "";
-    if (!file) { img.classList.remove("show"); img.removeAttribute("src"); return; }
-    adminCheckPreviewUrl = URL.createObjectURL(file);
-    img.src = adminCheckPreviewUrl;
-    img.classList.add("show");
-    $("admin-check-file-hint").textContent =
-      file.name + " (" + Math.max(1, Math.round(file.size / 1024)) + " KB). Scanned in memory only, not stored.";
-  });
+  bindAdminPhotoPicker("admin");
   function runAdminCheck(){
     var fileInput = $("admin-check-file");
     var file = fileInput.files && fileInput.files[0];
@@ -2935,10 +3023,11 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
     }
     button.disabled = true;
     status.textContent = "Scanning photo\u2026";
+    removeAdminResultPhoto("admin");
     $("admin-check-result").innerHTML = "";
     var reader = new FileReader();
     reader.onerror = function(){
-      button.disabled = false;
+      button.disabled = !fileInput.files.length;
       status.textContent = "Could not read that photo.";
     };
     reader.onload = function(){
@@ -2975,10 +3064,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
           : "";
         status.textContent = "Done. Saved to Scans as Admin.";
         $("admin-check-result").innerHTML =
-          '<div class="training-result">' +
-          (adminCheckPreviewUrl
-            ? '<img class="admin-check-photo" src="' + adminCheckPreviewUrl + '" alt="Scanned photo">'
-            : "") +
+          '<div class="training-result">' + adminResultPhotoHtml("admin") +
           '<div class="training-top">' +
           '<span class="pill ' + pillClass(result.verdict) + '">' +
           esc(VERDICTS[result.verdict] || result.verdict || "-") + "</span>" +
@@ -2993,8 +3079,9 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
               esc(result.recommendedNextStep) + "</p>"
             : "") +
           reply +
-          '<p class="training-empty-note">Shown only with this result. Nautilus does not save the photo. Plan usage unchanged (' +
+          '<p class="training-empty-note">Plan usage unchanged (' +
           esc(d.usage ? d.usage.used + " / " + d.usage.limit : "-") + ").</p></div>";
+        finishAdminPhoto("admin");
         var copyBtn = $("admin-check-copy-reply");
         if (copyBtn) copyBtn.addEventListener("click", function(){
           if (navigator.clipboard) navigator.clipboard.writeText(result.customerReply || "");
@@ -3002,7 +3089,7 @@ body.settings-open .settings-nav-badge{height:22px;padding:0 8px;line-height:22p
         });
         notice("ok", "Admin scan done.");
       }).catch(function(err){
-        button.disabled = false;
+        button.disabled = !fileInput.files.length;
         status.textContent = err.message || "Scan failed.";
         notice("warn", err.message || "Scan failed.");
       });
