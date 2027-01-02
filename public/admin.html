@@ -2948,7 +2948,7 @@ html[data-theme="dark"] .side-item.active svg{color:#E5D8C5}
          d.signals.metadata.hasXmp ? "XMP" : null,
          d.signals.metadata.hasIcc ? "ICC" : null]
           .filter(Boolean).join(" · ") || "none present" : "unavailable"],
-      ["Engines", d.engines ? "image forensics / product / claim" : "unavailable"],
+      ["Engines", d.engines ? "photo analysis / product / claim" : "unavailable"],
       ["Manipulation type", d.engines && d.engines.imageForensics ?
         (d.engines.imageForensics.manipulationTypes || []).join(", ") : "unavailable"],
       ["Counter indicators", d.engines && d.engines.imageForensics &&

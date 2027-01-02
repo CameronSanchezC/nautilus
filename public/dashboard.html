@@ -2147,7 +2147,7 @@ html[data-theme="dark"] .side-item.active svg{color:#E5D8C5}
         f.counterIndicators.map(function(x){
           return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "";
     return '<div class="kicker">How Nautilus judged it</div>' +
-      "<p><strong>Image forensics</strong></p><dl>" +
+      "<p><strong>Photo analysis</strong></p><dl>" +
       line("Photo score", f.wholeImageScore == null ? null : f.wholeImageScore + " / 100") +
       line("Damage score", f.claimRegionScore == null ? null : f.claimRegionScore + " / 100") +
       line("Manipulation type", types) +
@@ -2634,6 +2634,7 @@ html[data-theme="dark"] .side-item.active svg{color:#E5D8C5}
       historyFilteredTotal = res.d.total;
       historyLoaded = true;
       if (!historyHasFilters()) {
+        renderBreakdown(res.d.checks);
         historyTotal = res.d.total;
         var badge = $("nav-history-count");
         badge.textContent = fmt(historyTotal);
@@ -2702,7 +2703,7 @@ html[data-theme="dark"] .side-item.active svg{color:#E5D8C5}
     badge.textContent = fmt(historyTotal);
     badge.style.display = historyTotal ? "" : "none";
     renderBreakdown(scans);
-    if (!historyLoading) loadHistory(true);
+    if (!historyLoading && !historyLoaded) loadHistory(true);
   }
 
   function billingPost(path, body, btn){
@@ -3874,10 +3875,15 @@ html[data-theme="dark"] .side-item.active svg{color:#E5D8C5}
         setTimeout(function(){ load(attempt + 1); }, 1000 * (attempt + 1));
         return;
       }
-      $("history").innerHTML = '<p class="empty">Could not load your dashboard. Refresh to try again.</p>';
-      $("breakdown").innerHTML = '<p class="empty">Could not load your scans. Refresh to try again.</p>';
+      if (!historyLoaded && !historyChecks.length) {
+        $("history").innerHTML = '<p class="empty">Could not load your dashboard. Refresh to try again.</p>';
+        $("breakdown").innerHTML = '<p class="empty">Could not load your scans. Refresh to try again.</p>';
+      }
     });
   }
+  // Scans load on their own. They must not wait for the full
+  // dashboard payload (pricing, savings, billing) to succeed.
+  loadHistory(true);
   load();
 
   $("logout").addEventListener("click", function(){
