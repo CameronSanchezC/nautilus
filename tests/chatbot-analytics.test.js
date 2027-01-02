@@ -26,7 +26,7 @@ test('chatbot deterministic answers use site facts and hide providers', () => {
 
   for (const [question, pattern] of [
     ['Do you store photos?', /does not store submitted photos/i],
-    ['Does it work with Gorgias?', /only damage claims/i],
+    ['Does it work with my help desk?', /Gorgias is the live help desk integration today/i],
     ['Can I try a demo?', /two free scans a day/i],
     ['Is a flag proof of fraud?', /evidence, not proof/i],
     ['Which plan for 300 scans a month?', /Starter fits/i],
@@ -94,14 +94,88 @@ test('visitor analytics hashes rotate daily and bots are excluded', () => {
   assert.strictEqual(summary.days.length, 30);
 });
 
+test('geo and referrer dimensions are aggregate-only and sanitized', () => {
+  assert.strictEqual(visitor.countryFromHeaders(
+    { 'cf-ipcountry': 'us' }), 'US');
+  assert.strictEqual(visitor.countryFromHeaders(
+    { 'cf-ipcountry': 'XX' }), 'unknown');
+  assert.strictEqual(visitor.countryFromHeaders({}), 'unknown');
+  assert.strictEqual(visitor.regionFromHeaders(
+    { 'cf-region-code': 'CA' }), 'CA');
+  assert.strictEqual(visitor.regionFromHeaders(
+    { 'x-vercel-ip-country-region': 'England' }), 'England');
+  assert.strictEqual(visitor.cityFromHeaders(
+    { 'x-vercel-ip-city': 'Los%20Angeles' }), 'Los Angeles');
+  assert.strictEqual(visitor.cityFromHeaders(
+    { 'cf-ipcity': '<script>alert(1)</script>' }), 'unknown');
+  assert.strictEqual(visitor.regionFromHeaders(
+    { 'cf-region': 'x'.repeat(200) }).length <= 64, true);
+
+  // Only the domain survives; path/query/fragment never do.
+  assert.strictEqual(visitor.referrerDomainFromHeaders({
+    referer: 'https://www.Google.com/search?q=secret+terms#frag',
+    host: 'nautiluscx.com',
+  }), 'google.com');
+  assert.strictEqual(visitor.referrerDomainFromHeaders({
+    referer: 'https://news.ycombinator.com/item?id=123',
+    host: 'nautiluscx.com',
+  }), 'news.ycombinator.com');
+  for (const referer of [undefined, '', 'not a url',
+    'https://nautiluscx.com/pricing',
+    'https://app.nautiluscx.com/dashboard',
+    'http://127.0.0.1:3000/x', 'http://localhost/x',
+    'javascript:alert(1)']) {
+    assert.strictEqual(visitor.referrerDomainFromHeaders(
+      { referer, host: 'nautiluscx.com' }), 'direct', String(referer));
+  }
+  // A full URL can never be written as a stored referrer value.
+  assert.strictEqual(visitor.cleanDimensionValue(
+    'referrer', 'google.com/search?q=x'), 'direct');
+
+  const dims = visitor.summarizeVisitorDimensions([
+    { day: '2027-01-01', dimension: 'country', value: 'US',
+      pageviews: 5, unique_visitors: 3 },
+    { day: '2026-12-31', dimension: 'country', value: 'US',
+      pageviews: 2, uniqueVisitors: 1 },
+    { day: '2027-01-01', dimension: 'country', value: 'GB',
+      pageviews: 1, uniqueVisitors: 1 },
+    { day: '2026-11-01', dimension: 'country', value: 'FR',
+      pageviews: 9, uniqueVisitors: 9 },
+    { day: '2027-01-01', dimension: 'city', value: 'Los Angeles',
+      pageviews: 4, uniqueVisitors: 2 },
+    { day: '2027-01-01', dimension: 'referrer', value: 'google.com',
+      pageviews: 3, uniqueVisitors: 2 },
+    { day: '2027-01-01', dimension: 'referrer',
+      value: 'evil.example/path?q=1', pageviews: 7, uniqueVisitors: 7 },
+  ], '2027-01-01');
+  assert.deepStrictEqual(dims.last30Days.countries, [
+    { value: 'US', pageviews: 7, uniqueVisitors: 4 },
+    { value: 'GB', pageviews: 1, uniqueVisitors: 1 },
+  ]);
+  assert.deepStrictEqual(dims.today.cities,
+    [{ value: 'Los Angeles', pageviews: 4, uniqueVisitors: 2 }]);
+  assert.deepStrictEqual(dims.last30Days.referrers, [
+    { value: 'direct', pageviews: 7, uniqueVisitors: 7 },
+    { value: 'google.com', pageviews: 3, uniqueVisitors: 2 },
+  ]);
+});
+
 test('widget and admin surfaces are wired without provider names', () => {
   const index = read('public/index.html');
   const widget = index.slice(index.indexOf('id="chatbot"'));
   for (const text of [
-    'Ask Nautilus', 'Nautilus assistant', 'chatbot-lead-email',
+    'Nautilus assistant', 'chatbot-lead-email',
     '/api/chatbot', '/api/chatbot/lead',
     'Do not send photos or sensitive info here.',
-  ]) assert.ok(widget.includes(text), text);
+    'width:min(340px,calc(100vw - 32px))',
+    'height:min(540px,calc(100dvh - 92px))',
+    '.chatbot-launch{width:46px;height:46px}',
+  ]) assert.ok(index.includes(text), text);
+  const launcher = widget.slice(widget.indexOf('id="chatbot-launch"'),
+    widget.indexOf('</button>', widget.indexOf('id="chatbot-launch"')));
+  assert.match(launcher, /aria-label="Open Nautilus chat"/);
+  assert.match(launcher, /<span class="chatbot-mark" aria-hidden="true">N<\/span>/);
+  assert.doesNotMatch(launcher, /Ask Nautilus|<svg/);
   assert.doesNotMatch(widget,
     /openai|chatgpt|gpt-|luna|astra|synthid|gemini|claude|truthscan/i);
 
@@ -110,12 +184,16 @@ test('widget and admin surfaces are wired without provider names', () => {
     'Landing visitors', 'analytics-visitors', 'renderVisitors',
     'Last 7 days', 'Last 30 days',
     'No IP addresses or visitor IDs stored',
+    'Countries', 'States / regions', 'Cities', 'Referrers',
+    'Direct / none',
   ]) assert.ok(admin.includes(text), text);
 
   const privacy = read('public/privacy.html');
   assert.match(privacy, /Landing visitor counts/);
   assert.match(privacy, /Website chat questions are not stored/);
   assert.match(privacy, /No analytics cookie/);
+  assert.match(privacy, /referring domain/);
+  assert.match(privacy, /do not store your IP address/);
 });
 
 const listen = (server) => new Promise((resolve) =>
@@ -184,8 +262,18 @@ test('chat, lead, caps, and landing counts work end to end', async (t) => {
 
   // Landing analytics: same browser twice = 2 pageviews, 1 unique;
   // a second browser = another unique. Bot, DNT, and preview do not count.
-  const browserA = { 'User-Agent': 'Mozilla/5.0 Browser A' };
-  const browserB = { 'User-Agent': 'Mozilla/5.0 Browser B' };
+  const browserA = {
+    'User-Agent': 'Mozilla/5.0 Browser A',
+    'CF-IPCountry': 'US', 'CF-Region-Code': 'CA',
+    'CF-IPCity': 'Los Angeles',
+    Referer: 'https://www.google.com/search?q=secret+terms',
+  };
+  const browserB = {
+    'User-Agent': 'Mozilla/5.0 Browser B',
+    'CF-IPCountry': 'GB', 'CF-Region': 'England',
+    'CF-IPCity': 'London',
+    Referer: 'https://news.ycombinator.com/item?id=12345',
+  };
   for (const headers of [browserA, browserA, browserB]) {
     const res = await fetch(base + '/', { headers });
     assert.strictEqual(res.status, 200);
@@ -264,6 +352,27 @@ test('chat, lead, caps, and landing counts work end to end', async (t) => {
   const storedText = JSON.stringify(stored);
   assert.ok(!storedText.includes('127.0.0.1'), 'no raw IP stored');
   assert.ok(!storedText.includes('Browser A'), 'no raw UA stored');
+  // Geo/referrer dimensions: separate daily aggregates only. The
+  // repeat pageview adds views but not uniques; no path or query.
+  assert.ok(!storedText.includes('secret'), 'no referrer query stored');
+  assert.ok(!storedText.includes('/search'), 'no referrer path stored');
+  assert.ok(!storedText.includes('item?id'), 'no referrer query stored');
+  const dim = (dimension, value) => stored.visitorDimensions.find(
+    (row) => row.dimension === dimension && row.value === value);
+  assert.deepStrictEqual(
+    { p: dim('country', 'US').pageviews,
+      u: dim('country', 'US').uniqueVisitors }, { p: 2, u: 1 });
+  assert.deepStrictEqual(
+    { p: dim('country', 'GB').pageviews,
+      u: dim('country', 'GB').uniqueVisitors }, { p: 1, u: 1 });
+  assert.strictEqual(dim('region', 'CA').uniqueVisitors, 1);
+  assert.strictEqual(dim('region', 'England').uniqueVisitors, 1);
+  assert.strictEqual(dim('city', 'Los Angeles').pageviews, 2);
+  assert.strictEqual(dim('city', 'London').uniqueVisitors, 1);
+  assert.strictEqual(dim('referrer', 'google.com').pageviews, 2);
+  assert.strictEqual(dim('referrer', 'google.com').uniqueVisitors, 1);
+  assert.strictEqual(
+    dim('referrer', 'news.ycombinator.com').uniqueVisitors, 1);
 
   // Admin overview exposes today / 7d / 30d visitor totals.
   const signup = await fetch(base + '/api/auth/signup', {
@@ -288,6 +397,15 @@ test('chat, lead, caps, and landing counts work end to end', async (t) => {
   assert.deepStrictEqual(overview.analytics.visitors.last30Days,
     { pageviews: 3, uniqueVisitors: 2 });
   assert.strictEqual(overview.analytics.visitors.days.length, 30);
+  const dims = overview.analytics.visitors.dimensions.last30Days;
+  assert.deepStrictEqual(dims.countries, [
+    { value: 'US', pageviews: 2, uniqueVisitors: 1 },
+    { value: 'GB', pageviews: 1, uniqueVisitors: 1 },
+  ]);
+  assert.ok(dims.regions.some((row) => row.value === 'CA'));
+  assert.ok(dims.cities.some((row) => row.value === 'Los Angeles'));
+  assert.ok(dims.referrers.some((row) => row.value === 'google.com'));
+  assert.ok(!JSON.stringify(dims).includes('secret'));
 
   // Overall chat rate limit eventually blocks with support fallback.
   let limited = null;
