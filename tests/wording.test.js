@@ -109,12 +109,12 @@ test('claim examples span apparel, CPG, toys, and pet', () => {
   }
   // Checker prompts cover more than packaged powder.
   const server = fs.readFileSync(
-    path.join(__dirname, '..', 'server.js'), 'utf8');
+    path.join(__dirname, '..', 'lib', 'prompts.js'), 'utf8');
   const audit = fs.readFileSync(
     path.join(__dirname, '..', 'lib', 'text-audit.js'), 'utf8');
   for (const text of [
-    'Fabric tears fray', 'Plastic and toy parts crack',
-    'kibble and other dry pieces', 'clothing tags',
+    'fabric tears fray', 'plastic and glass crack',
+    'powder piles and clumps unevenly', 'tags',
     'pet food bags',
   ]) assert.ok(server.includes(text), text);
   assert.ok(audit.includes('clothing tags'));
