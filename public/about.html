@@ -180,6 +180,21 @@ footer h4{font-size:13px}
 .vision{background:linear-gradient(165deg,#39462B,#232B1B 72%);color:#F4EFE6}
 footer{background:linear-gradient(180deg,#2F3A24,#232B1B);color:#D9D2C0}
 .footer-base{color:#C9D2B4}
+
+/* Much shorter mobile footer (Jan 2 2027): brand row, essential links inline, legal one row */
+@media(max-width:640px){
+  footer{padding:24px 0 18px}
+  .footer-grid{display:block;margin-bottom:14px}
+  .footer-brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+  footer .brand-name{font-size:22px}
+  .footer-brand p{margin:0;font-size:13px;line-height:1.4}
+  .footer-grid>div:nth-child(3),.footer-grid>div:nth-child(4){display:none}
+  footer h4{display:none}
+  footer ul{display:flex;flex-wrap:wrap;gap:0 18px}
+  footer li{margin:0}
+  footer li a{padding:9px 0;font-size:14px}
+  .footer-base{padding-top:12px;gap:4px 14px;font-size:12.5px}
+}
 </style>
 </head>
 <body>
