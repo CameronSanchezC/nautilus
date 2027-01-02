@@ -6355,6 +6355,7 @@ const PAGES = {
   '/magic-login': 'magic-login.html',
   '/two-factor-setup': 'two-factor-setup.html',
   '/plans': 'plans.html',
+  '/estimator': 'estimator.html',
   '/about': 'about.html',
   '/compare': 'plans.html',
   '/terms': 'terms.html',
@@ -6372,6 +6373,7 @@ const SITE_ORIGIN = 'https://nautiluscx.com';
 const SITEMAP_PAGES = [
   ['/', 'index.html'],
   ['/plans', 'plans.html'],
+  ['/estimator', 'estimator.html'],
   ['/about', 'about.html'],
   ['/privacy', 'privacy.html'],
   ['/terms', 'terms.html'],
