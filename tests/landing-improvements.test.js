@@ -103,17 +103,17 @@ test('how-it-works white, economics black anchor, copy preserved', () => {
   assert.ok(html.includes('<h2>Understand your potential claim exposure.</h2>'));
   const css = html.slice(start, html.indexOf('.sec-black{', start));
   for (const tone of ['#FFFFFF', '#F4EFE6', '#EFE7D8',
-    '#DED0BB', '#CBB99F', '#35291F', '#5F4E3E', '#776552', '#6B4E38']) {
+    '#DDD6C6', '#CFC7B4', '#161616', '#595959', '#666666', '#3D3D3D']) {
     assert.ok(css.includes(tone), tone);
   }
 });
 
-test('landing palette is warm cream, sand, brown, espresso, taupe, white', () => {
-  assert.ok(html.includes('footer{background-color:#35291F'));
-  assert.ok(html.includes('color:#CBB99F;font-size:14.5px'));
-  for (const tone of ['--black:#35291F', '--ink:#35291F', '--off:#F4EFE6',
-    '--cream:#F4EFE6', '--sand:#E5D8C5', '--brown:#76563F',
-    '--espresso:#35291F', '--taupe:#A58A70', '--white:#FFFFFF']) assert.ok(html.includes(tone), tone);
+test('landing palette is white, black, cream with amber ombre accents', () => {
+  assert.ok(html.includes('footer{background-color:#161616'));
+  assert.ok(html.includes('color:#CFC7B4;font-size:14.5px'));
+  for (const tone of ['--black:#161616', '--ink:#161616', '--off:#F4EFE6',
+    '--cream:#F4EFE6', '--sand:#E6DFD0', '--brown:#333333',
+    '--espresso:#161616', '--taupe:#A39C8D', '--white:#FFFFFF']) assert.ok(html.includes(tone), tone);
   // no coral, green, teal, or gold anywhere on the landing page
   for (const gone of ['#c05f3c', '#c96a4a', '#d08a68', '#d98e6a', '#a85638',
     '#b85c38', '#1f7a4d', '#5cb887', '#123f42', '#2e5a5e', '#d9a94e',
@@ -137,7 +137,7 @@ test('section rhythm: pure white grounds, black demo and economics anchors', () 
   for (const tone of ['.sec-white{background-color:#FFFFFF',
     '.sec-light{background-color:#FFFFFF',
     '.sec-off{background-color:#FFFFFF',
-    '.sec-black{background-color:#35291F']) {
+    '.sec-black{background-color:#161616']) {
     assert.ok(html.includes(tone), tone);
   }
 });
@@ -182,10 +182,10 @@ test('preview 12 hero contrast: no dark-on-dark or light-on-light', () => {
     return (hi + 0.05) / (lo + 0.05);
   };
   // Hero: ink on light organic ground, coffee eyebrow, muted labels.
-  for (const [fg, bg] of [['#35291F', '#F4EFE6'], ['#35291F', '#FFFFFF'],
-    ['#76563F', '#F4EFE6'], ['#35291F', '#E5D8C5'], ['#5F4E3E', '#FFFFFF'],
-    ['#776552', '#FFFFFF'], ['#776552', '#F4EFE6'],
-    ['#F4EFE6', '#35291F'], ['#F4EFE6', '#76563F']]) {
+  for (const [fg, bg] of [['#161616', '#F4EFE6'], ['#161616', '#FFFFFF'],
+    ['#333333', '#F4EFE6'], ['#161616', '#E6DFD0'], ['#595959', '#FFFFFF'],
+    ['#666666', '#FFFFFF'], ['#666666', '#F4EFE6'],
+    ['#F4EFE6', '#161616'], ['#F4EFE6', '#333333']]) {
     assert.ok(ratio(fg, bg) >= 4.5, fg + ' on ' + bg);
   }
   assert.ok(html.includes('.hero h1{color:var(--ink)'));
@@ -195,8 +195,8 @@ test('preview 12 hero contrast: no dark-on-dark or light-on-light', () => {
   assert.ok(html.includes('.console{color:var(--ink);background:#F4EFE6'));
   // Mobile signup: white text only on coffee, never on btn-white.
   assert.ok(html.includes(
-    '.mobile-menu .mobile-signup{background:#35291F;' +
-    'border-color:#35291F;color:#F4EFE6}'));
+    '.mobile-menu .mobile-signup{background:#161616;' +
+    'border-color:#161616;color:#F4EFE6}'));
   assert.ok(!/chatbot/i.test(html), 'chatbot removed');
 });
 

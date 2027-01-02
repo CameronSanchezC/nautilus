@@ -112,9 +112,9 @@ test('trust: privacy, security, limits, no invented certification', () => {
   }
 });
 
-test('warm palette and pricing preserved, no em dashes', () => {
-  for (const tone of ['--cream:#F4EFE6', '--sand:#E5D8C5',
-    '--brown:#76563F', '--espresso:#35291F', '--taupe:#A58A70']) {
+test('white/black/cream palette and pricing preserved, no em dashes', () => {
+  for (const tone of ['--cream:#F4EFE6', '--sand:#E6DFD0',
+    '--brown:#333333', '--espresso:#161616', '--taupe:#A39C8D']) {
     assert.ok(html.includes(tone), tone);
   }
   for (const fact of ['20 scans included', 'data-price="starter">$49',

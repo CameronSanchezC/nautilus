@@ -202,7 +202,7 @@ test('company popup solid, --surface defined light and dark', () => {
     path.join(__dirname, '..', 'public', 'dashboard.html'), 'utf8');
   for (const page of [admin, dash]) {
     assert.ok(page.includes('--card:#F4EFE6;--surface:#F4EFE6;'));
-    assert.ok(page.includes('--card:#2B211A;--surface:#2B211A;'));
+    assert.ok(page.includes('--card:#1C1C1C;--surface:#1C1C1C;'));
     assert.ok(page.includes(
       'z-index:300;background:var(--card);opacity:1;' +
       'backdrop-filter:none;-webkit-backdrop-filter:none;'),

@@ -17,24 +17,25 @@ const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 
 test('landing shows a Free card in a responsive 4-card grid', () => {
   const html = read('public/index.html');
-  const grid = html.slice(html.indexOf('<div class="price-grid">'),
+  const grid = html.slice(html.indexOf('<div class="price-grid"'),
     html.indexOf('<p id="pricing-note">'));
   assert.strictEqual((grid.match(/class="price[ "]/g) || []).length, 4, 'four cards');
   for (const line of [
     '<div class="tier">Free</div>',
     '$0<span> / month</span>',
-    '20 checks included',
-    'Dashboard photo checks',
+    '20 scans included',
+    'Dashboard photo scans',
     'No integrations or API',
     'id="free-plan-btn" href="/signup">Start free</a>',
-    '>1,000</span> checks included',
-    '>5,000</span> checks included',
+    '>1,000</span> scans included',
+    '>5,000</span> scans included',
   ]) assert.ok(grid.includes(line), line);
   assert.ok(grid.indexOf('>Free</div>') < grid.indexOf('>Starter</div>'),
     'Free card first');
   assert.ok(html.includes('.price-grid{display:grid;grid-template-columns:repeat(4,1fr)'));
   assert.ok(html.includes('@media(max-width:1100px) and (min-width:901px){.price-grid{grid-template-columns:repeat(2,1fr)}}'));
-  assert.ok(html.includes('@media(max-width:640px){.price-grid{grid-template-columns:1fr}}'));
+  assert.ok(html.includes('.price-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory'));
+  assert.ok(html.includes('.price{flex:0 0 86%;scroll-snap-align:start}'));
   assert.ok(!html.includes('\u2014'), 'no em dash');
 });
 
@@ -154,7 +155,7 @@ test('server enforces the gate for free and admin accounts, paid access works', 
     assert.match(r.data.error, /paid plans/, label);
   };
 
-  // --- Free user: integrations locked, dashboard check allowed ---
+  // --- Free user: integrations locked, dashboard scan allowed ---
   const free = await signup('free@example.com');
   assert.strictEqual(free.data.user.plan, 'free');
   assert.strictEqual(free.data.user.integrationsAccess, false);

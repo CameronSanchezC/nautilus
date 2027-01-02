@@ -363,15 +363,15 @@ test('closed sidebar and drawer cast no shadow at screen edges', () => {
     assert.ok(tail.length > 0, 'closed-drawer block is last');
     assert.ok(tail.includes('.drawer{box-shadow:none;visibility:hidden;'));
     assert.ok(tail.includes(
-      '.drawer.open{box-shadow:-24px 0 60px rgba(53,41,31,.22);visibility:visible;'));
+      '.drawer.open{box-shadow:-24px 0 60px rgba(22,22,22,.22);visibility:visible;'));
     assert.ok(tail.includes('.drawer-scrim{visibility:hidden}'));
     assert.ok(tail.includes('.drawer-scrim.open{visibility:visible}'));
     assert.ok(tail.includes(' .sidebar{box-shadow:none;visibility:hidden;'));
     assert.ok(tail.includes(
-      ' .sidebar.open{box-shadow:24px 0 60px rgba(53,41,31,.22);visibility:visible;'));
+      ' .sidebar.open{box-shadow:24px 0 60px rgba(22,22,22,.22);visibility:visible;'));
     // Scrim closed state stays inert in the base rule.
     assert.ok(html.includes(
-      '.drawer-scrim{position:fixed;inset:0;background:rgba(53,41,31,.42);opacity:0;pointer-events:none;'));
+      '.drawer-scrim{position:fixed;inset:0;background:rgba(22,22,22,.42);opacity:0;pointer-events:none;'));
     // No body gradient: one flat background.
     assert.ok(!/body\{[^}]*gradient/.test(html));
   }

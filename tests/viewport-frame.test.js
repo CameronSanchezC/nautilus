@@ -25,7 +25,7 @@ test('dashboard and admin theme color matches bg in both modes', () => {
   for (const f of ['dashboard.html', 'admin.html']) {
     const s = fs.readFileSync(path.join(pub, f), 'utf8');
     assert.ok(s.includes('media="(prefers-color-scheme: light)" content="#FFFFFF"'), f);
-    assert.ok(s.includes('media="(prefers-color-scheme: dark)" content="#241A13"'), f);
+    assert.ok(s.includes('media="(prefers-color-scheme: dark)" content="#0D0D0D"'), f);
     // Manual night-mode choice syncs the browser chrome too.
     assert.ok(s.includes('meta[name="theme-color"]'), f + ' sync');
     assert.ok(s.includes('header{background:var(--bg);backdrop-filter:none'), f + ' solid header');
@@ -40,7 +40,7 @@ test('every page top is white in light mode', () => {
   // No brown or cool-gray browser chrome / overscroll on any page.
   for (const f of pages) {
     const s = fs.readFileSync(path.join(pub, f), 'utf8');
-    assert.ok(!s.includes('content="#35291F"'), f + ' brown theme');
+    assert.ok(!s.includes('content="#161616"'), f + ' brown theme');
     assert.ok(!s.includes('#f4f5f3'), f + ' gray theme');
     assert.ok(!s.includes('html{background:#35291F'), f + ' brown overscroll');
   }

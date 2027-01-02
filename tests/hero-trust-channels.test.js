@@ -92,7 +92,7 @@ test('use-case card titles use the same bold as other cards', () => {
   assert.ok(!index.includes('.row-item h3,.step h3{'));
   assert.ok(index.includes(
     '.row-item .kicker{justify-self:start;padding-top:8px;font-size:12px;' +
-    'letter-spacing:.01em;text-transform:none;font-weight:600;color:#76563F}'));
+    'letter-spacing:.01em;text-transform:none;font-weight:600;color:#333333}'));
 });
 
 test('demo copy is trimmed to one line', () => {

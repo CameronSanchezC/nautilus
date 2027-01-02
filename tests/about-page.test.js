@@ -22,7 +22,7 @@ test('about page is white ground with cream cards', () => {
   assert.ok(!about.includes('Book a demo'));
   assert.ok(about.includes('.founder{margin-top:56px;background:#F4EFE6;'));
   assert.ok(about.includes(
-    '.btn-primary{background:#35291F;color:#F4EFE6;'));
+    '.btn-primary{background:#161616;color:#F4EFE6;'));
   assert.ok(about.includes('border-radius:9px'));
   assert.ok(!/forensic/i.test(about));
   assert.ok(!about.includes('—'), 'no em dashes in product copy');

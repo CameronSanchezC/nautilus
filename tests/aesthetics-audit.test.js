@@ -48,7 +48,7 @@ test('about and plans match landing width and heading weight', () => {
   }
   const plans = read('plans.html');
   assert.ok(plans.includes('.plan-name{font-size:13px;letter-spacing:.01em;text-transform:none'));
-  assert.ok(plans.includes('.growth-col{background:#E5D8C5}'));
+  assert.ok(plans.includes('.growth-col{background:#E6DFD0}'));
   assert.ok(plans.includes('.group-row th{font-size:13px;letter-spacing:.01em;text-transform:none'));
 });
 
@@ -78,25 +78,25 @@ test('top 4: black hoodie, no Live demo nav, flow order, label floor', () => {
   assert.ok(html.includes('Available'), 'available glow copy kept');
   for (const rule of [
     '.console-frame span{font-size:12.5px;font-weight:600}',
-    '.evidence-title,.next-step .lbl{font-size:12.5px;font-weight:700;color:#5F4E3E}',
+    '.evidence-title,.next-step .lbl{font-size:12.5px;font-weight:700;color:#595959}',
     '.verdict-stamp{font-size:12.5px;font-weight:700}',
-    '.price .tier{font-size:13px;color:#5F4E3E}',
-    '.slider-meta{font-size:12.5px;font-weight:600;color:#DED0BB}',
-    '.trust-block p,.channel-card p{font-size:15px;color:#5F4E3E}',
-    '.footer-base{font-size:14px;color:#DED0BB}',
+    '.price .tier{font-size:13px;color:#595959}',
+    '.slider-meta{font-size:12.5px;font-weight:600;color:#DDD6C6}',
+    '.trust-block p,.channel-card p{font-size:15px;color:#595959}',
+    '.footer-base{font-size:14px;color:#DDD6C6}',
   ]) assert.ok(html.includes(rule), rule);
 });
 
 
-test('score hierarchy: one neon-espresso 85, no duplicate pill', () => {
+test('score hierarchy: one glowing black 85, no duplicate pill', () => {
   const html = read('index.html');
   assert.ok(!html.includes('console-risk'), 'duplicate pill class gone');
   assert.ok(!html.includes('Risk 85'), 'duplicate Risk 85 copy gone');
   assert.ok(html.includes('<span class="vc-risk"><strong>85</strong>risk score / 100</span>'));
   for (const rule of [
     '.console-verdict .vc-top{gap:14px}',
-    '.console-verdict .vc-risk{display:inline-flex;align-items:baseline;gap:6px;font-size:14px;line-height:1;color:#5F4E3E}',
-    '.console-verdict .vc-risk strong{font-size:34px;line-height:1;font-weight:700;letter-spacing:-.03em;color:#35291F;margin-right:0;text-shadow:0 0 10px rgba(201,138,74,.38),0 0 22px rgba(118,86,63,.28),0 1px 0 rgba(255,255,255,.65)}',
+    '.console-verdict .vc-risk{display:inline-flex;align-items:baseline;gap:6px;font-size:14px;line-height:1;color:#595959}',
+    '.console-verdict .vc-risk strong{font-size:34px;line-height:1;font-weight:700;letter-spacing:-.03em;color:#161616;margin-right:0;text-shadow:0 0 10px rgba(201,138,74,.38),0 0 22px rgba(201,138,74,.28),0 1px 0 rgba(255,255,255,.65)}',
     '.console-verdict .stamp{color:#FFFFFF;background:#A83232;border-color:#A83232;padding:7px 15px;font-size:13px;box-shadow:0 6px 16px rgba(168,50,50,.28)}',
     'black-hoodie-concrete-claim-photo-v3.jpg',
   ]) assert.ok(html.includes(rule), rule);
@@ -105,16 +105,16 @@ test('score hierarchy: one neon-espresso 85, no duplicate pill', () => {
 test('demo report: cream card, verdict once, separated risk meter', () => {
   const html = read('index.html');
   for (const rule of [
-    '#checker .report-card{flex:1;width:100%;background:linear-gradient(180deg,#F8F2E7,#F4EFE6);color:#35291F;border:1px solid rgba(201,138,74,.55);border-radius:20px;padding:22px;box-shadow:0 0 0 1px rgba(53,41,31,.16),0 0 30px rgba(201,138,74,.24)',
+    '#checker .report-card{flex:1;width:100%;background:linear-gradient(180deg,#F8F2E7,#F4EFE6);color:#161616;border:1px solid rgba(201,138,74,.55);border-radius:20px;padding:22px;box-shadow:0 0 0 1px rgba(22,22,22,.16),0 0 30px rgba(201,138,74,.24)',
     '#checker .report-card .result-photo img{width:100%;height:230px;max-height:230px;object-fit:contain;background:#EFE7D8}',
     '#checker .report-card .result-photo figcaption{background:transparent;padding:10px 0 0}',
     '#checker .report-card .result-photo-actions button{border-radius:9px;',
     '.report-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}',
     '#checker .report-card .verdict-stamp{margin:0;padding:8px 14px;border-radius:999px;font-size:13px;line-height:1.2}',
-    '#checker .report-card .risk .num{font-size:52px;line-height:.95;font-weight:700;letter-spacing:-.04em;color:#35291F;text-shadow:0 0 10px rgba(201,138,74,.38)',
+    '#checker .report-card .risk .num{font-size:52px;line-height:.95;font-weight:700;letter-spacing:-.04em;color:#161616;text-shadow:0 0 10px rgba(201,138,74,.38)',
     '.risk-track{position:relative;height:10px;border-radius:999px;background:linear-gradient(90deg,#D8C7AE,#C98A4A 58%,#A83232)',
-    '.risk-scale{display:flex;justify-content:space-between;gap:16px;margin-top:9px;font-size:12.5px;font-weight:600;color:#5F4E3E}',
-    '#checker .report-card .evidence-list li{background:transparent;border:none;border-top:1px solid #E5D8C5;',
+    '.risk-scale{display:flex;justify-content:space-between;gap:16px;margin-top:9px;font-size:12.5px;font-weight:600;color:#595959}',
+    '#checker .report-card .evidence-list li{background:transparent;border:none;border-top:1px solid #E6DFD0;',
     '#checker .report-card .copy-reply{border-radius:9px;',
     "'<article class=\"report-card\" aria-label=\"Scan report: ' + esc(label) + '\">'",
     "'<div class=\"report-top\"><h3 class=\"verdict-stamp ' + stamp + '\">' + esc(label) + '</h3>'",
@@ -196,28 +196,28 @@ test('demo nesting flattened: one surface per side, divider rows', () => {
     '#checker .verdict-col{background:transparent;border:none;box-shadow:none;padding:0}',
     '#checker .verdict-box{background:transparent;border:none;box-shadow:none;padding:0}',
     '#checker .report-card .result-photo{border:none;border-radius:0;background:transparent;box-shadow:none}',
-    '#checker .report-card .next-step{background:transparent;border:none;border-top:1px solid #E5D8C5;',
-    '#checker .report-card .reply-box{background:transparent;border:none;border-top:1px solid #E5D8C5;',
+    '#checker .report-card .next-step{background:transparent;border:none;border-top:1px solid #E6DFD0;',
+    '#checker .report-card .reply-box{background:transparent;border:none;border-top:1px solid #E6DFD0;',
     '.checker-card{min-width:0;max-width:100%;background:#F4EFE6;',
     '#checker .drop{position:relative;',
   ]) assert.ok(html.includes(rule), rule);
 });
 
-test('Growth card is warm ombre on homepage and plans', () => {
+test('Growth card is amber ombre on homepage and plans', () => {
   const ombre = 'linear-gradient(165deg,#2E2119 0%,#46362A 36%,#76563F 74%,#A97C50 118%)';
   const html = read('index.html');
   assert.ok(html.includes('.price.featured{background:' + ombre));
   assert.ok(html.includes('0 0 34px rgba(201,138,74,.28)'));
-  assert.ok(html.includes('.price.featured .btn{background:#F8F2E7;color:#35291F'));
+  assert.ok(html.includes('.price.featured .btn{background:#F8F2E7;color:#161616'));
   const plans = read('plans.html');
   assert.ok(plans.includes('thead th.growth-col{background:' + ombre));
   assert.ok(plans.includes('.mobile-plan.growth{background:' + ombre));
-  assert.ok(plans.includes('.growth-col{background:linear-gradient(180deg,#F1E6D2,#E5D8C5)}'));
+  assert.ok(plans.includes('.growth-col{background:linear-gradient(180deg,#F1E6D2,#E6DFD0)}'));
   // Hero scan CTA matches Growth ombre; header Start free stays solid.
   assert.ok(html.includes('<a class="btn btn-dark hero-scan-cta" href="#demo">Start a free scan</a>'));
   assert.ok(html.includes('.hero-ctas .btn.hero-scan-cta{background:' + ombre + ';color:#F8F2E7'));
   assert.ok(html.includes('.hero-ctas .btn.hero-scan-cta:hover:not([disabled]){background:linear-gradient(165deg,#3A2B20'));
   assert.ok(html.includes('.hero-ctas .btn.hero-scan-cta:focus-visible{outline:3px solid rgba(201,138,74,.75)'));
-  assert.ok(html.includes('.btn-primary,.btn-dark{background:#35291F;color:#F4EFE6;border:1px solid #35291F}'));
+  assert.ok(html.includes('.btn-primary,.btn-dark{background:#161616;color:#F4EFE6;border:1px solid #161616}'));
   assert.ok(html.includes('<a class="btn btn-primary" href="/signup">Start free</a>'));
 });

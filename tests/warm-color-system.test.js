@@ -1,4 +1,5 @@
-// Warm color & button brief: cream/sand/brown/espresso/taupe/white
+// White/black/cream palette: white grounds, black text/buttons,
+// cream cards, amber ombre only on hero CTA + Growth.
 // across landing, pricing, dashboard, and admin. Status colors stay
 // functional only; no navy/teal brand palette remains on these surfaces.
 const test = require('node:test');
@@ -20,33 +21,33 @@ const ratio = (a, b) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-test('warm tokens and button hierarchy on every surface', () => {
+test('white/black/cream tokens and button hierarchy on every surface', () => {
   for (const f of surfaces) {
     const html = read(f);
-    for (const token of ['--cream:#F4EFE6', '--sand:#E5D8C5',
-      '--sand-hover:#D8C6AE', '--brown:#76563F', '--espresso:#35291F',
-      '--taupe:#A58A70', '--white:#FFFFFF',
+    for (const token of ['--cream:#F4EFE6', '--sand:#E6DFD0',
+      '--sand-hover:#D9D2C0', '--brown:#333333', '--espresso:#161616',
+      '--taupe:#A39C8D', '--white:#FFFFFF',
       '--status-low-bg:#DDF4EA', '--status-low-text:#176B48',
       '--status-review-bg:#FFF0D9', '--status-review-text:#925A12',
       '--status-high-bg:#FCE5E5', '--status-high-text:#A83232']) {
       assert.ok(html.includes(token), f + ' ' + token);
     }
-    // Primary espresso/cream, hover brown; secondary outlined taupe;
-    // tertiary sand; dark-section cream; muted disabled; 9px radius.
+    // Primary black/cream, hover charcoal; secondary outlined;
+    // tertiary pale cream; dark-section cream; muted disabled; 9px radius.
     for (const rule of [
       '.btn{border-radius:9px;font-weight:600',
       'transition:background-color .18s ease,color .18s ease,border-color .18s ease',
-      '.btn-primary,.btn-dark{background:#35291F;color:#F4EFE6;border:1px solid #35291F}',
-      'background:#76563F;border-color:#76563F;color:#F4EFE6',
-      '.btn-white,.btn-light{background:#F4EFE6;color:#35291F;border:1px solid #A58A70}',
-      '.btn-ghost{background:#FFFFFF;color:#35291F;border:1px solid #A58A70}',
-      '.btn-ghost:hover:not([disabled]){background:#E5D8C5',
-      '.btn-tertiary{background:#E5D8C5;color:#35291F;border:1px solid #E5D8C5}',
-      '.btn-tertiary:hover:not([disabled]){background:#D8C6AE',
+      '.btn-primary,.btn-dark{background:#161616;color:#F4EFE6;border:1px solid #161616}',
+      'background:#333333;border-color:#333333;color:#F4EFE6',
+      '.btn-white,.btn-light{background:#F4EFE6;color:#161616;border:1px solid #A39C8D}',
+      '.btn-ghost{background:#FFFFFF;color:#161616;border:1px solid #A39C8D}',
+      '.btn-ghost:hover:not([disabled]){background:#E6DFD0',
+      '.btn-tertiary{background:#E6DFD0;color:#161616;border:1px solid #E6DFD0}',
+      '.btn-tertiary:hover:not([disabled]){background:#D9D2C0',
       '.btn-outline{background:transparent;color:#F4EFE6',
-      '.btn[disabled],.btn:disabled{background:#EFE7D8;color:#8A7967',
+      '.btn[disabled],.btn:disabled{background:#EFE7D8;color:#7A766C',
       'cursor:not-allowed',
-      ':focus-visible{outline:3px solid rgba(118,86,63,.65);outline-offset:2px}',
+      ':focus-visible{outline:3px solid rgba(180,120,40,.9);outline-offset:2px}',
     ]) assert.ok(html.includes(rule), f + ' ' + rule);
     // No navy/teal brand palette left behind.
     const lower = html.toLowerCase();
@@ -60,14 +61,14 @@ test('warm tokens and button hierarchy on every surface', () => {
 
 test('warm pairings and status colors pass WCAG AA', () => {
   for (const [fg, bg] of [
-    ['#F4EFE6', '#35291F'], // primary
-    ['#F4EFE6', '#76563F'], // primary hover
-    ['#35291F', '#F4EFE6'], // secondary / dark-section
-    ['#35291F', '#FFFFFF'], // secondary
-    ['#35291F', '#E5D8C5'], // tertiary / secondary hover
-    ['#35291F', '#D8C6AE'], // tertiary hover
-    ['#776552', '#F4EFE6'], // muted text on cream
-    ['#776552', '#FFFFFF'], // muted text on white
+    ['#F4EFE6', '#161616'], // primary
+    ['#F4EFE6', '#333333'], // primary hover
+    ['#161616', '#F4EFE6'], // secondary / dark-section
+    ['#161616', '#FFFFFF'], // secondary
+    ['#161616', '#E6DFD0'], // tertiary / secondary hover
+    ['#161616', '#D9D2C0'], // tertiary hover
+    ['#666666', '#F4EFE6'], // muted text on cream
+    ['#666666', '#FFFFFF'], // muted text on white
     ['#176B48', '#DDF4EA'], // low risk
     ['#925A12', '#FFF0D9'], // needs review
     ['#A83232', '#FCE5E5'], // high risk
@@ -79,14 +80,14 @@ test('app surfaces keep sand tertiary, danger, and warm dark mode', () => {
   for (const f of ['dashboard.html', 'admin.html']) {
     const html = read(f);
     for (const rule of [
-      '--btn-bg:#35291F;--btn-text:#F4EFE6;--btn-border:#35291F',
-      '.btn-xs{background:#E5D8C5;color:#35291F',
+      '--btn-bg:#161616;--btn-text:#F4EFE6;--btn-border:#161616',
+      '.btn-xs{background:#E6DFD0;color:#161616',
       '.btn-danger{background:#FFFFFF;color:#A83232;border:1px solid #A83232}',
       '.side-item{border-radius:9px}',
-      '.side-item.active{background:#EFE7D8;color:#35291F}',
+      '.side-item.active{background:#EFE7D8;color:#161616}',
       'html[data-theme="dark"] .btn-primary',
-      'background:#F4EFE6;color:#35291F;border-color:#F4EFE6',
-      '--bg:#241A13', '--card:#2B211A',
+      'background:#F4EFE6;color:#161616;border-color:#F4EFE6',
+      '--bg:#0D0D0D', '--card:#1C1C1C',
     ]) assert.ok(html.includes(rule), f + ' ' + rule);
   }
 });
@@ -128,7 +129,7 @@ test('inverted scheme: pure white grounds, cream cards', () => {
       '.panel,.card,.a-card,.health-strip{background:#F4EFE6;',
       'media="(prefers-color-scheme: light)" content="#FFFFFF"',
       // Dark mode is unchanged.
-      '--bg:#241A13', '--card:#2B211A',
+      '--bg:#0D0D0D', '--card:#1C1C1C',
     ]) assert.ok(html.includes(rule), f + ' ' + rule);
     assert.ok(!html.includes(':root{--bg:#F4EFE6'), f + ' cream ground gone');
     assert.ok(!html.includes('#FDFBF7'), f + ' off-white card gradient gone');
@@ -144,4 +145,53 @@ test('inverted scheme: pure white grounds, cream cards', () => {
     // Group header band stays white inside the cream table card.
     '.group-row th{background:#FFFFFF;',
   ]) assert.ok(plans.includes(rule), 'plans.html ' + rule);
+});
+
+test('no dominant brown: amber ombre only on hero CTA and Growth', () => {
+  const browns = ['#35291f', '#241a13', '#46362a', '#2e2119', '#76563f',
+    '#5f4e3e', '#776552', '#a58a70', '#e5d8c5', '#d8c6ae', '#ded0bb',
+    '#cbb99f', '#6b4e38', '#5c4230', '#453628', '#2b211a'];
+  const files = fs.readdirSync(pub).filter((f) => f.endsWith('.html'));
+  for (const f of files) {
+    // Strip the sanctioned amber ombre gradients before checking.
+    const stripped = read(f).replace(
+      /linear-gradient\([^)]*#A97C50[^)]*\)/gi, '').toLowerCase();
+    for (const brown of browns) {
+      assert.ok(!stripped.includes(brown), f + ' still has brown ' + brown);
+    }
+  }
+  const email = fs.readFileSync(
+    path.join(__dirname, '..', 'lib', 'email.js'), 'utf8').toLowerCase();
+  for (const brown of browns) {
+    assert.ok(!email.includes(brown), 'email.js still has brown ' + brown);
+  }
+  // Ombre appears exactly twice per page: hero CTA + Growth on the
+  // landing page, Growth desktop + mobile on plans.
+  for (const f of ['index.html', 'plans.html']) {
+    const count = (read(f).match(/#A97C50/g) || []).length;
+    assert.strictEqual(count, 2, f + ' ombre count');
+  }
+});
+
+test('auth and legal surfaces carry no teal/slate palette', () => {
+  for (const f of ['login.html', 'signup.html', 'forgot-password.html',
+    'reset-password.html', 'magic-login.html', 'verify-email.html',
+    'confirm-email.html', 'accept-invite.html', 'two-factor-setup.html',
+    'privacy.html', 'terms.html', 'refunds.html']) {
+    const lower = read(f).toLowerCase();
+    for (const gone of ['#08131a', '#2e5a5e', '#1d4044', '#33454b',
+      '#3c4c51', '#5a6a6e', '#7fb5b0']) {
+      assert.ok(!lower.includes(gone), f + ' still has ' + gone);
+    }
+    assert.ok(lower.includes('--card:#f4efe6'), f + ' cream card');
+  }
+});
+
+test('small-text contrast pairs meet AA on white and cream', () => {
+  for (const [fg, bg] of [['#161616', '#FFFFFF'], ['#161616', '#F4EFE6'],
+    ['#595959', '#FFFFFF'], ['#595959', '#F4EFE6'],
+    ['#666666', '#FFFFFF'], ['#F4EFE6', '#161616'],
+    ['#F4EFE6', '#333333'], ['#DDD6C6', '#161616']]) {
+    assert.ok(ratio(fg, bg) >= 4.5, fg + ' on ' + bg + ' = ' + ratio(fg, bg));
+  }
 });
