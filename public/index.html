@@ -58,7 +58,7 @@
 <meta property="og:image" content="https://nautiluscx.com/assets/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Customer claim photo of a cream hoodie with loose stitching, reviewed by Nautilus">
+<meta property="og:image:alt" content="Customer claim photo of a black hoodie with loose stitching, reviewed by Nautilus">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Nautilus | Verify AI-edited damage claim photos">
 <meta name="twitter:description" content="Nautilus verifies customer damage claim photos for signs of AI generation or editing, giving e-commerce support teams evidence to review before refunding. 20 free scans a month.">
@@ -818,7 +818,7 @@ nav.main a:hover,.demo-link:hover{color:var(--ink);text-decoration-color:var(--b
 .console-frame{position:absolute;left:50%;top:50%;width:46%;aspect-ratio:4/3;transform:translate(-50%,-50%);border:2px solid var(--ink)}
 .console-frame span{position:absolute;top:-22px;left:0;font-size:10px;letter-spacing:.02em;color:var(--ink);white-space:nowrap}
 .console-verdict .vc-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.console-verdict .stamp{color:var(--brown-deep);background:var(--sand-soft);border-color:rgba(118,86,63,.4)}
+.console-verdict .stamp{color:#FFFFFF;background:#A83232;border-color:#A83232;padding:7px 15px;font-size:13px;box-shadow:0 6px 16px rgba(168,50,50,.28)}
 .console-verdict .vc-risk{font-size:14px;color:#5F4E3E}
 .console-verdict .vc-risk strong{font-size:28px;font-weight:350;color:var(--ink);margin-right:4px}
 .console-verdict p{margin-top:12px;font-size:14.5px;line-height:1.55;color:#5F4E3E}
@@ -884,7 +884,7 @@ input[type="range"]{accent-color:#76563F}
 .plan-tabs,.plan-tab,.plan-pill,.photo-actions button,.result-photo-actions button,.copy-reply,.drop-browse,table.checks-table .scan-detail-toggle,body.settings-open .btn{border-radius:9px}
 
 /* status stamps: functional colors only */
-.stamp,.verdict-stamp.edited,.verdict-stamp.generated{background:#FCE5E5;color:#A83232;border-color:#A83232}
+.stamp,.verdict-stamp.edited,.verdict-stamp.generated{background:#A83232;color:#FFFFFF;border-color:#A83232;box-shadow:0 6px 16px rgba(168,50,50,.28)}
 .verdict-stamp.real{background:#DDF4EA;color:#176B48;border-color:#176B48}
 .verdict-stamp.uncertain{background:#FFF0D9;color:#925A12;border-color:#925A12}
 .mobile-menu .mobile-signup{background:#35291F;border-color:#35291F;color:#F4EFE6}
@@ -1198,6 +1198,27 @@ footer h4{font-size:13px}
 .console-frame{left:24%;top:50%;width:52%;aspect-ratio:2/1;transform:none;border:2px solid #35291F;border-radius:6px;box-shadow:0 0 0 1px rgba(255,255,255,.65)}
 .console-frame span{top:-13px;left:10px;background:#35291F;color:#F4EFE6;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:650;letter-spacing:.01em}
 @media(max-width:560px){.console-frame{left:18%;top:48%;width:64%}}
+
+/* top-4 aesthetic fixes: label floor, contrast, weight system (Jan 1 2027) */
+.console-frame span{font-size:12.5px;font-weight:600}
+.console-reply span,.walk-reply span{font-size:12.5px;font-weight:700;color:#5F4E3E}
+.evidence-title,.next-step .lbl{font-size:12.5px;font-weight:700;color:#5F4E3E}
+.verdict-stamp{font-size:12.5px;font-weight:700}
+.checker-step{font-size:13px;font-weight:700;color:#5F4E3E}
+.claim-label .optional{font-size:12.5px}
+.price .tier{font-size:13px;color:#5F4E3E}
+.slider-meta{font-size:12.5px;font-weight:600;color:#DED0BB}
+footer h4{font-size:13px}
+.footer-base{font-size:14px;color:#DED0BB}
+.trust-block p,.channel-card p{font-size:15px;color:#5F4E3E}
+.drop-sub,.checker-note{font-size:14.5px;color:#5F4E3E}
+.result-photo figcaption{color:#5F4E3E}
+.scan-steps li{color:#CBB99F}
+.scan-time{font-weight:600}
+.trust-card h2,.trust-block h3,.channels-head .channels-label,.channel-card h3,.privacy-card h3{font-weight:600}
+.faq-q{font-weight:600}
+.channels{padding:56px 0 8px}
+#crm{padding-top:40px}
 </style>
 </head>
 <body>
@@ -1213,7 +1234,6 @@ footer h4{font-size:13px}
       <a href="#faq">FAQ</a>
     </nav>
     <div class="header-cta">
-      <a class="demo-link" href="#demo">Live demo</a>
       <a class="demo-link" id="auth-link" href="/login">Log in</a>
       <a class="btn btn-primary" href="/signup">Start free</a>
     </div>
@@ -1227,7 +1247,6 @@ footer h4{font-size:13px}
       <a href="#problem">The problem</a>
       <a href="#how">How it works</a>
       <a href="#crm">Integrations</a>
-      <a href="#demo">Live demo</a>
       <a href="#use-cases">Use cases</a>
       <a href="#pricing">Pricing</a>
       <a href="/plans">Compare plans</a>
@@ -1254,7 +1273,7 @@ footer h4{font-size:13px}
       <div class="console reveal" aria-label="Illustrative Nautilus scan report">
         <div class="console-top"><span>Illustrative scan report &middot; damage photo</span><span class="console-risk">Risk 85</span></div>
         <div class="console-main">
-          <div class="console-photo"><img src="/assets/apparel-claim-photo.jpg" alt="Customer photo of a cream hoodie with loose stitching at the pocket seam" width="960" height="960" loading="eager" fetchpriority="high" decoding="async"><span class="console-frame" aria-hidden="true"><span>edited region</span></span></div>
+          <div class="console-photo"><img src="/assets/black-hoodie-claim-photo.jpg" alt="Customer photo of a black hoodie with loose stitching at the pocket seam" width="960" height="960" loading="eager" fetchpriority="high" decoding="async"><span class="console-frame" aria-hidden="true"><span>edited region</span></span></div>
           <div class="console-verdict">
             <div class="vc-top"><span class="stamp">Likely AI-edited</span><span class="vc-risk"><strong>85</strong>risk score / 100</span></div>
             <p><strong>Loose threads cross the pocket seam.</strong> The hoodie looks real. The stitching damage may have been digitally added.</p>
@@ -1296,37 +1315,6 @@ footer h4{font-size:13px}
       <div class="trust-foot">
         <strong>Evidence, not proof.</strong>
         <span>Review the findings. Understand the signals. Keep the final decision in your team&rsquo;s hands.</span>
-      </div>
-    </div>
-  </div>
-</div>
-
-
-<div class="channels seam" aria-label="Where Nautilus works">
-  <div class="wrap">
-    <div class="channels-head">
-      <h2 class="channels-label">Works where claims land</h2>
-    </div>
-    <div class="channels-grid">
-      <div class="channel-card reveal">
-        <span class="channel-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="3" y="13" width="4" height="6" rx="2"/><rect x="17" y="13" width="4" height="6" rx="2"/><path d="M19 19a3 3 0 0 1-3 2h-3"/></svg></span>
-        <h3>Help desk</h3>
-        <p>Review the evidence without leaving the ticket.</p>
-      </div>
-      <div class="channel-card reveal">
-        <span class="channel-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg></span>
-        <h3>API</h3>
-        <p>Send a photo and claim. Get the evidence back.</p>
-      </div>
-      <div class="channel-card reveal">
-        <span class="channel-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg></span>
-        <h3>Dashboard</h3>
-        <p>Run scans and review history in one place.</p>
-      </div>
-      <div class="channel-card reveal">
-        <span class="channel-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16"/><circle cx="12" cy="14.5" r="3.4"/><path d="m9.6 12.1 4.8 4.8"/></svg></span>
-        <h3>Nothing changes for customers</h3>
-        <p>They keep using your normal claim flow.</p>
       </div>
     </div>
   </div>
@@ -1423,6 +1411,50 @@ footer h4{font-size:13px}
   </div>
 </section>
 
+<div class="channels seam" aria-label="Where Nautilus works">
+  <div class="wrap">
+    <div class="channels-head">
+      <h2 class="channels-label">Works where claims land</h2>
+      <p>Help desk, API, or dashboard. Same report either way.</p>
+    </div>
+    <div class="channels-grid">
+      <div class="channel-card reveal">
+        <span class="channel-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="3" y="13" width="4" height="6" rx="2"/><rect x="17" y="13" width="4" height="6" rx="2"/><path d="M19 19a3 3 0 0 1-3 2h-3"/></svg></span>
+        <h3>Help desk</h3>
+        <p>Review the evidence without leaving the ticket.</p>
+      </div>
+      <div class="channel-card reveal">
+        <span class="channel-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg></span>
+        <h3>API</h3>
+        <p>Send a photo and claim. Get the evidence back.</p>
+      </div>
+      <div class="channel-card reveal">
+        <span class="channel-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg></span>
+        <h3>Dashboard</h3>
+        <p>Run scans and review history in one place.</p>
+      </div>
+      <div class="channel-card reveal">
+        <span class="channel-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16"/><circle cx="12" cy="14.5" r="3.4"/><path d="m9.6 12.1 4.8 4.8"/></svg></span>
+        <h3>Nothing changes for customers</h3>
+        <p>They keep using your normal claim flow.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section id="crm" class="sec-light seam">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <h2>In the ticket, not another tab.</h2>
+      <p>Help desk integration and API are available on paid plans.</p>
+    </div>
+    <div class="crm-list">
+      <div class="crm-row crm-live reveal"><h3>Help desk</h3><span class="soon live">Available</span><p>Available today in Gorgias. Connect from your dashboard. Each scanned photo adds a private note and tag. <strong>Only damage claims scanned. No wasted scans, no customer photos touched otherwise.</strong></p></div>
+      <div class="crm-row crm-live reveal"><h3>API</h3><span class="soon live">Available</span><p>Send a claim photo from your own system. Get the scan report back: verdict, risk score, evidence indicators, and reply draft.</p></div>
+    </div>
+  </div>
+</section>
+
 <section id="use-cases" class="sec-white seam">
   <div class="wrap">
     <div class="sec-head reveal">
@@ -1434,19 +1466,6 @@ footer h4{font-size:13px}
       <div class="row-item reveal"><div class="kicker">Beauty and CPG</div><h3>Leaks, cracks, broken seals</h3><p>Label text, liquid behavior, and packaging edges are hard for image tools to keep consistent.</p></div>
       <div class="row-item reveal"><div class="kicker">Jewelry and accessories</div><h3>Broken clasps, scratched finishes</h3><p>Reflections and fine detail give edited damage away when they stop matching the piece.</p></div>
       <div class="row-item reveal"><div class="kicker">Electronics and home goods</h3><h3>Cracked screens, dented cases</h3><p>Screen glare, shadows, and scene geometry show whether the break belongs in the photo.</p></div>
-    </div>
-  </div>
-</section>
-
-<section id="crm" class="sec-light seam">
-  <div class="wrap">
-    <div class="sec-head reveal">
-      <h2>In the ticket, not another tab.</h2>
-      <p>Help desk integration and API are available on paid plans.</p>
-    </div>
-    <div class="crm-list">
-      <div class="crm-row crm-live reveal"><h3>Help desk</h3><span class="soon live">Available</span><p>Available today in Gorgias. Connect from your dashboard. Each scanned photo adds a private note and tag. <strong>Only damage claims scanned. No wasted scans, no customer photos touched otherwise.</strong></p></div>
-      <div class="crm-row crm-live reveal"><h3>API</h3><span class="soon live">Available</span><p>Send a claim photo from your own system. Get the scan report back: verdict, risk score, evidence indicators, and reply draft.</p></div>
     </div>
   </div>
 </section>
