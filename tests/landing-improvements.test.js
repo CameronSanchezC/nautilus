@@ -87,3 +87,24 @@ test('landing non-button labels are plain text, not pills', () => {
   }
   assert.ok(rule('.btn{').includes('border-radius:999px'));
 });
+
+test('how-it-works section is warm, with copy preserved', () => {
+  assert.ok(html.includes('<section id="how" class="sec-warm seam">'));
+  assert.ok(html.includes('<h2>We show our work. Then you decide.</h2>'));
+  assert.ok(html.includes('<p>Three scans. One clear verdict.</p>'));
+  const start = html.indexOf('.sec-warm{');
+  assert.notStrictEqual(start, -1);
+  assert.ok(html.includes('<section id="economics" class="sec-warm seam">'));
+  assert.ok(html.includes('<h2>Run your own numbers.</h2>'));
+  assert.ok(!html.includes('class="sec-teal seam"'));
+  const css = html.slice(start, html.indexOf('.sec-black{', start));
+  for (const tone of ['#2b211a', '#18120e', '#100c09', '#f6f0e6',
+    '#e6dac7', '#d8cbb8', '#a08e76', '#6f5b47']) {
+    assert.ok(css.includes(tone), tone);
+  }
+  for (const gone of ['#0e383c', '#16474b', '#0a2b2e', '#1f7a4d',
+    '#5cb887', '#d9a94e', '#0c2226', '#0a2428', '#6f9a91', '#7fc4d8',
+    'rgba(46,90,94', 'var(--sage)', 'var(--teal)', 'var(--green)']) {
+    assert.ok(!css.includes(gone), gone);
+  }
+});
