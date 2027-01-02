@@ -789,92 +789,6 @@ nav.main a:hover,.demo-link:hover{color:var(--ink);text-decoration-color:var(--b
 }
 @media(max-width:560px){.console{padding:20px}.console-top{gap:10px;font-size:10.5px}.console-main{grid-template-columns:1fr}.console-photo{aspect-ratio:4/3}.console-actions .btn{flex:1 1 100%}}
 
-/* landing chatbot: cream organic classic, Swiss coffee accent */
-.chatbot{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:90;font-family:var(--sans)}
-.chatbot-launch{position:relative;display:flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border:1px solid #DED0BB;border-radius:50%;background:#F4EFE6;color:var(--brown);box-shadow:0 8px 22px rgba(38,35,32,.16);cursor:pointer;transition:transform .18s var(--ease),box-shadow .25s var(--ease)}
-.chatbot-launch::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1px solid rgba(178,171,157,.28);opacity:0;transform:scale(.86);transition:opacity .25s var(--ease),transform .35s var(--ease);pointer-events:none}
-.chatbot-launch:hover{transform:translateY(-1px);box-shadow:0 14px 32px rgba(16,15,13,.42),inset 0 1px 0 rgba(250,247,240,.18)}
-.chatbot-launch:hover::after,.chatbot.open .chatbot-launch::after{opacity:1;transform:scale(1)}
-.chatbot-launch:active{transform:scale(.94)}
-.chatbot-launch .chatbot-mark{display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-style:italic;font-size:25px;line-height:1;text-shadow:none}
-.chatbot-panel{position:absolute;right:0;bottom:60px;width:min(372px,calc(100vw - 32px));height:min(620px,calc(100dvh - 96px));display:flex;flex-direction:column;overflow:hidden;isolation:isolate;border:1px solid #DED0BB;border-radius:24px;color:var(--ink);background:linear-gradient(180deg,#F4EFE6,#F4EFE6);background-color:#F4EFE6;box-shadow:0 20px 48px rgba(38,35,32,.18);opacity:0;visibility:hidden;transform:translateY(22px) scale(.955);transform-origin:calc(100% - 24px) 100%;pointer-events:none;transition:opacity .3s var(--ease),transform .42s cubic-bezier(.22,1.18,.32,1),visibility 0s linear .42s}
-.chatbot-panel::before{content:"";position:absolute;inset:-42% -28% auto;height:62%;z-index:-1;background:radial-gradient(50% 50% at 50% 50%,rgba(247,240,225,.5),transparent 70%);filter:blur(30px);opacity:.25;animation:chatbotGlow 12s ease-in-out infinite alternate;pointer-events:none}
-.chatbot-panel::after{content:"";position:absolute;inset:0;z-index:-1;background:none;pointer-events:none}
-@keyframes chatbotGlow{from{transform:translate3d(-2%,-1%,0) scale(1);opacity:.3}to{transform:translate3d(2%,2%,0) scale(1.04);opacity:.45}}
-.chatbot.open .chatbot-panel{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:opacity .28s var(--ease),transform .46s cubic-bezier(.22,1.18,.32,1)}
-.chatbot-head{display:flex;align-items:center;gap:11px;padding:16px 16px 13px;border-bottom:1px solid #EFE7D8;background:#F4EFE6;color:var(--ink)}
-.chatbot-avatar{width:38px;height:38px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid #DED0BB;background:#fff;color:var(--brown);box-shadow:0 4px 12px rgba(38,35,32,.08);font-family:var(--serif);font-style:italic;font-size:23px}
-.chatbot-title{flex:1;min-width:0}
-.chatbot-title strong{display:block;font-family:var(--serif);font-style:italic;font-weight:500;font-size:19px;line-height:1.15;letter-spacing:.01em}
-.chatbot-title span{display:flex;align-items:center;gap:7px;margin-top:3px;color:#5F4E3E;font-size:11.5px;letter-spacing:.02em}
-.chatbot-title i{width:7px;height:7px;border-radius:50%;background:var(--brown);box-shadow:0 0 0 3px rgba(118,86,63,.14);animation:chatbotPulse 3.6s ease-in-out infinite}
-@keyframes chatbotPulse{0%,100%{box-shadow:0 0 0 3px rgba(222,217,204,.12)}50%{box-shadow:0 0 0 5px rgba(222,217,204,.05)}}
-.chatbot-close{width:34px;height:34px;flex:none;border:1px solid #DED0BB;border-radius:50%;background:#fff;color:var(--ink);cursor:pointer;font-size:20px;line-height:1;transition:transform .18s var(--ease),background .2s var(--ease)}
-.chatbot-close:hover{background:#EFE7D8;transform:rotate(90deg)}
-.chatbot-close:active{transform:scale(.9)}
-.chatbot-messages{flex:1;min-height:0;overflow-y:auto;padding:18px 16px 14px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(118,86,63,.3) transparent;-webkit-mask-image:linear-gradient(180deg,transparent,#000 18px,#000 calc(100% - 10px),transparent);mask-image:linear-gradient(180deg,transparent,#000 18px,#000 calc(100% - 10px),transparent)}
-.chatbot-messages::-webkit-scrollbar{width:4px}
-.chatbot-messages::-webkit-scrollbar-thumb{border-radius:99px;background:rgba(118,86,63,.28)}
-.chatbot-msg{max-width:88%;padding:11px 14px;border-radius:18px;font-size:14px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap;animation:chatbotIn .38s cubic-bezier(.22,1.12,.32,1) both}
-@keyframes chatbotIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
-.chatbot-msg.bot{align-self:flex-start;background:#fff;border:1px solid #EFE7D8;border-bottom-left-radius:7px;color:var(--ink);box-shadow:0 4px 14px rgba(38,35,32,.06)}
-.chatbot-msg.bot:first-child{font-size:15.5px;line-height:1.6;padding:14px 16px}
-.chatbot-msg.user{align-self:flex-end;background:var(--brown);border:1px solid var(--brown);color:#fff;border-bottom-right-radius:7px;box-shadow:0 6px 16px rgba(118,86,63,.22)}
-.chatbot-actions{display:flex;flex-wrap:wrap;gap:7px;align-self:flex-start;max-width:94%;animation:chatbotIn .38s cubic-bezier(.22,1.12,.32,1) both}
-.chatbot-actions a{display:inline-flex;align-items:center;min-height:34px;padding:7px 13px;border:1px solid #DED0BB;border-radius:999px;background:#fff;color:var(--brown-deep);font-size:12.5px;font-weight:700;transition:transform .16s var(--ease),background .2s var(--ease),border-color .2s var(--ease)}
-.chatbot-actions a:hover{border-color:var(--brown);background:#EFE7D8;transform:translateY(-1px)}
-.chatbot-actions a:active{transform:scale(.96)}
-.chatbot-chips{display:flex;flex-wrap:wrap;gap:7px;padding-top:2px}
-.chatbot-chip{border:1px solid #DED0BB;border-radius:999px;background:#fff;color:var(--ink);padding:8px 13px;font:600 12.5px var(--sans);cursor:pointer;animation:chatbotChip .5s cubic-bezier(.22,1.18,.32,1) both;transition:transform .16s var(--ease),background .2s var(--ease),border-color .2s var(--ease),color .2s var(--ease)}
-.chatbot-chip:nth-child(1){animation-delay:.12s}.chatbot-chip:nth-child(2){animation-delay:.2s}.chatbot-chip:nth-child(3){animation-delay:.28s}.chatbot-chip:nth-child(4){animation-delay:.36s}.chatbot-chip:nth-child(5){animation-delay:.44s}.chatbot-chip:nth-child(6){animation-delay:.52s}
-@keyframes chatbotChip{from{opacity:0;transform:translateY(12px) scale(.94)}to{opacity:1;transform:none}}
-.chatbot-chip:hover{border-color:var(--brown);background:#EFE7D8;color:var(--ink);transform:translateY(-1px)}
-.chatbot-chip:active{transform:scale(.95)}
-.chatbot-typing{display:flex;gap:5px;align-items:center;width:max-content;padding:13px 15px}
-.chatbot-typing i{width:7px;height:7px;border-radius:50%;background:var(--brown);box-shadow:none;animation:chatbotTyping 1.1s infinite ease-in-out}
-.chatbot-typing i:nth-child(2){animation-delay:.16s}.chatbot-typing i:nth-child(3){animation-delay:.32s}
-@keyframes chatbotTyping{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-5px);opacity:1}}
-.chatbot-lead{border-top:1px solid #EFE7D8;background:#F4EFE6;padding:14px 16px;animation:chatbotIn .35s var(--ease) both}
-.chatbot-lead[hidden]{display:none}
-.chatbot-lead h3{font-family:var(--serif);font-style:italic;font-weight:500;font-size:17px;margin-bottom:3px;color:var(--ink)}
-.chatbot-lead p{font-size:12px;color:#5F4E3E;line-height:1.45;margin-bottom:10px}
-.chatbot-lead-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.chatbot-lead input,.chatbot-lead textarea{width:100%;border:1px solid #DED0BB;border-radius:12px;background:#fff;color:var(--ink);padding:10px 11px;font:13.5px var(--sans);outline:none;transition:border-color .2s var(--ease),box-shadow .2s var(--ease),background .2s var(--ease)}
-.chatbot-lead input::placeholder,.chatbot-lead textarea::placeholder{color:#776552}
-.chatbot-lead textarea{grid-column:1/-1;min-height:48px;resize:vertical}
-.chatbot-lead input:focus,.chatbot-lead textarea:focus{border-color:var(--brown);background:#fff;box-shadow:0 0 0 3px rgba(118,86,63,.14)}
-.chatbot-lead-actions{display:flex;gap:8px;margin-top:10px}
-.chatbot-lead-actions button{min-height:38px;border-radius:999px;padding:8px 14px;font:700 13px var(--sans);cursor:pointer;transition:transform .16s var(--ease),background .2s var(--ease)}
-.chatbot-lead-actions button:active{transform:scale(.96)}
-.chatbot-lead-submit{flex:1;border:1px solid var(--brown);background:var(--brown);color:#fff;box-shadow:0 6px 16px rgba(118,86,63,.22)}
-.chatbot-lead-cancel{border:1px solid #DED0BB;background:#fff;color:var(--ink)}
-.chatbot-form{border-top:1px solid #EFE7D8;background:#F4EFE6;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
-.chatbot-row{display:flex;align-items:flex-end;gap:9px}
-.chatbot-input{flex:1;min-width:0;max-height:96px;resize:none;border:1px solid #DED0BB;border-radius:18px;background:#fff;color:var(--ink);padding:11px 14px;font:16px/1.4 var(--sans);outline:none;box-shadow:none;transition:border-color .2s var(--ease),box-shadow .25s var(--ease),background .2s var(--ease)}
-.chatbot-input::placeholder{color:#776552}
-.chatbot-input:focus{border-color:var(--brown);background:#fff;box-shadow:0 0 0 3px rgba(118,86,63,.14)}
-.chatbot-send{width:42px;height:42px;flex:none;border:1px solid var(--brown);border-radius:50%;background:var(--brown);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(118,86,63,.25);transition:transform .16s var(--ease),box-shadow .22s var(--ease),opacity .2s var(--ease)}
-.chatbot-send:hover{transform:translateY(-1px) scale(1.04);background:var(--brown-deep);box-shadow:0 8px 20px rgba(118,86,63,.3)}
-.chatbot-send:active{transform:scale(.9)}
-.chatbot-send[disabled]{opacity:.45;cursor:wait}
-.chatbot-send svg{width:17px;height:17px}
-.chatbot-foot{display:flex;justify-content:space-between;gap:10px;margin-top:8px;color:#5F4E3E;font-size:11px;line-height:1.35}
-.chatbot-foot button{border:0;background:none;color:var(--brown-deep);font:700 11px var(--sans);cursor:pointer;padding:0;white-space:nowrap;transition:color .2s var(--ease)}
-.chatbot-foot button:hover{color:var(--brown)}
-.chatbot-honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
-@media(max-width:640px){
-  .chatbot{right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom))}
-  .chatbot-launch{width:46px;height:46px}
-  .chatbot-panel{position:fixed;inset:0;width:auto;height:100dvh;border:0;border-radius:0;transform:translateY(26px) scale(.985);transform-origin:50% 100%}
-  .chatbot.open .chatbot-launch{opacity:0;pointer-events:none;transform:scale(.8)}
-  .chatbot-head{padding:calc(14px + env(safe-area-inset-top)) 16px 13px}
-  .chatbot-messages{padding:18px 16px 14px}
-  .chatbot-lead-grid{grid-template-columns:1fr}
-}
-@media(prefers-reduced-motion:reduce){.chatbot-typing i,.chatbot-panel::before,.chatbot-title i,.chatbot-msg,.chatbot-actions,.chatbot-chip,.chatbot-lead{animation:none}.chatbot-panel,.chatbot-launch,.chatbot-launch::after,.chatbot-close,.chatbot-chip,.chatbot-send{transition:none}}
-
-
-
 
 /* ===== Nautilus warm color & button system (implementation brief) =====
    Cream #F4EFE6 / sand #E5D8C5 / brown #76563F / espresso #35291F /
@@ -897,17 +811,40 @@ nav.main a:hover,.demo-link:hover{color:var(--ink);text-decoration-color:var(--b
 .btn-outline:hover:not([disabled]){background:rgba(244,239,230,.12);border-color:#F4EFE6;color:#F4EFE6}
 .btn[disabled],.btn:disabled{background:#EFE7D8;color:#8A7967;border-color:#DED0BB;opacity:1;cursor:not-allowed;transform:none;box-shadow:none}
 input[type="range"]{accent-color:#76563F}
-.plan-tabs,.plan-tab,.plan-pill,.photo-actions button,.result-photo-actions button,.copy-reply,.drop-browse,.chatbot-chip,.chatbot-actions a,.chatbot-lead-actions button,table.checks-table .scan-detail-toggle,body.settings-open .btn{border-radius:9px}
+.plan-tabs,.plan-tab,.plan-pill,.photo-actions button,.result-photo-actions button,.copy-reply,.drop-browse,table.checks-table .scan-detail-toggle,body.settings-open .btn{border-radius:9px}
 
 /* status stamps: functional colors only */
 .stamp,.verdict-stamp.edited,.verdict-stamp.generated{background:#FCE5E5;color:#A83232;border-color:#A83232}
 .verdict-stamp.real{background:#DDF4EA;color:#176B48;border-color:#176B48}
 .verdict-stamp.uncertain{background:#FFF0D9;color:#925A12;border-color:#925A12}
 .mobile-menu .mobile-signup{background:#35291F;border-color:#35291F;color:#F4EFE6}
-.chatbot-launch{background:#F4EFE6;color:#35291F;border-color:#A58A70}
-.chatbot-msg.user{align-self:flex-end;background:#76563F;color:#F4EFE6}
-.chatbot-send{background:#35291F;color:#F4EFE6}
-.chatbot-send:hover{background:#76563F;color:#F4EFE6}
+
+/* top-to-bottom cohesion: one section rhythm, soft seams */
+:root{--section-y:80px;--section-y-mobile:56px;--card-gap:16px;--card-radius:24px}
+.hero{padding-bottom:72px}
+.channels{padding:28px 0 36px}
+.stats-band{padding:56px 0}
+section{padding:var(--section-y) 0}
+.sec-head{margin-bottom:44px}
+.rows,.steps,.crm-list,.privacy-grid,.price-grid,.faq-list{gap:var(--card-gap)}
+.row-item,.step,.crm-row,.privacy-card,.price,.price.featured,.faq-item,.console,.walk{border-radius:var(--card-radius)}
+/* consecutive white sections get a hairline seam, not a void */
+#how,#crm,#privacy,#faq{border-top:1px solid #EFE7D8}
+/* dark anchors share the same rhythm and a clean edge */
+.sec-black,.final-cta{border-top:1px solid rgba(244,239,230,.14);border-bottom:1px solid rgba(244,239,230,.14)}
+.final-cta{padding:96px 0 88px;border-bottom:0}
+footer{padding:56px 0 36px;border-top:1px solid rgba(244,239,230,.14)}
+.reveal{transition:transform .45s var(--ease)}
+@media(max-width:900px){
+  .hero{padding-bottom:48px}
+  .channels{padding:24px 0 32px}
+  .stats-band{padding:40px 0}
+  section{padding:var(--section-y-mobile) 0}
+  .sec-head{margin-bottom:32px}
+  .final-cta{padding:72px 0 64px}
+  footer{padding:48px 0 32px}
+}
+@media(prefers-reduced-motion:reduce){.reveal{transition:none;transform:none}}
 </style>
 </head>
 <body>
@@ -2015,252 +1952,6 @@ input[type="range"]{accent-color:#76563F}
   } else {
     revealEls.forEach(function(el){ el.classList.add("in"); });
   }
-})();
-</script>
-<div class="chatbot" id="chatbot">
-  <section class="chatbot-panel" id="chatbot-panel" role="dialog" aria-modal="false" aria-labelledby="chatbot-title" aria-hidden="true">
-    <div class="chatbot-head">
-      <div class="chatbot-avatar" aria-hidden="true">N</div>
-      <div class="chatbot-title">
-        <strong id="chatbot-title">Nautilus assistant</strong>
-        <span><i aria-hidden="true"></i>Product, pricing, demo, privacy</span>
-      </div>
-      <button class="chatbot-close" id="chatbot-close" type="button" aria-label="Close chat">&times;</button>
-    </div>
-    <div class="chatbot-messages" id="chatbot-messages" aria-live="polite" aria-label="Chat messages"></div>
-    <form class="chatbot-lead" id="chatbot-lead" hidden>
-      <h3>Want us to follow up?</h3>
-      <p>Optional. Leave a work email and we will reply from support@nautiluscx.com.</p>
-      <div class="chatbot-lead-grid">
-        <input id="chatbot-lead-name" type="text" autocomplete="name" placeholder="Name" maxlength="120">
-        <input id="chatbot-lead-company" type="text" autocomplete="organization" placeholder="Company" maxlength="120">
-        <input id="chatbot-lead-email" type="email" autocomplete="email" placeholder="Work email" maxlength="254" required style="grid-column:1/-1">
-        <textarea id="chatbot-lead-note" placeholder="What should we know? (optional)" maxlength="800"></textarea>
-      </div>
-      <input class="chatbot-honeypot" id="chatbot-lead-website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <div class="chatbot-lead-actions">
-        <button class="chatbot-lead-submit" id="chatbot-lead-submit" type="submit">Send</button>
-        <button class="chatbot-lead-cancel" id="chatbot-lead-cancel" type="button">Cancel</button>
-      </div>
-    </form>
-    <form class="chatbot-form" id="chatbot-form">
-      <div class="chatbot-row">
-        <label for="chatbot-input" style="position:absolute;left:-9999px">Ask Nautilus a question</label>
-        <textarea class="chatbot-input" id="chatbot-input" rows="1" maxlength="600" placeholder="Ask about pricing, privacy, integrations..." autocomplete="off"></textarea>
-        <input class="chatbot-honeypot" id="chatbot-website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <button class="chatbot-send" id="chatbot-send" type="submit" aria-label="Send message">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4Z"/></svg>
-        </button>
-      </div>
-      <div class="chatbot-foot">
-        <span>Do not send photos or sensitive info here.</span>
-        <button id="chatbot-lead-open" type="button">Email follow-up</button>
-      </div>
-    </form>
-  </section>
-  <button class="chatbot-launch" id="chatbot-launch" type="button" aria-label="Open Nautilus chat" aria-expanded="false" aria-controls="chatbot-panel">
-    <span class="chatbot-mark" aria-hidden="true">N</span>
-  </button>
-</div>
-<script>
-(function(){
-  "use strict";
-  var root = document.getElementById("chatbot");
-  if (!root) return;
-  var panel = document.getElementById("chatbot-panel");
-  var launch = document.getElementById("chatbot-launch");
-  var closeBtn = document.getElementById("chatbot-close");
-  var messages = document.getElementById("chatbot-messages");
-  var form = document.getElementById("chatbot-form");
-  var input = document.getElementById("chatbot-input");
-  var sendBtn = document.getElementById("chatbot-send");
-  var leadForm = document.getElementById("chatbot-lead");
-  var leadOpen = document.getElementById("chatbot-lead-open");
-  var leadCancel = document.getElementById("chatbot-lead-cancel");
-  var leadSubmit = document.getElementById("chatbot-lead-submit");
-  var history = [];
-  var started = false;
-  var busy = false;
-
-  function scrollDown(){
-    messages.scrollTop = messages.scrollHeight;
-  }
-  function addMessage(text, who){
-    var el = document.createElement("div");
-    el.className = "chatbot-msg " + who;
-    el.textContent = text;
-    messages.appendChild(el);
-    scrollDown();
-    return el;
-  }
-  function addActions(actions){
-    if (!actions || !actions.length) return;
-    var row = document.createElement("div");
-    row.className = "chatbot-actions";
-    actions.slice(0, 3).forEach(function(action){
-      if (!action || !action.label || !action.href) return;
-      var href = String(action.href);
-      if (!/^(#|\/(?!\/)|mailto:support@nautiluscx\.com)/.test(href)) return;
-      var a = document.createElement("a");
-      a.href = href;
-      a.textContent = action.label;
-      if (href.charAt(0) === "#") {
-        a.addEventListener("click", function(){ setOpen(false); });
-      }
-      row.appendChild(a);
-    });
-    if (row.children.length) messages.appendChild(row);
-    scrollDown();
-  }
-  function addChips(){
-    var row = document.createElement("div");
-    row.className = "chatbot-chips";
-    ["How does Nautilus work?", "What does it cost?",
-      "Do you store photos?", "Does it work with my help desk?"]
-      .forEach(function(text){
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "chatbot-chip";
-        btn.textContent = text;
-        btn.addEventListener("click", function(){
-          row.remove();
-          ask(text);
-        });
-        row.appendChild(btn);
-      });
-    messages.appendChild(row);
-    scrollDown();
-  }
-  function start(){
-    if (started) return;
-    started = true;
-    addMessage("Hi! Ask me about the scanner, pricing, the live demo, privacy, or integrations.", "bot");
-    addChips();
-  }
-  function setOpen(open){
-    root.classList.toggle("open", open);
-    launch.setAttribute("aria-expanded", open ? "true" : "false");
-    panel.setAttribute("aria-hidden", open ? "false" : "true");
-    if (open) {
-      start();
-      window.setTimeout(function(){ input.focus(); }, 60);
-    } else {
-      launch.focus();
-    }
-  }
-  function typing(){
-    var el = document.createElement("div");
-    el.className = "chatbot-msg bot chatbot-typing";
-    el.setAttribute("aria-label", "Nautilus assistant is typing");
-    el.innerHTML = "<i></i><i></i><i></i>";
-    messages.appendChild(el);
-    scrollDown();
-    return el;
-  }
-  function ask(text){
-    var message = String(text || "").trim().slice(0, 600);
-    if (!message || busy) return;
-    busy = true;
-    sendBtn.disabled = true;
-    addMessage(message, "user");
-    var wait = typing();
-    fetch("/api/chatbot", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        message: message,
-        history: history.slice(-6),
-        website: document.getElementById("chatbot-website").value
-      })
-    }).then(function(r){
-      return r.json().then(function(d){
-        return { ok: r.ok, d: d || {} };
-      });
-    }).then(function(res){
-      wait.remove();
-      var reply = res.ok && res.d.answer
-        ? res.d.answer
-        : (res.d.error || "I could not answer that just now. Email support@nautiluscx.com and a person can help.");
-      addMessage(reply, "bot");
-      addActions(res.d.actions);
-      history.push({ role: "user", content: message });
-      history.push({ role: "assistant", content: reply });
-      history = history.slice(-12);
-    }).catch(function(){
-      wait.remove();
-      addMessage("I could not reach the assistant just now. Email support@nautiluscx.com and a person can help.", "bot");
-    }).finally(function(){
-      busy = false;
-      sendBtn.disabled = false;
-      input.focus();
-    });
-  }
-
-  launch.addEventListener("click", function(){
-    setOpen(!root.classList.contains("open"));
-  });
-  closeBtn.addEventListener("click", function(){ setOpen(false); });
-  document.addEventListener("keydown", function(e){
-    if (e.key === "Escape" && root.classList.contains("open")) {
-      setOpen(false);
-    }
-  });
-  form.addEventListener("submit", function(e){
-    e.preventDefault();
-    var text = input.value;
-    input.value = "";
-    input.style.height = "auto";
-    ask(text);
-  });
-  input.addEventListener("keydown", function(e){
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      form.requestSubmit();
-    }
-  });
-  input.addEventListener("input", function(){
-    input.style.height = "auto";
-    input.style.height = Math.min(input.scrollHeight, 104) + "px";
-  });
-  leadOpen.addEventListener("click", function(){
-    leadForm.hidden = false;
-    document.getElementById("chatbot-lead-email").focus();
-    scrollDown();
-  });
-  leadCancel.addEventListener("click", function(){
-    leadForm.hidden = true;
-    input.focus();
-  });
-  leadForm.addEventListener("submit", function(e){
-    e.preventDefault();
-    leadSubmit.disabled = true;
-    leadSubmit.textContent = "Sending...";
-    fetch("/api/chatbot/lead", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: document.getElementById("chatbot-lead-name").value,
-        company: document.getElementById("chatbot-lead-company").value,
-        email: document.getElementById("chatbot-lead-email").value,
-        note: document.getElementById("chatbot-lead-note").value,
-        website: document.getElementById("chatbot-lead-website").value
-      })
-    }).then(function(r){
-      return r.json().then(function(d){
-        return { ok: r.ok, d: d || {} };
-      });
-    }).then(function(res){
-      if (!res.ok) throw new Error(res.d.error || "Could not send that.");
-      leadForm.hidden = true;
-      leadForm.reset();
-      addMessage("Thanks! We have your email and will follow up from support@nautiluscx.com.", "bot");
-    }).catch(function(err){
-      addMessage(err.message || "Could not send that. Email support@nautiluscx.com instead.", "bot");
-    }).finally(function(){
-      leadSubmit.disabled = false;
-      leadSubmit.textContent = "Send";
-    });
-  });
 })();
 </script>
 
