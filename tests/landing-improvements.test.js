@@ -94,11 +94,11 @@ test('how-it-works and economics are light Swiss coffee, copy preserved', () => 
   assert.ok(html.includes('<p>Three scans. One clear verdict.</p>'));
   const start = html.indexOf('.sec-warm{');
   assert.notStrictEqual(start, -1);
-  assert.ok(html.includes('<section id="economics" class="sec-warm seam">'));
+  assert.ok(html.includes('<section id="economics" class="sec-warm sec-white seam">'));
   assert.ok(html.includes('<h2>Run your own numbers.</h2>'));
   assert.ok(!html.includes('class="sec-teal seam"'));
   const css = html.slice(start, html.indexOf('.sec-black{', start));
-  for (const tone of ['#f6efe3', '#faf4e8', '#f1e6d2', '#fdfaf4',
+  for (const tone of ['#fff', '#fffdf9', '#fbf7ef', '#f6efe3', '#fdfaf4',
     '#e6dac7', '#ddd0ba', '#a08e76', '#241a13', '#574638']) {
     assert.ok(css.includes(tone), tone);
   }
@@ -123,4 +123,27 @@ test('landing palette is Swiss coffee: footer stone/cream, no green/teal/gold', 
   }
   for (const tone of ['--coffee:#3a2a1e', '--taupe:#b7a284', '--off:#f6efe3',
     '--ink:#241a13']) assert.ok(html.includes(tone), tone);
+});
+
+
+test('modern organic rhythm balances white, cream, and coffee', () => {
+  for (const section of [
+    '<section id="problem" class="sec-white seam">',
+    '<section id="how" class="sec-warm seam">',
+    '<section id="demo" class="sec-black seam">',
+    '<section id="crm" class="sec-light seam">',
+    '<section id="economics" class="sec-warm sec-white seam">',
+    '<section id="pricing" class="sec-light seam">',
+    '<section id="privacy" class="sec-white seam">',
+    '<section id="faq" class="sec-light seam">',
+  ]) assert.ok(html.includes(section), section);
+  for (const tone of ['--cream:#fbf7ef', '--paper:#fffdf9',
+    '.sec-white{background-color:#fff', '.stat-free{background:linear-gradient(165deg,#fffdf9',
+    '.verdict-card{margin-top:36px;max-width:520px;background:rgba(255,253,249,.94)']) {
+    assert.ok(html.includes(tone), tone);
+  }
+  for (const gone of ['#e2ece7', '#cfddd7', '#d7e2de', '#c9dbd4',
+    '#d4ddd7', '#f1f6f3', '#c4d2ca']) {
+    assert.ok(!html.includes(gone), gone);
+  }
 });
