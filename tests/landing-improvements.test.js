@@ -143,7 +143,7 @@ test('preview 12 layout: console hero, channels, no stats band', () => {
     'class="console reveal"', 'Illustrative scan report', 'Risk 85',
     'Photo analysis', 'Product intelligence', 'Claim verification',
     'Reply draft', 'Works where claims land',
-    'No new portal for customers',
+    'Nothing changes for customers',
     '#how .steps{grid-template-columns:repeat(3,1fr)}',
     'btn btn-primary',
   ]) assert.ok(html.includes(text), text);

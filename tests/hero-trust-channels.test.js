@@ -55,8 +55,8 @@ test('works where claims land is designed icon cards', () => {
     'Send a photo and claim. Get the evidence back.',
     '<h3>Dashboard</h3>',
     'Run scans and review history in one place.',
-    '<h3>No new portal for customers</h3>',
-    'Customers keep using your normal claim flow.',
+    '<h3>Nothing changes for customers</h3>',
+    'They keep using your normal claim flow.',
   ]) {
     assert.ok(index.includes(line), line);
   }
