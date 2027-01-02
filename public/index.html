@@ -649,14 +649,6 @@ footer li a:hover{color:#F4EFE6;text-decoration:underline;text-underline-offset:
 .placeholder-list li{display:flex;align-items:center;gap:10px}
 .placeholder-list .tick{width:20px;height:20px;border-radius:50%;border:1px solid rgba(148,163,184,.45);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
 .placeholder-list .tick svg{width:10px;height:10px}
-.scan-steps{list-style:none;display:grid;gap:8px;margin:26px 0 0}
-.scan-steps li{display:flex;align-items:center;gap:13px;padding:15px 17px;border:1px solid rgba(255,255,255,.10);border-radius:16px;background:rgba(255,255,255,.035);color:#A58A70;font-size:15px;transition:color .3s,background .3s,border-color .3s}
-.scan-steps .scan-dot{width:24px;height:24px;border-radius:50%;border:1.5px solid rgba(148,163,184,.4);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-size:11px}
-.scan-steps li.active{color:#fff;border-color:rgba(148,163,184,.45);background:rgba(255,255,255,.07)}
-.scan-steps li.active .scan-dot{border-color:var(--gray-mid);animation:scanPulse 1.1s ease-in-out infinite}
-.scan-steps li.done{color:#EFE7D8}
-.scan-steps li.done .scan-dot{background:var(--stone);border-color:var(--stone);color:#fff}
-@keyframes scanPulse{0%,100%{box-shadow:0 0 0 0 rgba(148,163,184,.35)}50%{box-shadow:0 0 0 7px rgba(148,163,184,0)}}
 .scan-bar{height:5px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:22px}
 .scan-bar i{display:block;height:100%;width:8%;border-radius:99px;background:linear-gradient(90deg,var(--charcoal-2),var(--gray-mid));transition:width .7s var(--ease)}
 .scan-head{display:flex;align-items:baseline;justify-content:space-between;gap:14px}
@@ -713,7 +705,6 @@ footer li a:hover{color:#F4EFE6;text-decoration:underline;text-underline-offset:
   .verdict-head{align-items:flex-start;flex-direction:column;gap:12px}
 }
 @media(prefers-reduced-motion:reduce){
-  .scan-steps li.active .scan-dot{animation:none}
   #checker .drop.drag{transform:none}
 }
 
@@ -979,6 +970,8 @@ nav.main a,.header-cta a,.header-cta .btn{white-space:nowrap;flex-shrink:0}
 
 /* use-case/problem rows: balanced columns, vertically centered */
 .row-item{align-items:center;grid-template-columns:200px minmax(0,1.1fr) minmax(0,1fr);gap:36px;padding:32px 34px}
+.row-item>*{min-width:0}
+@media(max-width:1180px){.row-item{grid-template-columns:180px minmax(0,1.05fr) minmax(0,1fr);gap:28px;padding:30px 28px}}
 .row-item .kicker,.row-item p{padding-top:0}
 @media(max-width:900px){
   .row-item{grid-template-columns:minmax(0,1fr);gap:10px;padding:26px 22px;align-items:start}
@@ -1134,10 +1127,10 @@ footer h4{font-size:13px}
 .hero-ctas{justify-content:center}
 .console-photo{background:#EFE6D6}
 .console-photo::before{display:none}
-.console-photo img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center 58%}
-.console-frame{left:24%;top:50%;width:52%;aspect-ratio:2/1;transform:none;border:2px solid #35291F;border-radius:6px;box-shadow:0 0 0 1px rgba(255,255,255,.65)}
+.console-photo img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center 55%}
+.console-frame{left:32%;top:50%;width:40%;aspect-ratio:2/1;transform:none;border:2px solid #35291F;border-radius:6px;box-shadow:0 0 0 1px rgba(255,255,255,.65)}
 .console-frame span{top:-13px;left:10px;background:#35291F;color:#F4EFE6;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:650;letter-spacing:.01em}
-@media(max-width:560px){.console-frame{left:18%;top:48%;width:64%}}
+@media(max-width:560px){.console-frame{left:26%;top:48%;width:52%}}
 
 /* top-4 aesthetic fixes: label floor, contrast, weight system (Jan 1 2027) */
 .console-frame span{font-size:12.5px;font-weight:600}
@@ -1153,7 +1146,6 @@ footer h4{font-size:13px}
 .trust-block p,.channel-card p{font-size:15px;color:#5F4E3E}
 .drop-sub,.checker-note{font-size:14.5px;color:#5F4E3E}
 .result-photo figcaption{color:#5F4E3E}
-.scan-steps li{color:#CBB99F}
 .scan-time{font-weight:600}
 .trust-card h2,.trust-block h3,.channels-head .channels-label,.channel-card h3,.privacy-card h3{font-weight:600}
 .faq-q{font-weight:600}
@@ -1201,10 +1193,6 @@ footer h4{font-size:13px}
 #checker .report-card .placeholder-mark{border-color:#CBB99F;color:#76563F;background:#FFFFFF}
 #checker .report-card .verdict-label{color:#35291F;font-size:34px;font-weight:600}
 #checker .report-card .scan-time{color:#76563F}
-#checker .report-card .scan-steps li{background:#FFFFFF;border:1px solid #E5D8C5;color:#776552}
-#checker .report-card .scan-steps li.active{color:#35291F;border-color:rgba(201,138,74,.65);box-shadow:0 0 18px rgba(201,138,74,.18)}
-#checker .report-card .scan-steps li.done{color:#4A3A2E}
-#checker .report-card .scan-steps li.done .scan-dot{background:#35291F;border-color:#35291F;color:#F4EFE6}
 #checker .report-card .scan-bar{background:#E5D8C5}
 #checker .report-card .scan-bar i{background:linear-gradient(90deg,#76563F,#A83232)}
 @media(max-width:640px){
@@ -1213,7 +1201,33 @@ footer h4{font-size:13px}
   #checker .report-card .risk .num{font-size:44px}
   .report-top{align-items:flex-start}
 }
-@media(prefers-reduced-motion:reduce){#checker .report-card .scan-steps li.active .scan-dot{animation:none}}
+/* Growth ombré (Jan 2 2027) */
+.price.featured{background:linear-gradient(165deg,#2E2119 0%,#46362A 36%,#76563F 74%,#A97C50 118%);color:#F8F2E7;border-color:rgba(201,138,74,.45);box-shadow:0 30px 70px rgba(53,41,31,.34),0 0 34px rgba(201,138,74,.28),inset 0 1px 0 rgba(255,255,255,.14)}
+.price.featured .tier,.price.featured .amt span:not([data-price]){color:#E5D8C5}
+.price.featured li,.price.featured p{color:#F4EFE6}
+.price.featured li::before{background:#E5D8C5}
+.price.featured .btn{background:#F8F2E7;color:#35291F;border-color:#F8F2E7}
+.price.featured .btn:hover{background:#FFFFFF}
+/* Hero scan CTA ombré, matching Growth; header Start free stays solid (Jan 2 2027) */
+.hero-ctas .btn.hero-scan-cta{background:linear-gradient(165deg,#2E2119 0%,#46362A 36%,#76563F 74%,#A97C50 118%);color:#F8F2E7;border-color:rgba(201,138,74,.45);box-shadow:0 16px 36px rgba(53,41,31,.28),0 0 24px rgba(201,138,74,.26),inset 0 1px 0 rgba(255,255,255,.16)}
+.hero-ctas .btn.hero-scan-cta:hover:not([disabled]){background:linear-gradient(165deg,#3A2B20 0%,#543F2F 36%,#866348 74%,#B98A5A 118%);color:#FFFFFF;border-color:rgba(201,138,74,.65);box-shadow:0 20px 42px rgba(53,41,31,.32),0 0 32px rgba(201,138,74,.36),inset 0 1px 0 rgba(255,255,255,.18)}
+.hero-ctas .btn.hero-scan-cta:focus-visible{outline:3px solid rgba(201,138,74,.75);outline-offset:3px;box-shadow:0 16px 36px rgba(53,41,31,.28),0 0 30px rgba(201,138,74,.42)}
+/* demo flatten: one surface per side, divider rows not nested cards (Jan 2 2027) */
+#demo .panel{background:transparent;border:none;box-shadow:none;padding:0;border-radius:0;overflow:visible}
+#checker .verdict-col{background:transparent;border:none;box-shadow:none;padding:0}
+#checker .verdict-box{background:transparent;border:none;box-shadow:none;padding:0}
+#checker .verdict-head .checker-step{color:#35291F}
+#checker .verdict-head .step-n{background:#35291F;color:#F4EFE6}
+#checker .report-card{box-shadow:0 18px 44px rgba(53,41,31,.14)}
+#checker .report-card .result-photo{border:none;border-radius:0;background:transparent;box-shadow:none}
+#checker .report-card .result-photo img{border-radius:14px}
+#checker .report-card .result-photo figcaption{background:transparent;padding:10px 0 0}
+#checker .report-card .evidence-list li{background:transparent;border:none;border-top:1px solid #E5D8C5;border-radius:0;box-shadow:none;padding:12px 0}
+#checker .report-card .next-step{background:transparent;border:none;border-top:1px solid #E5D8C5;border-radius:0;box-shadow:none;padding:18px 0 0}
+#checker .report-card .next-step .lbl{color:#76563F}
+#checker .report-card .next-step p{color:#35291F}
+#checker .report-card .reply-box{background:transparent;border:none;border-top:1px solid #E5D8C5;border-radius:0;padding:18px 0 0}
+@media(max-width:900px){#demo .panel{padding:0;border-radius:0}#checker .verdict-col{padding:0;border-radius:0}}
 /* how flows straight into demo, no redundant report panel (Jan 2 2027) */
 #how{padding-bottom:56px}
 #demo{padding-top:56px}
@@ -1265,14 +1279,14 @@ footer h4{font-size:13px}
         <h1>That &ldquo;damaged item&rdquo; photo? <em>It might not exist.</em></h1>
         <p class="sub">Nautilus analyzes customer-submitted product photos for signs of AI generation and manipulation, giving support teams evidence to review before making a claim decision.</p>
         <div class="hero-ctas">
-          <a class="btn btn-dark" href="#demo">Start a free scan</a>
+          <a class="btn btn-dark hero-scan-cta" href="#demo">Start a free scan</a>
           <a class="btn btn-ghost" href="mailto:support@nautiluscx.com?subject=Book%20a%20Nautilus%20demo">Book a demo</a>
         </div>
       </div>
       <div class="console reveal" aria-label="Illustrative Nautilus scan report">
         <div class="console-top"><span>Illustrative scan report &middot; damage photo</span></div>
         <div class="console-main">
-          <div class="console-photo"><img src="/assets/black-hoodie-concrete-claim-photo-v2.jpg" alt="Customer photo of a black hoodie with loose stitching at the pocket seam on concrete" width="960" height="960" loading="eager" fetchpriority="high" decoding="async"><span class="console-frame" aria-hidden="true"><span>edited region</span></span></div>
+          <div class="console-photo"><img src="/assets/black-hoodie-concrete-claim-photo-v3.jpg" alt="Customer photo of a black hoodie with loose stitching at the pocket seam on concrete" width="960" height="960" loading="eager" fetchpriority="high" decoding="async"><span class="console-frame" aria-hidden="true"><span>edited region</span></span></div>
           <div class="console-verdict">
             <div class="vc-top"><span class="stamp">Likely AI-edited</span><span class="vc-risk"><strong>85</strong>risk score / 100</span></div>
             <p><strong>The pocket seam is pulling apart.</strong> The hoodie looks real. The stitching damage may have been digitally added.</p>
@@ -1444,7 +1458,7 @@ footer h4{font-size:13px}
       <div class="row-item reveal"><div class="kicker">Apparel and footwear</div><h3>Torn seams, stains, split soles</h3><p>Scan stitching, fabric texture, and whether the damage follows the garment or sits on top of it.</p></div>
       <div class="row-item reveal"><div class="kicker">Beauty and CPG</div><h3>Leaks, cracks, broken seals</h3><p>Label text, liquid behavior, and packaging edges are hard for image tools to keep consistent.</p></div>
       <div class="row-item reveal"><div class="kicker">Jewelry and accessories</div><h3>Broken clasps, scratched finishes</h3><p>Reflections and fine detail give edited damage away when they stop matching the piece.</p></div>
-      <div class="row-item reveal"><div class="kicker">Electronics and home goods</h3><h3>Cracked screens, dented cases</h3><p>Screen glare, shadows, and scene geometry show whether the break belongs in the photo.</p></div>
+      <div class="row-item reveal"><div class="kicker">Electronics and home goods</div><h3>Cracked screens, dented cases</h3><p>Screen glare, shadows, and scene geometry show whether the break belongs in the photo.</p></div>
     </div>
   </div>
 </section>
@@ -1954,50 +1968,30 @@ footer h4{font-size:13px}
     stopScan();
     scanBusy = true;
     drop.classList.add("scanning");
-    var steps = ["Reading the photo", "Scanning the words", "Looking for edits", "Checking consistency"];
-    box.innerHTML = '<div class="report-card"><div class="scan-head"><div class="verdict-label">Scanning your photo</div>' +
+    box.innerHTML = '<div class="report-card"><div class="scan-head" role="status" aria-live="polite"><div class="verdict-label">Scanning your photo</div>' +
       '<span class="scan-time" aria-hidden="true">0.0s</span></div>' +
       '<p>Give it a few seconds.</p>' +
-      '<ol class="scan-steps" role="status" aria-label="Scanning progress">' + steps.map(function(step){
-        return '<li><span class="scan-dot" aria-hidden="true"></span>' + step + '</li>';
-      }).join("") + '</ol>' +
       '<div class="scan-bar" role="progressbar" aria-label="Scanning progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8"><i></i></div></div>';
-    var items = box.querySelectorAll(".scan-steps li");
     var barWrap = box.querySelector(".scan-bar");
     var bar = box.querySelector(".scan-bar i");
     var timeEl = box.querySelector(".scan-time");
     scanStart = Date.now();
     scanClock = setInterval(function(){
-      timeEl.textContent = ((Date.now() - scanStart) / 1000).toFixed(1) + "s";
+      var elapsed = (Date.now() - scanStart) / 1000;
+      timeEl.textContent = elapsed.toFixed(1) + "s";
+      var pct = Math.min(92, Math.round(8 + elapsed * 11));
+      bar.style.width = pct + "%";
+      barWrap.setAttribute("aria-valuenow", pct);
     }, 100);
-    var delays = [0, 1400, 3000, 4600];
-    items.forEach(function(item, i){
-      var activate = function(){
-        items.forEach(function(other, j){
-          other.classList.toggle("done", j < i);
-          other.classList.toggle("active", j === i);
-          other.querySelector(".scan-dot").innerHTML = j < i ? TICK : "";
-        });
-        var pct = 14 + i * 24;
-        bar.style.width = pct + "%";
-        barWrap.setAttribute("aria-valuenow", pct);
-      };
-      scanTimers.push(setTimeout(activate, delays[i]));
-    });
   }
   function completeScan(box, done){
     scanTimers.forEach(clearTimeout); scanTimers = [];
     if (scanClock) { clearInterval(scanClock); scanClock = null; }
     drop.classList.remove("scanning");
-    var items = box.querySelectorAll(".scan-steps li");
-    if (!items.length) { done(); return; }
-    items.forEach(function(item){
-      item.classList.remove("active"); item.classList.add("done");
-      item.querySelector(".scan-dot").innerHTML = TICK;
-    });
     var barWrap = box.querySelector(".scan-bar");
     var bar = box.querySelector(".scan-bar i");
-    if (bar) bar.style.width = "100%";
+    if (!bar) { scanBusy = false; done(); return; }
+    bar.style.width = "100%";
     if (barWrap) barWrap.setAttribute("aria-valuenow", "100");
     var timeEl = box.querySelector(".scan-time");
     if (timeEl && scanStart) timeEl.textContent = ((Date.now() - scanStart) / 1000).toFixed(1) + "s";
