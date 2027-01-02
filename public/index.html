@@ -944,7 +944,6 @@ nav.main a,.header-cta a,.header-cta .btn{white-space:nowrap;flex-shrink:0}
         <div class="console-actions">
           <a class="btn btn-ghost" href="#how">See how it works</a>
         </div>
-        <div class="console-foot">Report saved to scan history &middot; Photo not stored</div>
       </div>
     </div>
     <div class="trust-card reveal">
@@ -1008,12 +1007,8 @@ nav.main a,.header-cta a,.header-cta .btn{white-space:nowrap;flex-shrink:0}
 </div>
 
 
-<section id="problem" class="sec-white seam">
+<section id="problem" class="sec-white seam" aria-label="The problem">
   <div class="wrap">
-    <div class="sec-head reveal">
-      <h2>Photos used to settle it. Now they need a second look.</h2>
-      <p>A convincing AI-generated or AI-edited damage photo takes seconds. Agents are left deciding which claims to trust.</p>
-    </div>
     <div class="rows">
       <div class="row-item reveal"><div class="kicker">AI-generated images</div><h3>The product image may be entirely synthetic</h3><p>A torn hoodie, leaking shampoo bottle, broken toy, or ripped dog food bag, generated in an image tool and attached to a ticket.</p></div>
       <div class="row-item reveal"><div class="kicker">AI-edited images</div><h3>The damage may have been digitally added</h3><p>Harder to spot: a real product and room, with a spill or crack added to the photo.</p></div>
@@ -1046,7 +1041,6 @@ nav.main a,.header-cta a,.header-cta .btn{white-space:nowrap;flex-shrink:0}
         <div class="signal"><span>Image authenticity</span><span class="bar"><i style="width:18%"></i></span><b>Low</b></div>
         <div class="signal hot"><span>Manipulation indicators</span><span class="bar"><i style="width:85%"></i></span><b>High</b></div>
         <div class="signal hot"><span>Risk score</span><span class="bar"><i style="width:85%"></i></span><b>85 / 100</b></div>
-        <p class="walk-note">Risk score 85 / 100: higher means stronger manipulation indicators. It is not a probability, and it does not prove fraud.</p>
         <ul class="walk-evidence">
           <li>The tear has no loose threads and cuts across the fabric pattern.</li>
           <li>Light on the tear does not match light on the hoodie.</li>
@@ -1241,7 +1235,7 @@ nav.main a,.header-cta a,.header-cta .btn{white-space:nowrap;flex-shrink:0}
       </div>
     </div>
     <p class="compare-link"><a href="/plans">Compare all plans</a>
-      <p class="pricing-note">One completed photo analysis counts as one scan. Failed uploads do not count. At your monthly limit, new scans pause until the next month or an upgrade. No overage charges. Every scan includes a standard reply draft. Custom reply drafts are on paid plans. The live demo (2 scans a day) is separate from Free (20 dashboard scans a month).</p></p>
+      <p class="pricing-note">One completed photo analysis counts as one scan. Failed uploads do not count. At your monthly limit, new scans pause until the next month or an upgrade. No overage charges.</p></p>
     <p id="pricing-note"></p>
   </div>
 </section>
@@ -1260,7 +1254,6 @@ nav.main a,.header-cta a,.header-cta .btn{white-space:nowrap;flex-shrink:0}
       <div class="privacy-card reveal"><h3>Account security</h3><p>Two-factor authentication, hashed passwords and API keys, and access controls protect your account and scan history.</p></div>
       <div class="privacy-card reveal"><h3>Decision support</h3><p>Results can be wrong, including on real photos. Flagged for review never means fraud confirmed. <a class="u-link" href="/terms">Terms</a> and <a class="u-link" href="/privacy">Privacy policy</a> spell out the limits.</p></div>
     </div>
-    <p class="privacy-link"><a href="/privacy">Read the privacy policy</a></p>
   </div>
 </section>
 
@@ -1272,28 +1265,20 @@ nav.main a,.header-cta a,.header-cta .btn{white-space:nowrap;flex-shrink:0}
     <div class="faq-list">
       <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">Does a Nautilus result prove a customer manipulated their photo?<span class="chev">+</span></button>
         <div class="faq-a">No. Nautilus shows evidence, not proof. Your agent decides the next step.</div></div>
-      <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">What&rsquo;s the difference between AI-generated and AI-edited?<span class="chev">+</span></button>
-        <div class="faq-a">AI-generated: the product image may be entirely synthetic. AI-edited: a real photo where the damage may have been digitally added. We label them separately.</div></div>
       <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">What if a real customer&rsquo;s photo gets flagged?<span class="chev">+</span></button>
         <div class="faq-a">It can. Blurry real photos can look off, so we show evidence and allow &ldquo;not sure.&rdquo; Flag for review, not accusation.</div></div>
       <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">Do you keep the photos we scan?<span class="chev">+</span></button>
         <div class="faq-a">No. Photos are scanned and not stored by Nautilus, and never used to train anything.</div></div>
       <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">Do you scan every customer photo?<span class="chev">+</span></button>
-        <div class="faq-a">No. Only damage claims scanned. No wasted scans, no customer photos touched otherwise. With the help desk integration, non-damage photos are skipped and use no scan.</div></div>
+        <div class="faq-a">No. With the help desk integration, only damage claims are scanned. Other customer photos are skipped.</div></div>
       <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">Which help desks do you work with?<span class="chev">+</span></button>
         <div class="faq-a">Gorgias is the live help desk integration today. The API is available for other systems. Both are on paid plans.</div></div>
       <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">What image types can I scan?<span class="chev">+</span></button>
         <div class="faq-a">JPEG, PNG, WebP, or GIF, up to about 8MB. Screenshots work too, though an original photo gives the clearest evidence.</div></div>
-      <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">What counts as a scan?<span class="chev">+</span></button>
-        <div class="faq-a">One completed photo analysis. Failed uploads do not count, and there are no overage charges. At your monthly limit, new scans pause until the next month or an upgrade.</div></div>
       <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">What does the risk score mean?<span class="chev">+</span></button>
         <div class="faq-a">It summarizes how strong the manipulation indicators are, from 0 to 100. Higher means stronger indicators and a closer review. It is not a probability, and a high score does not prove fraud. Read it with the evidence indicators in the report.</div></div>
       <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">How do demo scans and Free scans differ?<span class="chev">+</span></button>
         <div class="faq-a">They are separate. The live demo on this page allows 2 scans a day with a work email, no account. Free is an account with 20 dashboard scans a month, no card.</div></div>
-      <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">Are reply drafts included?<span class="chev">+</span></button>
-        <div class="faq-a">Yes. Every scan includes a standard reply draft. Paid plans can customize reply drafts with your voice, policy, and sign-off.</div></div>
-      <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">What does it cost?<span class="chev">+</span></button>
-        <div class="faq-a">Free: 20 dashboard scans a month, no card. Starter: <span data-price="starter">$49</span> a month for <span data-checks="starter">1,000</span> scans with help desk integration and API. Growth: <span data-price="growth">$149</span> for <span data-checks="growth">5,000</span> scans.</div></div>
     </div>
   </div>
 </section>
