@@ -139,6 +139,13 @@ test('chatbot removed; admin analytics surfaces remain', () => {
     'Countries', 'States / regions', 'Cities', 'Referrers',
     'Direct / none',
   ]) assert.ok(admin.includes(text), text);
+  // Landing visitors sits at the bottom of the Growth page, after every other card.
+  const growth = admin.slice(admin.indexOf('data-section="analytics"'), admin.indexOf('data-section="customers"'));
+  const visitorsAt = growth.indexOf('<h2>Landing visitors</h2>');
+  assert.ok(visitorsAt > growth.indexOf('<h2>Plans</h2>'), 'Landing visitors after Plans');
+  for (const heading of ['Last 30 days', 'How scans came out', 'Demo to paid', 'Top customers']) {
+    assert.ok(visitorsAt > growth.indexOf(`<h2>${heading}</h2>`), `Landing visitors after ${heading}`);
+  }
 
   const privacy = read('public/privacy.html');
   assert.match(privacy, /Landing visitor counts/);
