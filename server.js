@@ -25,6 +25,8 @@ const { routeClaim, normalizeRouting, taxonomyKey } =
   require('./lib/taxonomy');
 const { collectSignals, findDuplicate, applyDuplicateSignal,
   ensureCaptureRoute } = require('./lib/signals');
+const { attachEngines, normalizeImageQuality,
+  normalizeFeedbackReason } = require('./lib/engines');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -2391,8 +2393,10 @@ async function handleCheckFeedback(req, res, checkId) {
     });
   }
   const note = String(body.note || '').trim().slice(0, 2000);
+  const reasonCode = label === 'clear' ? ''
+    : normalizeFeedbackReason(body.reasonCode);
   const check = await store.setUserCheckFeedback(user.id, checkId, {
-    label, note,
+    label, note, reasonCode,
   });
   if (!check) return sendJson(res, 404, { error: 'Scan not found.' });
   console.log('[nautilus] user verdict feedback:', user.email,
@@ -2922,6 +2926,8 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
     // Claim consistency + uncertain capture route ride on the result
     // itself (customer-visible), mirrored in diagnostics below.
     ensureCaptureRoute(result);
+    attachEngines(result);
+    diagnostics.engines = result.engines;
     return result;
   };
   const baseUrl = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
@@ -3151,6 +3157,15 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
         .slice(0, 300) || null : null,
     uncertainRoute: pass1Settled.status === 'fulfilled'
       ? String(pass1Settled.value.uncertainRoute || '') || null : null,
+    manipulationTypes: pass1Settled.status === 'fulfilled' &&
+      Array.isArray(pass1Settled.value.manipulationTypes)
+      ? pass1Settled.value.manipulationTypes.slice(0, 4) : null,
+    counterIndicators: pass1Settled.status === 'fulfilled' &&
+      Array.isArray(pass1Settled.value.counterIndicators)
+      ? pass1Settled.value.counterIndicators.slice(0, 4) : null,
+    imageQuality: pass1Settled.status === 'fulfilled'
+      ? normalizeImageQuality(pass1Settled.value.imageQuality,
+        diagnostics.signals && diagnostics.signals.metadata) : null,
     damageLocation: pass1Settled.status === 'fulfilled' &&
       pass1Settled.value.damageLocation &&
       typeof pass1Settled.value.damageLocation === 'object'
@@ -3208,6 +3223,18 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
   }
 
   const result = normalizeScanScores(pass1Settled.value);
+  result.imageQuality = normalizeImageQuality(result.imageQuality,
+    diagnostics.signals && diagnostics.signals.metadata);
+  if (!result.imageQuality.suitableForAssessment &&
+      !isFlaggedVerdict(result.verdict)) {
+    // Unsuitable quality is not manipulation evidence; it means the
+    // claimed area cannot be judged yet. Route to a better photo
+    // instead of a confident real call.
+    result.evidenceState = 'insufficient';
+    result.uncertainRoute =
+      result.imageQuality.claimedAreaVisibility === 'not_visible'
+        ? 'correct_item_photo' : 'close_up';
+  }
   result.routing = normalizeRouting(result.routing, claimRoute);
   diagnostics.routing = result.routing;
   diagnostics.taxonomyKey = taxonomyKey(result.routing);
@@ -3244,7 +3271,8 @@ async function applyDuplicateForUser(user, result, claimContext, ticketId) {
     const reuse = candidates.filter((c) =>
       String(c.claimContext || '').trim().toLowerCase() !== claim ||
       (ticket && String(c.ticketId || '').trim() !== ticket));
-    return applyDuplicateSignal(result, findDuplicate(hash, reuse));
+    return attachEngines(applyDuplicateSignal(result,
+      findDuplicate(hash, reuse)));
   } catch (err) {
     console.error('[nautilus] duplicate check failed, ignoring:', err.message);
     return result;
@@ -3967,6 +3995,10 @@ function apiCheckResponse(result, { check, usage, ticketId, source, user }) {
     confidence,
     summary: result.summary || '',
     provenance: result.provenance || null,
+    engines: result.engines || null,
+    manipulationTypes: result.manipulationTypes || [],
+    counterIndicators: result.counterIndicators || [],
+    imageQuality: result.imageQuality || null,
     evidence,
     recommendedAction: result.recommendedNextStep || '',
     customerReply: result.customerReply || '',
@@ -5990,8 +6022,10 @@ async function handleAdminReviewFeedback(req, res, checkId, scope) {
     });
   }
   const note = String(body.note || '').trim().slice(0, 2000);
+  const reasonCode = label === 'clear' ? ''
+    : normalizeFeedbackReason(body.reasonCode);
   const check = await store.setCheckFeedback(checkId, {
-    label, note, reviewedBy: admin.email, scope, admin,
+    label, note, reasonCode, reviewedBy: admin.email, scope, admin,
   });
   if (!check) return sendJson(res, 404, { error: 'Scan not found.' });
   console.log('[nautilus] admin ' + scope + ' label:', admin.email,
@@ -6140,8 +6174,9 @@ function trainingCsv(rows) {
     'claim_context', 'summary', 'evidence', 'text_findings',
     'claim_region', 'recommended_next_step', 'provenance_detected',
     'provenance_method', 'feedback_label',
-    'feedback_note',
+    'feedback_note', 'feedback_reason_code',
     'feedback_source', 'user_feedback_label', 'user_feedback_note',
+    'user_feedback_reason_code',
     'user_feedback_at', 'reviewed_at',
   ];
   const lines = [headers.join(',')];
@@ -6164,10 +6199,10 @@ function trainingCsv(rows) {
       row.provenance ? row.provenance.detected : '',
       row.provenance ? row.provenance.method : '',
       row.feedbackLabel,
-      row.feedbackNote,
+      row.feedbackNote, row.feedbackReasonCode || '',
       row.feedbackSource || '',
       row.userFeedbackLabel || '',
-      row.userFeedbackNote || '',
+      row.userFeedbackNote || '', row.userFeedbackReasonCode || '',
       row.userFeedbackAt || '',
       row.reviewedAt,
     ].map(csvCell).join(','));
