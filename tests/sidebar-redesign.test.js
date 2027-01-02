@@ -170,7 +170,7 @@ test('active nav is subtle highlight, hero has no eyebrow pill', () => {
     const i = src.indexOf('Active nav: subtle highlight');
     assert.ok(i > 0, page + ' subtle active rule');
     const block = src.slice(i, i + 600);
-    assert.ok(block.includes('background:#e6eae7'), page + ' light grey');
+    assert.ok(block.includes('background:#EFE7D8'), page + ' pale sand');
     assert.ok(block.includes('font-weight:650'), page + ' bold text');
     assert.ok(block.includes('rgba(255,255,255,.13)'), page + ' dark subtle');
     assert.ok(!block.includes('var(--black)'), page + ' no black pill');

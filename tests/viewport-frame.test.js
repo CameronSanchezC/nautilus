@@ -24,8 +24,8 @@ test('every page covers the safe area with a theme color', () => {
 test('dashboard and admin theme color matches bg in both modes', () => {
   for (const f of ['dashboard.html', 'admin.html']) {
     const s = fs.readFileSync(path.join(pub, f), 'utf8');
-    assert.ok(s.includes('media="(prefers-color-scheme: light)" content="#f4f5f3"'), f);
-    assert.ok(s.includes('media="(prefers-color-scheme: dark)" content="#050505"'), f);
+    assert.ok(s.includes('media="(prefers-color-scheme: light)" content="#F4EFE6"'), f);
+    assert.ok(s.includes('media="(prefers-color-scheme: dark)" content="#241A13"'), f);
     // Manual night-mode choice syncs the browser chrome too.
     assert.ok(s.includes('meta[name="theme-color"]'), f + ' sync');
     assert.ok(s.includes('header{background:var(--bg);backdrop-filter:none'), f + ' solid header');
@@ -35,9 +35,9 @@ test('dashboard and admin theme color matches bg in both modes', () => {
 
 test('landing and plans chrome matches the dark header', () => {
   const index = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
-  assert.ok(index.includes('name="theme-color" content="#17100b"'), 'index.html');
+  assert.ok(index.includes('name="theme-color" content="#35291F"'), 'index.html');
   const plans = fs.readFileSync(path.join(pub, 'plans.html'), 'utf8');
-  assert.ok(plans.includes('name="theme-color" content="#05090b"'), 'plans.html');
+  assert.ok(plans.includes('name="theme-color" content="#35291F"'), 'plans.html');
   const login = fs.readFileSync(path.join(pub, 'login.html'), 'utf8');
   assert.ok(login.includes('media="(prefers-color-scheme: light)" content="#f4f5f3"'));
   assert.ok(login.includes('media="(prefers-color-scheme: dark)" content="#050505"'));

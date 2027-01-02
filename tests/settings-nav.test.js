@@ -50,7 +50,7 @@ test('settings left nav reaches every existing feature', () => {
   assert.ok(dash.includes('class="settings-back" type="button" data-nav="overview" aria-label="Back to dashboard" title="Back to dashboard"'), 'arrow-only back, accessible name');
   assert.ok(!dash.includes('<span class="settings-nav-text">Back to dashboard</span>'), 'no visible back text');
   assert.ok(dash.includes('.settings-back{display:flex;align-items:center;justify-content:flex-start;width:40px;height:36px'), 'desktop arrow button');
-  assert.ok(dash.includes('.settings-back:hover{background:rgba(8,19,26,.06);color:var(--ink)}'), 'hover highlight');
+  assert.ok(dash.includes('.settings-back:hover{background:rgba(53,41,31,.06);color:var(--ink)}'), 'hover highlight');
   assert.ok(dash.includes('.settings-nav-item.active{background:#e0ddd4'));
   assert.ok(dash.includes('if (name === "settings") { name = "account"; settingsPage = "profile"; settingsListView = true; }'), 'Settings defaults to Profile on desktop, list on mobile');
   assert.ok(dash.includes('body.settings-open main{display:block;min-height:0}'), 'mobile single column');
@@ -133,7 +133,7 @@ test('every customer settings page uses the compact pattern', () => {
     assert.ok(account.includes(line), line);
   }
   for (const gone of ['id="acc-plan"', 'id="acc-support"',
-    'id="acc-status"', 'Your checks', 'account-integrations-btn']) {
+    'id="acc-status"', 'Your scans', 'account-integrations-btn']) {
     assert.ok(!account.includes(gone), 'trimmed: ' + gone);
   }
   // Security, Notifications, Reply: one heading, status first/pills.

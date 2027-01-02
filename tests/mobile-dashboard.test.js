@@ -71,9 +71,9 @@ test('mobile settings list matches the main sidebar, no pills or strip', () => {
   assert.ok(tail.includes('font-size:15px;font-weight:500;line-height:1.25;color:var(--text-2)'));
   // Subtle active highlight, same as the sidebar; muted chevron.
   assert.ok(tail.includes(
-    'body.settings-open .settings-nav-item.active{background:#e6eae7;color:var(--ink);font-weight:650}'));
+    'body.settings-open .settings-nav-item.active{background:#EFE7D8;color:var(--ink);font-weight:650}'));
   assert.ok(tail.includes(
-    'body.settings-open .settings-nav-item.active .settings-nav-icon{color:var(--teal-deep)}'));
+    'body.settings-open .settings-nav-item.active .settings-nav-icon{color:var(--brown-deep)}'));
   assert.ok(tail.includes(
     'body.settings-open .settings-chev{display:block;flex:none;color:var(--muted);font-size:18px;line-height:1}'));
   assert.ok(tail.includes('.settings-nav-icon,.settings-chev,.settings-list-back{display:none}'),
@@ -242,7 +242,9 @@ test('hamburger in Settings overlays the drawer, page stays put', () => {
     '$("drawer-scrim").addEventListener("click", function(){ closeDrawer(); closeSidebar(); })'));
   assert.ok(dash.includes('if (e.key === "Escape") { closeDrawer(); closeSidebar(); }'));
   assert.ok(dash.includes('if (window.innerWidth > 900) closeSidebar()'));
-  assert.ok(dash.includes('closeSidebar();\n    window.scrollTo(0, 0);'),
+  assert.ok(dash.includes(
+    'closeSidebar();\n    var mainEl=document.querySelector("main");' +
+    'if(mainEl)mainEl.scrollTop=0;'),
     'showSection closes the drawer when a nav item is tapped');
 });
 
@@ -335,8 +337,10 @@ test('mobile has no outer frame: flush shells, one background', () => {
       'main{width:100%;max-width:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;outline:0;background:var(--bg)}'));
     assert.ok(tail.includes(
       'main>.section.active{margin:0;border:0;border-radius:0;box-shadow:none;outline:0;background:var(--bg);padding:22px 16px 64px}'));
-    // No transparent shell layer left in the final block.
-    assert.ok(!tail.includes('background:transparent'));
+    // No transparent shell layer left in the final block (the warm
+    // button system's outline/ghost buttons may be transparent).
+    assert.ok(!tail.includes(
+      'main>.section.active{margin:0;border:0;border-radius:0;background:transparent}'));
   }
   const tail = dash.slice(dash.indexOf('no outer frame on mobile'));
   assert.ok(tail.includes(
@@ -359,15 +363,15 @@ test('closed sidebar and drawer cast no shadow at screen edges', () => {
     assert.ok(tail.length > 0, 'closed-drawer block is last');
     assert.ok(tail.includes('.drawer{box-shadow:none;visibility:hidden;'));
     assert.ok(tail.includes(
-      '.drawer.open{box-shadow:-24px 0 60px rgba(8,19,26,.22);visibility:visible;'));
+      '.drawer.open{box-shadow:-24px 0 60px rgba(53,41,31,.22);visibility:visible;'));
     assert.ok(tail.includes('.drawer-scrim{visibility:hidden}'));
     assert.ok(tail.includes('.drawer-scrim.open{visibility:visible}'));
     assert.ok(tail.includes(' .sidebar{box-shadow:none;visibility:hidden;'));
     assert.ok(tail.includes(
-      ' .sidebar.open{box-shadow:24px 0 60px rgba(8,19,26,.22);visibility:visible;'));
+      ' .sidebar.open{box-shadow:24px 0 60px rgba(53,41,31,.22);visibility:visible;'));
     // Scrim closed state stays inert in the base rule.
     assert.ok(html.includes(
-      '.drawer-scrim{position:fixed;inset:0;background:rgba(8,19,26,.42);opacity:0;pointer-events:none;'));
+      '.drawer-scrim{position:fixed;inset:0;background:rgba(53,41,31,.42);opacity:0;pointer-events:none;'));
     // No body gradient: one flat background.
     assert.ok(!/body\{[^}]*gradient/.test(html));
   }

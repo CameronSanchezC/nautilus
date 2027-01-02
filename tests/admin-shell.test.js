@@ -54,7 +54,7 @@ test('main nav is operational only, Home label, hash unchanged', () => {
   // Collapse icon first, left aligned, subtle active highlight.
   assert.ok(sidebar.indexOf('id="sidebar-collapse"') <
     sidebar.indexOf('data-nav="overview"'));
-  assert.ok(admin.includes('.side-item.active{background:#e6eae7'));
+  assert.ok(admin.includes('.side-item.active{background:#EFE7D8'));
 });
 
 test('company row bottom: logo tile, gear to Settings, popup', () => {
@@ -202,7 +202,7 @@ test('company popup solid, --surface defined light and dark', () => {
     path.join(__dirname, '..', 'public', 'dashboard.html'), 'utf8');
   for (const page of [admin, dash]) {
     assert.ok(page.includes('--card:#fff;--surface:#fff;'));
-    assert.ok(page.includes('--card:#111111;--surface:#111111;'));
+    assert.ok(page.includes('--card:#2B211A;--surface:#2B211A;'));
     assert.ok(page.includes(
       'z-index:300;background:var(--card);opacity:1;' +
       'backdrop-filter:none;-webkit-backdrop-filter:none;'),
@@ -227,7 +227,7 @@ test('admin Settings content copies dashboard Settings scale', () => {
     'body.settings-open .profile-row label{margin:0;font-size:13.5px;' +
       'font-weight:600;color:var(--muted)}',
     'body.settings-open .notify-row{padding:13px 0;gap:14px}',
-    'body.settings-open .email-template-btn.active{background:#e6eae7',
+    'body.settings-open .email-template-btn.active{background:#EFE7D8',
     'body.settings-open .settings-nav-badge{height:22px',
   ]) {
     assert.ok(admin.includes(rule), rule);

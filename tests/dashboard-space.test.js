@@ -28,7 +28,7 @@ test('home fills the row: hero, stats, donuts', () => {
   assert.ok(dash.includes('.stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-width:none'));
 });
 
-test('run a check side by side desktop, stacked mobile', () => {
+test('run a scan side by side desktop, stacked mobile', () => {
   assert.ok(dash.includes('.demo-grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px}'));
   assert.ok(dash.includes('.demo-grid{grid-template-columns:minmax(0,1fr)}'));
 });
@@ -64,5 +64,5 @@ test('no sidebar usage card, popup clean above company row', () => {
   assert.ok(dash.includes('$("hero-remaining").textContent = fmt(u.remaining)'));
   assert.ok(dash.includes('$("usage-note").textContent'));
   // Subtle active highlight stays, no black pill returns.
-  assert.ok(dash.includes('.side-item.active{background:#e6eae7'));
+  assert.ok(dash.includes('.side-item.active{background:#EFE7D8'));
 });

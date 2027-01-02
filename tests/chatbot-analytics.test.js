@@ -171,7 +171,7 @@ test('widget and admin surfaces are wired without provider names', () => {
     'height:min(620px,calc(100dvh - 96px))',
     '.chatbot-launch{width:46px;height:46px}',
     // cream organic classic sheet, soft flat panel
-    'background:linear-gradient(180deg,#fdfaf3,#fbf6ec)',
+    'background:linear-gradient(180deg,#F4EFE6,#F4EFE6)',
     '@keyframes chatbotGlow',
     '@keyframes chatbotChip',
     '.chatbot-chip:nth-child(4){animation-delay:.36s}',
@@ -188,8 +188,8 @@ test('widget and admin surfaces are wired without provider names', () => {
     index.indexOf('</style>', index.indexOf('/* landing chatbot')));
   assert.ok(!chatCss.includes('backdrop-filter'));
   // cream classic, Swiss coffee accent only, no coral/teal/gold
-  for (const tone of ['#fdfaf3', '#fbf6ec', '#ebe6d9', 'var(--coffee)', '#706b60', '#5f594f',
-    'rgba(111,78,55'])
+  for (const tone of ['#F4EFE6', '#EFE7D8', '#DED0BB', 'var(--brown)', '#776552', '#5F4E3E',
+    'rgba(118,86,63'])
     assert.ok(chatCss.includes(tone), tone);
   assert.doesNotMatch(chatCss,
     /190,230,218|157,216,196|126,196,178|46,122,116|92,184,135|#14464a|#1d6468|#123f42|#5cb887|#d4af37|#c9a227|#c05f3c|#d08a68/i);

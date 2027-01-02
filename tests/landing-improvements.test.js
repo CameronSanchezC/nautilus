@@ -76,7 +76,7 @@ test('landing non-button labels are plain text, not pills', () => {
   }
   for (const gone of ['.pop-badge{', '.never-stored{',
     '.price li .soon{']) {
-    assert.ok(!html.includes(gone), gone);
+    assert.ok(!html.toLowerCase().includes(gone), gone);
   }
   // Info stays, buttons and the verdict stamp keep their shape.
   for (const kept of ['Example verdict', 'Help desk integration and API included',
@@ -85,7 +85,7 @@ test('landing non-button labels are plain text, not pills', () => {
     '.btn{', '.verdict-stamp{']) {
     assert.ok(html.includes(kept), kept);
   }
-  assert.ok(rule('.btn{').includes('border-radius:999px'));
+  assert.ok(html.includes('.btn{border-radius:9px;font-weight:600'));
 });
 
 test('how-it-works white, economics black anchor, copy preserved', () => {
@@ -97,22 +97,24 @@ test('how-it-works white, economics black anchor, copy preserved', () => {
   assert.ok(html.includes('<section id="economics" class="sec-black seam">'));
   assert.ok(html.includes('<h2>Run your own numbers.</h2>'));
   const css = html.slice(start, html.indexOf('.sec-black{', start));
-  for (const tone of ['#fff', '#ffffff', '#faf7f0', '#fdfcf9',
-    '#ebe6d9', '#d2cbbc', '#918c80', '#171512', '#57534b', '#7d5a40', '#4a3423']) {
+  for (const tone of ['#FFFFFF', '#F4EFE6', '#EFE7D8',
+    '#DED0BB', '#CBB99F', '#35291F', '#5F4E3E', '#776552', '#6B4E38']) {
     assert.ok(css.includes(tone), tone);
   }
 });
 
-test('landing palette is black, white, Swiss coffee only', () => {
-  assert.ok(html.includes('footer{background-color:#14120f'));
-  assert.ok(html.includes('color:#d2cbbc;font-size:14.5px'));
-  for (const tone of ['--black:#121110', '--ink:#171512', '--off:#faf7f0',
-    '--coffee:#6f4e37', '--coffee-soft:#f3ede0']) assert.ok(html.includes(tone), tone);
+test('landing palette is warm cream, sand, brown, espresso, taupe, white', () => {
+  assert.ok(html.includes('footer{background-color:#35291F'));
+  assert.ok(html.includes('color:#CBB99F;font-size:14.5px'));
+  for (const tone of ['--black:#35291F', '--ink:#35291F', '--off:#F4EFE6',
+    '--cream:#F4EFE6', '--sand:#E5D8C5', '--brown:#76563F',
+    '--espresso:#35291F', '--taupe:#A58A70', '--white:#FFFFFF']) assert.ok(html.includes(tone), tone);
   // no coral, green, teal, or gold anywhere on the landing page
   for (const gone of ['#c05f3c', '#c96a4a', '#d08a68', '#d98e6a', '#a85638',
     '#b85c38', '#1f7a4d', '#5cb887', '#123f42', '#2e5a5e', '#d9a94e',
-    '#d4af37', 'var(--clay)', 'var(--sage)', 'var(--teal)', 'sec-warm', 'sec-teal']) {
-    assert.ok(!html.includes(gone), gone);
+    '#d4af37', '#101c2c', '#20b89a', '#f5f7fa', '#e9eef4',
+    'var(--clay)', 'var(--sage)', 'var(--teal)', 'sec-warm', 'sec-teal']) {
+    assert.ok(!html.toLowerCase().includes(gone), gone);
   }
 });
 
@@ -128,8 +130,8 @@ test('section rhythm: white and off-white, black demo and economics anchors', ()
     '<section id="faq" class="sec-light seam">',
   ]) assert.ok(html.includes(section), section);
   for (const tone of ['.sec-white{background-color:#fff',
-    '.sec-light{background-color:#fdfaf3',
-    '.sec-black{background-color:#171512']) {
+    '.sec-light{background-color:#F4EFE6',
+    '.sec-black{background-color:#35291F']) {
     assert.ok(html.includes(tone), tone);
   }
 });
@@ -141,9 +143,9 @@ test('preview 12 layout: announce, console hero, channels, coffee stats band', (
     'Image forensics', 'Product intelligence', 'Claim verification',
     'Suggested reply', 'Works where claims land',
     'No new portal for customers', 'class="stats-band seam"',
-    '.stats-band{background:linear-gradient(180deg,#fbf6ec,#f7f0e1)',
+    '.stats-band{background:linear-gradient(180deg,#F4EFE6,#EFE7D8)',
     '#how .steps{grid-template-columns:repeat(3,1fr)}',
-    'btn btn-coffee',
+    'btn btn-primary',
   ]) assert.ok(html.includes(text), text);
   // order: hero console, channels, stats band, problem, how, demo
   const order = ['class="console reveal"', 'class="channels seam"',
@@ -175,31 +177,31 @@ test('preview 12 hero and chatbot contrast: no dark-on-dark or light-on-light', 
     return (hi + 0.05) / (lo + 0.05);
   };
   // Hero: ink on light organic ground, coffee eyebrow, muted labels.
-  for (const [fg, bg] of [['#171512', '#fdfaf3'], ['#171512', '#ffffff'],
-    ['#6f4e37', '#fdfaf3'], ['#171512', '#f7f0e1'], ['#57534b', '#ffffff'],
-    ['#5f594f', '#ffffff'], ['#5f594f', '#f3ede0'],
-    ['#ffffff', '#6f4e37']]) {
+  for (const [fg, bg] of [['#35291F', '#F4EFE6'], ['#35291F', '#FFFFFF'],
+    ['#76563F', '#F4EFE6'], ['#35291F', '#E5D8C5'], ['#5F4E3E', '#FFFFFF'],
+    ['#776552', '#FFFFFF'], ['#776552', '#F4EFE6'],
+    ['#F4EFE6', '#35291F'], ['#F4EFE6', '#76563F']]) {
     assert.ok(ratio(fg, bg) >= 4.5, fg + ' on ' + bg);
   }
   assert.ok(html.includes('.hero h1{color:var(--ink)'));
-  assert.ok(html.includes('background-color:#fdfaf3;padding:168px'));
+  assert.ok(html.includes('background-color:#F4EFE6;padding:168px'));
   assert.ok(html.includes('.console{color:var(--ink);background:#fff'));
   // Mobile signup: white text only on coffee, never on btn-white.
   assert.ok(html.includes(
-    '.mobile-menu .mobile-signup{background:var(--coffee);' +
-    'border-color:var(--coffee);color:#fff}'));
+    '.mobile-menu .mobile-signup{background:#35291F;' +
+    'border-color:#35291F;color:#F4EFE6}'));
   // Chatbot: ink on cream classic panel, coffee accent only.
-  for (const [fg, bg] of [['#171512', '#fdfaf3'], ['#57534b', '#fdfaf3'],
-    ['#706b60', '#ffffff'], ['#5f594f', '#fdfaf3'],
-    ['#ffffff', '#6f4e37'], ['#4a3423', '#ffffff']]) {
+  for (const [fg, bg] of [['#35291F', '#F4EFE6'], ['#5F4E3E', '#F4EFE6'],
+    ['#776552', '#FFFFFF'], ['#776552', '#F4EFE6'],
+    ['#F4EFE6', '#76563F'], ['#5C4230', '#FFFFFF']]) {
     assert.ok(ratio(fg, bg) >= 4.5, fg + ' on ' + bg);
   }
-  assert.ok(html.includes('background-color:#fdfaf3;box-shadow:0 20px 48px'));
+  assert.ok(html.includes('background-color:#F4EFE6;box-shadow:0 20px 48px'));
   const chatCss = html.slice(html.indexOf('/* landing chatbot'),
     html.indexOf('</style>', html.indexOf('/* landing chatbot')));
-  assert.ok(!chatCss.includes('color:#918c80'));
-  assert.ok(chatCss.includes('.chatbot-input::placeholder{color:#706b60}'));
+  assert.ok(!chatCss.includes('{color:#A58A70') && !chatCss.includes(';color:#A58A70'));
+  assert.ok(chatCss.includes('.chatbot-input::placeholder{color:#776552}'));
   assert.ok(chatCss.includes('.chatbot-msg.bot{align-self:flex-start;background:#fff'));
-  assert.ok(chatCss.includes('.chatbot-msg.user{align-self:flex-end;background:var(--coffee)'));
+  assert.ok(chatCss.includes('.chatbot-msg.user{align-self:flex-end;background:var(--brown)'));
   assert.ok(!chatCss.includes('backdrop-filter'));
 });
