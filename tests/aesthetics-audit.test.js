@@ -25,6 +25,19 @@ test('landing uses one balanced type scale and flow', () => {
   assert.ok(!html.includes('<p class="compare-link"><a href="/plans">Compare all plans</a>\n      <p class="pricing-note">'));
 });
 
+test('hero copy is centered and scan report shows a real product visual', () => {
+  const html = read('index.html');
+  for (const rule of [
+    '.hero-copy{text-align:center}',
+    '.hero h1{max-width:1020px;margin-left:auto;margin-right:auto;text-align:center}',
+    '.hero .sub{max-width:840px;margin-left:auto;margin-right:auto;text-align:center}',
+    '.console-photo::before{display:none}',
+    '<img src="/assets/claim-photo.jpg" alt="Customer photo of a leaking olive oil bottle with backwards label text"',
+    '.console-photo img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center 58%}',
+  ]) assert.ok(html.includes(rule), rule);
+  assert.ok(!html.includes('<div class="console-photo" aria-hidden="true"><span class="console-frame">'));
+});
+
 test('about and plans match landing width and heading weight', () => {
   for (const name of ['about.html', 'plans.html']) {
     const html = read(name);
