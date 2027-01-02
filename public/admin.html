@@ -208,6 +208,12 @@ select{border:1px solid var(--border-strong);border-radius:999px;padding:7px 12p
 .a-funnel{grid-column:span 5}.a-top{grid-column:span 7}
 .a-activity{grid-column:span 7}.a-planmix{grid-column:span 5}
 .a-wide{grid-column:span 12}
+.visitor-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.visitor-stat{background:var(--surface-2);border:1px solid var(--line);border-radius:18px;padding:18px;min-width:0}
+.visitor-stat .v{font-family:var(--serif);font-size:34px;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.visitor-stat .l{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-top:8px}
+.visitor-stat .s{font-size:13px;color:var(--muted);margin-top:5px}
+@media(max-width:640px){.visitor-grid{grid-template-columns:1fr}}
 .a-head{display:flex;align-items:flex-start;gap:14px;margin-bottom:16px}
 .a-head .ic{width:42px;height:42px;border-radius:13px;background:var(--teal-soft);color:var(--teal);display:flex;align-items:center;justify-content:center;flex:none}
 .a-head .ic svg{width:21px;height:21px}
@@ -1115,6 +1121,11 @@ body.settings-open main{height:100%;min-height:0}
   <section class="section" data-section="analytics">
     <div class="section-head"><h1>How it's growing.</h1></div>
     <div class="analytics-grid">
+      <div class="a-card a-wide">
+        <div class="a-head"><span class="ic ic-sky" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></span>
+        <div><h2>Landing visitors</h2><p>First-party counts. No IP addresses or visitor IDs stored. Days are UTC; multi-day uniques add each day's unique visitors.</p></div></div>
+        <div id="analytics-visitors"><p class="empty">Loading…</p></div>
+      </div>
       <div class="a-card a-chart">
         <div class="a-head"><span class="ic ic-sky" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
         <div><h2>Last 30 days</h2><p>Daily scans (bars) and signups (line).</p></div></div>
@@ -2032,9 +2043,30 @@ body.settings-open main{height:100%;min-height:0}
       expiry +
       '<span class="h-time">Server ' + esc(date(health.serverTime)) + "</span>";
   }
+  function renderVisitors(v){
+    var el = $("analytics-visitors");
+    if (!el) return;
+    v = v || {};
+    function stat(label, row){
+      row = row || {};
+      return '<div class="visitor-stat"><div class="v">' +
+        esc(Number(row.uniqueVisitors || 0).toLocaleString("en-US")) +
+        '</div><div class="l">' + esc(label) + ' unique visitors</div>' +
+        '<div class="s">' +
+        esc(Number(row.pageviews || 0).toLocaleString("en-US")) +
+        ' pageviews</div></div>';
+    }
+    el.innerHTML = '<div class="visitor-grid">' +
+      stat("Today", v.today) +
+      stat("Last 7 days", v.last7Days) +
+      stat("Last 30 days", v.last30Days) +
+      '</div>';
+  }
+
   function renderAnalytics(a){
     a = a || {};
     renderHealth(a.health);
+    renderVisitors(a.visitors);
     renderChart(a.timeseries);
     renderDonut(a.verdictBreakdown);
     renderFunnel(a.funnel);
