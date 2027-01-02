@@ -32,3 +32,8 @@ test('perception presence localize evidence chain abstain',()=>{
  for(const n of ['Perception before judgment','evidence chain','two competing belief states','abstain cleanly with uncertain','second angle','short video'])assert.ok(full.includes(n),n);
  for(const n of ['Perception before judgment','presence and localization','evidence chain','genuine-damage hypothesis versus the AI-edited-damage hypothesis','abstain cleanly','second angle','short video'])assert.ok(DAMAGE_ZOOM_PROMPT.includes(n),n);
 });
+test('label paper tear audits preserve two-indicator threshold',()=>{
+ const full=server.slice(server.indexOf('const SYSTEM_PROMPT'),server.indexOf('// Paid plans'));
+ for(const n of ['paper fiber','flap contact shadow','print displacement','exposed substrate reflection continuity','alone do not establish a real label tear','at least two independent channels'])assert.ok(full.includes(n),n);
+ for(const n of ['Paper fiber audit','Label flap shadow audit','Print displacement audit','Exposed substrate reflection audit','alone do not establish that a label tear is real','Two descriptions of the same clean tear edge are one indicator','scores 60 or higher only when at least two independent channels','real torn paper label scores under 35'])assert.ok(DAMAGE_ZOOM_PROMPT.includes(n),n);
+});
