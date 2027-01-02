@@ -142,6 +142,7 @@ function liveRoutes(marketing, app) {
   return [
     ['landing', marketing, '/', 200, 'Nautilus'],
     ['plans', marketing, '/plans', 200, 'Compare plans'],
+    ['estimator', marketing, '/estimator', 200, 'claim exposure'],
     ['terms', marketing, '/terms', 200, 'Terms'],
     ['privacy', marketing, '/privacy', 200, 'Privacy'],
     ['refunds', marketing, '/refunds', 200, 'Refund'],
