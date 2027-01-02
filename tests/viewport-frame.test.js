@@ -33,14 +33,23 @@ test('dashboard and admin theme color matches bg in both modes', () => {
   }
 });
 
-test('landing chrome is white, plans chrome matches the dark header', () => {
+test('every page top is white in light mode', () => {
   const index = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
   assert.ok(index.includes('name="theme-color" content="#FFFFFF"'), 'index.html');
   assert.ok(!index.includes('class="announce"'), 'no announcement bar');
+  // No brown or cool-gray browser chrome / overscroll on any page.
+  for (const f of pages) {
+    const s = fs.readFileSync(path.join(pub, f), 'utf8');
+    assert.ok(!s.includes('content="#35291F"'), f + ' brown theme');
+    assert.ok(!s.includes('#f4f5f3'), f + ' gray theme');
+    assert.ok(!s.includes('html{background:#35291F'), f + ' brown overscroll');
+  }
   const plans = fs.readFileSync(path.join(pub, 'plans.html'), 'utf8');
-  assert.ok(plans.includes('name="theme-color" content="#35291F"'), 'plans.html');
+  assert.ok(plans.includes('name="theme-color" content="#FFFFFF"'), 'plans.html');
+  assert.ok(plans.includes('html{background:#FFFFFF;overscroll-behavior-y:none}'));
+  assert.ok(plans.includes('header{background:#FFFFFF}'));
   const login = fs.readFileSync(path.join(pub, 'login.html'), 'utf8');
-  assert.ok(login.includes('media="(prefers-color-scheme: light)" content="#f4f5f3"'));
+  assert.ok(login.includes('media="(prefers-color-scheme: light)" content="#FFFFFF"'));
   assert.ok(login.includes('media="(prefers-color-scheme: dark)" content="#050505"'));
   assert.ok(login.includes('header{background:var(--bg)}'));
 });

@@ -1,0 +1,54 @@
+// About page: white ground, cream cards, founder copy, nav/footer.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const read = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
+
+test('about route is served', () => {
+  assert.ok(read('server.js').includes("'/about': 'about.html',"));
+});
+
+test('about page is white ground with cream cards', () => {
+  const about = read('public/about.html');
+  assert.ok(about.includes('<title>About | Nautilus</title>'));
+  assert.ok(about.includes('<meta name="theme-color" content="#FFFFFF">'));
+  assert.ok(about.includes('body{min-height:100dvh;background:#FFFFFF;'));
+  assert.ok(about.includes('.card{background:#F4EFE6;'));
+  assert.ok(about.includes('.founder{margin-top:18px;background:#F4EFE6;'));
+  assert.ok(about.includes(
+    '.btn-primary{background:#35291F;color:#F4EFE6;'));
+  assert.ok(about.includes('border-radius:9px'));
+  assert.ok(!/forensic/i.test(about));
+  assert.ok(!about.includes('—'), 'no em dashes in product copy');
+});
+
+test('about page carries the founder copy', () => {
+  const about = read('public/about.html');
+  for (const line of [
+    'For e-commerce <em>brands.</em>',
+    'Every day, support teams decide refunds from a single photo.',
+    'Evidence, not proof. Scanned, not kept.',
+    'Cameron Sanchez',
+    'Founder, Nautilus',
+    'Director of Customer Experience in e-commerce, with six years',
+    'separate legitimate issues from potential fraud',
+    'What started with AI photo detection is just the beginning.',
+    'better tools for e-commerce brands, starting with problems ' +
+      'I know firsthand.',
+  ]) assert.ok(about.includes(line), line);
+});
+
+test('about is linked from landing and plans nav and footer', () => {
+  const index = read('public/index.html');
+  // Desktop nav, mobile menu, footer Company column.
+  assert.strictEqual(index.split('href="/about"').length - 1, 3);
+  assert.ok(index.includes(
+    '<div><h4>Company</h4><ul>\n' +
+    '        <li><a href="/about">About</a></li>'));
+  const plans = read('public/plans.html');
+  assert.strictEqual(plans.split('href="/about"').length - 1, 2);
+  const about = read('public/about.html');
+  assert.ok(about.includes(
+    '<a href="/about" aria-current="page">About</a>'));
+});
