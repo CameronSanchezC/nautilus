@@ -167,15 +167,26 @@ test('widget and admin surfaces are wired without provider names', () => {
     'Nautilus assistant', 'chatbot-lead-email',
     '/api/chatbot', '/api/chatbot/lead',
     'Do not send photos or sensitive info here.',
-    'width:min(340px,calc(100vw - 32px))',
-    'height:min(540px,calc(100dvh - 92px))',
+    'width:min(372px,calc(100vw - 32px))',
+    'height:min(620px,calc(100dvh - 96px))',
     '.chatbot-launch{width:46px;height:46px}',
+    // immersive dark glass sheet, no white panel
+    'backdrop-filter:blur(22px) saturate(1.25)',
+    '@keyframes chatbotGlow',
+    '@keyframes chatbotChip',
+    '.chatbot-chip:nth-child(4){animation-delay:.36s}',
+    '@keyframes chatbotTyping',
+    '.chatbot-panel{position:fixed;inset:0;width:auto;height:100dvh',
+    'prefers-reduced-motion:reduce',
   ]) assert.ok(index.includes(text), text);
   const launcher = widget.slice(widget.indexOf('id="chatbot-launch"'),
     widget.indexOf('</button>', widget.indexOf('id="chatbot-launch"')));
   assert.match(launcher, /aria-label="Open Nautilus chat"/);
   assert.match(launcher, /<span class="chatbot-mark" aria-hidden="true">N<\/span>/);
   assert.doesNotMatch(launcher, /Ask Nautilus|<svg/);
+  const chatCss = index.slice(index.indexOf('/* landing chatbot'),
+    index.indexOf('</style>', index.indexOf('/* landing chatbot')));
+  assert.doesNotMatch(chatCss, /background:#fff|background:#f7f8f5|background:#fbfcfa/);
   assert.doesNotMatch(widget,
     /openai|chatgpt|gpt-|luna|astra|synthid|gemini|claude|truthscan/i);
 
