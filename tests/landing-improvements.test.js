@@ -137,9 +137,9 @@ test('section rhythm: pure white grounds, black demo and economics anchors', () 
   }
 });
 
-test('preview 12 layout: announce, console hero, channels, coffee stats band', () => {
+test('preview 12 layout: console hero, channels, coffee stats band', () => {
   for (const text of [
-    'class="announce"', '20 free scans', 'Photos not kept',
+    '20 free scans',
     'class="console reveal"', 'Illustrative scan report', 'Risk 85',
     'Photo analysis', 'Product intelligence', 'Claim verification',
     'Reply draft', 'Works where claims land',
@@ -185,7 +185,9 @@ test('preview 12 hero and chatbot contrast: no dark-on-dark or light-on-light', 
     assert.ok(ratio(fg, bg) >= 4.5, fg + ' on ' + bg);
   }
   assert.ok(html.includes('.hero h1{color:var(--ink)'));
-  assert.ok(html.includes('background-color:#FFFFFF;padding:168px'));
+  assert.ok(html.includes('background-color:#FFFFFF;padding:132px'));
+  assert.ok(!html.includes('class="announce"'), 'no announcement bar');
+  assert.ok(html.includes('name="theme-color" content="#FFFFFF"'));
   assert.ok(html.includes('.console{color:var(--ink);background:#F4EFE6'));
   // Mobile signup: white text only on coffee, never on btn-white.
   assert.ok(html.includes(

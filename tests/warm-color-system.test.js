@@ -101,7 +101,7 @@ test('inverted scheme: pure white grounds, cream cards', () => {
     '.sec-white{background-color:#FFFFFF',
     '.channels{background:#FFFFFF;',
     '.stats-band{background:#FFFFFF;',
-    'background:#FFFFFF;background-color:#FFFFFF;padding:168px',
+    'background:#FFFFFF;background-color:#FFFFFF;padding:132px',
     '.console{color:var(--ink);background:#F4EFE6;',
     '.row-item{', 'background:#F4EFE6;border-radius:24px',
     '.sec-off .step{border-color:#EFE7D8;background:#F4EFE6}',

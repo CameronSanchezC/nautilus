@@ -26,8 +26,9 @@ test('mobile menu links: how, pricing, faq, log in, start free CTA', () => {
 });
 
 test('light header over organic hero, blur and shadow past it', () => {
-  // Preview 12: announcement bar plus light blurred header.
-  assert.ok(html.includes('class="announce"'));
+  // No announcement bar (removed Jan 1 2027); light blurred header only.
+  assert.ok(!html.includes('class="announce"'));
+  assert.ok(html.includes('name="theme-color" content="#FFFFFF"'));
   assert.ok(html.includes('header{color:var(--ink);background:rgba(255,255,255,.88);backdrop-filter:blur(14px)'));
   assert.ok(html.includes('header.scrolled,header.menu-open{background:rgba(255,255,255,.96)'));
   // Scrolled state flips only once the hero has passed under the header.
