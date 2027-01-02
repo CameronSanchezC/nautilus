@@ -39,11 +39,15 @@ test('about page carries the founder copy', () => {
     'Nautilus. For e-commerce brands.',
     'Cameron Sanchez',
     'Founder, Nautilus',
-    'Director of Customer Experience in e-commerce, with six years',
-    'separate legitimate issues from potential fraud',
-    'What started with AI photo detection is just the beginning.',
-    'better tools for e-commerce brands, starting with problems ' +
-      'I know firsthand.',
+    'With six years of experience in e-commerce customer experience, ' +
+      'I saw firsthand how brands were being taken advantage of by ' +
+      'bad actors, especially as AI-generated images became more common.',
+    'I started Nautilus because I wanted customer experience teams ' +
+      'to feel more confident in their decisions.',
+    'Does this look real?',
+    'That was the problem I wanted to solve. I knew there had to be ' +
+      'a better way for teams to verify what they were seeing and ' +
+      'make decisions with confidence.',
   ]) assert.ok(about.includes(line), line);
 });
 
