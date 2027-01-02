@@ -1,4 +1,4 @@
-// January 2027 website review: visual claim intelligence positioning,
+// January 2027 website review: positioning,
 // terminology, ROI exposure, free/demo/reply consistency, risk-score
 // explanation, report prominence, trust. Warm palette, pricing, and
 // scan function preserved. Run: node --test tests/january-review.test.js
@@ -12,9 +12,9 @@ const plans = read('public/plans.html');
 const chatbot = read('lib/chatbot.js');
 const stripe = read('lib/stripe.js');
 
-test('positioning: visual claim intelligence, hook kept', () => {
+test('positioning: for e-commerce brands, hook kept', () => {
   for (const text of [
-    'Visual claim intelligence for e-commerce',
+    'For e-commerce brands',
     'evidence to review before making a claim decision',
     'It might not exist.',
     'Evidence, not proof',
@@ -23,7 +23,7 @@ test('positioning: visual claim intelligence, hook kept', () => {
     'Know what you&rsquo;re looking at <em>before</em> you refund.',
   ]) assert.ok(html.includes(text), text);
   assert.ok(!html.includes('Visual claim verification'));
-  assert.ok(chatbot.includes('visual claim intelligence for e-commerce'));
+  assert.ok(chatbot.includes('for e-commerce brands'));
 });
 
 test('terminology: generated/manipulated, no fakes or painted damage', () => {
@@ -47,7 +47,7 @@ test('report is the centerpiece: workflow, categories, history', () => {
     'Customer submits a photo',
     'Nautilus analyzes the image',
     'Agent reviews the report',
-    'Image forensics', 'Product intelligence', 'Claim verification',
+    'Photo analysis', 'Product intelligence', 'Claim verification',
     'Image authenticity', 'Manipulation indicators',
     'Report saved to scan history',
     'Your scan report will appear here.',

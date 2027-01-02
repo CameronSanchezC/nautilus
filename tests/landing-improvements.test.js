@@ -140,7 +140,7 @@ test('preview 12 layout: announce, console hero, channels, coffee stats band', (
   for (const text of [
     'class="announce"', '20 free scans', 'Photos not kept',
     'class="console reveal"', 'Illustrative scan report', 'Risk 85',
-    'Image forensics', 'Product intelligence', 'Claim verification',
+    'Photo analysis', 'Product intelligence', 'Claim verification',
     'Reply draft', 'Works where claims land',
     'No new portal for customers', 'class="stats-band seam"',
     '.stats-band{background:linear-gradient(180deg,#F4EFE6,#EFE7D8)',

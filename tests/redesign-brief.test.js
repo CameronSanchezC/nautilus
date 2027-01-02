@@ -10,7 +10,7 @@ const dash = read('public/dashboard.html');
 
 test('hero: category, plain subhead, free scan + demo, supporting line', () => {
   for (const text of [
-    'Visual claim intelligence for e-commerce',
+    'For e-commerce brands',
     'signs of AI generation and manipulation',
     'evidence to review before making a claim decision',
     '>Start a free scan</a>',

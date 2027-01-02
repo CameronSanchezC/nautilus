@@ -117,7 +117,7 @@ test('prompt, server, store, and UI wiring', () => {
     assert.ok(store.includes(line), line);
   }
   const dash = read('public/dashboard.html');
-  for (const line of ['function enginesHtml(r)', 'Image forensics',
+  for (const line of ['function enginesHtml(r)', 'Photo analysis',
     'Product', 'Claim evidence', 'Photo quality',
     'What supports genuine', 'feedback-reason', 'reasonCode:']) {
     assert.ok(dash.includes(line), line);

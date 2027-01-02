@@ -58,7 +58,7 @@ test('comparison page is short and shows every plan', () => {
     'plan-note', 'mobile-plan-note', 'Billing, in plain words',
     'Paid plans unlock your team', 'Try real claim photos',
     'For small support teams.', 'For growing support teams.',
-    'For high claim volume.', 'E-commerce fraud protection.',
+    'For high claim volume.', 'For e-commerce brands.',
     'founding',
   ]) assert.ok(!html.toLowerCase().includes(gone.toLowerCase()), gone);
 

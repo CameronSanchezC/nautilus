@@ -1,5 +1,5 @@
 // Wording tests. Run: node --test tests/wording.test.js
-// Visual claim intelligence wording in hero, a section, and footer.
+// For e-commerce brands wording in hero, a section, and footer.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -8,14 +8,14 @@ const path = require('path');
 const html = fs.readFileSync(
   path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
 
-test('hero eyebrow says visual claim intelligence', () => {
+test('hero eyebrow says for e-commerce brands', () => {
   assert.ok(html.includes(
-    '<div class="eyebrow">Visual claim intelligence for e-commerce</div>'));
+    '<div class="eyebrow">For e-commerce brands</div>'));
 });
 
 test('marketing says verify, product wording stays scan', () => {
   for (const text of [
-    'content="Visual claim intelligence for e-commerce. ' +
+    'content="Nautilus, for e-commerce brands. ' +
       'Nautilus analyzes customer-submitted product photos',
     '<p class="sub">Nautilus analyzes customer-submitted product photos ' +
       'for signs of AI generation and manipulation',
@@ -36,9 +36,9 @@ test('how it works intro is short, no repeated show-work line', () => {
 
 test('footer tagline is short, copyright keeps category', () => {
   assert.ok(html.includes(
-    '<p>Visual claim intelligence for e-commerce. Evidence, not proof.</p>'));
+    '<p>For e-commerce brands. Evidence, not proof.</p>'));
   assert.ok(html.includes(
-    '&copy; 2026 Nautilus. Nautilus™ is our trademark. Visual claim intelligence for e-commerce.'));
+    '&copy; 2026 Nautilus. Nautilus™ is our trademark. For e-commerce brands.'));
 });
 
 test('damage-only line in Gorgias section and FAQ', () => {
@@ -52,7 +52,7 @@ test('damage-only line in Gorgias section and FAQ', () => {
 });
 
 test('title, pricing, and wordmark preserved, no em dashes', () => {
-  assert.ok(html.includes('<title>Nautilus | Fraud Prevention</title>'));
+  assert.ok(html.includes('<title>Nautilus | For e-commerce brands</title>'));
   assert.ok(html.includes('>1,000</span> scans'));
   assert.ok(html.includes('>5,000</span> scans'));
   assert.ok(html.includes('<span class="brand-name">Nautilus</span>'));
@@ -71,8 +71,8 @@ test('no filler or repeated sales lines', () => {
   ]) assert.ok(!html.includes(phrase), phrase);
   const count = (phrase) => html.split(phrase).length - 1;
   assert.ok(count('never stored') <= 1, 'never stored repeats');
-  assert.ok(count('E-commerce fraud protection') <= 2,
-    'e-commerce line repeats');
+  assert.ok(count('For e-commerce brands') <= 4,
+    'tagline repeats');
   assert.ok(count('no card') <= 2, 'no card repeats');
 });
 
