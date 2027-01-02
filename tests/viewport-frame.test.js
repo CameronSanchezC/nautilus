@@ -24,7 +24,7 @@ test('every page covers the safe area with a theme color', () => {
 test('dashboard and admin theme color matches bg in both modes', () => {
   for (const f of ['dashboard.html', 'admin.html']) {
     const s = fs.readFileSync(path.join(pub, f), 'utf8');
-    assert.ok(s.includes('media="(prefers-color-scheme: light)" content="#F4EFE6"'), f);
+    assert.ok(s.includes('media="(prefers-color-scheme: light)" content="#FFFFFF"'), f);
     assert.ok(s.includes('media="(prefers-color-scheme: dark)" content="#241A13"'), f);
     // Manual night-mode choice syncs the browser chrome too.
     assert.ok(s.includes('meta[name="theme-color"]'), f + ' sync');

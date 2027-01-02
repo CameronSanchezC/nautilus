@@ -104,7 +104,7 @@ test('Settings bar: back arrow only, Email Pricing Notifications', () => {
   assert.ok(admin.includes(
     'body.settings-open main{display:grid;' +
     'grid-template-columns:240px minmax(0,1fr)'));
-  assert.ok(admin.includes('background:#ece9e2'));
+  assert.ok(admin.includes('background:var(--bg);border-right:1px solid var(--line)'));
   assert.ok(admin.includes('.settings-nav-item.active{background:#e0ddd4'));
   assert.ok(admin.includes('id="settings-list-back"'));
 });
@@ -201,7 +201,7 @@ test('company popup solid, --surface defined light and dark', () => {
   const dash = fs.readFileSync(
     path.join(__dirname, '..', 'public', 'dashboard.html'), 'utf8');
   for (const page of [admin, dash]) {
-    assert.ok(page.includes('--card:#fff;--surface:#fff;'));
+    assert.ok(page.includes('--card:#F4EFE6;--surface:#F4EFE6;'));
     assert.ok(page.includes('--card:#2B211A;--surface:#2B211A;'));
     assert.ok(page.includes(
       'z-index:300;background:var(--card);opacity:1;' +

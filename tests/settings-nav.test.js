@@ -50,7 +50,7 @@ test('settings left nav reaches every existing feature', () => {
   assert.ok(!dash.includes('data-section="settings"'), 'no hub page, nav plus content');
   assert.ok(dash.includes('body.settings-open .sidebar{display:none}'), 'Settings replaces main sidebar');
   assert.ok(dash.includes('body.settings-open main{display:grid;grid-template-columns:240px minmax(0,1fr)'));
-  assert.ok(dash.includes('background:#ece9e2'), 'beige settings bar');
+  assert.ok(dash.includes('background:var(--bg);border-right:1px solid var(--line)'), 'white settings bar');
   assert.ok(dash.includes('class="settings-back" type="button" data-nav="overview" aria-label="Back to dashboard" title="Back to dashboard"'), 'arrow-only back, accessible name');
   assert.ok(!dash.includes('<span class="settings-nav-text">Back to dashboard</span>'), 'no visible back text');
   assert.ok(dash.includes('.settings-back{display:flex;align-items:center;justify-content:flex-start;width:40px;height:36px'), 'desktop arrow button');

@@ -90,3 +90,61 @@ test('app surfaces keep sand tertiary, danger, and warm dark mode', () => {
     ]) assert.ok(html.includes(rule), f + ' ' + rule);
   }
 });
+
+test('inverted scheme: pure white grounds, cream cards', () => {
+  const index = read('index.html');
+  // Landing grounds are pure white; outer cards are cream #F4EFE6.
+  for (const rule of [
+    'body{background:#FFFFFF;',
+    '.sec-light{background-color:#FFFFFF',
+    '.sec-off{background-color:#FFFFFF',
+    '.sec-white{background-color:#FFFFFF',
+    '.channels{background:#FFFFFF;',
+    '.stats-band{background:#FFFFFF;',
+    'background:#FFFFFF;background-color:#FFFFFF;padding:168px',
+    '.console{color:var(--ink);background:#F4EFE6;',
+    '.row-item{', 'background:#F4EFE6;border-radius:24px',
+    '.sec-off .step{border-color:#EFE7D8;background:#F4EFE6}',
+    '.sec-off .walk{border-color:#EFE7D8;background:#F4EFE6;',
+    '.crm-row.crm-live{background:#F4EFE6;',
+    '.privacy-card{padding:28px;border:1px solid #EFE7D8;' +
+      'border-radius:22px;background:#F4EFE6}',
+    '.faq-item{border:1px solid rgba(230,225,212,.95);' +
+      'border-radius:20px;background:#F4EFE6;',
+    '.checker-card{min-width:0;max-width:100%;background:#F4EFE6;',
+    '.gate-card{position:relative;width:100%;max-width:520px;' +
+      'background:#F4EFE6;',
+    '.stat-free{background:#F4EFE6;', '.stat-price{background:#F4EFE6;',
+    // Inner fields/replies stay white inside cream cards.
+    '.console-reply{margin-top:20px;background:#FFFFFF;',
+    '.console-photo{position:relative;aspect-ratio:4/3;min-height:230px;' +
+      'border-radius:18px;background:#FFFFFF;',
+  ]) assert.ok(index.includes(rule), 'index.html ' + rule);
+  assert.ok(!index.includes('.sec-light{background-color:#F4EFE6'));
+  assert.ok(!index.includes('.stats-band{background:linear-gradient'));
+
+  for (const f of ['dashboard.html', 'admin.html']) {
+    const html = read(f);
+    for (const rule of [
+      ':root{--bg:#FFFFFF;', '--card:#F4EFE6;--surface:#F4EFE6;',
+      '--surface-2:#FFFFFF;', // inner fields/insets stay white
+      '.panel,.card,.a-card,.health-strip{background:#F4EFE6;',
+      'media="(prefers-color-scheme: light)" content="#FFFFFF"',
+      // Dark mode is unchanged.
+      '--bg:#241A13', '--card:#2B211A',
+    ]) assert.ok(html.includes(rule), f + ' ' + rule);
+    assert.ok(!html.includes(':root{--bg:#F4EFE6'), f + ' cream ground gone');
+    assert.ok(!html.includes('#FDFBF7'), f + ' off-white card gradient gone');
+  }
+
+  const plans = read('plans.html');
+  for (const rule of [
+    'body{background:#FFFFFF;',
+    '.table-shell{overflow-x:auto;border:1px solid var(--line);' +
+      'border-radius:24px;background:#F4EFE6;',
+    '.growth-col{background:#F4EFE6}',
+    '.mobile-plan{background:#F4EFE6;',
+    // Group header band stays white inside the cream table card.
+    '.group-row th{background:#FFFFFF;',
+  ]) assert.ok(plans.includes(rule), 'plans.html ' + rule);
+});

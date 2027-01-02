@@ -28,8 +28,8 @@ test('mobile menu links: how, pricing, faq, log in, start free CTA', () => {
 test('light header over organic hero, blur and shadow past it', () => {
   // Preview 12: announcement bar plus light blurred header.
   assert.ok(html.includes('class="announce"'));
-  assert.ok(html.includes('header{color:var(--ink);background:rgba(244,239,230,.88);backdrop-filter:blur(14px)'));
-  assert.ok(html.includes('header.scrolled,header.menu-open{background:rgba(244,239,230,.96)'));
+  assert.ok(html.includes('header{color:var(--ink);background:rgba(255,255,255,.88);backdrop-filter:blur(14px)'));
+  assert.ok(html.includes('header.scrolled,header.menu-open{background:rgba(255,255,255,.96)'));
   // Scrolled state flips only once the hero has passed under the header.
   assert.ok(html.includes('hero.offsetTop + hero.offsetHeight - header.offsetHeight'));
   assert.ok(html.includes('header.classList.toggle("scrolled", pastHero)'));
@@ -38,8 +38,8 @@ test('light header over organic hero, blur and shadow past it', () => {
 test('mobile CSS: light header, toggle shown, desktop cta hidden', () => {
   const mobile = html.split('@media(max-width:900px){')[2];
   // Light-header overrides live in the preview 12 block later in the cascade.
-  assert.ok(html.includes('header{background:rgba(244,239,230,.94);box-shadow:none}'));
-  assert.ok(html.includes('header.scrolled,header.menu-open{background:rgba(244,239,230,.97)}'));
+  assert.ok(html.includes('header{background:rgba(255,255,255,.94);box-shadow:none}'));
+  assert.ok(html.includes('header.scrolled,header.menu-open{background:rgba(255,255,255,.97)}'));
   assert.ok(mobile.includes('.menu-toggle{display:inline-flex;margin-left:0;flex:none}'));
   assert.ok(mobile.includes('.header-cta{display:none}'));
   assert.ok(mobile.includes('header.menu-open .mobile-menu{position:relative;display:block'));

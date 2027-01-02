@@ -118,7 +118,7 @@ test('landing palette is warm cream, sand, brown, espresso, taupe, white', () =>
   }
 });
 
-test('section rhythm: white and off-white, black demo and economics anchors', () => {
+test('section rhythm: pure white grounds, black demo and economics anchors', () => {
   for (const section of [
     '<section id="problem" class="sec-white seam">',
     '<section id="how" class="sec-off seam">',
@@ -129,8 +129,9 @@ test('section rhythm: white and off-white, black demo and economics anchors', ()
     '<section id="privacy" class="sec-white seam">',
     '<section id="faq" class="sec-light seam">',
   ]) assert.ok(html.includes(section), section);
-  for (const tone of ['.sec-white{background-color:#fff',
-    '.sec-light{background-color:#F4EFE6',
+  for (const tone of ['.sec-white{background-color:#FFFFFF',
+    '.sec-light{background-color:#FFFFFF',
+    '.sec-off{background-color:#FFFFFF',
     '.sec-black{background-color:#35291F']) {
     assert.ok(html.includes(tone), tone);
   }
@@ -143,7 +144,7 @@ test('preview 12 layout: announce, console hero, channels, coffee stats band', (
     'Photo analysis', 'Product intelligence', 'Claim verification',
     'Reply draft', 'Works where claims land',
     'No new portal for customers', 'class="stats-band seam"',
-    '.stats-band{background:linear-gradient(180deg,#F4EFE6,#EFE7D8)',
+    '.stats-band{background:#FFFFFF',
     '#how .steps{grid-template-columns:repeat(3,1fr)}',
     'btn btn-primary',
   ]) assert.ok(html.includes(text), text);
@@ -184,8 +185,8 @@ test('preview 12 hero and chatbot contrast: no dark-on-dark or light-on-light', 
     assert.ok(ratio(fg, bg) >= 4.5, fg + ' on ' + bg);
   }
   assert.ok(html.includes('.hero h1{color:var(--ink)'));
-  assert.ok(html.includes('background-color:#F4EFE6;padding:168px'));
-  assert.ok(html.includes('.console{color:var(--ink);background:#fff'));
+  assert.ok(html.includes('background-color:#FFFFFF;padding:168px'));
+  assert.ok(html.includes('.console{color:var(--ink);background:#F4EFE6'));
   // Mobile signup: white text only on coffee, never on btn-white.
   assert.ok(html.includes(
     '.mobile-menu .mobile-signup{background:#35291F;' +
