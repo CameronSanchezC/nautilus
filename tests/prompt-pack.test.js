@@ -12,8 +12,8 @@ const exported=fs.readFileSync(path.join(__dirname,'..','prompts-current.txt'),'
 
 test('modular shared core, shorter than the repeated-prose prompts',()=>{
  assert.ok(full.includes(UNIVERSAL_CORE)&&zoom.includes(UNIVERSAL_CORE));
- assert.ok(full.includes(CATEGORY_EXAMPLES)&&zoom.includes(CATEGORY_EXAMPLES));
- assert.ok(full.length<16000,full.length);assert.ok(zoom.length<14000,zoom.length);
+ assert.ok(!full.includes(CATEGORY_EXAMPLES)); // routed compact modules
+ assert.ok(full.length<14000,full.length);assert.ok(zoom.length<11000,zoom.length);
  assert.ok(server.includes("require('./lib/prompts')"));
  assert.ok(server.includes('const SYSTEM_PROMPT = FULL_FRAME_PROMPT;'));
  assert.ok(exported.includes(full)&&exported.includes(zoom)&&exported.includes(TEXT_AUDIT_PROMPT));
@@ -24,7 +24,7 @@ test('universal core damage-first, hierarchy, counterfactual, FP threshold',()=>
  assert.ok(UNIVERSAL_CORE.indexOf('DAMAGE-FIRST')<UNIVERSAL_CORE.indexOf('Only then compare surrounding'));
 });
 test('category examples preserve every audit and genuine guardrail',()=>{
- for(const n of ['CATEGORY EXAMPLES, NOT LIMITS','examples of the universal sequence, not an exhaustive list','For an unlisted material or defect','Anchor audit','Shadow audit','Crossing audit','Dark-on-dark warning','Tape continuity audit','Cavity depth audit','Geometry displacement audit','Crack displacement audit','Paper fiber audit','Label flap shadow audit','Print displacement audit','Exposed substrate reflection audit','alone do not establish a real label tear','Two descriptions of the same clean tear edge are one indicator','Fray-edge uniformity audit','Rib separation audit','Fray depth and displacement audit','continuous pale or white lace-like outline','no actual rib separation','flat fray pattern with no depth, shadow, layer separation, or displacement','Three descriptions of the same pale outline are one indicator','Do not retreat to ambiguous solely because intentional distressing is possible','real torn paper label scores under 35','genuine distressed garments score under 35','leather, rubber, wood, foam, and electronics'])assert.ok(CATEGORY_EXAMPLES.includes(n),n);
+ for(const n of ['CATEGORY EXAMPLES, NOT LIMITS','examples of the universal sequence, not an exhaustive list','For an unlisted material or defect','Anchor audit','Shadow audit','Crossing audit','Dark-on-dark warning','Tape continuity audit','Cavity depth audit','Geometry displacement audit','Crack displacement audit','Paper fiber audit','Label flap shadow audit','Print displacement audit','Exposed substrate reflection audit','alone do not establish a real label tear','Two descriptions of the same clean tear edge are one indicator','Fray-edge uniformity audit','Rib separation audit','Fray depth and displacement audit','continuous pale or white lace-like outline','no actual rib separation','flat fray pattern with no depth, shadow, layer separation, or displacement','Three descriptions of the same pale outline are one indicator','Do not retreat to ambiguous solely because intentional distressing is possible','real torn paper label scores under 35','genuine distressed garments score under 35','leather, rubber, wood, foam, and electronics','Absorption and wicking audit','glossy puddle sitting on fabric','Sheen and light audit','Seam and fold interaction audit','clean_no_damage, not mixed evidence','Material-appropriate edge audit','soft fabric-like white fray','Interior depth audit','Flap displacement audit','genuine stains score under 35','genuine tears score under 35'])assert.ok(CATEGORY_EXAMPLES.includes(n),n);
 });
 test('claim consistency, localization, injection, screenshot policy',()=>{
  for(const prompt of [full,zoom]){
@@ -85,6 +85,12 @@ test('both-scores arbitration clean, genuine, flag, uncertain paths',()=>{
  assert.match(r.recommendedNextStep,/close-up original/);
  r=arbitrateScanResult({...base,verdict:'uncertain',imageAuthenticityScore:15,claimRegionScore:20,damagePresent:true,evidenceState:'genuine_damage',manipulationIndicatorCount:0});
  assert.strictEqual(r.verdict,'likely_real');
+ r=arbitrateScanResult({...base,verdict:'uncertain',imageAuthenticityScore:42,claimRegionScore:42,damagePresent:false,evidenceState:'clean_no_damage',manipulationIndicatorCount:0});
+ assert.strictEqual(r.verdict,'likely_real');assert.strictEqual(r.scoreArbitration,'state_no_indicators');assert.ok(r.claimRegionScore<=15);
+ r=arbitrateScanResult({...base,verdict:'uncertain',imageAuthenticityScore:20,claimRegionScore:48,damagePresent:true,evidenceState:'genuine_damage',manipulationIndicatorCount:0});
+ assert.strictEqual(r.verdict,'likely_real');assert.strictEqual(r.scoreArbitration,'state_no_indicators');
+ r=arbitrateScanResult({...base,verdict:'uncertain',imageAuthenticityScore:20,claimRegionScore:48,damagePresent:true,evidenceState:'genuine_damage',manipulationIndicatorCount:1});
+ assert.strictEqual(r.verdict,'uncertain');
  r=arbitrateScanResult({...base,verdict:'likely_real',imageAuthenticityScore:10,claimRegionScore:10,damagePresent:false,evidenceState:'clean_no_damage',manipulationIndicatorCount:0,textFindings:[{text:'XYZ',location:'on the label',orientation:'garbled'}]});
  assert.strictEqual(r.verdict,'likely_ai_edited');assert.ok(r.riskScore>=78);
  r=arbitrateScanResult({...base,verdict:'likely_real',imageAuthenticityScore:6,claimRegionScore:10,damagePresent:true,evidenceState:'genuine_damage',manipulationIndicatorCount:0},

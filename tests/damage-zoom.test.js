@@ -5,6 +5,7 @@ const assert = require('node:assert');
 const {
   DAMAGE_ZOOM_PROMPT, makeDamageTiles, normalizeDamageZoom, applyDamageZoom,
 } = require('../lib/damage-zoom');
+const { buildDamageZoomPrompt } = require('../lib/prompts');
 
 function zoomReply(scores, overall) {
   return {
@@ -43,6 +44,7 @@ test('tiles: 3x3 overlapping grid at 800px wide', async () => {
 });
 
 test('prompt forces anchor, shadow, crossing, dark-on-dark audit', () => {
+  const DAMAGE_ZOOM_PROMPT = buildDamageZoomPrompt('loose stitching on shorts seam');
   // Cameron shorts pair tuning (detector/docs/CAMERON_SHORTS_PAIR.md):
   // naming signs in a list was not enough, Luna must trace ends,
   // compare shadows in-tile, test fold crossings, and state the
@@ -61,6 +63,7 @@ test('prompt forces anchor, shadow, crossing, dark-on-dark audit', () => {
 });
 
 test('prompt forces box tape, cavity, geometry, crack audits', () => {
+  const DAMAGE_ZOOM_PROMPT = buildDamageZoomPrompt('torn box packaging tape');
   // Cameron box pair tuning (detector/docs/CAMERON_BOX_PAIR.md):
   // torn corner under unbroken tape, flat brown hole, intact
   // geometry, painted cracks. OG guard: tape scuffs and a small
