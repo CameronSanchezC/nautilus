@@ -656,18 +656,19 @@ nav.main a:hover,.demo-link:hover{color:var(--ink);text-decoration-color:var(--b
 .hero::after{background:repeating-radial-gradient(circle at 78% 8%,transparent 0 54px,rgba(118,86,63,.08) 54px 55px,transparent 55px 110px);opacity:.4}
 .hero-grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:56px;align-items:center;justify-content:initial}
 .hero-copy{max-width:600px}
-.hero .eyebrow{color:var(--brown);text-shadow:none;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.22em}
+.hero .eyebrow{color:var(--brown);text-shadow:none;letter-spacing:.22em}
 .hero h1{color:var(--ink);font-weight:650;letter-spacing:-.045em;text-shadow:none}
 .hero h1 em{font-family:var(--serif);font-style:italic;font-weight:500;color:var(--brown)}
 .hero .sub{color:#5F4E3E;text-shadow:none}
 .console{color:var(--ink);background:#F4EFE6;border:1px solid #DED0BB;border-radius:24px;padding:26px;box-shadow:0 34px 80px rgba(38,35,32,.14),inset 0 1px 0 #fff}
-.console-top{display:flex;justify-content:space-between;align-items:center;gap:14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;letter-spacing:.01em;text-transform:none;color:#5F4E3E;margin-bottom:20px}
+.console-top{display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:11px;letter-spacing:.01em;text-transform:none;color:#5F4E3E;margin-bottom:20px}
 .console-risk{background:var(--black);color:#fff;border-radius:999px;padding:5px 12px;font-weight:700;white-space:nowrap;flex:0 0 auto}
 .console-main{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:24px;align-items:start}
-.console-photo{position:relative;aspect-ratio:4/3;min-height:230px;border-radius:18px;background:#FFFFFF;overflow:hidden}
+.console-main>*{min-width:0}
+.console-photo{position:relative;width:100%;max-width:100%;min-width:0;min-height:0;aspect-ratio:4/3;border-radius:18px;background:#FFFFFF;overflow:hidden}
 .console-photo::before{content:"";position:absolute;left:50%;top:50%;width:min(62%,240px);aspect-ratio:1;transform:translate(-50%,-50%);border:1px solid rgba(118,86,63,.35);border-radius:50%}
 .console-frame{position:absolute;left:50%;top:50%;width:46%;aspect-ratio:4/3;transform:translate(-50%,-50%);border:2px solid var(--ink)}
-.console-frame span{position:absolute;top:-22px;left:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;letter-spacing:.02em;color:var(--ink);white-space:nowrap}
+.console-frame span{position:absolute;top:-22px;left:0;font-size:10px;letter-spacing:.02em;color:var(--ink);white-space:nowrap}
 .console-verdict .vc-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .console-verdict .stamp{color:var(--brown-deep);background:var(--sand-soft);border-color:rgba(118,86,63,.4)}
 .console-verdict .vc-risk{font-size:14px;color:#5F4E3E}
@@ -684,13 +685,13 @@ nav.main a:hover,.demo-link:hover{color:var(--ink);text-decoration-color:var(--b
 .console-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
 .console-actions .btn{flex:1 1 160px;min-height:48px;padding:12px 22px}
 .console-note{margin-top:12px;font-size:12.5px;line-height:1.55;color:#5F4E3E}
-.console-foot{margin-top:16px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;letter-spacing:.02em;color:#5F4E3E}
+.console-foot{margin-top:16px;font-size:11px;letter-spacing:.02em;color:#5F4E3E}
 .channels{background:#FFFFFF;padding:34px 0 40px}
-.channels-label{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;letter-spacing:.01em;text-transform:none;color:#5F4E3E;border-top:1px solid #DED0BB;padding-top:26px;margin-bottom:16px}
+.channels-label{font-size:11px;letter-spacing:.01em;text-transform:none;color:#5F4E3E;border-top:1px solid #DED0BB;padding-top:26px;margin-bottom:16px}
 /* how: three cards across (preview), walkthrough below */
 #how .steps{grid-template-columns:repeat(3,1fr)}
 #how .step{grid-template-columns:1fr;gap:16px;padding:34px 30px}
-#how .step .n{font-size:15px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em}
+#how .step .n{font-size:15px;letter-spacing:.14em}
 #how .step h3{font-size:clamp(25px,2.4vw,32px)}
 /* economics black anchor */
 #economics .sec-head p{color:#DED0BB}
@@ -822,17 +823,14 @@ nav.main a,.header-cta a,.header-cta .btn{white-space:nowrap;flex-shrink:0}
   .header-cta .btn{padding:10px 18px}
 }
 
-/* hero console: stack on tablet so copy/trust card and console never crowd or overlap */
+/* hero: two rows at every width, copy first, console below it */
+.hero-grid{grid-template-columns:minmax(0,1fr);gap:44px;align-items:start}
 .hero-grid>*{min-width:0}
-.console{min-width:0}
-@media(max-width:1180px){
-  .hero-grid{grid-template-columns:minmax(0,1fr);gap:40px;align-items:start}
-  .hero-copy{max-width:720px}
-  .console{width:100%;max-width:760px}
-}
-@media(max-width:1180px) and (min-width:641px){
-  .console-main{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
-  .console-photo{min-height:230px;aspect-ratio:4/3}
+.hero-copy{max-width:760px}
+.console{min-width:0;width:100%;max-width:920px}
+@media(max-width:640px){
+  .hero-grid{gap:36px}
+  .console-main{grid-template-columns:minmax(0,1fr)}
 }
 
 /* trust card: full-width row under hero, four blocks across */
