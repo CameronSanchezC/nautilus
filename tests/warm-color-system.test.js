@@ -100,7 +100,6 @@ test('inverted scheme: pure white grounds, cream cards', () => {
     '.sec-off{background-color:#FFFFFF',
     '.sec-white{background-color:#FFFFFF',
     '.channels{background:#FFFFFF;',
-    '.stats-band{background:#FFFFFF;',
     'background:#FFFFFF;background-color:#FFFFFF;padding:132px',
     '.console{color:var(--ink);background:#F4EFE6;',
     '.row-item{', 'background:#F4EFE6;border-radius:24px',
@@ -114,14 +113,13 @@ test('inverted scheme: pure white grounds, cream cards', () => {
     '.checker-card{min-width:0;max-width:100%;background:#F4EFE6;',
     '.gate-card{position:relative;width:100%;max-width:520px;' +
       'background:#F4EFE6;',
-    '.stat-free{background:#F4EFE6;', '.stat-price{background:#F4EFE6;',
     // Inner fields/replies stay white inside cream cards.
     '.console-reply{margin-top:20px;background:#FFFFFF;',
     '.console-photo{position:relative;aspect-ratio:4/3;min-height:230px;' +
       'border-radius:18px;background:#FFFFFF;',
   ]) assert.ok(index.includes(rule), 'index.html ' + rule);
   assert.ok(!index.includes('.sec-light{background-color:#F4EFE6'));
-  assert.ok(!index.includes('.stats-band{background:linear-gradient'));
+  assert.ok(!index.includes('stats-band'));
 
   for (const f of ['dashboard.html', 'admin.html']) {
     const html = read(f);

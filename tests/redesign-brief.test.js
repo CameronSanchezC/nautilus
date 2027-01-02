@@ -16,7 +16,8 @@ test('hero: category, plain subhead, free scan + demo, supporting line', () => {
     '>Start a free scan</a>',
     '>Book a demo</a>',
     'mailto:support@nautiluscx.com?subject=Book%20a%20Nautilus%20demo',
-    'Review the evidence. Keep the final decision',
+    'Built for better decisions.',
+    'Keep the final decision in your team',
     'Illustrative scan report',
   ]) assert.ok(html.includes(text), text);
   // Headline hook preserved.

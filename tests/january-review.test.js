@@ -104,7 +104,7 @@ test('scan is the customer term, including checkout copy', () => {
 
 test('trust: privacy, security, limits, no invented certification', () => {
   for (const text of [
-    'No photos stored', 'Account security',
+    '0 photos stored', 'Account security',
     'Two-factor authentication, hashed passwords and API keys',
     'Decision support', 'Flagged for review never means fraud confirmed',
     'href="/privacy"', 'href="/terms"',

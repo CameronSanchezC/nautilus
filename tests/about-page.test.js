@@ -14,8 +14,14 @@ test('about page is white ground with cream cards', () => {
   assert.ok(about.includes('<title>About | Nautilus</title>'));
   assert.ok(about.includes('<meta name="theme-color" content="#FFFFFF">'));
   assert.ok(about.includes('body{min-height:100dvh;background:#FFFFFF;'));
-  assert.ok(about.includes('.card{background:#F4EFE6;'));
-  assert.ok(about.includes('.founder{margin-top:18px;background:#F4EFE6;'));
+  assert.ok(about.includes('.intro-panel{background:#F4EFE6;'));
+  assert.ok(about.includes('How we work'));
+  assert.strictEqual((about.match(/class="principle"/g) || []).length, 3);
+  assert.strictEqual((about.match(/principle-icon/g) || []).length >= 3, true);
+  // No CTA section on About; header nav only.
+  assert.ok(!about.includes('class="cta"'));
+  assert.ok(!about.includes('Book a demo'));
+  assert.ok(about.includes('.founder{margin-top:56px;background:#F4EFE6;'));
   assert.ok(about.includes(
     '.btn-primary{background:#35291F;color:#F4EFE6;'));
   assert.ok(about.includes('border-radius:9px'));

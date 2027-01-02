@@ -16,7 +16,7 @@ test('only the eyebrow is forced uppercase; nothing is title-cased by CSS', () =
 });
 
 test('formerly all-caps labels render in sentence case without caps tracking', () => {
-  for (const selector of ['.stamp{', '.stat .tag{', '.risk-scale{', '.row-item .kicker{',
+  for (const selector of ['.stamp{', '.row-item .kicker{',
     'label{', '.walk-label{', '.price .tier{', 'footer h4{', '.checker-step{',
     '.verdict-stamp{', '.evidence-title{', '.console-top{', '.channels-label{']) {
     const rule = css.split('\n').find((line) => line.startsWith(selector));

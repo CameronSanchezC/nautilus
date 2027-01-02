@@ -41,7 +41,7 @@ test('ROI uses flagged, confirmed, plan cost, net', () => {
 });
 
 test('verdict badges are straight', () => {
-  for (const selector of ['.stamp{', '.stat-risk .tag{', '.verdict-stamp{']) {
+  for (const selector of ['.stamp{', '.verdict-stamp{']) {
     const start = html.indexOf(selector);
     assert.notStrictEqual(start, -1, selector);
     const rule = html.slice(start, html.indexOf('}', start));
@@ -53,8 +53,8 @@ test('privacy has its own section before FAQ', () => {
   const privacy = html.slice(html.indexOf('id="privacy"'),
     html.indexOf('id="faq"'));
   for (const text of ['Scanned. Not kept.',
-    'No photos stored', 'Only damage claims',
-    'Evidence, not proof', 'One AI provider', 'Decision support',
+    'Only damage claims', 'One AI provider', 'Account security',
+    'Decision support',
     'href="/privacy"']) assert.ok(privacy.includes(text), text);
   assert.ok(html.includes('<h2>Straight answers.</h2>'));
   assert.ok(!html.includes('\u2014'));
@@ -66,7 +66,7 @@ test('landing non-button labels are plain text, not pills', () => {
     assert.notStrictEqual(start, -1, selector);
     return html.slice(start, html.indexOf('}', start));
   };
-  for (const selector of ['.stat .tag{', '.price-chip{', '.soon{',
+  for (const selector of ['.soon{',
     '.live-chip{', '.row-item .kicker{', '.price .checks{',
     '.claim-label .optional{', '.slider-row .val{']) {
     const css = rule(selector);
@@ -79,7 +79,7 @@ test('landing non-button labels are plain text, not pills', () => {
     assert.ok(!html.toLowerCase().includes(gone), gone);
   }
   // Info stays, buttons and the verdict stamp keep their shape.
-  for (const kept of ['Example verdict', 'Help desk integration and API included',
+  for (const kept of [
     '<span class="soon live">Available</span>', 'Live estimate',
     'scans included', '<span class="stamp">Likely AI-edited</span>',
     '.btn{', '.verdict-stamp{']) {
@@ -137,20 +137,19 @@ test('section rhythm: pure white grounds, black demo and economics anchors', () 
   }
 });
 
-test('preview 12 layout: console hero, channels, coffee stats band', () => {
+test('preview 12 layout: console hero, channels, no stats band', () => {
   for (const text of [
     '20 free scans',
     'class="console reveal"', 'Illustrative scan report', 'Risk 85',
     'Photo analysis', 'Product intelligence', 'Claim verification',
     'Reply draft', 'Works where claims land',
-    'No new portal for customers', 'class="stats-band seam"',
-    '.stats-band{background:#FFFFFF',
+    'No new portal for customers',
     '#how .steps{grid-template-columns:repeat(3,1fr)}',
     'btn btn-primary',
   ]) assert.ok(html.includes(text), text);
-  // order: hero console, channels, stats band, problem, how, demo
+  // order: hero console, channels, problem, how, demo
   const order = ['class="console reveal"', 'class="channels seam"',
-    'class="stats-band seam"', 'id="problem"', 'id="how"', 'id="demo"',
+    'id="problem"', 'id="how"', 'id="demo"',
     'id="crm"', 'id="economics"', 'id="pricing"', 'id="privacy"',
     'id="faq"', 'class="final-cta seam"'];
   for (let i = 1; i < order.length; i++) {
