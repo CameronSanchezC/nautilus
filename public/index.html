@@ -58,7 +58,7 @@
 <meta property="og:image" content="https://nautiluscx.com/assets/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Customer claim photo of a black hoodie with loose stitching, reviewed by Nautilus">
+<meta property="og:image:alt" content="Customer claim photo of a black hoodie with loose stitching on concrete, reviewed by Nautilus">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Nautilus | Verify AI-edited damage claim photos">
 <meta name="twitter:description" content="Nautilus verifies customer damage claim photos for signs of AI generation or editing, giving e-commerce support teams evidence to review before refunding. 20 free scans a month.">
@@ -810,7 +810,6 @@ nav.main a:hover,.demo-link:hover{color:var(--ink);text-decoration-color:var(--b
 .hero .sub{color:#5F4E3E;text-shadow:none}
 .console{color:var(--ink);background:#F4EFE6;border:1px solid #DED0BB;border-radius:24px;padding:26px;box-shadow:0 34px 80px rgba(38,35,32,.14),inset 0 1px 0 #fff}
 .console-top{display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:11px;letter-spacing:.01em;text-transform:none;color:#5F4E3E;margin-bottom:20px}
-.console-risk{background:var(--black);color:#fff;border-radius:999px;padding:5px 12px;font-weight:700;white-space:nowrap;flex:0 0 auto}
 .console-main{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:24px;align-items:start}
 .console-main>*{min-width:0}
 .console-photo{position:relative;width:100%;max-width:100%;min-width:0;min-height:0;aspect-ratio:4/3;border-radius:18px;background:#FFFFFF;overflow:hidden}
@@ -1219,6 +1218,10 @@ footer h4{font-size:13px}
 .faq-q{font-weight:600}
 .channels{padding:56px 0 8px}
 #crm{padding-top:40px}
+/* score hierarchy: one neon-espresso score, no duplicate pill (Jan 2 2027) */
+.console-verdict .vc-top{gap:14px}
+.console-verdict .vc-risk{display:inline-flex;align-items:baseline;gap:6px;font-size:14px;line-height:1;color:#5F4E3E}
+.console-verdict .vc-risk strong{font-size:34px;line-height:1;font-weight:700;letter-spacing:-.03em;color:#35291F;margin-right:0;text-shadow:0 0 10px rgba(201,138,74,.38),0 0 22px rgba(118,86,63,.28),0 1px 0 rgba(255,255,255,.65)}
 </style>
 </head>
 <body>
@@ -1271,12 +1274,12 @@ footer h4{font-size:13px}
         </div>
       </div>
       <div class="console reveal" aria-label="Illustrative Nautilus scan report">
-        <div class="console-top"><span>Illustrative scan report &middot; damage photo</span><span class="console-risk">Risk 85</span></div>
+        <div class="console-top"><span>Illustrative scan report &middot; damage photo</span></div>
         <div class="console-main">
-          <div class="console-photo"><img src="/assets/black-hoodie-claim-photo.jpg" alt="Customer photo of a black hoodie with loose stitching at the pocket seam" width="960" height="960" loading="eager" fetchpriority="high" decoding="async"><span class="console-frame" aria-hidden="true"><span>edited region</span></span></div>
+          <div class="console-photo"><img src="/assets/black-hoodie-concrete-claim-photo-v2.jpg" alt="Customer photo of a black hoodie with loose stitching at the pocket seam on concrete" width="960" height="960" loading="eager" fetchpriority="high" decoding="async"><span class="console-frame" aria-hidden="true"><span>edited region</span></span></div>
           <div class="console-verdict">
             <div class="vc-top"><span class="stamp">Likely AI-edited</span><span class="vc-risk"><strong>85</strong>risk score / 100</span></div>
-            <p><strong>Loose threads cross the pocket seam.</strong> The hoodie looks real. The stitching damage may have been digitally added.</p>
+            <p><strong>The pocket seam is pulling apart.</strong> The hoodie looks real. The stitching damage may have been digitally added.</p>
             <div class="console-signals" aria-hidden="true">
               <div class="signal"><span>Photo analysis</span><span class="bar"><i style="width:85%"></i></span><b>High</b></div>
               <div class="signal"><span>Product intelligence</span><span class="bar"><i style="width:64%"></i></span><b>High</b></div>
