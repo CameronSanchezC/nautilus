@@ -29,7 +29,7 @@ test('seamless header: transparent over hero, dark blur past it', () => {
   // Base header is transparent with white text and a soft top fade.
   assert.ok(html.includes('header{position:fixed;inset:0 0 auto;z-index:60;color:#fff;background:transparent'));
   assert.ok(html.includes('header::before{content:"";position:absolute;inset:0 0 -48px'));
-  assert.ok(html.includes('header.scrolled,header.menu-open{background:rgba(5,9,11,.92);backdrop-filter:blur(14px)'));
+  assert.ok(html.includes('header.scrolled,header.menu-open{background:rgba(23,16,11,.92);backdrop-filter:blur(14px)'));
   // Scrolled state flips only once the hero has passed under the header.
   assert.ok(html.includes('hero.offsetTop + hero.offsetHeight - header.offsetHeight'));
   assert.ok(html.includes('header.classList.toggle("scrolled", pastHero)'));
@@ -38,8 +38,8 @@ test('seamless header: transparent over hero, dark blur past it', () => {
 test('mobile CSS: transparent header, toggle shown, desktop cta hidden', () => {
   const mobile = html.split('@media(max-width:900px){')[2];
   assert.ok(mobile.includes('header{background:transparent;box-shadow:none}'));
-  assert.ok(!mobile.includes('header{background:rgba(5,9,11,.97)'));
-  assert.ok(mobile.includes('header.scrolled,header.menu-open{background:rgba(5,9,11,.94)}'));
+  assert.ok(!mobile.includes('header{background:rgba(23,16,11,.97)'));
+  assert.ok(mobile.includes('header.scrolled,header.menu-open{background:rgba(23,16,11,.94)}'));
   assert.ok(mobile.includes('.menu-toggle{display:inline-flex;margin-left:0;flex:none}'));
   assert.ok(mobile.includes('.header-cta{display:none}'));
   assert.ok(mobile.includes('header.menu-open .mobile-menu{position:relative;display:block'));
@@ -58,8 +58,8 @@ test('menu closes on link click, Esc, and resize to desktop', () => {
 
 test('title, pricing, and no em dashes preserved', () => {
   assert.ok(html.includes('<title>Nautilus | Fraud Prevention</title>'));
-  assert.ok(html.includes('>1,000</span> checks'));
-  assert.ok(html.includes('>5,000</span> checks'));
+  assert.ok(html.includes('>1,000</span> scans'));
+  assert.ok(html.includes('>5,000</span> scans'));
   assert.ok(!html.includes('\u2014'));
 });
 

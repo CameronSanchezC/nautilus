@@ -34,10 +34,10 @@ test('dashboard and admin theme color matches bg in both modes', () => {
 });
 
 test('landing and plans chrome matches the dark header', () => {
-  for (const f of ['index.html', 'plans.html']) {
-    const s = fs.readFileSync(path.join(pub, f), 'utf8');
-    assert.ok(s.includes('name="theme-color" content="#05090b"'), f);
-  }
+  const index = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
+  assert.ok(index.includes('name="theme-color" content="#17100b"'), 'index.html');
+  const plans = fs.readFileSync(path.join(pub, 'plans.html'), 'utf8');
+  assert.ok(plans.includes('name="theme-color" content="#05090b"'), 'plans.html');
   const login = fs.readFileSync(path.join(pub, 'login.html'), 'utf8');
   assert.ok(login.includes('media="(prefers-color-scheme: light)" content="#f4f5f3"'));
   assert.ok(login.includes('media="(prefers-color-scheme: dark)" content="#050505"'));

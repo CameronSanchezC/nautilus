@@ -88,7 +88,7 @@ test('landing non-button labels are plain text, not pills', () => {
   assert.ok(rule('.btn{').includes('border-radius:999px'));
 });
 
-test('how-it-works section is warm, with copy preserved', () => {
+test('how-it-works and economics are light Swiss coffee, copy preserved', () => {
   assert.ok(html.includes('<section id="how" class="sec-warm seam">'));
   assert.ok(html.includes('<h2>We show our work. Then you decide.</h2>'));
   assert.ok(html.includes('<p>Three scans. One clear verdict.</p>'));
@@ -98,13 +98,29 @@ test('how-it-works section is warm, with copy preserved', () => {
   assert.ok(html.includes('<h2>Run your own numbers.</h2>'));
   assert.ok(!html.includes('class="sec-teal seam"'));
   const css = html.slice(start, html.indexOf('.sec-black{', start));
-  for (const tone of ['#2b211a', '#18120e', '#100c09', '#f6f0e6',
-    '#e6dac7', '#d8cbb8', '#a08e76', '#6f5b47']) {
+  for (const tone of ['#f6efe3', '#faf4e8', '#f1e6d2', '#fdfaf4',
+    '#e6dac7', '#ddd0ba', '#a08e76', '#241a13', '#574638']) {
     assert.ok(css.includes(tone), tone);
   }
   for (const gone of ['#0e383c', '#16474b', '#0a2b2e', '#1f7a4d',
     '#5cb887', '#d9a94e', '#0c2226', '#0a2428', '#6f9a91', '#7fc4d8',
+    '#2b211a', '#18120e', '#100c09',
     'rgba(46,90,94', 'var(--sage)', 'var(--teal)', 'var(--green)']) {
     assert.ok(!css.includes(gone), gone);
   }
+});
+
+test('landing palette is Swiss coffee: footer stone/cream, no green/teal/gold', () => {
+  assert.ok(html.includes('footer{background-color:#1d140e'));
+  assert.ok(html.includes('color:#cbbda6;font-size:14.5px'));
+  assert.ok(html.includes('.footer-brand p{margin-top:18px;max-width:310px;color:#cbbda6'));
+  assert.ok(html.includes('color:#a08e76}'));
+  for (const gone of ['#9db8b0', '#8fa8a1', '#b9cdc5', '#05090b', '#123f42',
+    '#2e5a5e', '#1f7a4d', '#5cb887', '#9fe0bb', '#256d8a', '#7fc4d8',
+    '#d9a94e', 'rgba(46,90,94', 'rgba(157,184,176', 'var(--sage)',
+    'var(--teal)', 'var(--green)', 'var(--sky)', 'sec-teal']) {
+    assert.ok(!html.includes(gone), gone);
+  }
+  for (const tone of ['--coffee:#3a2a1e', '--taupe:#b7a284', '--off:#f6efe3',
+    '--ink:#241a13']) assert.ok(html.includes(tone), tone);
 });
