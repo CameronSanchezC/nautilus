@@ -750,6 +750,27 @@ Not yet verified against a live Gorgias account.
   `demo-unlock`, distinct from waitlist signups).
 - `POST /api/waitlist` `{ email, name, company, teamSize, crm }`: records a
   waitlist signup; upgrades a demo unlock in place. Joining also unlocks the demo.
+- `POST /api/chatbot` `{ message, history }`: landing assistant.
+  Deterministic published-fact answers first (product, live pricing,
+  demo, privacy/security, integrations); a capped Luna fallback only
+  for relevant unmatched questions (default 5 per visitor and 100
+  globally per rolling 24 hours, persisted caps, 220 output tokens),
+  then a support-email fallback. Customer text never names providers
+  or models. Chat text is not stored and no photos are accepted.
+  Overall chat is rate-limited per IP (default 30/hour).
+- `POST /api/chatbot/lead` `{ name, company, email, note }`: optional
+  widget follow-up. Work email required; stored with waitlist leads
+  as source `chatbot` and emailed to support with the visitor as
+  reply-to. Repeat/global caps default to 2 per email and 50 total
+  per rolling 24 hours.
+- Landing visitor analytics are first-party and aggregate: homepage
+  pageviews plus daily unique visitors in Admin > Analytics (today,
+  last 7 days, last 30 days; UTC). A rotating daily HMAC dedupes
+  uniques; raw IP/browser data, referrers, query strings, cookies,
+  and client IDs are not stored. Hashes are pruned after the day
+  boundary and only daily totals remain. Bots, prefetches, preview,
+  DNT, and Global Privacy Control requests are not counted.
+  Multi-day uniques sum each day's uniques (no cross-day tracking).
 - `POST /api/analyze` `{ email, imageBase64, mimeType, claimContext }`:
   anonymous callers need an unlocked email; logged-in callers use their
   session. Calls the OpenAI Chat Completions vision API and returns structured
@@ -759,15 +780,19 @@ Not yet verified against a live Gorgias account.
   non-accusatory customer reply. AI stamp checks are split
   (Dec 31, 2026): our local stamp reader is on by default
   (`PROVENANCE_LOCAL_ENABLED` unset or `1`; `0` pauses it) and the
-  OpenAI provenance backup is paused separately
-  (`OPENAI_PROVENANCE_ENABLED=0`; set `1` to enable). Stamps are
+  OpenAI provenance backup is enabled separately
+  (`OPENAI_PROVENANCE_ENABLED=1`; set `0` to pause). Stamps are
   read locally first (`lib/c2pa.js` parses the original bytes for
   C2PA content credentials, XMP digital source type, EXIF software
   fields, and PNG generator text; no external call, no rate limit,
   and plain camera EXIF or a camera-signed C2PA manifest never
-  counts). Only when the backup is enabled and the local reader
-  finds nothing does the OpenAI provenance scan run for
-  SynthID-style watermarks. With both paused, results carry
+  counts). Sequence (Jan 1, 2027): local reader first, then the
+  Luna passes (full frame, text audit, damage zoom); the OpenAI
+  SynthID backup fires ONLY when local + Luna found no AI
+  (likely_real or uncertain), as the final check. When AI is
+  already found it is skipped (`provenance.openaiSkipped:
+  "ai_already_found"`) so its rate-limited budget is spent on
+  misses. Cache (24h by file hash) and 429 cooldown still apply. With both paused, results carry
   `provenance: { checked: false, detected: false,
   method: "disabled" }` and no evidence claims a stamp was found or
   checked. A detected stamp overrides real/uncertain at risk 90+;
@@ -808,10 +833,10 @@ Not yet verified against a live Gorgias account.
   (or `false`/`off`/`no`) to pause it. Live Render should carry
   `PROVENANCE_LOCAL_ENABLED=1` so the state is explicit.
 - `OPENAI_PROVENANCE_ENABLED`: OpenAI provenance backup. Paused by
-  default: unset or `0` never calls it; set `1` (or
-  `true`/`on`/`yes`) to enable it when the local reader finds
-  nothing. Live Render should carry `OPENAI_PROVENANCE_ENABLED=0`
-  while paused. The old single `PROVENANCE_ENABLED` switch is
+  default in code: unset or `0` never calls it; set `1` (or
+  `true`/`on`/`yes`) to enable it as the final check when local +
+  Luna found no AI. Live Render carries `OPENAI_PROVENANCE_ENABLED=1`
+  (turned back on Jan 1, 2027). The old single `PROVENANCE_ENABLED` switch is
   retired and ignored; remove it from Render.
 - `STRIPE_SECRET_KEY`: required for billing; unset = billing 503s cleanly.
 - `STRIPE_WEBHOOK_SECRET`: required to accept Stripe webhooks.
@@ -839,6 +864,15 @@ Not yet verified against a live Gorgias account.
 - `EMAIL_FROM`: sender, defaults to
   `Nautilus <support@nautiluscx.com>`. `EMAIL_REPLY_TO` defaults to
   `support@nautiluscx.com`. `EMAIL_TIMEOUT_MS` defaults to 8000.
+- `CHATBOT_MESSAGE_LIMIT` (default 30/hour per IP),
+  `CHATBOT_AI_DAILY_LIMIT` / `CHATBOT_AI_GLOBAL_DAILY_LIMIT`
+  (defaults 5 / 100 per rolling 24 hours), and
+  `CHATBOT_LEAD_DAILY_LIMIT` / `CHATBOT_LEAD_GLOBAL_DAILY_LIMIT`
+  (defaults 2 / 50): landing chatbot abuse and spend caps.
+- `VISITOR_ANALYTICS_SECRET`: optional dedicated secret for the
+  rotating daily visitor hash. Falls back to
+  `INTEGRATION_SECRET_KEY`, then `SESSION_SECRET`. Without a secret,
+  landing visits are not recorded.
 - `DEMO_DAILY_LIMIT` / `DEMO_GLOBAL_DAILY_LIMIT`: anonymous demo
   scans per email+IP and globally per rolling 24 hours (defaults 2
   and 50), persisted in the store across deploys.
