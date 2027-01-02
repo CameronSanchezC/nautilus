@@ -31,7 +31,7 @@ test('hero checks are replaced by the cream trust card', () => {
   const blocks = index.match(/class="trust-block"/g) || [];
   assert.strictEqual(blocks.length, 4, 'four trust blocks');
   const trust = index.slice(index.indexOf('class="trust-card'),
-    index.indexOf('class="channels seam"'));
+    index.indexOf('id="problem"'));
   assert.strictEqual((trust.match(/<svg /g) || []).length, 4,
     'one icon per trust block');
   assert.ok(index.includes('.trust-grid{grid-template-columns:repeat(4,minmax(0,1fr))}'));

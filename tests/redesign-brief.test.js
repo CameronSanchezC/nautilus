@@ -24,9 +24,9 @@ test('hero: category, plain subhead, free scan + demo, supporting line', () => {
   assert.ok(html.includes('It might not exist.'));
 });
 
-test('structure order: problem, how, use cases, integrations, pricing, trust, faq', () => {
-  const order = ['id="problem"', 'id="how"', 'id="demo"', 'id="use-cases"',
-    'id="crm"', 'id="economics"', 'id="pricing"', 'id="privacy"', 'id="faq"'];
+test('structure order: problem, how, demo, integrations, use cases, pricing, trust, faq', () => {
+  const order = ['id="problem"', 'id="how"', 'id="demo"', 'id="crm"',
+    'id="use-cases"', 'id="economics"', 'id="pricing"', 'id="privacy"', 'id="faq"'];
   let last = -1;
   for (const id of order) {
     const at = html.indexOf(id);

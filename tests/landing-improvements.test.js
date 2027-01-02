@@ -147,11 +147,11 @@ test('preview 12 layout: console hero, channels, no stats band', () => {
     '#how .steps{grid-template-columns:repeat(3,1fr)}',
     'btn btn-primary',
   ]) assert.ok(html.includes(text), text);
-  // order: hero console, channels, problem, how, demo
-  const order = ['class="console reveal"', 'class="channels seam"',
-    'id="problem"', 'id="how"', 'id="demo"',
-    'id="crm"', 'id="economics"', 'id="pricing"', 'id="privacy"',
-    'id="faq"', 'class="final-cta seam"'];
+  // order: hero console, problem, how, demo, channels, integrations
+  const order = ['class="console reveal"',
+    'id="problem"', 'id="how"', 'id="demo"', 'class="channels seam"',
+    'id="crm"', 'id="use-cases"', 'id="economics"', 'id="pricing"',
+    'id="privacy"', 'id="faq"', 'class="final-cta seam"'];
   for (let i = 1; i < order.length; i++) {
     assert.ok(html.indexOf(order[i - 1]) < html.indexOf(order[i]),
       order[i - 1] + ' before ' + order[i]);

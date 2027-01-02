@@ -36,7 +36,7 @@ for (const page of ['public/index.html', 'public/about.html', 'public/plans.html
 test('landing mobile menu keeps the removed destinations', () => {
   const html = read('public/index.html');
   const menu = html.split('id="mobile-menu"')[1].split('</nav>')[0];
-  for (const label of ['The problem', 'Integrations', 'Live demo', 'Compare plans']) {
+  for (const label of ['The problem', 'Integrations', 'Compare plans']) {
     assert.ok(menu.includes(`>${label}</a>`), label);
   }
 });

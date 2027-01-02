@@ -32,8 +32,10 @@ test('hero copy is centered and scan report shows a real product visual', () => 
     '.hero h1{max-width:1020px;margin-left:auto;margin-right:auto;text-align:center}',
     '.hero .sub{max-width:840px;margin-left:auto;margin-right:auto;text-align:center}',
     '.console-photo::before{display:none}',
-    '<img src="/assets/apparel-claim-photo.jpg" alt="Customer photo of a cream hoodie with loose stitching at the pocket seam"',
+    '<img src="/assets/black-hoodie-claim-photo.jpg" alt="Customer photo of a black hoodie with loose stitching at the pocket seam"',
     '.console-photo img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center 58%}',
+    '.console-verdict .stamp{color:#FFFFFF;background:#A83232;border-color:#A83232;padding:7px 15px;font-size:13px;box-shadow:0 6px 16px rgba(168,50,50,.28)}',
+    '.stamp,.verdict-stamp.edited,.verdict-stamp.generated{background:#A83232;color:#FFFFFF;border-color:#A83232',
   ]) assert.ok(html.includes(rule), rule);
   assert.ok(!html.includes('<div class="console-photo" aria-hidden="true"><span class="console-frame">'));
 });
@@ -56,4 +58,31 @@ test('legal pages use sans display type and sentence-case labels', () => {
     assert.ok(html.includes('h1{font-family:var(--sans);font-weight:600;font-size:44px'), name);
     assert.ok(html.includes('.toc h2{font-size:13px;letter-spacing:.01em;text-transform:none}'), name);
   }
+});
+
+test('top 4: black hoodie, no Live demo nav, flow order, label floor', () => {
+  const html = read('index.html');
+  assert.ok(!html.includes('cream hoodie'), 'no cream hoodie copy left');
+  assert.ok(html.includes('og:image:alt" content="Customer claim photo of a black hoodie'));
+  const header = html.slice(html.indexOf('<header>'), html.indexOf('</header>'));
+  assert.ok(!header.includes('Live demo'), 'Live demo out of header and mobile menu');
+  for (const label of ['How it works', 'Pricing', 'About', 'FAQ', 'Log in', 'Start free']) {
+    assert.ok(header.includes(label), label);
+  }
+  const order = ['<div class="trust-card reveal">', 'id="problem"', 'id="how"', 'id="demo"',
+    'Works where claims land', 'id="crm"', 'id="use-cases"', 'id="economics"',
+    'id="pricing"', 'id="privacy"', 'id="faq"', '<div class="final-cta seam"'];
+  const at = order.map((m) => html.indexOf(m));
+  assert.ok(at.every((v) => v >= 0), order.join(','));
+  assert.deepStrictEqual([...at].sort((a, b) => a - b), at, 'section order');
+  assert.ok(html.includes('Available'), 'available glow copy kept');
+  for (const rule of [
+    '.console-frame span{font-size:12.5px;font-weight:600}',
+    '.evidence-title,.next-step .lbl{font-size:12.5px;font-weight:700;color:#5F4E3E}',
+    '.verdict-stamp{font-size:12.5px;font-weight:700}',
+    '.price .tier{font-size:13px;color:#5F4E3E}',
+    '.slider-meta{font-size:12.5px;font-weight:600;color:#DED0BB}',
+    '.trust-block p,.channel-card p{font-size:15px;color:#5F4E3E}',
+    '.footer-base{font-size:14px;color:#DED0BB}',
+  ]) assert.ok(html.includes(rule), rule);
 });
