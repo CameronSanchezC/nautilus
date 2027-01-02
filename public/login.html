@@ -15,7 +15,7 @@
 </script>
 
 <style>
-:root{--bg:#FFFFFF;--ink:#111111;--teal:#4C5C36;--teal-soft:#F4EFE6;--muted:#5C5C5C;--line:#E6DFD0;--card:#F4EFE6;--red:#a33b2e;--shadow:0 18px 44px rgba(17,17,17,.09),0 2px 8px rgba(17,17,17,.05);--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+:root{--bg:#FFFFFF;--ink:#111111;--accent:#161616;--accent-soft:#F4EFE6;--muted:#5C5C5C;--line:#E6DFD0;--card:#F4EFE6;--red:#a33b2e;--shadow:0 18px 44px rgba(17,17,17,.09),0 2px 8px rgba(17,17,17,.05);--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
@@ -27,25 +27,25 @@ header{border-bottom:1px solid var(--line)}
 .brand-name{font-size:14px;letter-spacing:.24em;font-weight:700}
 .brand-sub{font-size:11px;letter-spacing:.24em;color:var(--muted);font-weight:600}
 main{max-width:520px;margin:0 auto;padding:72px 28px 90px}
-.eyebrow{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--teal);font-weight:600;margin-bottom:14px}
+.eyebrow{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:14px}
 h1{font-family:var(--serif);font-weight:500;font-size:42px;line-height:1.12;margin-bottom:14px}
 .sub{color:#4A4A4A;margin-bottom:34px}
 .panel{background:var(--card);border-radius:24px;box-shadow:var(--shadow);padding:40px}
 label{display:block;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#3D3D3D;margin:0 0 8px}
 input{width:100%;border:1px solid #DDD6C6;border-radius:12px;padding:13px 16px;font-size:15.5px;font-family:var(--sans);background:#FFFFFF;color:var(--ink)}
-input:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal)}
+input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
 .field{margin-bottom:20px}
 .btn{display:inline-block;width:100%;text-align:center;border-radius:999px;padding:14px 28px;font-size:15px;font-weight:600;cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:#fff;font-family:var(--sans)}
-.btn:hover{background:var(--teal);border-color:var(--teal)}
+.btn:hover{background:var(--accent);border-color:var(--accent)}
 .btn[disabled]{opacity:.55;cursor:wait}
 .btn-ghost{background:transparent;color:var(--ink)}
-.btn-ghost:hover{background:var(--teal-soft);border-color:var(--teal)}
+.btn-ghost:hover{background:var(--accent-soft);border-color:var(--accent)}
 .divider{display:flex;align-items:center;gap:14px;margin:22px 0;color:var(--muted);font-size:13px;font-weight:600}
 .divider::before,.divider::after{content:"";flex:1;border-top:1px solid var(--line)}
 .magic-status{color:#4A4A4A;font-size:14.5px;margin-top:14px;display:none}
 .err{color:var(--red);font-size:14.5px;font-weight:600;margin-top:16px;display:none}
 .switch{margin-top:26px;text-align:center;color:#4A4A4A;font-size:15px}
-.switch a{color:var(--teal);font-weight:700}
+.switch a{color:var(--accent);font-weight:700}
 
 /* Italic serif wordmark */
 .brand{gap:0;text-decoration:none;color:inherit}
@@ -62,7 +62,7 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
 
 /* Cohesive auth scale (Dec 31 2026): matches dashboard cards/inputs/buttons */
 :root{--text-2:#3D3D3D;--text-3:#4A4A4A;--surface-2:#FFFFFF;--border-strong:#DDD6C6;--btn-bg:#111111;--btn-text:#fff;--btn-border:#111111;--shadow-sm:0 8px 24px rgba(17,17,17,.07);color-scheme:light}
-html[data-theme="dark"]{--bg:#050505;--ink:#f2f2f2;--teal:#A8B98A;--teal-soft:#1A1A1A;--muted:#9a9a9a;--line:rgba(255,255,255,.09);--card:#111111;--red:#e08a7a;--text-2:#cfcfcf;--text-3:#b5b5b5;--surface-2:#0a0a0a;--border-strong:rgba(255,255,255,.24);--btn-bg:#f2f2f2;--btn-text:#050505;--btn-border:#f2f2f2;--shadow:0 18px 44px rgba(0,0,0,.45),0 2px 8px rgba(0,0,0,.35);--shadow-sm:0 8px 24px rgba(0,0,0,.35);color-scheme:dark}
+html[data-theme="dark"]{--bg:#050505;--ink:#f2f2f2;--accent:#F4EFE6;--accent-soft:#1A1A1A;--muted:#9a9a9a;--line:rgba(255,255,255,.09);--card:#111111;--red:#e08a7a;--text-2:#cfcfcf;--text-3:#b5b5b5;--surface-2:#0a0a0a;--border-strong:rgba(255,255,255,.24);--btn-bg:#f2f2f2;--btn-text:#050505;--btn-border:#f2f2f2;--shadow:0 18px 44px rgba(0,0,0,.45),0 2px 8px rgba(0,0,0,.35);--shadow-sm:0 8px 24px rgba(0,0,0,.35);color-scheme:dark}
 main{max-width:440px;padding:48px 20px calc(72px + env(safe-area-inset-bottom))}
 .eyebrow{display:none}
 h1{font-family:var(--sans);font-size:26px;font-weight:650;letter-spacing:-.01em;line-height:1.2;margin-bottom:8px}
@@ -72,15 +72,22 @@ label{font-size:13.5px;font-weight:600;letter-spacing:0;text-transform:none;colo
 input,select,textarea{border:1px solid var(--border-strong);border-radius:12px;padding:11px 13px;font-size:15px;background:var(--surface-2);color:var(--ink)}
 .field{margin-bottom:16px}
 .btn{min-height:48px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:12px 28px;font-size:15px;font-weight:600;border-color:var(--btn-border);background:var(--btn-bg);color:var(--btn-text)}
-.btn:hover{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn:hover{background:var(--accent);border-color:var(--accent);color:#fff}
 html[data-theme="dark"] .btn:hover{background:#fff;border-color:#fff;color:#050505}
 .btn-ghost{background:transparent;color:var(--ink);border-color:var(--border-strong)}
-.btn-ghost:hover{background:var(--teal-soft);border-color:var(--teal);color:var(--ink)}
+.btn-ghost:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
 .switch{margin-top:20px;font-size:14.5px;color:var(--text-3)}
 .note,.status,.magic-status,.logout-row{color:var(--text-3)}
-.auth-toggle{display:block;margin:16px auto 0;background:none;border:none;padding:6px;color:var(--teal);font-weight:700;font-size:14.5px;cursor:pointer;font-family:var(--sans)}
+.auth-toggle{display:block;margin:16px auto 0;background:none;border:none;padding:6px;color:var(--accent);font-weight:700;font-size:14.5px;cursor:pointer;font-family:var(--sans)}
 .auth-toggle:hover{text-decoration:underline}
 @media(max-width:640px){main{padding:32px 16px calc(56px + env(safe-area-inset-bottom))}h1{font-size:24px}.panel{padding:18px 16px}input,select,textarea{font-size:16px;min-height:44px}.btn{min-height:48px}}
+
+/* Cream + white + black text (Jan 2 2027). */
+:root{--accent:#161616;--accent-soft:#F4EFE6;--focus-ring:rgba(22,22,22,.55)}
+html[data-theme="dark"]{--accent:#F4EFE6;--accent-soft:#1A1A1A}
+.btn{border-radius:12px}
+:focus-visible{outline:3px solid rgba(22,22,22,.9);outline-offset:2px}
+html[data-theme="dark"] :focus-visible{outline-color:rgba(244,239,230,.9)}
 </style>
 </head>
 <body>
@@ -107,7 +114,7 @@ html[data-theme="dark"] .btn:hover{background:#fff;border-color:#fff;color:#0505
         <p id="two-factor-hint" style="color:var(--muted);font-size:14px;margin-top:8px">Two-factor authentication is on for this account. Enter the code from your authenticator app, or one recovery code.</p>
         <p id="two-factor-email-row" style="display:none;margin-top:10px">
           <button type="button" id="two-factor-email-btn"
-            style="background:none;border:none;padding:0;color:var(--teal);font-weight:700;font-size:15px;cursor:pointer;font-family:var(--sans)">Email me a code instead</button>
+            style="background:none;border:none;padding:0;color:var(--accent);font-weight:700;font-size:15px;cursor:pointer;font-family:var(--sans)">Email me a code instead</button>
         </p>
         <p id="two-factor-email-status" role="status" aria-live="polite"
           style="color:var(--muted);font-size:14px;margin-top:8px"></p>
@@ -116,7 +123,7 @@ html[data-theme="dark"] .btn:hover{background:#fff;border-color:#fff;color:#0505
       <button class="btn" id="btn" type="submit" style="display:none">Log in</button>
       <p class="magic-status" id="magic-status" role="status" aria-live="polite"></p>
       <button class="auth-toggle" id="password-toggle" type="button" aria-expanded="false">Use password instead</button>
-      <p id="forgot-row" style="display:none;text-align:center;margin-top:10px"><a href="/forgot-password" style="color:var(--teal);font-weight:700;font-size:14.5px">Forgot your password?</a></p>
+      <p id="forgot-row" style="display:none;text-align:center;margin-top:10px"><a href="/forgot-password" style="color:var(--accent);font-weight:700;font-size:14.5px">Forgot your password?</a></p>
       <div class="err" id="err"></div>
     </form>
   </div>
