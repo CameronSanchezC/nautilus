@@ -15,11 +15,17 @@ function headScript() {
   return m[1];
 }
 
-function run(hash) {
-  const calls = { scrollTo: [], listeners: {} };
+function run(hash, navType) {
+  const calls = { scrollTo: [], listeners: {}, replaced: [] };
+  const location = { hash, pathname: '/', search: '' };
   const sandbox = {
+    performance: { getEntriesByType: () => [{ type: navType || 'navigate' }] },
+    history: { replaceState: (...a) => {
+      calls.replaced.push(a); location.hash = '';
+    } },
     window: {
-      location: { hash },
+      performance: { getEntriesByType: () => [{ type: navType || 'navigate' }] },
+      location,
       history: { scrollRestoration: 'auto' },
       scrollTo: (x, y) => calls.scrollTo.push([x, y]),
       addEventListener: (type, fn) => { calls.listeners[type] = fn; },
@@ -54,6 +60,13 @@ test('hash link: left alone so section links still land', () => {
   const { calls, sandbox } = run('#pricing');
   assert.strictEqual(sandbox.window.history.scrollRestoration, 'auto');
   assert.deepStrictEqual(calls.scrollTo, []);
+});
+
+test('refresh with anchor hash drops it and lands at top', () => {
+  const { calls, sandbox } = run('#economics', 'reload');
+  assert.deepStrictEqual(calls.replaced, [[null, '', '/']]);
+  assert.strictEqual(sandbox.window.history.scrollRestoration, 'manual');
+  assert.deepStrictEqual(calls.scrollTo, [[0, 0]]);
 });
 
 test('user scroll before load is not yanked back', () => {

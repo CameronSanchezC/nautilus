@@ -42,8 +42,9 @@ test('company row is a tile plus name, hidden until known', () => {
     '<span class="side-text" id="side-company-name">'));
   // Click opens the company popup; a small gear makes that clear.
   assert.ok(sidebar.includes('id="side-company" type="button" aria-haspopup="menu"'));
-  assert.ok(!sidebar.includes('<span class="side-text">Settings</span>'),
-    'no separate Settings row');
+  assert.ok(sidebar.includes(
+    'class="side-item side-mobile-only" type="button" data-nav="settings"'),
+    'Settings row is mobile-drawer only, desktop uses the gear');
   // Gear is its own button: straight to Settings, no popup.
   assert.ok(sidebar.includes('id="side-company-gear" type="button" aria-label="Settings" title="Settings"'));
   assert.ok(dash.includes('.side-company-gear{display:flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px'));

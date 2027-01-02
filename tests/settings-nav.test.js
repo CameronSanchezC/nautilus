@@ -15,12 +15,16 @@ test('company row opens popup, replacing Billing, Account, Team rows', () => {
     dash.indexOf('</nav>'));
   assert.ok(sidebar.includes('aria-label="Settings" title="Settings"'));
   assert.ok(sidebar.includes('id="side-company" type="button" aria-haspopup="menu"'));
-  assert.ok(!sidebar.includes('<span class="side-text">Settings</span>'),
-    'settings lives in the company row, no separate row');
+  assert.ok(sidebar.includes(
+    'class="side-item side-mobile-only" type="button" data-nav="settings"'),
+    'Settings row is mobile-drawer only; desktop uses company gear');
   assert.ok(sidebar.includes('class="side-company-gear"'));
-  for (const label of ['Billing', 'Account', 'Team']) {
-    assert.ok(!sidebar.includes('aria-label="' + label + '"'),
-      label + ' no longer a sidebar item');
+  assert.ok(!sidebar.includes('aria-label="Account"'),
+    'Account no longer a sidebar item');
+  for (const nav of ['billing', 'team']) {
+    assert.ok(sidebar.includes(
+      'class="side-item side-mobile-only" type="button" data-nav="' + nav + '"'),
+      nav + ' is a mobile-drawer item only');
   }
   // Home, check, history stay put. Connect > Integrations is a
   // paid-only sidebar item; Night mode and Log out are in Settings.
@@ -84,7 +88,7 @@ test('old hashes work and company row lights for Settings', () => {
   assert.ok(dash.includes('var SETTINGS_SECTIONS'));
   assert.ok(dash.includes('var SETTINGS_SECTIONS = ["settings", "account", "billing", "team"];'),
     'integrations lights its own sidebar item');
-  assert.ok(dash.includes('name === "integrations" ? "integrations"'));
+  assert.ok(dash.includes('name === "billing" || name === "team") ? name'));
   // Settings sections map to navName settings; the company row
   // carries the active state in Settings.
   assert.ok(dash.includes(

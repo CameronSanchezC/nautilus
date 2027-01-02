@@ -85,7 +85,7 @@ test('nav order and paid-only Connect section', () => {
 
 test('bottom is company row opening popup; night/logout popup only', () => {
   assert.ok(sidebar.includes('id="side-company" type="button" aria-haspopup="menu"'));
-  assert.ok(!sidebar.includes('<span class="side-text">Settings</span>'));
+  assert.ok(sidebar.includes('class="side-item side-mobile-only" type="button" data-nav="settings"'), 'Settings row mobile only');
   assert.ok(sidebar.includes('class="side-company-gear"'));
   assert.ok(sidebar.includes('id="theme-toggle"'));
   assert.ok(sidebar.includes('id="logout"'));
