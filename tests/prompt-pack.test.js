@@ -1,7 +1,7 @@
 // Cameron PDF prompt pack Jan 1 2027: full + zoom, backcompat JSON.
 const test=require('node:test');const assert=require('node:assert');const fs=require('node:fs');const path=require('node:path');
 const {DAMAGE_ZOOM_PROMPT}=require('../lib/damage-zoom');
-const {normalizeScanScores}=require('../lib/scan-scores');
+const {normalizeScanScores,arbitrateScanResult}=require('../lib/scan-scores');
 const server=fs.readFileSync(path.join(__dirname,'..','server.js'),'utf8');
 test('full prompt PDF principle, independent scores, old JSON fields',()=>{
  for(const n of ['photograph can be genuine while the claimed damage is fabricated','LOCALIZED AI MANIPULATION DETECTION, HIGHEST PRIORITY','imageAuthenticityScore','claimRegionScore','overallScore','riskScore must equal overallScore','"customerReply"','"areasToZoom"','HARD RULE: any garbled','glyph-by-glyph'])assert.ok(server.includes(n),n);
@@ -10,12 +10,60 @@ test('full prompt PDF principle, independent scores, old JSON fields',()=>{
 test('zoom prompt PDF framing plus preserved audits',()=>{
  for(const n of ['Do not judge entire photograph','transition between damaged and undamaged material','Do not automatically average all nine tile scores','Anchor audit','Tape continuity audit','Cavity depth audit','Dark-on-dark warning','"tiles"','"overallScore"'])assert.ok(DAMAGE_ZOOM_PROMPT.includes(n),n);
 });
-test('score normalization backcompat and claim not diluted',()=>{
- assert.deepStrictEqual(normalizeScanScores({riskScore:12}),{riskScore:12,imageAuthenticityScore:12,claimRegionScore:12,overallScore:12});
+test('score normalization keeps photo and damage separate',()=>{
+ const legacy=normalizeScanScores({riskScore:12});
+ assert.strictEqual(legacy.imageAuthenticityScore,12);assert.strictEqual(legacy.claimRegionScore,12);
+ assert.strictEqual(legacy.overallScore,12);assert.strictEqual(legacy.riskScore,12);
  const r=normalizeScanScores({riskScore:10,imageAuthenticityScore:5,claimRegionScore:72,overallScore:20});
+ assert.strictEqual(r.imageAuthenticityScore,5);assert.strictEqual(r.claimRegionScore,72);
  assert.strictEqual(r.overallScore,72);assert.strictEqual(r.riskScore,72);
+ // Vague model overall never inflates risk beyond the separate scores.
  const c=normalizeScanScores({riskScore:250,imageAuthenticityScore:-2,claimRegionScore:40,overallScore:90});
- assert.strictEqual(c.imageAuthenticityScore,0);assert.strictEqual(c.riskScore,90);
+ assert.strictEqual(c.imageAuthenticityScore,0);assert.strictEqual(c.claimRegionScore,40);
+ assert.strictEqual(c.overallScore,40);assert.strictEqual(c.riskScore,40);
+});
+test('both-scores arbitration clean, genuine, flag, uncertain paths',()=>{
+ const base={summary:'s',evidenceSignals:[],textFindings:[],areasToZoom:[],claimRegion:'x',recommendedNextStep:'n'};
+ // Clean intact real photo the model hedged on: real, claim capped.
+ let r=arbitrateScanResult({...base,verdict:'uncertain',imageAuthenticityScore:18,claimRegionScore:45,overallScore:50,damagePresent:false,evidenceState:'clean_no_damage',manipulationIndicatorCount:0});
+ assert.strictEqual(r.verdict,'likely_real');assert.strictEqual(r.scoreArbitration,'clean_no_damage');
+ assert.ok(r.claimRegionScore<=15);assert.strictEqual(r.overallScore,18);assert.strictEqual(r.riskScore,18);
+ // Genuine damage, calm separate scores: real despite model hedge.
+ r=arbitrateScanResult({...base,verdict:'uncertain',imageAuthenticityScore:12,claimRegionScore:28,damagePresent:true,evidenceState:'genuine_damage',manipulationIndicatorCount:0});
+ assert.strictEqual(r.verdict,'likely_real');assert.strictEqual(r.scoreArbitration,'genuine_damage');assert.strictEqual(r.overallScore,28);
+ // Damage flag with two indicators arbitrates up from uncertain.
+ r=arbitrateScanResult({...base,verdict:'uncertain',imageAuthenticityScore:8,claimRegionScore:74,damagePresent:true,evidenceState:'manipulation_indicators',manipulationIndicatorCount:2});
+ assert.strictEqual(r.verdict,'likely_ai_edited');assert.strictEqual(r.overallScore,74);
+ // Strong score, threshold not met: conflict, uncertain only.
+ r=arbitrateScanResult({...base,verdict:'likely_real',imageAuthenticityScore:8,claimRegionScore:74,damagePresent:true,evidenceState:'manipulation_indicators',manipulationIndicatorCount:1});
+ assert.strictEqual(r.verdict,'uncertain');assert.strictEqual(r.scoreArbitration,'score_verdict_conflict');
+ // Mixed band and explicit insufficient stay uncertain.
+ r=arbitrateScanResult({...base,verdict:'likely_real',imageAuthenticityScore:45,claimRegionScore:10,damagePresent:true,evidenceState:'conflicting',manipulationIndicatorCount:1});
+ assert.strictEqual(r.verdict,'uncertain');
+ r=arbitrateScanResult({...base,verdict:'likely_real',imageAuthenticityScore:10,claimRegionScore:10,damagePresent:null,evidenceState:'insufficient',manipulationIndicatorCount:0});
+ assert.strictEqual(r.verdict,'uncertain');assert.strictEqual(r.scoreArbitration,'evidence_insufficient');
+ // Both calm, no conflict: model hedge resolves real.
+ r=arbitrateScanResult({...base,verdict:'uncertain',imageAuthenticityScore:15,claimRegionScore:20,damagePresent:true,evidenceState:'genuine_damage',manipulationIndicatorCount:0});
+ assert.strictEqual(r.verdict,'likely_real');
+ // Garbled text hard signal still flags over clean path.
+ r=arbitrateScanResult({...base,verdict:'likely_real',imageAuthenticityScore:10,claimRegionScore:10,damagePresent:false,evidenceState:'clean_no_damage',manipulationIndicatorCount:0,textFindings:[{text:'XYZ',location:'on the label',orientation:'garbled'}]});
+ assert.strictEqual(r.verdict,'likely_ai_edited');assert.ok(r.riskScore>=78);
+ // Strong zoom flags and raises only the damage score.
+ r=arbitrateScanResult({...base,verdict:'likely_real',imageAuthenticityScore:6,claimRegionScore:10,damagePresent:true,evidenceState:'genuine_damage',manipulationIndicatorCount:0},
+  {damageZoom:{strongTiles:3,overallScore:70,maxScore:78,evidence:['threads float'],summary:'painted'}});
+ assert.strictEqual(r.verdict,'likely_ai_edited');assert.strictEqual(r.imageAuthenticityScore,6);
+ assert.ok(r.claimRegionScore>=72);assert.strictEqual(r.overallScore,r.claimRegionScore);
+ // Zoom conflict (strong overall, guardrail unmet) is uncertain.
+ r=arbitrateScanResult({...base,verdict:'likely_real',imageAuthenticityScore:6,claimRegionScore:8,damagePresent:true,evidenceState:'genuine_damage',manipulationIndicatorCount:0},
+  {damageZoom:{strongTiles:4,overallScore:60,maxScore:65,evidence:['threads cross straight'],summary:'suspicious'}});
+ assert.strictEqual(r.verdict,'uncertain');assert.strictEqual(r.scoreArbitration,'damage_zoom_conflict');
+ assert.ok(r.evidenceSignals[0].startsWith('Close-up scan:'));
+});
+test('both-scores arbitration prompt contract',()=>{
+ const full=server.slice(server.indexOf('const SYSTEM_PROMPT'),server.indexOf('// Paid plans'));
+ for(const n of ['INDEPENDENT SCORING AND ARBITRATION','Score the damage and the overall picture separately','damagePresent','evidenceState','clean_no_damage','genuine_damage','manipulationIndicatorCount','Uncertain is only for genuinely conflicting or insufficient evidence','must be likely_real, not uncertain','"damagePresent"','"evidenceState"'])assert.ok(full.includes(n),n);
+ for(const n of ['scores damage only, separately from the overall photograph','clean no-damage evidence','do not park a clean intact item in the ambiguous range'])assert.ok(DAMAGE_ZOOM_PROMPT.includes(n),n);
+ assert.ok(server.includes('arbitrateScanResult('));
 });
 test('false positive threshold in full and zoom prompts',()=>{
  const full=server.slice(server.indexOf('const SYSTEM_PROMPT'),server.indexOf('// Paid plans'));
