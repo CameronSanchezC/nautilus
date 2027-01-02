@@ -50,7 +50,7 @@ test('hero stacks on tablet, console cannot overlap copy', () => {
 
 test('trust card is a full-width row below the hero grid', () => {
   const html = read('public/index.html');
-  const gridEnd = html.indexOf('Report saved to scan history');
+  const gridEnd = html.indexOf('See how it works');
   const trust = html.indexOf('<div class="trust-card reveal">');
   assert.ok(trust > gridEnd, 'trust card after console/grid');
   assert.ok(!html.slice(html.indexOf('class="hero-copy"'), html.indexOf('class="console reveal"')).includes('trust-card'));

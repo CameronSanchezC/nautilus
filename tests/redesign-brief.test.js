@@ -66,7 +66,7 @@ test('pricing clarity and unchanged tiers', () => {
     'Failed uploads do not count', 'No overage charges',
     '20 scans included', 'data-price="starter">$49',
     'data-price="growth">$149', 'Custom scans and seats',
-    'What counts as a scan?', 'What image types can I scan?']) {
+    'What image types can I scan?']) {
     assert.ok(html.includes(text), text);
   }
 });

@@ -14,10 +14,9 @@ test('about page is white ground with cream cards', () => {
   assert.ok(about.includes('<title>About | Nautilus</title>'));
   assert.ok(about.includes('<meta name="theme-color" content="#FFFFFF">'));
   assert.ok(about.includes('body{min-height:100dvh;background:#FFFFFF;'));
-  assert.ok(about.includes('.intro-panel{background:#F4EFE6;'));
-  assert.ok(about.includes('How we work'));
-  assert.strictEqual((about.match(/class="principle"/g) || []).length, 3);
-  assert.strictEqual((about.match(/principle-icon/g) || []).length >= 3, true);
+  assert.ok(!about.includes('How we work'));
+  assert.ok(about.includes('.belief{background:#F4EFE6;'));
+  assert.strictEqual((about.match(/class="belief"/g) || []).length, 4);
   // No CTA section on About; header nav only.
   assert.ok(!about.includes('class="cta"'));
   assert.ok(!about.includes('Book a demo'));
@@ -32,9 +31,12 @@ test('about page is white ground with cream cards', () => {
 test('about page carries the founder copy', () => {
   const about = read('public/about.html');
   for (const line of [
-    'For e-commerce <em>brands.</em>',
-    'Every day, support teams decide refunds from a single photo.',
-    'Evidence, not proof. Scanned, not kept.',
+    'Built from firsthand experience.',
+    'Our story', 'Our perspective', 'Our vision',
+    'Build around real problems.',
+    'Keep people in control of decisions.',
+    'helps e-commerce brands operate smarter.',
+    'Nautilus. For e-commerce brands.',
     'Cameron Sanchez',
     'Founder, Nautilus',
     'Director of Customer Experience in e-commerce, with six years',

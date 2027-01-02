@@ -76,6 +76,13 @@ test('landing redundancy removed top to bottom', () => {
   // Integrations heading no longer repeats the channels heading.
   assert.ok(index.includes('In the ticket, not another tab.'));
   assert.ok(!index.includes('Works where your team already works.'));
+  // Problem intro repeated the trust card; rows stay, intro goes.
+  assert.ok(index.includes('Built for better decisions.'));
+  assert.ok(!index.includes('Photos used to settle it'));
+  assert.ok(!index.includes('Agents are left deciding which claims to trust'));
+  const problem = index.slice(index.indexOf('id="problem"'),
+    index.indexOf('id="how"'));
+  assert.strictEqual((problem.match(/row-item reveal/g) || []).length, 3);
 });
 
 test('use-case card titles use the same bold as other cards', () => {
@@ -93,9 +100,8 @@ test('demo copy is trimmed to one line', () => {
   assert.ok(index.includes('<p>Upload a customer photo.</p>'));
   assert.ok(!index.includes(
     'Upload a customer photo. The live demo allows'));
-  // Demo/Free limits still stated in pricing note and FAQ.
-  assert.ok(index.includes(
-    'The live demo (2 scans a day) is separate from Free'));
+  // Demo/Free limits still stated in FAQ.
+  assert.ok(!index.includes('What does it cost?'));
   assert.ok(index.includes(
     'The live demo on this page allows 2 scans a day with a work email'));
 });

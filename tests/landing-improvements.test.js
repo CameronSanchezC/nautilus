@@ -11,7 +11,7 @@ test('walkthrough shows claim, signals, evidence, reply', () => {
     'Example Nautilus result', 'Hoodie arrived with a torn seam',
     'Image authenticity', 'Manipulation indicators',
     'Risk score', '85 / 100', 'Reply draft',
-    'Risk score 85 / 100: higher means stronger manipulation indicators.',
+    'Risk score: higher means stronger manipulation indicators.',
   ]) assert.ok(html.includes(text), text);
 });
 
@@ -120,7 +120,7 @@ test('landing palette is warm cream, sand, brown, espresso, taupe, white', () =>
 
 test('section rhythm: pure white grounds, black demo and economics anchors', () => {
   for (const section of [
-    '<section id="problem" class="sec-white seam">',
+    '<section id="problem" class="sec-white seam" aria-label="The problem">',
     '<section id="how" class="sec-off seam">',
     '<section id="demo" class="sec-black seam">',
     '<section id="crm" class="sec-light seam">',

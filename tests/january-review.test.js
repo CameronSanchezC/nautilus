@@ -46,7 +46,6 @@ test('report is the centerpiece: workflow, categories, history', () => {
     'Agent reviews the report',
     'Photo analysis', 'Product intelligence', 'Claim verification',
     'Image authenticity', 'Manipulation indicators',
-    'Report saved to scan history',
     'Your scan report will appear here.',
   ]) assert.ok(html.includes(text), text);
 });
@@ -88,10 +87,10 @@ test('free vs demo and replies consistent across surfaces', () => {
     assert.ok(/standard reply draft/i.test(page), 'standard reply');
     assert.ok(/custom reply drafts are on paid plans/i.test(page) ||
       /Custom reply drafts<small>Paid plans/.test(page) ||
-      /Paid plans can customize/.test(page), 'custom reply');
+      /Custom reply drafts in your voice/.test(page), 'custom reply');
   }
   assert.ok(html.includes('How do demo scans and Free scans differ?'));
-  assert.ok(html.includes('Are reply drafts included?'));
+  assert.ok(!html.includes('Are reply drafts included?'));
   assert.ok(html.includes('Standard reply draft on every scan'));
   assert.ok(plans.includes('Scan report, standard reply draft, and history'));
 });
@@ -99,7 +98,7 @@ test('free vs demo and replies consistent across surfaces', () => {
 test('scan is the customer term, including checkout copy', () => {
   assert.ok(stripe.includes("' claim-photo scans per month'"));
   assert.ok(!stripe.includes('claim-photo checks'));
-  assert.ok(html.includes('What counts as a scan?'));
+  assert.ok(html.includes('One completed photo analysis counts as one scan'));
 });
 
 test('trust: privacy, security, limits, no invented certification', () => {

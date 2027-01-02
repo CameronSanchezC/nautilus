@@ -41,14 +41,14 @@ test('footer tagline is short, copyright keeps category', () => {
     '&copy; 2026 Nautilus. Nautilus™ is our trademark. For e-commerce brands.'));
 });
 
-test('damage-only line in Gorgias section and FAQ', () => {
+test('damage-only line once, FAQ shortened', () => {
   const line = 'Only damage claims scanned. No wasted scans, ' +
     'no customer photos touched otherwise.';
   const crm = html.slice(html.indexOf('id="crm"'), html.indexOf('id="economics"'));
   const faq = html.slice(html.indexOf('id="faq"'));
   assert.ok(crm.includes(line));
   assert.ok(faq.includes('Do you scan every customer photo?'));
-  assert.ok(faq.includes(line));
+  assert.ok(!faq.includes(line));
 });
 
 test('title, pricing, and wordmark preserved, no em dashes', () => {
@@ -260,7 +260,6 @@ test('landing has no numbered section eyebrow pills', () => {
   }
   // Headings and functional pills stay.
   for (const kept of [
-    '<h2>Photos used to settle it. Now they need a second look.</h2>',
     '<h2>We show our work. Then you decide.</h2>',
     '<h2>Pricing</h2>',
     '<h2>Scanned. Not kept.</h2>',
