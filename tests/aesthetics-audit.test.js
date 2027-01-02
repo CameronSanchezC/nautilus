@@ -221,3 +221,33 @@ test('Growth card is olive ombre on homepage and plans', () => {
   assert.ok(html.includes('.btn-primary,.btn-dark{background:#161616;color:#F4EFE6;border:1px solid #161616}'));
   assert.ok(html.includes('<a class="btn btn-primary" href="/signup">Start free</a>'));
 });
+
+test('Asher full pass: one scale, olive thread, no pricing dead space', () => {
+  const html = read('index.html');
+  for (const rule of [
+    '/* Asher full aesthetic pass (Jan 2 2027)',
+    '.sec-head h2,.sec-head-compact h2{font-size:clamp(38px,4.2vw,54px)',
+    '.final-cta h2{font-size:clamp(42px,5vw,64px);max-width:820px}',
+    '.row-item .kicker{color:#4C5C36;',
+    '.trust-block h3 svg{color:#4C5C36}',
+    '.channel-icon{color:#4C5C36}',
+    '.btn{border-radius:12px;min-height:52px;padding:14px 28px}',
+    '.header-cta .btn{border-radius:12px;',
+    '.trust-card,.channel-card,.row-item,.step,.crm-row,.privacy-card,.price,.price.featured,.faq-item,.checker-card{border-radius:20px}',
+    '#economics .econ-controls,#economics .econ-out{background:transparent;border:none;border-radius:0}',
+    '.price-grid{align-items:flex-start}',
+    '.price ul{flex:none}',
+    '.price .btn{margin-top:22px}',
+    // Preserved: pricing slider only, centered Growth, short footer, olive bottom.
+    '.price{flex:0 0 84vw;scroll-snap-align:center}',
+    '.footer-grid>div:nth-child(3),.footer-grid>div:nth-child(4){display:none}',
+    'linear-gradient(180deg,#2F3A24,#232B1B)',
+    'black-hoodie-concrete-claim-photo-v3.jpg',
+  ]) assert.ok(html.includes(rule), rule);
+  // Exactly one horizontal slider on the homepage: pricing.
+  assert.strictEqual((html.match(/overflow-x:auto/g) || []).length, 1);
+  for (const name of ['plans.html', 'about.html']) {
+    assert.ok(read(name).includes('/* Asher cohesion (Jan 2 2027)'), name);
+    assert.ok(read(name).includes('.btn{border-radius:12px}'), name);
+  }
+});
