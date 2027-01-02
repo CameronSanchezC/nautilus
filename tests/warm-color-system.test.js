@@ -115,7 +115,7 @@ test('inverted scheme: pure white grounds, cream cards', () => {
       'background:#F4EFE6;',
     // Inner fields/replies stay white inside cream cards.
     '.console-reply{margin-top:20px;background:#FFFFFF;',
-    '.console-photo{position:relative;aspect-ratio:4/3;min-height:230px;' +
+    '.console-photo{position:relative;width:100%;max-width:100%;min-width:0;min-height:0;aspect-ratio:4/3;' +
       'border-radius:18px;background:#FFFFFF;',
   ]) assert.ok(index.includes(rule), 'index.html ' + rule);
   assert.ok(!index.includes('.sec-light{background-color:#F4EFE6'));

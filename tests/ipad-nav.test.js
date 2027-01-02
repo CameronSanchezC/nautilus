@@ -41,11 +41,12 @@ test('landing mobile menu keeps the removed destinations', () => {
   }
 });
 
-test('hero stacks on tablet, console cannot overlap copy', () => {
+test('hero is two rows, console below copy, cannot overlap', () => {
   const html = read('public/index.html');
-  assert.ok(html.includes('@media(max-width:1180px){\n  .hero-grid{grid-template-columns:minmax(0,1fr);gap:40px;align-items:start}'));
-  assert.ok(html.includes('.console{width:100%;max-width:760px}'));
+  assert.ok(html.includes('.hero-grid{grid-template-columns:minmax(0,1fr);gap:44px;align-items:start}'));
+  assert.ok(html.includes('.console{min-width:0;width:100%;max-width:920px}'));
   assert.ok(html.includes('.hero-grid>*{min-width:0}'));
+  assert.ok(!html.includes('monospace'), 'no mono label font on landing');
 });
 
 test('trust card is a full-width row below the hero grid', () => {
@@ -63,4 +64,13 @@ test('walkthrough text and claim photo are larger', () => {
   assert.ok(html.includes('.walk-photo{min-height:380px}'));
   assert.ok(html.includes('.walk-evidence{font-size:16px;gap:12px}'));
   assert.ok(html.includes('.walk-result h3{font-size:40px}'));
+});
+
+test('console photo cannot overflow its column on wide tablet', () => {
+  const html = read('public/index.html');
+  // min-height + aspect-ratio would force a 307px min width, wider than the
+  // photo column at 1181-1400px, spilling over the verdict text.
+  assert.ok(!html.includes('.console-photo{min-height:230px'));
+  assert.ok(html.includes('.console-photo{position:relative;width:100%;max-width:100%;min-width:0;min-height:0;aspect-ratio:4/3;'));
+  assert.ok(html.includes('.console-main>*{min-width:0}'));
 });
