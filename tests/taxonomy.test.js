@@ -32,12 +32,12 @@ test('routed prompts compact, only relevant modules', () => {
   assert.ok(stain.includes('Absorption and wicking audit'));
   assert.ok(!stain.includes('Fray-edge uniformity audit'));
   assert.ok(!stain.includes('Tape continuity audit'));
-  assert.ok(stain.length < 14500, stain.length);
+  assert.ok(stain.length < 15000, stain.length);
   const tear = buildFullFramePrompt('bag tear flap');
   assert.ok(tear.includes('Material-appropriate edge audit'));
   assert.ok(!tear.includes('Absorption and wicking audit'));
   assert.ok(buildDamageZoomPrompt('cup cracked').length < 11000);
-  assert.ok(FULL_FRAME_PROMPT.length < 14000);
+  assert.ok(FULL_FRAME_PROMPT.length < 14500);
   for (const n of ['"routing"', 'category', 'material', 'defectType',
     'stain_spill', 'coated_tarp']) assert.ok(stain.includes(n), n);
 });

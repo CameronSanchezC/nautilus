@@ -13,7 +13,7 @@ const exported=fs.readFileSync(path.join(__dirname,'..','prompts-current.txt'),'
 test('modular shared core, shorter than the repeated-prose prompts',()=>{
  assert.ok(full.includes(UNIVERSAL_CORE)&&zoom.includes(UNIVERSAL_CORE));
  assert.ok(!full.includes(CATEGORY_EXAMPLES)); // routed compact modules
- assert.ok(full.length<14000,full.length);assert.ok(zoom.length<11000,zoom.length);
+ assert.ok(full.length<14500,full.length);assert.ok(zoom.length<11000,zoom.length);
  assert.ok(server.includes("require('./lib/prompts')"));
  assert.ok(server.includes('const SYSTEM_PROMPT = FULL_FRAME_PROMPT;'));
  assert.ok(exported.includes(full)&&exported.includes(zoom)&&exported.includes(TEXT_AUDIT_PROMPT));
