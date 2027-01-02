@@ -35,7 +35,7 @@ test('landing shows a Free card in a responsive 4-card grid', () => {
   assert.ok(html.includes('.price-grid{display:grid;grid-template-columns:repeat(4,1fr)'));
   assert.ok(html.includes('@media(max-width:1100px) and (min-width:901px){.price-grid{grid-template-columns:repeat(2,1fr)}}'));
   assert.ok(html.includes('.price-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory'));
-  assert.ok(html.includes('.price{flex:0 0 86%;scroll-snap-align:start}'));
+  assert.ok(html.includes('.price{flex:0 0 84vw;scroll-snap-align:center}'));
   assert.ok(!html.includes('\u2014'), 'no em dash');
 });
 
