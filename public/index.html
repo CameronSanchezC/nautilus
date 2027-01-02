@@ -184,10 +184,10 @@
         },
         {
           "@type": "Question",
-          "name": "How do demo scans and Free scans differ?",
+          "name": "How do scans on this page and Free scans differ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "They are separate. The live demo on this page allows 2 scans a day with a work email, no account. Free is an account with 20 dashboard scans a month, no card."
+            "text": "They are separate. You can try 2 scans a day on this page with a work email, no account. Free is an account with 20 dashboard scans a month, no card."
           }
         }
       ]
@@ -296,21 +296,11 @@ section{padding:96px 0}
 .sec-off .step .n{color:#776552;background:linear-gradient(180deg,#776552,#CBB99F);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .sec-off .step h3{color:#35291F}
 .sec-off .step p{color:#5F4E3E}
-.sec-off .walk{border-color:#EFE7D8;background:#F4EFE6;box-shadow:0 18px 44px rgba(38,35,32,.09)}
-.sec-off .walk-claim{border-right-color:#EFE7D8}
-.sec-off .walk-label{color:#776552}
-.sec-off .walk-photo{background:radial-gradient(360px 260px at 50% 18%,rgba(250,247,240,.35),transparent 62%),linear-gradient(160deg,#776552,#5F4E3E 74%)}
-.sec-off .walk-claim blockquote{color:#35291F}
-.sec-off .walk-claim p,.sec-off .walk-note{color:#776552}
 .sec-off .signal{border-top-color:#EFE7D8;color:#5F4E3E}
 .sec-off .signal .bar{background:#EFE7D8}
 .sec-off .signal .bar i{background:#776552}
 .sec-off .signal.hot .bar i{background:linear-gradient(90deg,#6B4E38,#35291F)}
 .sec-off .signal b{color:#35291F}
-.sec-off .walk-evidence{color:#4A382A}
-.sec-off .walk-reply{background:#FFFFFF;border:1px solid #EFE7D8;color:#5F4E3E}
-.sec-off .walk-reply span{color:#776552}
-@media(max-width:899px){.sec-off .walk-claim{border-bottom-color:#EFE7D8}}
 .sec-off .panel.econ{color:#35291F;background:#F4EFE6;border:1px solid #EFE7D8;box-shadow:0 18px 44px rgba(38,35,32,.09)}
 .sec-off .econ-controls,.sec-off .econ-out{border-color:#EFE7D8;box-shadow:none}
 .sec-off .econ-controls{background:#FFFFFF}
@@ -418,30 +408,12 @@ body.modal-open{overflow:hidden}
 .crm-row.crm-live{background:#F4EFE6;border-color:#DED0BB}
 .crm-row.crm-live:hover{background:#F4EFE6;border-color:#CBB99F}
 
-/* example walkthrough */
-.walk{margin-top:14px;display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:0;overflow:hidden;border:1px solid rgba(255,255,255,.22);border-radius:24px;background:rgba(255,255,255,.065)}
-.walk-claim,.walk-result{padding:34px}
-.walk-claim{border-right:1px solid rgba(255,255,255,.16)}
-.walk-label{font-size:11px;font-weight:800;letter-spacing:.01em;text-transform:none;color:var(--gray-mid);margin-bottom:16px}
-.walk-photo{position:relative;min-height:300px;border-radius:18px;overflow:hidden;background:radial-gradient(360px 260px at 50% 18%,rgba(255,255,255,.20),transparent 62%),linear-gradient(160deg,#5F4E3E,#35291F 72%)}
-.walk-photo::before{content:"";position:absolute;left:50%;top:52px;width:190px;height:220px;transform:translateX(-50%);background:linear-gradient(165deg,#dbd5c6,#9c978b);clip-path:polygon(32% 0,68% 0,88% 12%,100% 42%,82% 48%,82% 100%,18% 100%,18% 48%,0 42%,12% 12%)}
-.walk-photo::after{content:"";position:absolute;left:calc(50% - 58px);top:178px;width:116px;height:3px;background:#3d2b1d;transform:rotate(-7deg);box-shadow:0 0 0 5px rgba(118,86,63,.18)}
-.walk-flag{position:absolute;z-index:1;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--brown);color:#fff;font-size:13px;font-weight:800;box-shadow:0 8px 20px rgba(0,0,0,.3)}
-.walk-flag.one{left:calc(50% + 42px);top:158px}.walk-flag.two{left:calc(50% - 86px);top:76px}
-.walk-claim blockquote{margin-top:20px;color:#F4EFE6;font-size:17px;line-height:1.55}
-.walk-claim p{margin-top:8px;color:#DED0BB;font-size:14px}
-.walk-result h3{font-size:34px;font-weight:300;letter-spacing:-.03em;margin-bottom:20px}
 .signal{display:grid;grid-template-columns:150px 1fr 76px;gap:14px;align-items:center;padding:11px 0;border-top:1px solid rgba(255,255,255,.12);font-size:14px;color:#EFE7D8}
 .signal .bar{height:7px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
 .signal .bar i{display:block;height:100%;border-radius:99px;background:var(--gray-mid)}
 .signal.hot .bar i{background:linear-gradient(90deg,#6B4E38,#6B4E38)}
 .signal b{text-align:right;font-weight:650;color:#fff}
-.walk-note{margin:16px 0;color:#DED0BB;font-size:14px;line-height:1.6}
-.walk-evidence{list-style:none;display:grid;gap:9px;color:#EFE7D8;font-size:14.5px;line-height:1.55}
-.walk-evidence li{padding-left:22px;position:relative}
-.walk-evidence li::before{content:"";position:absolute;left:2px;top:9px;width:7px;height:7px;border-radius:50%;background:#76563F}
-.walk-reply{margin-top:20px;padding:17px 19px;border-radius:16px;background:rgba(255,255,255,.08);color:#EFE7D8;font-size:14.5px;line-height:1.6}
-.walk-reply span{display:block;margin-bottom:5px;font-size:11px;font-weight:800;letter-spacing:.01em;text-transform:none;color:var(--gray-mid)}
+.risk-note{margin:16px 0;color:#DED0BB;font-size:14px;line-height:1.6}
 /* privacy section */
 .privacy-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
 .privacy-card{padding:28px;border:1px solid #EFE7D8;border-radius:22px;background:#F4EFE6}
@@ -452,8 +424,8 @@ body.modal-open{overflow:hidden}
 .econ-rows{position:relative;z-index:1;display:grid;gap:0;margin-top:24px;border-top:1px solid rgba(255,255,255,.12)}
 .econ-row{display:flex;justify-content:space-between;gap:18px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.10);font-size:14px;color:#EFE7D8}
 .econ-row b{color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
-@media(max-width:899px){.walk{grid-template-columns:1fr}.walk-claim{border-right:none;border-bottom:1px solid rgba(255,255,255,.16)}.walk-claim,.walk-result{padding:26px 22px}.signal{grid-template-columns:118px 1fr 64px}.privacy-grid{grid-template-columns:1fr 1fr}}
-@media(max-width:560px){.privacy-grid{grid-template-columns:1fr}.walk-photo{min-height:260px}}
+@media(max-width:899px){.signal{grid-template-columns:118px 1fr 64px}.privacy-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.privacy-grid{grid-template-columns:1fr}}
 /* economics */
 .panel.econ{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:1.08fr .92fr;gap:28px;align-items:stretch;padding:28px;color:#F4EFE6;background:radial-gradient(720px 420px at 88% -12%,rgba(118,86,63,.20),transparent 58%),radial-gradient(760px 520px at -8% 112%,rgba(119,101,82,.55),transparent 62%),linear-gradient(145deg,#46362A 0%,#35291F 56%,#35291F 100%);border:1px solid rgba(255,255,255,.14);border-radius:28px;box-shadow:0 36px 90px rgba(53,41,31,.42),inset 0 1px 0 rgba(255,255,255,.10)}
 .panel.econ::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(rgba(255,255,255,.13) 1px,transparent 1.2px);background-size:26px 26px;opacity:.16;mask-image:linear-gradient(115deg,transparent 8%,#000 48%,transparent 92%);-webkit-mask-image:linear-gradient(115deg,transparent 8%,#000 48%,transparent 92%)}
@@ -835,7 +807,7 @@ nav.main a:hover,.demo-link:hover{color:var(--ink);text-decoration-color:var(--b
 .console-foot{margin-top:16px;font-size:11px;letter-spacing:.02em;color:#5F4E3E}
 .channels{background:#FFFFFF;padding:34px 0 40px}
 .channels-label{font-size:11px;letter-spacing:.01em;text-transform:none;color:#5F4E3E;border-top:1px solid #DED0BB;padding-top:26px;margin-bottom:16px}
-/* how: three cards across (preview), walkthrough below */
+/* how: three cards across (preview) */
 #how .steps{grid-template-columns:repeat(3,1fr)}
 #how .step{grid-template-columns:1fr;gap:16px;padding:34px 30px}
 #how .step .n{font-size:15px;letter-spacing:.14em}
@@ -895,7 +867,7 @@ input[type="range"]{accent-color:#76563F}
 section{padding:var(--section-y) 0}
 .sec-head{margin-bottom:44px}
 .rows,.steps,.crm-list,.privacy-grid,.price-grid,.faq-list{gap:var(--card-gap)}
-.row-item,.step,.crm-row,.privacy-card,.price,.price.featured,.faq-item,.console,.walk{border-radius:var(--card-radius)}
+.row-item,.step,.crm-row,.privacy-card,.price,.price.featured,.faq-item,.console{border-radius:var(--card-radius)}
 /* consecutive white sections get a hairline seam, not a void */
 #how,#crm,#privacy,#faq{border-top:1px solid #EFE7D8}
 /* dark anchors share the same rhythm and a clean edge */
@@ -986,36 +958,10 @@ nav.main a,.header-cta a,.header-cta .btn{white-space:nowrap;flex-shrink:0}
 .trust-intro{max-width:760px}
 @media(max-width:900px){.trust-card{margin-top:36px}.trust-grid{grid-template-columns:1fr 1fr}}
 
-/* walkthrough: bigger text, larger claim photo */
-.walk-claim,.walk-result{padding:40px}
-.walk-label{font-size:12.5px;margin-bottom:18px}
-.walk-photo{min-height:380px}
-.walk-photo::before{top:56px;width:240px;height:280px}
-.walk-photo::after{left:calc(50% - 74px);top:232px;width:148px}
-.walk-flag{width:34px;height:34px;font-size:14px}
-.walk-flag.one{left:calc(50% + 56px);top:212px}
-.walk-flag.two{left:calc(50% - 108px);top:92px}
-.walk-claim blockquote{font-size:19px;margin-top:24px}
-.walk-claim p{font-size:15.5px;line-height:1.55}
-.walk-result h3{font-size:40px}
-.walk .signal{grid-template-columns:170px 1fr 84px;font-size:15.5px;padding:13px 0}
-.walk-note{font-size:15.5px}
-.walk-evidence{font-size:16px;gap:12px}
-.walk-reply{font-size:16px;padding:20px 22px}
-.walk-reply span{font-size:12.5px}
+.risk-note{font-size:15.5px}
 @media(max-width:899px){
-  .walk-claim,.walk-result{padding:30px 24px}
-  .walk-photo{min-height:340px}
-  .walk .signal{grid-template-columns:150px 1fr 72px}
 }
 @media(max-width:560px){
-  .walk-photo{min-height:300px}
-  .walk-photo::before{top:44px;width:200px;height:232px}
-  .walk-photo::after{left:calc(50% - 62px);top:192px;width:124px}
-  .walk-flag.one{left:calc(50% + 46px);top:174px}
-  .walk-flag.two{left:calc(50% - 92px);top:78px}
-  .walk-result h3{font-size:34px}
-  .walk .signal{grid-template-columns:132px 1fr 64px;font-size:14.5px}
 }
 
 /* demo: balanced columns, matched cards, placeholder fills the report card */
@@ -1118,11 +1064,6 @@ h1,h2{font-weight:600;letter-spacing:-.038em}
 #how .step .n{font-size:13px;font-weight:700;letter-spacing:.12em}
 #how .step h3{font-size:clamp(25px,2.2vw,30px);font-weight:600;line-height:1.15}
 .step p{font-size:16px;line-height:1.65}
-.walk-label{font-size:13px}
-.walk-result h3{font-size:36px;font-weight:600}
-.walk-evidence{font-size:15.5px}
-.walk-reply{font-size:15.5px}
-.walk-reply span{font-size:12.5px}
 .checker-step{font-size:13px}
 #checker label{font-size:13px}
 #checker .drop strong{font-size:21px;font-weight:600}
@@ -1200,7 +1141,7 @@ footer h4{font-size:13px}
 
 /* top-4 aesthetic fixes: label floor, contrast, weight system (Jan 1 2027) */
 .console-frame span{font-size:12.5px;font-weight:600}
-.console-reply span,.walk-reply span{font-size:12.5px;font-weight:700;color:#5F4E3E}
+.console-reply span{font-size:12.5px;font-weight:700;color:#5F4E3E}
 .evidence-title,.next-step .lbl{font-size:12.5px;font-weight:700;color:#5F4E3E}
 .verdict-stamp{font-size:12.5px;font-weight:700}
 .checker-step{font-size:13px;font-weight:700;color:#5F4E3E}
@@ -1222,6 +1163,61 @@ footer h4{font-size:13px}
 .console-verdict .vc-top{gap:14px}
 .console-verdict .vc-risk{display:inline-flex;align-items:baseline;gap:6px;font-size:14px;line-height:1;color:#5F4E3E}
 .console-verdict .vc-risk strong{font-size:34px;line-height:1;font-weight:700;letter-spacing:-.03em;color:#35291F;margin-right:0;text-shadow:0 0 10px rgba(201,138,74,.38),0 0 22px rgba(118,86,63,.28),0 1px 0 rgba(255,255,255,.65)}
+/* demo report card: cream report inside espresso panel (Jan 2 2027) */
+#checker .report-card{flex:1;width:100%;background:linear-gradient(180deg,#F8F2E7,#F4EFE6);color:#35291F;border:1px solid rgba(201,138,74,.55);border-radius:20px;padding:22px;box-shadow:0 0 0 1px rgba(53,41,31,.16),0 0 30px rgba(201,138,74,.24),0 24px 54px rgba(0,0,0,.28),inset 0 1px 0 #FFFFFF}
+#checker .report-card .result-photo{margin:0 0 20px;border:1px solid #E5D8C5;border-radius:16px;background:#FFFFFF;box-shadow:0 12px 28px rgba(53,41,31,.10)}
+#checker .report-card .result-photo img{width:100%;height:230px;max-height:230px;object-fit:contain;background:#EFE7D8}
+#checker .report-card .result-photo figcaption{padding:12px 14px;background:#FFFFFF;color:#5F4E3E;font-size:13px;line-height:1.45}
+#checker .report-card .result-photo-actions button{border-radius:9px;border:1px solid #DED0BB;background:#F4EFE6;color:#35291F;min-height:40px}
+#checker .report-card .result-photo-actions button:hover{border-color:#A58A70;background:#EFE7D8}
+.report-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+#checker .report-card .verdict-stamp{margin:0;padding:8px 14px;border-radius:999px;font-size:13px;line-height:1.2}
+.report-score{display:inline-flex;align-items:baseline;gap:7px;margin-left:auto}
+#checker .report-card .risk{margin:0}
+#checker .report-card .risk .num{font-size:52px;line-height:.95;font-weight:700;letter-spacing:-.04em;color:#35291F;text-shadow:0 0 10px rgba(201,138,74,.38),0 0 24px rgba(118,86,63,.30),0 1px 0 rgba(255,255,255,.7)}
+#checker .report-card .risk .lbl{font-size:14px;font-weight:600;color:#5F4E3E}
+#checker .report-card .verdict-meter{margin:18px 0 14px}
+.risk-track{position:relative;height:10px;border-radius:999px;background:linear-gradient(90deg,#D8C7AE,#C98A4A 58%,#A83232);box-shadow:inset 0 1px 2px rgba(53,41,31,.18)}
+.risk-fill{position:relative;height:100%;min-width:10px;border-radius:999px;background:linear-gradient(90deg,#76563F,#A83232);box-shadow:0 0 12px rgba(168,50,50,.28)}
+.risk-fill::after{content:"";position:absolute;right:-1px;top:50%;width:16px;height:16px;border-radius:50%;background:#35291F;border:3px solid #F8F2E7;box-shadow:0 2px 8px rgba(53,41,31,.35);transform:translate(50%,-50%)}
+.risk-scale{display:flex;justify-content:space-between;gap:16px;margin-top:9px;font-size:12.5px;font-weight:600;color:#5F4E3E}
+#checker .report-card p{color:#5F4E3E;font-size:15px;line-height:1.6}
+#checker .report-card .risk-note{margin:0;font-size:13.5px;line-height:1.55;color:#5F4E3E}
+#checker .report-card .summary{margin:18px 0 0;color:#35291F;font-size:16.5px;line-height:1.6;font-weight:550}
+#checker .report-card .evidence-title{margin:24px 0 10px;color:#76563F}
+#checker .report-card .evidence-list li{background:#FFFFFF;border:1px solid #E5D8C5;color:#4A3A2E;box-shadow:0 6px 16px rgba(53,41,31,.05)}
+#checker .report-card .evidence-list .tick{background:#F4EFE6;color:#76563F}
+#checker .report-card .next-step{background:#35291F;border:1px solid rgba(201,138,74,.45);box-shadow:0 14px 30px rgba(53,41,31,.18)}
+#checker .report-card .next-step .lbl{color:#DED0BB}
+#checker .report-card .next-step p{color:#F8F2E7}
+#checker .report-card .reply-box{background:#FFFFFF;border:1px solid #E5D8C5;color:#4A3A2E}
+#checker .report-card .reply-box .lbl{color:#35291F;font-size:13px;font-weight:700}
+#checker .report-card .copy-reply{border-radius:9px;border:1px solid #35291F;background:#35291F;color:#F4EFE6;min-height:40px}
+#checker .report-card .copy-reply:hover{background:#46362A;border-color:#46362A}
+#checker .report-card .placeholder{min-height:330px;padding:8px 2px;color:#5F4E3E}
+#checker .report-card .placeholder strong{color:#35291F}
+#checker .report-card .placeholder-list{color:#5F4E3E}
+#checker .report-card .placeholder-list .tick{border-color:#CBB99F;color:#76563F}
+#checker .report-card .placeholder-mark{border-color:#CBB99F;color:#76563F;background:#FFFFFF}
+#checker .report-card .verdict-label{color:#35291F;font-size:34px;font-weight:600}
+#checker .report-card .scan-time{color:#76563F}
+#checker .report-card .scan-steps li{background:#FFFFFF;border:1px solid #E5D8C5;color:#776552}
+#checker .report-card .scan-steps li.active{color:#35291F;border-color:rgba(201,138,74,.65);box-shadow:0 0 18px rgba(201,138,74,.18)}
+#checker .report-card .scan-steps li.done{color:#4A3A2E}
+#checker .report-card .scan-steps li.done .scan-dot{background:#35291F;border-color:#35291F;color:#F4EFE6}
+#checker .report-card .scan-bar{background:#E5D8C5}
+#checker .report-card .scan-bar i{background:linear-gradient(90deg,#76563F,#A83232)}
+@media(max-width:640px){
+  #checker .report-card{padding:18px;border-radius:18px}
+  #checker .report-card .result-photo img{height:190px;max-height:190px}
+  #checker .report-card .risk .num{font-size:44px}
+  .report-top{align-items:flex-start}
+}
+@media(prefers-reduced-motion:reduce){#checker .report-card .scan-steps li.active .scan-dot{animation:none}}
+/* how flows straight into demo, no redundant report panel (Jan 2 2027) */
+#how{padding-bottom:56px}
+#demo{padding-top:56px}
+@media(max-width:900px){#how{padding-bottom:40px}#demo{padding-top:40px}}
 </style>
 </head>
 <body>
@@ -1345,26 +1341,6 @@ footer h4{font-size:13px}
       <div class="step reveal"><div class="n">01</div><h3>Customer submits a photo</h3><p>It reaches Nautilus from the dashboard, your help desk, or the API, with the customer&rsquo;s claim for context.</p></div>
       <div class="step reveal"><div class="n">02</div><h3>Nautilus analyzes the image</h3><p>Photo analysis, product details, and claim review look for signs of AI generation and manipulation.</p></div>
       <div class="step reveal"><div class="n">03</div><h3>Agent reviews the report</h3><p>The report highlights the indicators and why they matter, with a reply draft. Your team decides.</p></div>
-    </div>
-    <div class="walk reveal" aria-label="Example Nautilus result">
-      <div class="walk-claim">
-        <div class="walk-label">Customer claim</div>
-        <div class="walk-photo" aria-hidden="true"><span class="walk-flag one">1</span><span class="walk-flag two">2</span></div>
-        <blockquote>&ldquo;Hoodie arrived with a torn seam. I want a refund.&rdquo;</blockquote>
-        <p>Illustrative example only. Flagged areas are marked 1 and 2.</p>
-      </div>
-      <div class="walk-result">
-        <div class="walk-label">Illustrative scan report</div>
-        <h3>Likely AI-edited</h3>
-        <div class="signal"><span>Image authenticity</span><span class="bar"><i style="width:18%"></i></span><b>Low</b></div>
-        <div class="signal hot"><span>Manipulation indicators</span><span class="bar"><i style="width:85%"></i></span><b>High</b></div>
-        <div class="signal hot"><span>Risk score</span><span class="bar"><i style="width:85%"></i></span><b>85 / 100</b></div>
-        <ul class="walk-evidence">
-          <li>The tear has no loose threads and cuts across the fabric pattern.</li>
-          <li>Light on the tear does not match light on the hoodie.</li>
-        </ul>
-        <div class="walk-reply"><span>Reply draft</span>Thanks for the photo. Could you send one more showing the full hoodie and the seam up close?</div>
-      </div>
     </div>
 
   </div>
@@ -1626,8 +1602,8 @@ footer h4{font-size:13px}
         <div class="faq-a">JPEG, PNG, WebP, or GIF, up to about 8MB. Screenshots work too, though an original photo gives the clearest evidence.</div></div>
       <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">What does the risk score mean?<span class="chev">+</span></button>
         <div class="faq-a">It summarizes how strong the manipulation indicators are, from 0 to 100. Higher means stronger indicators and a closer review. It is not a probability, and a high score does not prove fraud. Read it with the evidence indicators in the report.</div></div>
-      <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">How do demo scans and Free scans differ?<span class="chev">+</span></button>
-        <div class="faq-a">They are separate. The live demo on this page allows 2 scans a day with a work email, no account. Free is an account with 20 dashboard scans a month, no card.</div></div>
+      <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">How do scans on this page and Free scans differ?<span class="chev">+</span></button>
+        <div class="faq-a">They are separate. You can try 2 scans a day on this page with a work email, no account. Free is an account with 20 dashboard scans a month, no card.</div></div>
     </div>
   </div>
 </section>
@@ -1655,7 +1631,7 @@ footer h4{font-size:13px}
       <div><h4>Product</h4><ul>
         <li><a href="#how">How it works</a></li>
           <li><a href="#use-cases">Use cases</a></li>
-        <li><a href="#demo">Live demo</a></li>
+        <li><a href="#demo">Try a free scan</a></li>
         <li><a href="#crm">Integrations</a></li>
         <li><a href="#pricing">Pricing</a></li>
         <li><a href="/plans">Compare plans</a></li>
@@ -1758,7 +1734,7 @@ footer h4{font-size:13px}
       body: JSON.stringify({ email: email }) })
       .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
       .then(function(res){
-        if (!res.ok) throw new Error(res.d.error || "Could not unlock the demo.");
+        if (!res.ok) throw new Error(res.d.error || "Could not unlock the scan.");
         try { localStorage.setItem("nautilus-unlocked-email", email); } catch(e){}
         showChecker(email);
         closeGate();
@@ -1800,16 +1776,16 @@ footer h4{font-size:13px}
     $("analyze-signup").hidden = true;
   }
   var emptyDropHtml = drop.innerHTML;
-  var TICK = '<svg viewBox="0 0 12 12" fill="none" stroke="#EFE7D8" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M2 6.5 4.8 9 10 3"/></svg>';
+  var TICK = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M2 6.5 4.8 9 10 3"/></svg>';
   function placeholderHtml(){
-    return '<div class="placeholder">' +
+    return '<div class="report-card"><div class="placeholder">' +
       '<span class="placeholder-mark" aria-hidden="true">N</span>' +
       '<div><strong>Your scan report will appear here.</strong>' +
       'Verdict, risk score, evidence indicators, and a reply draft.</div>' +
       '<ul class="placeholder-list">' +
       '<li><span class="tick">' + TICK + '</span>Likely real, AI-generated, AI-edited, or not sure</li>' +
       '<li><span class="tick">' + TICK + '</span>Evidence you can show your team</li>' +
-      '</ul></div>';
+      '</ul></div></div>';
   }
   $("verdict-box").innerHTML = placeholderHtml();
   var photoSelection = 0;
@@ -1860,7 +1836,8 @@ footer h4{font-size:13px}
     caption.appendChild(note);
     caption.appendChild(actions);
     figure.appendChild(caption);
-    $("verdict-box").prepend(figure);
+    var card = $("verdict-box").querySelector(".report-card");
+    (card || $("verdict-box")).prepend(figure);
   }
   window.addEventListener("pagehide", removeResultPhoto);
   function resetPhoto(){
@@ -1978,13 +1955,13 @@ footer h4{font-size:13px}
     scanBusy = true;
     drop.classList.add("scanning");
     var steps = ["Reading the photo", "Scanning the words", "Looking for edits", "Checking consistency"];
-    box.innerHTML = '<div class="scan-head"><div class="verdict-label">Scanning your photo</div>' +
+    box.innerHTML = '<div class="report-card"><div class="scan-head"><div class="verdict-label">Scanning your photo</div>' +
       '<span class="scan-time" aria-hidden="true">0.0s</span></div>' +
       '<p>Give it a few seconds.</p>' +
       '<ol class="scan-steps" role="status" aria-label="Scanning progress">' + steps.map(function(step){
         return '<li><span class="scan-dot" aria-hidden="true"></span>' + step + '</li>';
       }).join("") + '</ol>' +
-      '<div class="scan-bar" role="progressbar" aria-label="Scanning progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8"><i></i></div>';
+      '<div class="scan-bar" role="progressbar" aria-label="Scanning progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8"><i></i></div></div>';
     var items = box.querySelectorAll(".scan-steps li");
     var barWrap = box.querySelector(".scan-bar");
     var bar = box.querySelector(".scan-bar i");
@@ -2046,9 +2023,9 @@ footer h4{font-size:13px}
       .then(function(res){
         if (res.status === 503) {
           stopScan();
-          box.innerHTML = '<span class="verdict-stamp uncertain">Unavailable</span>' +
-            '<div class="verdict-label">Scan unavailable right now</div>' +
-            '<p>No verdict was produced, and your photo was not stored. Try again in a few minutes.</p>';
+          box.innerHTML = '<div class="report-card"><div class="report-top">' +
+            '<span class="verdict-stamp uncertain">Scan unavailable right now</span></div>' +
+            '<p class="summary">No verdict was produced, and your photo was not stored. Try again in a few minutes.</p></div>';
           return;
         }
         if (res.status === 429 && (res.d.code === "demo_limit_reached" ||
@@ -2056,7 +2033,7 @@ footer h4{font-size:13px}
           stopScan();
           box.innerHTML = placeholderHtml();
           err.textContent = res.d.error ||
-            "You have used your 2 demo scans for today. Start free for 20 dashboard scans a month.";
+            "You have used your 2 free scans for today. Start free for 20 dashboard scans a month.";
           err.style.display = "block";
           showDemoLimitSignup();
           return;
@@ -2112,15 +2089,18 @@ footer h4{font-size:13px}
   function renderVerdict(r){
     var label = VERDICTS[r.verdict] || "Not sure";
     var stamp = STAMPS[r.verdict] || "uncertain";
-    var html = '<span class="verdict-stamp ' + stamp + '">' + esc(label) + '</span>' +
-      '<div class="verdict-label">' + esc(label) + '</div>';
+    var html = '<article class="report-card" aria-label="Scan report: ' + esc(label) + '">' +
+      '<div class="report-top"><h3 class="verdict-stamp ' + stamp + '">' + esc(label) + '</h3>';
     if (typeof r.riskScore === "number") {
       var score = Math.max(0, Math.min(100, Math.round(r.riskScore)));
-      html += '<div class="risk"><span class="num">' + score + '</span>' +
-        '<span class="lbl">Risk score / 100</span></div>' +
-        '<div class="verdict-meter"><div class="risk-track"><div class="risk-fill" style="width:' + score + '%"></div></div>' +
+      html += '<div class="risk report-score"><span class="num">' + score + '</span>' +
+        '<span class="lbl">risk score / 100</span></div>';
+    }
+    html += '</div>';
+    if (typeof r.riskScore === "number") {
+      html += '<div class="verdict-meter"><div class="risk-track" role="meter" aria-label="Risk score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + score + '"><div class="risk-fill" style="width:' + score + '%"></div></div>' +
         '<div class="risk-scale"><span>Low risk</span><span>High risk</span></div></div>' +
-        '<p class="walk-note">Higher means stronger manipulation indicators. The risk score is not a probability, and it does not prove fraud.</p>';
+        '<p class="risk-note">Higher means stronger manipulation indicators. The risk score is not a probability, and it does not prove fraud.</p>';
     }
     if (r.summary) html += '<p class="summary">' + esc(r.summary) + '</p>';
     var findings = (r.textFindings || []).filter(function(t){ return t && t.text; });
@@ -2167,6 +2147,7 @@ footer h4{font-size:13px}
         '<button type="button" class="copy-reply" id="reply-copy">Copy reply</button></div>' +
         '<span id="reply-text">' + esc(r.customerReply) + '</span></div>';
     }
+    html += '</article>';
     $("verdict-box").innerHTML = html;
     var copyBtn = $("reply-copy");
     if (copyBtn) copyBtn.addEventListener("click", function(){
