@@ -1,5 +1,5 @@
 // White/black/cream palette: white grounds, black text/buttons,
-// cream cards, amber ombre only on hero CTA + Growth.
+// cream cards, olive ombre only on hero CTA + Growth.
 // across landing, pricing, dashboard, and admin. Status colors stay
 // functional only; no navy/teal brand palette remains on these surfaces.
 const test = require('node:test');
@@ -47,7 +47,7 @@ test('white/black/cream tokens and button hierarchy on every surface', () => {
       '.btn-outline{background:transparent;color:#F4EFE6',
       '.btn[disabled],.btn:disabled{background:#EFE7D8;color:#7A766C',
       'cursor:not-allowed',
-      ':focus-visible{outline:3px solid rgba(180,120,40,.9);outline-offset:2px}',
+      ':focus-visible{outline:3px solid rgba(76,92,54,.9);outline-offset:2px}',
     ]) assert.ok(html.includes(rule), f + ' ' + rule);
     // No navy/teal brand palette left behind.
     const lower = html.toLowerCase();
@@ -147,15 +147,15 @@ test('inverted scheme: pure white grounds, cream cards', () => {
   ]) assert.ok(plans.includes(rule), 'plans.html ' + rule);
 });
 
-test('no dominant brown: amber ombre only on hero CTA and Growth', () => {
+test('no dominant brown: olive ombre only on hero CTA and Growth', () => {
   const browns = ['#35291f', '#241a13', '#46362a', '#2e2119', '#76563f',
     '#5f4e3e', '#776552', '#a58a70', '#e5d8c5', '#d8c6ae', '#ded0bb',
     '#cbb99f', '#6b4e38', '#5c4230', '#453628', '#2b211a'];
   const files = fs.readdirSync(pub).filter((f) => f.endsWith('.html'));
   for (const f of files) {
-    // Strip the sanctioned amber ombre gradients before checking.
+    // Strip the sanctioned olive ombre gradients before checking.
     const stripped = read(f).replace(
-      /linear-gradient\([^)]*#A97C50[^)]*\)/gi, '').toLowerCase();
+      /linear-gradient\([^)]*#5B6B3F[^)]*\)/gi, '').toLowerCase();
     for (const brown of browns) {
       assert.ok(!stripped.includes(brown), f + ' still has brown ' + brown);
     }
@@ -168,7 +168,7 @@ test('no dominant brown: amber ombre only on hero CTA and Growth', () => {
   // Ombre appears exactly twice per page: hero CTA + Growth on the
   // landing page, Growth desktop + mobile on plans.
   for (const f of ['index.html', 'plans.html']) {
-    const count = (read(f).match(/#A97C50/g) || []).length;
+    const count = (read(f).match(/linear-gradient\(165deg,#232B1B 0%,#2F3A24 36%,#46543A 74%,#5B6B3F 118%\)/g) || []).length;
     assert.strictEqual(count, 2, f + ' ombre count');
   }
 });
@@ -194,4 +194,39 @@ test('small-text contrast pairs meet AA on white and cream', () => {
     ['#F4EFE6', '#333333'], ['#DDD6C6', '#161616']]) {
     assert.ok(ratio(fg, bg) >= 4.5, fg + ' on ' + bg + ' = ' + ratio(fg, bg));
   }
+});
+
+test('olive callouts and deep olive bottom, no bronze', () => {
+  const index = read('index.html');
+  for (const rule of [
+    '--olive:#2F3A24', '--olive-callout:#4C5C36',
+    '.hero h1 em{color:#4C5C36}',
+    '.sec-black{background-color:#FFFFFF',
+    '.final-cta{background-color:#2F3A24',
+    'footer{background-color:#232B1B',
+    'linear-gradient(165deg,#232B1B 0%,#2F3A24 36%,#46543A 74%,#5B6B3F 118%)',
+  ]) assert.ok(index.includes(rule), 'index ' + rule);
+  for (const f of ['plans.html', 'about.html']) {
+    assert.ok(read(f).includes('linear-gradient(180deg,#2F3A24,#232B1B)'),
+      f + ' deep olive footer');
+  }
+  for (const f of ['dashboard.html', 'admin.html']) {
+    assert.ok(read(f).includes('--hero-bg:#2F3A24'), f + ' olive hero');
+  }
+  for (const f of fs.readdirSync(pub).filter((x) => x.endsWith('.html'))) {
+    const lower = read(f).toLowerCase();
+    for (const bronze of ['#2e2119', '#46362a', '#76563f', '#a97c50',
+      'rgba(201,138,74', 'rgba(180,120,40']) {
+      assert.ok(!lower.includes(bronze), f + ' bronze ' + bronze);
+    }
+  }
+  // Cream text on every olive ombre stop, olive callout on white/cream.
+  for (const [fg, bg] of [['#F8F2E7', '#232B1B'], ['#F8F2E7', '#2F3A24'],
+    ['#F8F2E7', '#46543A'], ['#F8F2E7', '#5B6B3F'],
+    ['#4C5C36', '#FFFFFF'], ['#4C5C36', '#F4EFE6'],
+    ['#C9D2B4', '#232B1B'], ['#D9D2C0', '#232B1B']]) {
+    assert.ok(ratio(fg, bg) >= 4.5, fg + ' on ' + bg);
+  }
+  // Red verdict stays red.
+  assert.ok(index.includes('.stamp,.verdict-stamp.edited,.verdict-stamp.generated{background:#A83232'));
 });

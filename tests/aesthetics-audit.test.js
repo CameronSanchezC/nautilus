@@ -96,7 +96,7 @@ test('score hierarchy: one glowing black 85, no duplicate pill', () => {
   for (const rule of [
     '.console-verdict .vc-top{gap:14px}',
     '.console-verdict .vc-risk{display:inline-flex;align-items:baseline;gap:6px;font-size:14px;line-height:1;color:#595959}',
-    '.console-verdict .vc-risk strong{font-size:34px;line-height:1;font-weight:700;letter-spacing:-.03em;color:#161616;margin-right:0;text-shadow:0 0 10px rgba(201,138,74,.38),0 0 22px rgba(201,138,74,.28),0 1px 0 rgba(255,255,255,.65)}',
+    '.console-verdict .vc-risk strong{font-size:34px;line-height:1;font-weight:700;letter-spacing:-.03em;color:#161616;margin-right:0;text-shadow:0 0 10px rgba(91,107,63,.38),0 0 22px rgba(91,107,63,.28),0 1px 0 rgba(255,255,255,.65)}',
     '.console-verdict .stamp{color:#FFFFFF;background:#A83232;border-color:#A83232;padding:7px 15px;font-size:13px;box-shadow:0 6px 16px rgba(168,50,50,.28)}',
     'black-hoodie-concrete-claim-photo-v3.jpg',
   ]) assert.ok(html.includes(rule), rule);
@@ -105,14 +105,14 @@ test('score hierarchy: one glowing black 85, no duplicate pill', () => {
 test('demo report: cream card, verdict once, separated risk meter', () => {
   const html = read('index.html');
   for (const rule of [
-    '#checker .report-card{flex:1;width:100%;background:linear-gradient(180deg,#F8F2E7,#F4EFE6);color:#161616;border:1px solid rgba(201,138,74,.55);border-radius:20px;padding:22px;box-shadow:0 0 0 1px rgba(22,22,22,.16),0 0 30px rgba(201,138,74,.24)',
+    '#checker .report-card{flex:1;width:100%;background:linear-gradient(180deg,#F8F2E7,#F4EFE6);color:#161616;border:1px solid rgba(91,107,63,.55);border-radius:20px;padding:22px;box-shadow:0 0 0 1px rgba(22,22,22,.16),0 0 30px rgba(91,107,63,.24)',
     '#checker .report-card .result-photo img{width:100%;height:230px;max-height:230px;object-fit:contain;background:#EFE7D8}',
     '#checker .report-card .result-photo figcaption{background:transparent;padding:10px 0 0}',
     '#checker .report-card .result-photo-actions button{border-radius:9px;',
     '.report-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}',
     '#checker .report-card .verdict-stamp{margin:0;padding:8px 14px;border-radius:999px;font-size:13px;line-height:1.2}',
-    '#checker .report-card .risk .num{font-size:52px;line-height:.95;font-weight:700;letter-spacing:-.04em;color:#161616;text-shadow:0 0 10px rgba(201,138,74,.38)',
-    '.risk-track{position:relative;height:10px;border-radius:999px;background:linear-gradient(90deg,#D8C7AE,#C98A4A 58%,#A83232)',
+    '#checker .report-card .risk .num{font-size:52px;line-height:.95;font-weight:700;letter-spacing:-.04em;color:#161616;text-shadow:0 0 10px rgba(91,107,63,.38)',
+    '.risk-track{position:relative;height:10px;border-radius:999px;background:linear-gradient(90deg,#D8C7AE,#5B6B3F 58%,#A83232)',
     '.risk-scale{display:flex;justify-content:space-between;gap:16px;margin-top:9px;font-size:12.5px;font-weight:600;color:#595959}',
     '#checker .report-card .evidence-list li{background:transparent;border:none;border-top:1px solid #E6DFD0;',
     '#checker .report-card .copy-reply{border-radius:9px;',
@@ -203,11 +203,11 @@ test('demo nesting flattened: one surface per side, divider rows', () => {
   ]) assert.ok(html.includes(rule), rule);
 });
 
-test('Growth card is amber ombre on homepage and plans', () => {
-  const ombre = 'linear-gradient(165deg,#2E2119 0%,#46362A 36%,#76563F 74%,#A97C50 118%)';
+test('Growth card is olive ombre on homepage and plans', () => {
+  const ombre = 'linear-gradient(165deg,#232B1B 0%,#2F3A24 36%,#46543A 74%,#5B6B3F 118%)';
   const html = read('index.html');
   assert.ok(html.includes('.price.featured{background:' + ombre));
-  assert.ok(html.includes('0 0 34px rgba(201,138,74,.28)'));
+  assert.ok(html.includes('0 0 34px rgba(91,107,63,.28)'));
   assert.ok(html.includes('.price.featured .btn{background:#F8F2E7;color:#161616'));
   const plans = read('plans.html');
   assert.ok(plans.includes('thead th.growth-col{background:' + ombre));
@@ -216,8 +216,8 @@ test('Growth card is amber ombre on homepage and plans', () => {
   // Hero scan CTA matches Growth ombre; header Start free stays solid.
   assert.ok(html.includes('<a class="btn btn-dark hero-scan-cta" href="#demo">Start a free scan</a>'));
   assert.ok(html.includes('.hero-ctas .btn.hero-scan-cta{background:' + ombre + ';color:#F8F2E7'));
-  assert.ok(html.includes('.hero-ctas .btn.hero-scan-cta:hover:not([disabled]){background:linear-gradient(165deg,#3A2B20'));
-  assert.ok(html.includes('.hero-ctas .btn.hero-scan-cta:focus-visible{outline:3px solid rgba(201,138,74,.75)'));
+  assert.ok(html.includes('.hero-ctas .btn.hero-scan-cta:hover:not([disabled]){background:linear-gradient(165deg,#2F3A24'));
+  assert.ok(html.includes('.hero-ctas .btn.hero-scan-cta:focus-visible{outline:3px solid rgba(91,107,63,.75)'));
   assert.ok(html.includes('.btn-primary,.btn-dark{background:#161616;color:#F4EFE6;border:1px solid #161616}'));
   assert.ok(html.includes('<a class="btn btn-primary" href="/signup">Start free</a>'));
 });

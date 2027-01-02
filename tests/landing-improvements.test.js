@@ -108,8 +108,8 @@ test('how-it-works white, economics black anchor, copy preserved', () => {
   }
 });
 
-test('landing palette is white, black, cream with amber ombre accents', () => {
-  assert.ok(html.includes('footer{background-color:#161616'));
+test('landing palette is white, black, cream with olive ombre accents', () => {
+  assert.ok(html.includes('footer{background-color:#232B1B'));
   assert.ok(html.includes('color:#CFC7B4;font-size:14.5px'));
   for (const tone of ['--black:#161616', '--ink:#161616', '--off:#F4EFE6',
     '--cream:#F4EFE6', '--sand:#E6DFD0', '--brown:#333333',
@@ -137,7 +137,7 @@ test('section rhythm: pure white grounds, black demo and economics anchors', () 
   for (const tone of ['.sec-white{background-color:#FFFFFF',
     '.sec-light{background-color:#FFFFFF',
     '.sec-off{background-color:#FFFFFF',
-    '.sec-black{background-color:#161616']) {
+    '.sec-black{background-color:#FFFFFF']) {
     assert.ok(html.includes(tone), tone);
   }
 });
