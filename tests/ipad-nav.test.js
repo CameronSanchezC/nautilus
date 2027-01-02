@@ -96,3 +96,19 @@ test('Available has a glowing live dot', () => {
   assert.ok(html.includes('animation:availableGlow 2.2s ease-in-out infinite'));
   assert.strictEqual((html.match(/class="soon live">Available</g) || []).length, 2);
 });
+
+test('hero reveal and hover lift add excitement without trapping motion', () => {
+  const html = read('public/index.html');
+  assert.ok(html.includes('@keyframes heroReveal{from{opacity:0;transform:translateY(22px)}'));
+  assert.ok(html.includes('.hero-copy>*{animation:heroReveal .72s var(--ease) backwards}'));
+  assert.ok(html.includes('.hero-copy>*:nth-child(4){animation-delay:.24s}'));
+  assert.ok(html.includes('.hero .console{animation:heroCardReveal .82s var(--ease) .28s backwards}'));
+  assert.ok(html.includes('.hero .trust-card{animation:heroCardReveal .82s var(--ease) .42s backwards}'));
+  // Hover lift only where hover is real, never on touch.
+  assert.ok(html.includes('@media(hover:hover) and (pointer:fine)'));
+  assert.ok(html.includes('.btn:hover:not([disabled]):not(:disabled){transform:translateY(-2px);'));
+  assert.ok(html.includes('.console:hover,.trust-card:hover{transform:translateY(-5px);'));
+  assert.ok(html.includes('.channel-card:hover,.row-item:hover,.step:hover,.crm-row:hover,.privacy-card:hover,.faq-item:hover{transform:translateY(-4px)}'));
+  // Reduced motion turns the whole layer off.
+  assert.ok(html.includes('.hero-copy>*,.hero .console,.hero .trust-card{animation:none}'));
+});
