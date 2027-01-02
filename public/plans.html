@@ -129,6 +129,34 @@ header{background:#FFFFFF}
 input[type="range"]{accent-color:#76563F}
 .plan-tabs,.plan-tab,.plan-pill,.photo-actions button,.result-photo-actions button,.copy-reply,.drop-browse,table.checks-table .scan-detail-toggle,body.settings-open .btn{border-radius:9px}
 
+
+/* aesthetics audit: match landing width, type weight, and labels (Jan 1 2027) */
+.wrap{max-width:1280px;padding:0 48px}
+main{padding:64px 0 80px}
+h1{font-weight:600;font-size:clamp(42px,5vw,58px);line-height:1.04}
+.sub{font-size:17px;line-height:1.6;max-width:760px;margin:16px 0 36px}
+.plan-name{font-size:13px;letter-spacing:.01em;text-transform:none;font-weight:700;color:#5F4E3E}
+.plan-price{font-size:38px;font-weight:600}
+tbody th{font-size:15.5px;line-height:1.45}
+tbody th small{font-size:13.5px;margin-top:3px}
+td{font-size:15.5px}
+.growth-col{background:#E5D8C5}
+.group-row th{font-size:13px;letter-spacing:.01em;text-transform:none;font-weight:700;padding:13px 20px}
+.note{font-size:15px;line-height:1.6}
+.billing{margin-top:40px;padding-top:30px}
+.billing h2{font-size:30px;font-weight:600}
+.billing li{font-size:16px;line-height:1.55}
+.billing li::before{background:#76563F}
+.footer-base{font-size:14px}
+@media(max-width:900px){.wrap{padding:0 20px}}
+@media(max-width:640px){
+  .wrap{padding:0 20px}
+  main{padding:40px 0 56px}
+  h1{font-size:42px}
+  .sub{font-size:16px}
+  .mobile-group{font-size:13px;letter-spacing:.01em;text-transform:none}
+}
+
 </style>
 </head>
 <body>
