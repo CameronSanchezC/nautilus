@@ -148,7 +148,7 @@ header{background:#FFFFFF}
    low #DDF4EA/#176B48, review #FFF0D9/#925A12, high #FCE5E5/#A83232. */
 :root{--cream:#F4EFE6;--sand:#E6DFD0;--sand-hover:#D9D2C0;--sand-soft:#EFE7D8;--brown:#333333;--brown-deep:#333333;--espresso:#161616;--taupe:#A39C8D;--taupe-dark:#666666;--white:#FFFFFF;--status-low-bg:#DDF4EA;--status-low-text:#176B48;--status-review-bg:#FFF0D9;--status-review-text:#925A12;--status-high-bg:#FCE5E5;--status-high-text:#A83232}
 ::selection{background:#E6DFD0;color:#161616}
-:focus-visible{outline:3px solid rgba(180,120,40,.9);outline-offset:2px}
+:focus-visible{outline:3px solid rgba(76,92,54,.9);outline-offset:2px}
 .btn{border-radius:9px;font-weight:600;box-shadow:none;transition:background-color .18s ease,color .18s ease,border-color .18s ease}
 .btn:hover:not([disabled]){transform:none;box-shadow:none}
 .btn-primary,.btn-dark{background:#161616;color:#F4EFE6;border:1px solid #161616}
@@ -195,10 +195,10 @@ td{font-size:15.5px}
 
 /* Growth ombré (Jan 2 2027) */
 .growth-col{background:linear-gradient(180deg,#F1E6D2,#E6DFD0)}
-thead th.growth-col{background:linear-gradient(165deg,#2E2119 0%,#46362A 36%,#76563F 74%,#A97C50 118%);color:#F8F2E7;box-shadow:0 0 26px rgba(201,138,74,.30)}
+thead th.growth-col{background:linear-gradient(165deg,#232B1B 0%,#2F3A24 36%,#46543A 74%,#5B6B3F 118%);color:#F8F2E7;box-shadow:0 0 26px rgba(91,107,63,.30)}
 thead th.growth-col .plan-name,thead th.growth-col .plan-price span:not([data-price]){color:#E6DFD0}
 thead th.growth-col .btn{background:#F8F2E7;color:#161616;border-color:#F8F2E7}
-.mobile-plan.growth{background:linear-gradient(165deg,#2E2119 0%,#46362A 36%,#76563F 74%,#A97C50 118%);border-color:rgba(201,138,74,.45);color:#F8F2E7;box-shadow:0 18px 44px rgba(22,22,22,.30),0 0 28px rgba(201,138,74,.26)}
+.mobile-plan.growth{background:linear-gradient(165deg,#232B1B 0%,#2F3A24 36%,#46543A 74%,#5B6B3F 118%);border-color:rgba(91,107,63,.45);color:#F8F2E7;box-shadow:0 18px 44px rgba(22,22,22,.30),0 0 28px rgba(91,107,63,.26)}
 .mobile-plan.growth .plan-name,.mobile-plan.growth .plan-price span:not([data-price]),.mobile-plan.growth .mobile-features span:first-child,.mobile-plan.growth .mobile-group{color:#E6DFD0}
 
 /* Mobile pricing slider (Jan 2 2027): tabs + snap swipe, Growth first */
@@ -230,6 +230,11 @@ thead th.growth-col .btn{background:#F8F2E7;color:#161616;border-color:#F8F2E7}
   .sub{margin:8px 0 18px}
   .billing{margin-top:28px;padding-top:22px}
 }
+
+/* olive callouts + deep olive bottom (Jan 2 2027) */
+footer{background:linear-gradient(180deg,#2F3A24,#232B1B);color:#D9D2C0}
+.footer-base{color:#C9D2B4}
+h1 em,.eyebrow{color:#4C5C36}
 </style>
 </head>
 <body>
