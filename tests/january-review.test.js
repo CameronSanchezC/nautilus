@@ -45,7 +45,6 @@ test('report is the centerpiece: workflow, categories, history', () => {
     'Nautilus analyzes the image',
     'Agent reviews the report',
     'Photo analysis', 'Product intelligence', 'Claim verification',
-    'Image authenticity', 'Manipulation indicators',
     'Your scan report will appear here.',
   ]) assert.ok(html.includes(text), text);
 });
@@ -89,7 +88,7 @@ test('free vs demo and replies consistent across surfaces', () => {
       /Custom reply drafts<small>Paid plans/.test(page) ||
       /Custom reply drafts in your voice/.test(page), 'custom reply');
   }
-  assert.ok(html.includes('How do demo scans and Free scans differ?'));
+  assert.ok(html.includes('How do scans on this page and Free scans differ?'));
   assert.ok(!html.includes('Are reply drafts included?'));
   assert.ok(html.includes('Standard reply draft on every scan'));
   assert.ok(plans.includes('Scan report, standard reply draft, and history'));

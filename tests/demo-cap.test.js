@@ -115,9 +115,9 @@ test('demo capped at 2 per email+IP per day, global cap, logged-in unaffected', 
   const thirdBody = await third.json();
   assert.strictEqual(thirdBody.code, 'demo_limit_reached');
   assert.strictEqual(thirdBody.demo.remaining, 0);
-  assert.match(thirdBody.error, /2 free demo checks for today/);
+  assert.match(thirdBody.error, /2 free scans for today/);
 
-  // Global cap: b's first check is the 3rd demo check overall and
+  // Global cap: b's first scan is the 3rd demo scan overall and
   // passes with zero remaining (global cap reached), even though b
   // personally has one left; b's second hits the global cap.
   const bFirst = await demoCheck('b@example.com');
@@ -133,8 +133,8 @@ test('demo capped at 2 per email+IP per day, global cap, logged-in unaffected', 
   assert.match(globalBody.error, /demo has hit its limit for today/);
 
   // Blocked checks never reached the checker: 3 demo checks ran,
-  // each is 2 chat passes (full image + text audit).
-  assert.strictEqual(state.chatCalls, 6);
+  // each is 3 chat passes (full image + text audit + damage zoom).
+  assert.strictEqual(state.chatCalls, 9);
 
   // Logged-in dashboard checks are not demo-capped.
   const signup = await post('/api/auth/signup', {
@@ -180,22 +180,22 @@ test('demo caps survive a restart (deploy does not reset them)', async (t) => {
   assert.strictEqual(third.status, 429);
   assert.strictEqual((await third.json()).code, 'demo_limit_reached');
 
-  // b's first check is the 3rd overall and passes; the next hits the
-  // persisted global cap even though this process only saw one check.
+  // b's first scan is the 3rd overall and passes; the next hits the
+  // persisted global cap even though this process only saw one scan.
   assert.strictEqual((await second.demoCheck('b@example.com')).status, 200);
   const globalBlocked = await second.demoCheck('b@example.com');
   assert.strictEqual(globalBlocked.status, 429);
   assert.strictEqual(
     (await globalBlocked.json()).code, 'demo_global_limit_reached');
 
-  // Only the 3 allowed checks reached the checker across both boots.
-  assert.strictEqual(state.chatCalls, 6);
+  // Only the 3 allowed scans reached the scanner across both boots.
+  assert.strictEqual(state.chatCalls, 9);
 });
 
 test('demo limit swaps Check button for Start free signup link', () => {
   const html = fs.readFileSync(
     path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  // Signup link sits in the Check button's spot, hidden until needed.
+  // Signup link sits in the Scan button's spot, hidden until needed.
   assert.match(html, /id="analyze-signup" href="\/signup" hidden>Start free/);
   assert.ok(html.includes('#analyze-btn[hidden],#analyze-signup[hidden]{display:none}'));
   // Both cap codes trigger the swap; switching email restores Check.

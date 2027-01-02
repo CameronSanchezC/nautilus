@@ -99,9 +99,9 @@ test('demo copy is trimmed to one line', () => {
   const index = read('public/index.html');
   assert.ok(index.includes('<p>Upload a customer photo.</p>'));
   assert.ok(!index.includes(
-    'Upload a customer photo. The live demo allows'));
+    'Upload a customer photo. You can try'));
   // Demo/Free limits still stated in FAQ.
   assert.ok(!index.includes('What does it cost?'));
   assert.ok(index.includes(
-    'The live demo on this page allows 2 scans a day with a work email'));
+    'You can try 2 scans a day on this page with a work email'));
 });

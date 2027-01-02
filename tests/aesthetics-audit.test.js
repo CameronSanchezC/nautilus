@@ -101,3 +101,60 @@ test('score hierarchy: one neon-espresso 85, no duplicate pill', () => {
     'black-hoodie-concrete-claim-photo-v2.jpg',
   ]) assert.ok(html.includes(rule), rule);
 });
+
+test('demo report: cream card, verdict once, separated risk meter', () => {
+  const html = read('index.html');
+  for (const rule of [
+    '#checker .report-card{flex:1;width:100%;background:linear-gradient(180deg,#F8F2E7,#F4EFE6);color:#35291F;border:1px solid rgba(201,138,74,.55);border-radius:20px;padding:22px;box-shadow:0 0 0 1px rgba(53,41,31,.16),0 0 30px rgba(201,138,74,.24)',
+    '#checker .report-card .result-photo img{width:100%;height:230px;max-height:230px;object-fit:contain;background:#EFE7D8}',
+    '#checker .report-card .result-photo figcaption{padding:12px 14px;background:#FFFFFF;color:#5F4E3E;font-size:13px;line-height:1.45}',
+    '#checker .report-card .result-photo-actions button{border-radius:9px;',
+    '.report-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}',
+    '#checker .report-card .verdict-stamp{margin:0;padding:8px 14px;border-radius:999px;font-size:13px;line-height:1.2}',
+    '#checker .report-card .risk .num{font-size:52px;line-height:.95;font-weight:700;letter-spacing:-.04em;color:#35291F;text-shadow:0 0 10px rgba(201,138,74,.38)',
+    '.risk-track{position:relative;height:10px;border-radius:999px;background:linear-gradient(90deg,#D8C7AE,#C98A4A 58%,#A83232)',
+    '.risk-scale{display:flex;justify-content:space-between;gap:16px;margin-top:9px;font-size:12.5px;font-weight:600;color:#5F4E3E}',
+    '#checker .report-card .evidence-list li{background:#FFFFFF;border:1px solid #E5D8C5;color:#4A3A2E;',
+    '#checker .report-card .copy-reply{border-radius:9px;',
+    "'<article class=\"report-card\" aria-label=\"Scan report: ' + esc(label) + '\">'",
+    "'<div class=\"report-top\"><h3 class=\"verdict-stamp ' + stamp + '\">' + esc(label) + '</h3>'",
+    'role="meter" aria-label="Risk score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="',
+    '<span>Low risk</span><span>High risk</span>',
+    'var card = $("verdict-box").querySelector(".report-card");',
+    '(card || $("verdict-box")).prepend(figure);',
+    'black-hoodie-concrete-claim-photo-v2.jpg',
+  ]) assert.ok(html.includes(rule), rule);
+  assert.ok(!html.includes("'<div class=\"verdict-label\">' + esc(label)"),
+    'demo verdict is not duplicated as pill plus heading');
+  assert.ok(!html.includes('Risk 85'), 'hero duplicate pill stays gone');
+  assert.ok(html.includes('<span class="vc-risk"><strong>85</strong>risk score / 100</span>'));
+});
+
+test('no redundant walkthrough report between how and demo', () => {
+  const html = read('index.html');
+  for (const gone of ['class="walk reveal"', 'Example Nautilus result',
+    'Hoodie arrived with a torn seam', 'walk-claim', 'walk-result',
+    'walk-photo']) {
+    assert.ok(!html.includes(gone), gone);
+  }
+  const how = html.slice(html.indexOf('id="how"'), html.indexOf('id="demo"'));
+  for (const kept of ['We show our work. Then you decide.',
+    'Customer submits a photo', 'Nautilus analyzes the image',
+    'Agent reviews the report']) assert.ok(how.includes(kept), kept);
+  assert.ok(html.includes('#how{padding-bottom:56px}'));
+  assert.ok(html.includes('#demo{padding-top:56px}'));
+});
+
+test('free scan wording replaces Live demo on public pages', () => {
+  for (const name of ['index.html', 'about.html', 'plans.html', 'privacy.html',
+    'terms.html', 'refunds.html']) {
+    assert.ok(!/live demo/i.test(read(name)), name);
+  }
+  const html = read('index.html');
+  assert.ok(html.includes('<li><a href="#demo">Try a free scan</a></li>'));
+  assert.ok(html.includes('You can try 2 scans a day on this page with a work email, no account.'));
+  assert.ok(html.includes('How do scans on this page and Free scans differ?'));
+  assert.ok(read('about.html').includes('<a href="/#demo">Try a free scan</a>'));
+  assert.ok(read('plans.html').includes('<a href="/#demo">Try a free scan</a>'));
+  assert.ok(read('plans.html').includes('You can try 2 scans a day with a work email.'));
+});

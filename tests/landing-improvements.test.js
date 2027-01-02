@@ -6,13 +6,18 @@ const path = require('path');
 const read = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
 const html = read('public/index.html');
 
-test('walkthrough shows claim, signals, evidence, reply', () => {
+test('how it works cards flow into demo without a repeated report panel', () => {
   for (const text of [
-    'Example Nautilus result', 'Hoodie arrived with a torn seam',
-    'Image authenticity', 'Manipulation indicators',
-    'Risk score', '85 / 100', 'Reply draft',
-    'Risk score: higher means stronger manipulation indicators.',
+    'We show our work. Then you decide.',
+    'Customer submits a photo', 'Nautilus analyzes the image',
+    'Agent reviews the report', 'Try it on a photo of your own.',
+    '#how{padding-bottom:56px}', '#demo{padding-top:56px}',
   ]) assert.ok(html.includes(text), text);
+  for (const gone of ['Example Nautilus result', 'Hoodie arrived with a torn seam',
+    'class="walk reveal"', 'walk-claim', 'walk-result', 'walk-photo']) {
+    assert.ok(!html.includes(gone), gone);
+  }
+  assert.ok(html.indexOf('id="how"') < html.indexOf('id="demo"'));
 });
 
 test('score is plainly called risk score on customer surfaces', () => {

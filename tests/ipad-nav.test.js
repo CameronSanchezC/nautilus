@@ -60,11 +60,14 @@ test('trust card is a full-width row below the hero grid', () => {
   assert.ok(!html.includes('Same claim flow for customers'));
 });
 
-test('walkthrough text and claim photo are larger', () => {
+test('redundant walkthrough report panel is gone', () => {
   const html = read('public/index.html');
-  assert.ok(html.includes('.walk-photo{min-height:380px}'));
-  assert.ok(html.includes('.walk-evidence{font-size:16px;gap:12px}'));
-  assert.ok(html.includes('.walk-result h3{font-size:40px}'));
+  for (const gone of ['class="walk reveal"', '.walk-photo', '.walk-evidence',
+    '.walk-result', 'Example Nautilus result']) {
+    assert.ok(!html.includes(gone), gone);
+  }
+  assert.ok(html.includes('#how{padding-bottom:56px}'));
+  assert.ok(html.includes('#demo{padding-top:56px}'));
 });
 
 test('console photo cannot overflow its column on wide tablet', () => {
