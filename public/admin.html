@@ -1593,6 +1593,26 @@ html[data-theme="dark"] .side-item.active svg{color:#E5D8C5}
           <span class="track" aria-hidden="true"></span>
         </label>
       </div>
+      <div class="notify-row">
+        <div class="notify-copy">
+          <strong>New signup alerts</strong>
+          <span>Email when a new account signs up.</span>
+        </div>
+        <label class="notify-switch">
+          <input type="checkbox" id="admin-notify-signup" aria-label="Admin new signup alert emails">
+          <span class="track" aria-hidden="true"></span>
+        </label>
+      </div>
+      <div class="notify-row">
+        <div class="notify-copy">
+          <strong>Subscription alerts</strong>
+          <span>Email when a subscription starts, changes, or cancels.</span>
+        </div>
+        <label class="notify-switch">
+          <input type="checkbox" id="admin-notify-subscription" aria-label="Admin subscription alert emails">
+          <span class="track" aria-hidden="true"></span>
+        </label>
+      </div>
       <p class="note" id="admin-notify-status" role="status" aria-live="polite" style="margin-top:10px">Loading…</p>
     </div>
   </section>
@@ -4044,6 +4064,8 @@ html[data-theme="dark"] .side-item.active svg{color:#E5D8C5}
     n = n || {};
     $("admin-notify-usage").checked = n.usageEmail !== false;
     $("admin-notify-failure").checked = n.failureEmail !== false;
+    $("admin-notify-signup").checked = n.signupEmail !== false;
+    $("admin-notify-subscription").checked = n.subscriptionEmail !== false;
   }
   function loadAdminNotifications(){
     fetch("/api/auth/me").then(function(r){
@@ -4060,7 +4082,9 @@ html[data-theme="dark"] .side-item.active svg{color:#E5D8C5}
     });
   }
   [["admin-notify-usage", "usageEmail"],
-   ["admin-notify-failure", "failureEmail"]].forEach(function(pair){
+   ["admin-notify-failure", "failureEmail"],
+   ["admin-notify-signup", "signupEmail"],
+   ["admin-notify-subscription", "subscriptionEmail"]].forEach(function(pair){
     $(pair[0]).addEventListener("change", function(){
       var input = $(pair[0]);
       var status = $("admin-notify-status");
