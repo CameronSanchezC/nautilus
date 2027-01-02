@@ -823,11 +823,11 @@ nav.main a,.header-cta a,.header-cta .btn{white-space:nowrap;flex-shrink:0}
   .header-cta .btn{padding:10px 18px}
 }
 
-/* hero: two rows at every width, copy first, console below it */
+/* hero: two rows at every width, copy first, console below it, both full page width */
 .hero-grid{grid-template-columns:minmax(0,1fr);gap:44px;align-items:start}
 .hero-grid>*{min-width:0}
-.hero-copy{max-width:760px}
-.console{min-width:0;width:100%;max-width:920px}
+.hero-copy{width:100%;max-width:none}
+.console{min-width:0;width:100%;max-width:none}
 @media(max-width:640px){
   .hero-grid{gap:36px}
   .console-main{grid-template-columns:minmax(0,1fr)}
@@ -870,6 +870,32 @@ nav.main a,.header-cta a,.header-cta .btn{white-space:nowrap;flex-shrink:0}
   .walk-result h3{font-size:34px}
   .walk .signal{grid-template-columns:132px 1fr 64px;font-size:14.5px}
 }
+
+/* demo: balanced columns, matched cards, placeholder fills the report card */
+#checker .verdict-col{display:flex;flex-direction:column;min-height:100%;background:radial-gradient(480px 320px at 100% 0%,rgba(118,86,63,.13),transparent 62%),radial-gradient(520px 380px at 0% 112%,rgba(119,101,82,.38),transparent 64%),linear-gradient(165deg,#46362A,#35291F 68%);border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:30px;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 24px 54px rgba(0,0,0,.28)}
+#checker .verdict-col .verdict-head{margin-bottom:22px}
+#checker .verdict-box{flex:1;display:flex;flex-direction:column;min-height:0;border:none;border-radius:0;padding:0;background:none;box-shadow:none}
+#checker .verdict-box .placeholder{flex:1;min-height:330px;padding:0}
+.placeholder-list{color:#DED0BB}
+.placeholder-list .tick{border-color:rgba(239,231,216,.5)}
+@media(max-width:900px){
+  #checker .verdict-col{padding:24px 20px;border-radius:20px}
+  #checker .verdict-box{padding:0}
+  #checker .verdict-box .placeholder{min-height:250px}
+}
+
+/* use-case/problem rows: balanced columns, vertically centered */
+.row-item{align-items:center;grid-template-columns:200px minmax(0,1.1fr) minmax(0,1fr);gap:36px;padding:32px 34px}
+.row-item .kicker,.row-item p{padding-top:0}
+@media(max-width:900px){
+  .row-item{grid-template-columns:minmax(0,1fr);gap:10px;padding:26px 22px;align-items:start}
+}
+
+/* Available: glowing live dot */
+.soon.live{color:#176B48}
+.soon.live::before{width:8px;height:8px;background:#2E9E63;box-shadow:0 0 0 4px rgba(46,158,99,.16),0 0 12px rgba(46,158,99,.65);animation:availableGlow 2.2s ease-in-out infinite}
+@keyframes availableGlow{0%,100%{box-shadow:0 0 0 3px rgba(46,158,99,.14),0 0 8px rgba(46,158,99,.5)}50%{box-shadow:0 0 0 5px rgba(46,158,99,.2),0 0 14px rgba(46,158,99,.75)}}
+@media(prefers-reduced-motion:reduce){.soon.live::before{animation:none}}
 </style>
 </head>
 <body>
@@ -1082,7 +1108,7 @@ nav.main a,.header-cta a,.header-cta .btn{white-space:nowrap;flex-shrink:0}
             <p class="checker-note"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>Your photo is scanned, never stored.</p>
             <p class="diff-email" id="diff-email" style="display:none">Unlocked as <span id="unlocked-as"></span> · <button type="button" id="diff-email-btn">Use a different email</button></p>
           </div>
-          <div>
+          <div class="verdict-col">
             <div class="verdict-head">
               <div class="checker-step"><span class="step-n">3</span> Review the report</div>
             </div>
