@@ -35,7 +35,7 @@
 </script>
 <title>Nautilus | Fraud Prevention</title>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<meta name="description" content="Verify damage photos before you refund. Nautilus scans them for AI fakes and edits and shows the evidence in plain words.">
+<meta name="description" content="Visual claim verification for e-commerce. Nautilus analyzes customer damage photos for signs of AI generation or manipulation and shows the evidence in plain words.">
 <style>
 :root{
   --black:#35291F;--ink:#35291F;--white:#fff;--off:#F4EFE6;--gray-mid:#A58A70;--gray:#776552;
@@ -115,6 +115,9 @@ header.menu-open .menu-toggle span:nth-child(3){transform:translateY(-7px) rotat
 .hero .sub{font-size:19px;line-height:1.55;color:#ffffff;max-width:540px;margin-bottom:34px;text-wrap:pretty;text-shadow:0 1px 16px rgba(0,0,0,.6)}
 .hero-ctas{display:flex;gap:14px;flex-wrap:wrap}
 .hero-checks{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:30px;font-size:14px;color:#EFE7D8;text-shadow:0 1px 12px rgba(0,0,0,.65)}
+.hero-support{margin-top:14px;color:var(--muted);font-size:15px}
+.econ-note{margin-top:10px;font-size:13.5px;opacity:.75}
+.pricing-note{margin:18px auto 0;max-width:720px;text-align:center;color:var(--muted);font-size:14.5px;line-height:1.55}
 .hero-checks span{display:flex;align-items:center;gap:9px}
 .check{width:19px;height:19px;border-radius:50%;border:1px solid rgba(255,255,255,.4);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
 .check svg{width:10px;height:10px}
@@ -906,6 +909,7 @@ input[type="range"]{accent-color:#76563F}
     <nav class="main">
       <a href="#problem">The problem</a>
       <a href="#how">How it works</a>
+      <a href="#use-cases">Use cases</a>
       <a href="#crm">Integrations</a>
       <a href="#pricing">Pricing</a>
       <a href="/plans">Compare plans</a>
@@ -924,6 +928,7 @@ input[type="range"]{accent-color:#76563F}
   <nav class="mobile-menu" id="mobile-menu" aria-label="Mobile">
     <div class="wrap mobile-menu-in">
       <a href="#how">How it works</a>
+      <a href="#use-cases">Use cases</a>
       <a href="#pricing">Pricing</a>
       <a href="/plans">Compare plans</a>
       <a href="#faq">FAQ</a>
@@ -937,21 +942,22 @@ input[type="range"]{accent-color:#76563F}
   <div class="wrap">
     <div class="hero-grid">
       <div class="hero-copy">
-        <div class="eyebrow">E-commerce fraud protection</div>
+        <div class="eyebrow">Visual claim verification for e-commerce</div>
         <h1>That &ldquo;damaged item&rdquo; photo? <em>It might not exist.</em></h1>
-        <p class="sub">Verify damage photos before you refund. Nautilus scans each one for AI fakes and edits, then shows the evidence in plain words.</p>
+        <p class="sub">Nautilus helps e-commerce support teams analyze customer-submitted product photos for signs of AI generation or manipulation, so agents can make more informed damage-claim decisions before a refund or replacement.</p>
         <div class="hero-ctas">
-          <a class="btn btn-dark" href="#demo">Run a free scan</a>
-          <a class="btn btn-ghost" href="#how">See how it works</a>
+          <a class="btn btn-dark" href="#demo">Start a free scan</a>
+          <a class="btn btn-ghost" href="mailto:support@nautiluscx.com?subject=Book%20a%20Nautilus%20demo">Book a demo</a>
         </div>
         <div class="hero-checks">
           <span><span class="check"><svg viewBox="0 0 12 12" fill="none" stroke="#6B4E38" stroke-width="2.4" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span>20 free scans</span>
           <span><span class="check"><svg viewBox="0 0 12 12" fill="none" stroke="#6B4E38" stroke-width="2.4" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span>0 photos stored</span>
           <span><span class="check"><svg viewBox="0 0 12 12" fill="none" stroke="#6B4E38" stroke-width="2.4" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span>Evidence, not proof</span>
         </div>
+        <p class="hero-support">Review the evidence. Keep the final decision in your team&rsquo;s hands.</p>
       </div>
       <div class="console reveal" aria-label="Example Nautilus verdict">
-        <div class="console-top"><span>Example claim &middot; damage photo</span><span class="console-risk">Risk 85</span></div>
+        <div class="console-top"><span>Illustrative example claim &middot; damage photo</span><span class="console-risk">Risk 85</span></div>
         <div class="console-main">
           <div class="console-photo" aria-hidden="true"><span class="console-frame"><span>edited region</span></span></div>
           <div class="console-verdict">
@@ -999,13 +1005,13 @@ input[type="range"]{accent-color:#76563F}
 <section id="problem" class="sec-white seam">
   <div class="wrap">
     <div class="sec-head reveal">
-      <h2>Photos used to prove it. Now anyone can fake one.</h2>
-      <p>A photo used to settle a refund claim. Now a convincing fake takes seconds.</p>
+      <h2>Photos used to settle it. Now they need a second look.</h2>
+      <p>A damage photo used to settle a refund claim. Now a convincing AI-generated or AI-edited image takes seconds, and agents are left deciding which claims to trust.</p>
     </div>
     <div class="rows">
       <div class="row-item reveal"><div class="kicker">Made from scratch</div><h3>The item never existed</h3><p>A torn hoodie, leaking shampoo bottle, broken toy, or ripped dog food bag, made in an image tool and attached to a ticket.</p></div>
-      <div class="row-item reveal"><div class="kicker">Real photo, fake damage</div><h3>The photo is real. The damage isn&rsquo;t.</h3><p>Harder to spot: real product and room, with a spill or crack painted in.</p></div>
-      <div class="row-item reveal"><div class="kicker">Why fakes get through</div><h3>Agents cannot inspect every photo</h3><p>At ticket volume, no one reads label text letter by letter. <a class="u-link" href="#economics">See the cost</a>.</p></div>
+      <div class="row-item reveal"><div class="kicker">Real photo, added damage</div><h3>The photo is real. The damage isn&rsquo;t.</h3><p>Harder to spot: real product and room, with a spill or crack painted in.</p></div>
+      <div class="row-item reveal"><div class="kicker">Why reviews get hard</div><h3>Agents cannot inspect every photo</h3><p>At ticket volume, no one reads label text letter by letter. Inconsistent calls follow, and honest customers can get caught in them. <a class="u-link" href="#economics">See the cost</a>.</p></div>
     </div>
   </div>
 </section>
@@ -1014,12 +1020,12 @@ input[type="range"]{accent-color:#76563F}
   <div class="wrap">
     <div class="sec-head reveal">
       <h2>We show our work. Then you decide.</h2>
-      <p>Three scans. One clear verdict.</p>
+      <p>Submit a photo, review the evidence, make the call.</p>
     </div>
     <div class="steps">
-      <div class="step reveal"><div class="n">01</div><h3>Read the words</h3><p>Labels, tags, and packaging, letter by letter. Garbled or backwards text is a tell.</p></div>
-      <div class="step reveal"><div class="n">02</div><h3>Scan the damage</h3><p>Shadows, texture, and scene: does it belong, or was it painted in?</p></div>
-      <div class="step reveal"><div class="n">03</div><h3>Get the verdict</h3><p>Likely real, AI-made, edited, or not sure, with evidence and a reply draft.</p></div>
+      <div class="step reveal"><div class="n">01</div><h3>Submit the photo</h3><p>From the dashboard, your help desk, or the API. Add the customer&rsquo;s claim so the photo is read in context.</p></div>
+      <div class="step reveal"><div class="n">02</div><h3>Analyze the signals</h3><p>Text, texture, shadows, and scene, checked for signs of AI generation or manipulation.</p></div>
+      <div class="step reveal"><div class="n">03</div><h3>Review the evidence</h3><p>Likely real, AI-made, edited, or not sure, with evidence indicators and a reply draft. Your team decides.</p></div>
     </div>
     <div class="walk reveal" aria-label="Example Nautilus result">
       <div class="walk-claim">
@@ -1090,6 +1096,21 @@ input[type="range"]{accent-color:#76563F}
   </div>
 </section>
 
+<section id="use-cases" class="sec-white seam">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <h2>Built for the claims you already get.</h2>
+      <p>Damage photos look different by category. Nautilus reads the product, the damage, and the claim together.</p>
+    </div>
+    <div class="rows">
+      <div class="row-item reveal"><div class="kicker">Apparel and footwear</div><h3>Torn seams, stains, split soles</h3><p>Check stitching, fabric texture, and whether the damage follows the garment or sits on top of it.</p></div>
+      <div class="row-item reveal"><div class="kicker">Beauty and CPG</div><h3>Leaks, cracks, broken seals</h3><p>Label text, liquid behavior, and packaging edges are hard for image tools to keep consistent.</p></div>
+      <div class="row-item reveal"><div class="kicker">Jewelry and accessories</div><h3>Broken clasps, scratched finishes</h3><p>Reflections and fine detail give edited damage away when they stop matching the piece.</p></div>
+      <div class="row-item reveal"><div class="kicker">Electronics and home goods</h3><h3>Cracked screens, dented cases</h3><p>Screen glare, shadows, and scene geometry show whether the break belongs in the photo.</p></div>
+    </div>
+  </div>
+</section>
+
 <section id="crm" class="sec-light seam">
   <div class="wrap">
     <div class="sec-head reveal">
@@ -1127,24 +1148,25 @@ input[type="range"]{accent-color:#76563F}
           <div class="slider-meta" aria-hidden="true"><span>1%</span><span>30%</span></div>
         </div>
         <div class="slider-row">
-          <div class="lab"><span>Of those, confirmed fake</span><span class="val" id="confirmed-val">50%</span></div>
-          <input type="range" id="confirmed" min="0" max="100" step="5" value="50" aria-label="Of those, confirmed fake">
+          <div class="lab"><span>Of those, confirmed after review</span><span class="val" id="confirmed-val">50%</span></div>
+          <input type="range" id="confirmed" min="0" max="100" step="5" value="50" aria-label="Of those, confirmed after review">
           <div class="slider-meta" aria-hidden="true"><span>0%</span><span>100%</span></div>
         </div>
       </div>
       <div class="econ-out">
         <div class="econ-out-top">
-          <div class="per">Estimated refunds you could stop</div>
+          <div class="per">Estimated refunds avoided after review</div>
           <span class="live-chip"><i aria-hidden="true"></i>Live estimate</span>
         </div>
         <div class="big" id="at-risk">$300</div>
         <div class="econ-rows">
           <div class="econ-row"><span>Flagged claims</span><b id="flagged-count">10 a month</b></div>
-          <div class="econ-row"><span>Confirmed fake</span><b id="confirmed-count">5 a month</b></div>
+          <div class="econ-row"><span>Confirmed after review</span><b id="confirmed-count">5 a month</b></div>
           <div class="econ-row"><span>Nautilus plan</span><b id="plan-cost">Starter, $49 a month</b></div>
           <div class="econ-row"><span>Net after plan</span><b id="net-roi">$251 a month</b></div>
         </div>
         <p id="econ-note">About 6.1x the plan cost, using your numbers.</p>
+          <p class="econ-note">Your assumptions, editable above. An estimate for planning, not a guarantee of savings.</p>
       </div>
     </div>
   </div>
@@ -1211,7 +1233,8 @@ input[type="range"]{accent-color:#76563F}
         <a class="btn btn-ghost" href="mailto:support@nautiluscx.com?subject=Nautilus%20Scale%20plan">Contact us</a>
       </div>
     </div>
-    <p class="compare-link"><a href="/plans">Compare all plans</a></p>
+    <p class="compare-link"><a href="/plans">Compare all plans</a>
+      <p class="pricing-note">One completed photo analysis counts as one scan. Failed uploads do not count. At your monthly limit, new scans pause until the next month or an upgrade. No overage charges.</p></p>
     <p id="pricing-note"></p>
   </div>
 </section>
@@ -1228,7 +1251,8 @@ input[type="range"]{accent-color:#76563F}
       <div class="privacy-card reveal"><h3>No photos stored</h3><p>Nautilus keeps the verdict and evidence, not the photo. Photos are never used to train anything.</p></div>
       <div class="privacy-card reveal"><h3>Only damage claims</h3><p>With the help desk integration, other customer photos are skipped. They are not scanned and use no scans.</p></div>
       <div class="privacy-card reveal"><h3>Evidence, not proof</h3><p>You see why a photo was flagged and make the call. Nothing is auto-denied.</p></div>
-      <div class="privacy-card reveal"><h3>Named processors</h3><p>Our AI provider scans the photo. That is the only place it goes.</p></div>
+      <div class="privacy-card reveal"><h3>One AI provider</h3><p>Our AI provider analyzes the photo. That is the only place it goes, and it is never used to train anything.</p></div>
+      <div class="privacy-card reveal"><h3>Decision support</h3><p>Results can be wrong, including on real photos. Flagged for review never means fraud confirmed. <a class="u-link" href="/terms">Terms</a> and <a class="u-link" href="/privacy">Privacy Policy</a> spell out the limits.</p></div>
     </div>
     <p class="privacy-link"><a href="/privacy">Read the Privacy Policy</a></p>
   </div>
@@ -1252,6 +1276,10 @@ input[type="range"]{accent-color:#76563F}
         <div class="faq-a">No. Only damage claims scanned. No wasted scans, no customer photos touched otherwise. With the help desk integration, non-damage photos are skipped and use no scan.</div></div>
       <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">Which help desks do you work with?<span class="chev">+</span></button>
         <div class="faq-a">Gorgias is the live help desk integration today. The API is available for other systems. Both are on paid plans.</div></div>
+      <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">What image types can I scan?<span class="chev">+</span></button>
+        <div class="faq-a">JPEG, PNG, WebP, or GIF, up to about 8MB. Screenshots work too, though an original photo gives the clearest evidence.</div></div>
+      <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">What counts as a scan?<span class="chev">+</span></button>
+        <div class="faq-a">One completed photo analysis. Failed uploads do not count, and there are no overage charges. At your monthly limit, new scans pause until the next month or an upgrade.</div></div>
       <div class="faq-item reveal"><button class="faq-q" type="button" aria-expanded="false">What does it cost?<span class="chev">+</span></button>
         <div class="faq-a">Free: 20 dashboard scans a month, no card. Starter: <span data-price="starter">$49</span> a month for <span data-checks="starter">1,000</span> scans with help desk integration and API. Growth: <span data-price="growth">$149</span> for <span data-checks="growth">5,000</span> scans.</div></div>
     </div>
@@ -1263,7 +1291,7 @@ input[type="range"]{accent-color:#76563F}
     <h2>Verify damage photos <em>before</em> you refund.</h2>
     <p>Try a real ticket photo.</p>
     <div class="hero-ctas">
-      <a class="btn btn-white" href="#demo">Run a free scan</a>
+      <a class="btn btn-white" href="#demo">Start a free scan</a>
       <a class="btn btn-outline" href="/signup">Start free</a>
     </div>
   </div>
@@ -1276,10 +1304,11 @@ input[type="range"]{accent-color:#76563F}
         <a class="brand" href="#top" aria-label="Nautilus home">
           <span class="brand-name">Nautilus</span>
         </a>
-        <p>Spot fake damage photos before refunding. Evidence, not proof.</p>
+        <p>Visual claim verification for e-commerce. Evidence, not proof.</p>
       </div>
       <div><h4>Product</h4><ul>
         <li><a href="#how">How it works</a></li>
+          <li><a href="#use-cases">Use cases</a></li>
         <li><a href="#demo">Live demo</a></li>
         <li><a href="#crm">Integrations</a></li>
         <li><a href="#pricing">Pricing</a></li>
@@ -1302,7 +1331,7 @@ input[type="range"]{accent-color:#76563F}
       </ul></div>
     </div>
     <div class="footer-base">
-      <span>&copy; 2026 Nautilus. Nautilus™ is our trademark. E-commerce fraud protection.</span>
+      <span>&copy; 2026 Nautilus. Nautilus™ is our trademark. Visual claim verification for e-commerce.</span>
       <a href="mailto:support@nautiluscx.com">support@nautiluscx.com</a>
     </div>
   </div>

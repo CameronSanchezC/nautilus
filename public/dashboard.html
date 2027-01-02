@@ -1895,6 +1895,7 @@ html[data-theme="dark"] .side-item.active svg{color:#E5D8C5}
   var feedbackOverrides = {};
   var historyChecks = [], historyTotal = 0, historyFilteredTotal = 0;
   var historyLoaded = false, historyLoading = false;
+  var historyReloadQueued = false;
 
   // ---------- sidebar nav + hash routing ----------
   var SECTIONS = ["overview", "check", "history", "settings", "integrations", "billing", "team", "account"];
@@ -2598,7 +2599,12 @@ html[data-theme="dark"] .side-item.active svg{color:#E5D8C5}
     });
   }
   function loadHistory(reset){
-    if (historyLoading) return;
+    if (historyLoading) {
+      // A filter change during a load used to be dropped, leaving
+      // stale or empty scans. Queue one reload with fresh filters.
+      if (reset) historyReloadQueued = true;
+      return;
+    }
     historyLoading = true;
     if (reset) { historyChecks = []; }
     renderHistoryRows();
@@ -2622,10 +2628,21 @@ html[data-theme="dark"] .side-item.active svg{color:#E5D8C5}
     }).catch(function(){
       if (!historyChecks.length) {
         $("history").innerHTML =
-          '<p class="empty">Could not load your history. Refresh to try again.</p>';
+          '<p class="empty">Could not load your scans. ' +
+          '<button class="btn btn-ghost btn-sm" type="button" ' +
+          'id="history-retry">Try again</button></p>';
+        var retry = $("history-retry");
+        if (retry) retry.addEventListener("click", function(){
+          loadHistory(true);
+        });
       }
     }).finally(function(){
       historyLoading = false;
+      if (historyReloadQueued) {
+        historyReloadQueued = false;
+        loadHistory(true);
+        return;
+      }
       if (historyLoaded || historyChecks.length) renderHistoryRows();
     });
   }
