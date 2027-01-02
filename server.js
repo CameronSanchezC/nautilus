@@ -4,6 +4,7 @@ const http = require('http');
 process.on('unhandledRejection', (err) => console.error('[nautilus] unhandled rejection:', err && err.message));
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 const crypto = require('crypto');
 const { createStore } = require('./lib/store');
 const { fetchImageUrl } = require('./lib/image-fetch');
@@ -6361,6 +6362,66 @@ const PAGES = {
   '/refunds': 'refunds.html',
 };
 
+// Technical SEO (Jan 2, 2027): canonical URLs live in each public
+// page head; here are the crawl files and index controls. Only
+// marketing pages belong in search results. Account, auth, and
+// preview pages get X-Robots-Tag noindex so thin or duplicate
+// URLs never compete with the homepage, while staying crawlable
+// so crawlers can actually read that directive.
+const SITE_ORIGIN = 'https://nautiluscx.com';
+const SITEMAP_PAGES = [
+  ['/', 'index.html'],
+  ['/plans', 'plans.html'],
+  ['/about', 'about.html'],
+  ['/privacy', 'privacy.html'],
+  ['/terms', 'terms.html'],
+  ['/refunds', 'refunds.html'],
+];
+const NOINDEX_PAGES = new Set([...ACCOUNT_PAGES, '/preview']);
+
+function handleRobots(req, res) {
+  // The app host is login/dashboard/admin only: nothing to index.
+  const body = isAppHost(req)
+    ? 'User-agent: *\nDisallow: /\n'
+    : [
+      'User-agent: *',
+      'Allow: /',
+      'Disallow: /api/',
+      'Disallow: /admin',
+      'Disallow: /dashboard',
+      '',
+      'Sitemap: ' + SITE_ORIGIN + '/sitemap.xml',
+      '',
+    ].join('\n');
+  res.writeHead(200, {
+    'Content-Type': 'text/plain; charset=utf-8',
+    'Content-Length': Buffer.byteLength(body),
+    'Cache-Control': 'public, max-age=3600',
+  });
+  return res.end(req.method === 'HEAD' ? undefined : body);
+}
+
+function handleSitemap(req, res) {
+  const urls = SITEMAP_PAGES.map(([route, file]) => {
+    let lastmod = '';
+    try {
+      lastmod = fs.statSync(path.join(PUBLIC_DIR, file))
+        .mtime.toISOString().slice(0, 10);
+    } catch { /* page still listed without a date */ }
+    return '  <url><loc>' + SITE_ORIGIN + route + '</loc>' +
+      (lastmod ? '<lastmod>' + lastmod + '</lastmod>' : '') + '</url>';
+  });
+  const body = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    urls.join('\n') + '\n</urlset>\n';
+  res.writeHead(200, {
+    'Content-Type': 'application/xml; charset=utf-8',
+    'Content-Length': Buffer.byteLength(body),
+    'Cache-Control': 'public, max-age=3600',
+  });
+  return res.end(req.method === 'HEAD' ? undefined : body);
+}
+
 // Endpoints a setup-only session may still reach: its own minimal
 // status, two-factor setup, and logout, plus public, onboarding,
 // and machine endpoints that grant no dashboard access (demo
@@ -6461,6 +6522,24 @@ const server = http.createServer(async (req, res) => {
     }
     if (requestHost(req) === 'www.' + APP_HOST) {
       res.writeHead(301, { Location: 'https://' + APP_HOST + req.url });
+      return res.end();
+    }
+    // Crawl files, then one canonical URL shape per page:
+    // /plans/ 301s to /plans instead of 404ing or duplicating.
+    if ((req.method === 'GET' || req.method === 'HEAD') &&
+        url.pathname === '/robots.txt') {
+      return handleRobots(req, res);
+    }
+    if ((req.method === 'GET' || req.method === 'HEAD') &&
+        url.pathname === '/sitemap.xml') {
+      return handleSitemap(req, res);
+    }
+    if ((req.method === 'GET' || req.method === 'HEAD') &&
+        url.pathname.length > 1 && url.pathname.endsWith('/') &&
+        PAGES[url.pathname.slice(0, -1)]) {
+      res.writeHead(301, {
+        Location: url.pathname.slice(0, -1) + url.search,
+      });
       return res.end();
     }
     // Host split for pages. APIs stay reachable on both hosts (Stripe
@@ -6729,14 +6808,16 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': type, 'Content-Length': data.length, 'Cache-Control': type.startsWith('text/javascript') ? 'public, max-age=300' : 'public, max-age=86400' });
       return res.end(req.method === 'HEAD' ? undefined : data);
     }
-    if (req.method === 'GET' && PAGES[url.pathname]) {
+    if ((req.method === 'GET' || req.method === 'HEAD') &&
+        PAGES[url.pathname]) {
       // First-party landing analytics: aggregate pageviews, a
       // rotating daily hash for uniques, and separate daily totals
       // by country, state/region, city, and referrer domain. No IP,
       // browser string, cookie id, full referrer, path, or query
       // string is stored. Preview and signed-in redirects never
       // reach this branch.
-      if (url.searchParams.get('preview') !== '1' &&
+      if (req.method === 'GET' &&
+          url.searchParams.get('preview') !== '1' &&
           visitorAnalytics.shouldRecordLanding({
             method: req.method, pathname: url.pathname,
             headers: req.headers,
@@ -6763,16 +6844,34 @@ const server = http.createServer(async (req, res) => {
         }
       }
       const html = fs.readFileSync(path.join(PUBLIC_DIR, PAGES[url.pathname]));
-      const headers = { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': html.length };
+      const headers = { 'Content-Type': 'text/html; charset=utf-8' };
       // The homepage response depends on the session cookie (marketing
       // page vs redirect), so it must never be served from cache.
       if (url.pathname === '/' || url.pathname === '/index.html' ||
           url.pathname === '/preview') {
         headers['Cache-Control'] = 'no-store';
         headers.Vary = 'Cookie';
+      } else if (!NOINDEX_PAGES.has(url.pathname)) {
+        // Public marketing/legal pages are identical for everyone:
+        // a short shared cache keeps repeat and crawler hits fast
+        // without holding a deploy back for long.
+        headers['Cache-Control'] = 'public, max-age=300';
       }
+      if (NOINDEX_PAGES.has(url.pathname)) {
+        headers['X-Robots-Tag'] = 'noindex, nofollow';
+      }
+      // Pages are single files with inline CSS/JS (the landing page
+      // is ~140KB), so gzip is most of the transfer win available.
+      let body = html;
+      if (/\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+        body = zlib.gzipSync(html);
+        headers['Content-Encoding'] = 'gzip';
+        headers.Vary = headers.Vary
+          ? headers.Vary + ', Accept-Encoding' : 'Accept-Encoding';
+      }
+      headers['Content-Length'] = body.length;
       res.writeHead(200, headers);
-      return res.end(html);
+      return res.end(req.method === 'HEAD' ? undefined : body);
     }
     if (req.method === 'GET' && url.pathname === '/favicon.ico') { res.writeHead(204); return res.end(); }
     sendJson(res, 404, { error: 'Not found' });
