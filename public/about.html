@@ -58,7 +58,7 @@ html{background:#FFFFFF;overscroll-behavior-y:none}
 body{min-height:100dvh;background:#FFFFFF;color:var(--espresso);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overscroll-behavior-y:none}
 ::selection{background:#E6DFD0;color:var(--espresso)}
 a{color:inherit;text-decoration:none}
-:focus-visible{outline:3px solid rgba(76,92,54,.9);outline-offset:3px;border-radius:4px}
+:focus-visible{outline:3px solid rgba(22,22,22,.9);outline-offset:3px;border-radius:4px}
 .wrap{max-width:1120px;margin:0 auto;padding:0 28px}
 .brand{display:inline-flex;align-items:center;flex-shrink:0}
 .brand-name{display:inline-block;font-family:var(--serif);font-style:italic;font-weight:500;font-size:29px;line-height:1;letter-spacing:-.01em;white-space:nowrap}
@@ -175,11 +175,11 @@ footer h4{font-size:13px}
   section{padding:40px 0}
 }
 
-/* olive callouts + deep olive bottom (Jan 2 2027) */
-.eyebrow,h1 em{color:#4C5C36}
-.vision{background:linear-gradient(165deg,#39462B,#232B1B 72%);color:#F4EFE6}
-footer{background:linear-gradient(180deg,#2F3A24,#232B1B);color:#D9D2C0}
-.footer-base{color:#C9D2B4}
+/* black callouts + cream bottom (Jan 2 2027) */
+.eyebrow,h1 em{color:#161616}
+.vision{background:linear-gradient(165deg,#2A2A2A,#161616 72%);color:#F4EFE6}
+footer{background:linear-gradient(180deg,#161616,#161616);color:#D9D2C0}
+.footer-base{color:#595959}
 
 /* Much shorter mobile footer (Jan 2 2027): brand row, essential links inline, legal one row */
 @media(max-width:640px){
@@ -196,9 +196,43 @@ footer{background:linear-gradient(180deg,#2F3A24,#232B1B);color:#D9D2C0}
   .footer-base{padding-top:12px;gap:4px 14px;font-size:12.5px}
 }
 
-/* Asher cohesion (Jan 2 2027): match homepage scale/buttons/olive */
+/* Asher cohesion (Jan 2 2027): match homepage scale/buttons/palette */
 .btn{border-radius:12px}
 h1{font-size:clamp(38px,4.2vw,54px);letter-spacing:-.035em;line-height:1.04}
+
+/* Cream + white + black text (Jan 2 2027). */
+:root{--accent:#161616;--accent-soft:#F4EFE6;--focus-ring:rgba(22,22,22,.55)}
+:focus-visible{outline:3px solid rgba(22,22,22,.9);outline-offset:3px}
+.eyebrow,h1 em{color:#161616}
+.vision{background:#F4EFE6;color:#161616;border:1.5px solid #161616}
+.vision h2{color:#595959}
+footer{background:#FFFFFF;color:#161616;border-top:1px solid #DDD6C6}
+footer .brand-name,footer h4{color:#161616}
+.footer-brand p{color:#595959}
+footer li a{color:#333333}
+footer li a:hover{color:#161616}
+.footer-base{color:#595959;border-top-color:#DDD6C6}
+
+/* Billion-dollar SaaS design system (Jan 2 2027): editorial story,
+   hairline beliefs, cream vision panel, editorial footer. */
+:root{--paper:#FFFFFF;--cream:#F4EFE6;--cream-3:#F8F2E7;--ink:#161616;--muted:#595959;--hairline:#DDD6C6}
+body{background:var(--paper);color:var(--ink)}
+header{background:rgba(255,255,255,.9);border-bottom:1px solid var(--hairline);backdrop-filter:blur(14px)}
+.brand-name{font-family:var(--serif);font-style:italic;font-size:29px;font-weight:600;letter-spacing:-.035em;text-transform:none}
+h1{font-weight:620;letter-spacing:-.05em}
+h1 em{font-family:var(--serif);font-style:italic;font-weight:480;color:var(--ink)}
+.eyebrow{color:var(--ink);font-size:12.5px;font-weight:700;letter-spacing:.08em}
+.beliefs{gap:0;border-top:1px solid var(--hairline);border-bottom:1px solid var(--hairline)}
+.belief{background:transparent;border:0;border-left:1px solid var(--hairline);border-radius:0;padding:30px;font-weight:620;letter-spacing:-.03em}
+.belief:nth-child(odd){border-left:0;padding-left:0}
+.belief:nth-child(n+3){border-top:1px solid var(--hairline)}
+.vision{background:linear-gradient(180deg,var(--cream-3),var(--cream));color:var(--ink);border:1.5px solid var(--ink);border-radius:24px;box-shadow:0 1px 2px rgba(22,22,22,.05),0 24px 56px rgba(22,22,22,.10)}
+.vision h2{color:var(--muted)}
+footer{background:var(--paper);border-top:1px solid var(--hairline);color:var(--ink)}
+footer .brand-name{font-family:var(--serif);font-style:italic;font-size:40px;font-weight:600;letter-spacing:-.04em;text-transform:none;color:var(--ink)}
+footer h4{font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--muted)}
+.footer-base{border-top:1px solid var(--hairline);color:var(--muted)}
+@media(max-width:640px){.belief{border-left:0;padding:22px 0}.belief:nth-child(n+2){border-top:1px solid var(--hairline)}footer .brand-name{font-size:32px}}
 </style>
 </head>
 <body>
