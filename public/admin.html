@@ -214,6 +214,14 @@ select{border:1px solid var(--border-strong);border-radius:999px;padding:7px 12p
 .visitor-stat .l{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-top:8px}
 .visitor-stat .s{font-size:13px;color:var(--muted);margin-top:5px}
 @media(max-width:640px){.visitor-grid{grid-template-columns:1fr}}
+.visitor-dims{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.visitor-dim{background:var(--surface-2);border:1px solid var(--line);border-radius:18px;padding:18px;min-width:0}
+.visitor-dim h3{margin:0 0 4px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.visitor-dim .sub{font-size:12px;color:var(--muted);margin:0 0 10px}
+.visitor-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:14px;min-width:0}
+.visitor-row .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.visitor-row .count{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:640px){.visitor-dims{grid-template-columns:1fr}}
 .a-head{display:flex;align-items:flex-start;gap:14px;margin-bottom:16px}
 .a-head .ic{width:42px;height:42px;border-radius:13px;background:var(--teal-soft);color:var(--teal);display:flex;align-items:center;justify-content:center;flex:none}
 .a-head .ic svg{width:21px;height:21px}
@@ -1052,6 +1060,61 @@ body.settings-open main{height:100%;min-height:0}
 @media(max-width:900px){
  .sidebar{position:fixed;top:0;height:100dvh}
 }
+
+/* Admin Scans log mobile cards (Jan 1 2027): seven table columns
+   cannot fit a phone, so each scan becomes one readable card.
+   Desktop table, data, and the What ran toggle are unchanged. */
+@media(max-width:700px){
+ .section[data-section="checks"] .section-head{margin-bottom:14px}
+ .section[data-section="checks"] .section-head h1{font-size:32px}
+ .section[data-section="checks"] .panel{padding:14px;border-radius:20px;overflow:visible}
+ .section[data-section="checks"] .table-wrap{overflow:visible;max-width:100%}
+ table.checks-table{display:block;width:100%;min-width:0;table-layout:auto}
+ table.checks-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ table.checks-table tbody{display:grid;gap:12px;min-width:0}
+ table.checks-table tbody tr:not(.scan-detail-row){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;align-items:start;min-width:0;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--surface-2)}
+ table.checks-table tbody tr:not(.scan-detail-row):hover{background:var(--surface-2)}
+ table.checks-table td{display:block;min-width:0;max-width:100%;padding:0;border:0;overflow-wrap:anywhere}
+ table.checks-table td:nth-child(1){grid-column:1;grid-row:1;color:var(--muted);font-size:13px;font-weight:600;line-height:1.35}
+ table.checks-table td:nth-child(4){grid-column:2;grid-row:1;justify-self:end;text-align:right}
+ table.checks-table td:nth-child(2){grid-column:1/-1;grid-row:2;color:var(--ink);font-size:15px;font-weight:700;line-height:1.35;white-space:normal;text-overflow:clip}
+ table.checks-table td:nth-child(3){grid-column:1;grid-row:3}
+ table.checks-table td:nth-child(5){grid-column:2;grid-row:3;min-width:104px}
+ table.checks-table td:nth-child(6){grid-column:1/-1;grid-row:4;color:var(--text-2);line-height:1.45}
+ table.checks-table td:nth-child(7){grid-column:1/-1;grid-row:5}
+ table.checks-table td:nth-child(3)::before,table.checks-table td:nth-child(5)::before,table.checks-table td:nth-child(6)::before{content:attr(data-label);display:block;margin-bottom:3px;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+ table.checks-table .date-sub{white-space:normal}
+ table.checks-table .pill{max-width:100%;white-space:normal;text-align:center;line-height:1.25}
+ table.checks-table .risk{min-width:0;gap:8px}
+ table.checks-table .scan-detail-toggle{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);white-space:normal}
+ table.checks-table tr.scan-detail-row{display:block;min-width:0;margin-top:-6px;padding:14px 16px;border:1px solid var(--line);border-radius:18px;background:var(--surface-2)}
+ table.checks-table tr.scan-detail-row[hidden]{display:none!important}
+ table.checks-table tr.scan-detail-row>td{display:block;width:100%;padding:0}
+ table.checks-table .scan-detail-body{max-width:100%}
+ table.checks-table .scan-detail-body dl{grid-template-columns:92px minmax(0,1fr);gap:6px 10px}
+}
+@media(max-width:380px){
+ .section[data-section="checks"] .panel{padding:12px}
+ table.checks-table tbody tr:not(.scan-detail-row){padding:14px;gap:9px 10px}
+ table.checks-table td:nth-child(5){min-width:88px}
+ table.checks-table .scan-detail-body dl{grid-template-columns:82px minmax(0,1fr)}
+}
+
+/* Admin mobile drawer scroll (Jan 1 2027): the app-shell block
+   reset the sidebar to top:0/100dvh, clipping Home under the
+   header. The nav drawer and detail drawer each own their
+   vertical touch scroll below the header, with safe-area room. */
+@media(max-width:900px){
+ .sidebar{top:73px;height:calc(100dvh - 73px);max-height:calc(100dvh - 73px);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+ .sidebar>.side-item,.sidebar>.side-label,.sidebar>.side-company-row{flex:none}
+ .sidebar>.side-spacer{flex:1 0 16px;min-height:16px}
+ .sidebar .side-company-row{bottom:0;padding-bottom:env(safe-area-inset-bottom)}
+ .drawer{top:73px;height:calc(100dvh - 73px);max-height:calc(100dvh - 73px);width:min(460px,100vw);overflow:hidden}
+ .drawer-head{flex:none}
+ .drawer-body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:calc(36px + env(safe-area-inset-bottom))}
+ .drawer-body .scan-detail-body,table.checks-table .scan-detail-body{min-width:0;max-width:100%;overflow-x:hidden;touch-action:pan-y}
+ .drawer-body .scan-detail-body dd,table.checks-table .scan-detail-body dd{min-width:0;overflow-wrap:anywhere}
+}
 </style>
 </head>
 <body>
@@ -1123,7 +1186,7 @@ body.settings-open main{height:100%;min-height:0}
     <div class="analytics-grid">
       <div class="a-card a-wide">
         <div class="a-head"><span class="ic ic-sky" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></span>
-        <div><h2>Landing visitors</h2><p>First-party counts. No IP addresses or visitor IDs stored. Days are UTC; multi-day uniques add each day's unique visitors.</p></div></div>
+        <div><h2>Landing visitors</h2><p>First-party counts. No IP addresses or visitor IDs stored. Country, state/region, city, and referrer domain are separate daily totals, never a per-visitor profile. Days are UTC; multi-day uniques add each day's unique visitors.</p></div></div>
         <div id="analytics-visitors"><p class="empty">Loading…</p></div>
       </div>
       <div class="a-card a-chart">
@@ -2056,10 +2119,42 @@ body.settings-open main{height:100%;min-height:0}
         esc(Number(row.pageviews || 0).toLocaleString("en-US")) +
         ' pageviews</div></div>';
     }
+    function countryName(code){
+      if (!code || code === "unknown") return "Unknown";
+      try {
+        return new Intl.DisplayNames(["en"], { type: "region" }).of(code) +
+          " (" + code + ")";
+      } catch (e) { return code; }
+    }
+    function dimList(title, rows, label){
+      rows = Array.isArray(rows) ? rows : [];
+      var body = rows.length ? rows.map(function(row){
+        return '<div class="visitor-row"><span class="name">' +
+          esc(label(row.value)) + '</span><span class="count">' +
+          esc(Number(row.uniqueVisitors || 0).toLocaleString("en-US")) +
+          ' visitors · ' +
+          esc(Number(row.pageviews || 0).toLocaleString("en-US")) +
+          ' views</span></div>';
+      }).join("") : '<p class="empty">No data yet.</p>';
+      return '<div class="visitor-dim"><h3>' + esc(title) + '</h3>' +
+        '<p class="sub">Last 30 days</p>' + body + '</div>';
+    }
+    var dims = (v.dimensions && v.dimensions.last30Days) || {};
     el.innerHTML = '<div class="visitor-grid">' +
       stat("Today", v.today) +
       stat("Last 7 days", v.last7Days) +
       stat("Last 30 days", v.last30Days) +
+      '</div><div class="visitor-dims">' +
+      dimList("Countries", dims.countries, countryName) +
+      dimList("States / regions", dims.regions, function(value){
+        return value === "unknown" ? "Unknown" : value;
+      }) +
+      dimList("Cities", dims.cities, function(value){
+        return value === "unknown" ? "Unknown" : value;
+      }) +
+      dimList("Referrers", dims.referrers, function(value){
+        return value === "direct" ? "Direct / none" : value;
+      }) +
       '</div>';
   }
 
@@ -3971,13 +4066,13 @@ body.settings-open main{height:100%;min-height:0}
       $("checks").innerHTML = table(
         ["Date","Email","Source","Verdict","Risk","Claim","Detail"],
         d.recentChecks.map(function(c){
-          return '<tr><td class="date-cell">' + dateCell(c.createdAt) +
-            '</td><td class="email-cell" title="' + esc(c.email || "") + '">' + esc(c.email || "-") + "</td>" +
-            "<td>" + esc(sourceLabel(c.source)) + "</td>" +
-            '<td><span class="pill ' + pillClass(c.verdict) + '">' + esc(VERDICTS[c.verdict] || c.verdict || "-") + "</span></td>" +
-            "<td>" + riskCell(c.risk) + "</td>" +
-            '<td class="wrap">' + esc(c.claimContext || "-") + "</td>" +
-            '<td><button type="button" class="scan-detail-toggle" ' +
+          return '<tr><td class="date-cell" data-label="Date">' + dateCell(c.createdAt) +
+            '</td><td class="email-cell" data-label="Email" title="' + esc(c.email || "") + '">' + esc(c.email || "-") + "</td>" +
+            '<td data-label="Source">' + esc(sourceLabel(c.source)) + "</td>" +
+            '<td data-label="Verdict"><span class="pill ' + pillClass(c.verdict) + '">' + esc(VERDICTS[c.verdict] || c.verdict || "-") + "</span></td>" +
+            '<td data-label="Risk">' + riskCell(c.risk) + "</td>" +
+            '<td class="wrap" data-label="Claim">' + esc(c.claimContext || "-") + "</td>" +
+            '<td data-label="Detail"><button type="button" class="scan-detail-toggle" ' +
             'aria-expanded="false" data-scan-detail="' + esc(c.id) +
             '">What ran</button></td></tr>' +
             '<tr class="scan-detail-row" hidden data-scan-detail-row="' +
