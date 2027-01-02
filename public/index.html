@@ -1239,9 +1239,9 @@ footer h4{font-size:13px}
   .plan-tabs-home{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#F4EFE6;border:1px solid #E6DFD0;border-radius:999px;padding:4px;margin-bottom:14px}
   .plan-tab-home{appearance:none;border:0;background:transparent;color:#595959;border-radius:999px;min-height:44px;padding:10px 4px;font:650 14px var(--sans);cursor:pointer}
   .plan-tab-home[aria-selected="true"]{background:#161616;color:#FFFFFF}
-  .price-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;margin:0 -16px;padding:6px 16px 18px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  .price-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;margin:0 -16px;padding:6px 8vw 18px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
   .price-grid::-webkit-scrollbar{display:none}
-  .price{flex:0 0 86%;scroll-snap-align:start}
+  .price{flex:0 0 84vw;scroll-snap-align:center}
   .plan-dots{display:flex;justify-content:center;gap:2px;margin-top:2px}
   .plan-dot{appearance:none;border:0;background:transparent;min-width:32px;min-height:32px;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
   .plan-dot::before{content:"";width:8px;height:8px;border-radius:999px;background:#CFC7B4;transition:width .2s ease,background .2s ease}
@@ -1289,7 +1289,7 @@ footer h4{font-size:13px}
   .final-cta{padding:48px 0 44px}
 }
 
-/* Mobile scroll cut (Jan 2 2027): snap rows instead of tall stacks */
+/* Mobile scroll cut (Jan 2 2027): compact stacked rows, pricing slider only */
 @media(max-width:640px){
   :root{--section-y-mobile:32px}
   .hero{padding-top:104px;padding-bottom:24px}
@@ -1300,18 +1300,15 @@ footer h4{font-size:13px}
   .console-signals{display:none}
   .sec-head{margin-bottom:16px}
   .sec-head h2{font-size:33px;line-height:1.05}
-  .rows,.steps,.crm-list,.privacy-grid,.channels-grid{
-    display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;
-    margin-inline:-16px;padding:4px 16px 14px;scrollbar-width:none;
-    -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
-  .rows::-webkit-scrollbar,.steps::-webkit-scrollbar,.crm-list::-webkit-scrollbar,
-  .privacy-grid::-webkit-scrollbar,.channels-grid::-webkit-scrollbar,
-  .trust-grid::-webkit-scrollbar{display:none}
-  .row-item,.step,.crm-row,.privacy-card,.channel-card{flex:0 0 84%;scroll-snap-align:start}
-  .trust-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;
-    margin-inline:-18px;padding:16px 18px 12px;scrollbar-width:none;
-    -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
-  .trust-block{flex:0 0 72%;scroll-snap-align:start}
+  /* No horizontal sliders for content sections: compact stacked rows/mini cards.
+     Pricing slider is the only mobile slider. */
+  .rows,.steps,.crm-list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:0;padding:0}
+  .privacy-grid,.channels-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0;padding:0}
+  .row-item,.step{padding:18px;gap:8px}
+  .crm-row{padding:16px 18px;gap:8px}
+  .privacy-card,.channel-card{padding:16px;min-height:0}
+  .trust-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin-top:16px;padding-top:16px}
+  .trust-block{min-width:0}
   .channels{padding:14px 0 18px}
   #checker .drop{min-height:164px;padding:24px 18px}
   #checker textarea{min-height:64px}
@@ -1353,6 +1350,21 @@ footer h4{font-size:13px}
 footer{background-color:#232B1B;background-image:linear-gradient(180deg,#2F3A24,#232B1B);color:#D9D2C0;border-top:1px solid rgba(244,239,230,.14)}
 .footer-brand p{color:#D9D2C0}
 .footer-base{color:#C9D2B4;border-top-color:rgba(244,239,230,.14)}
+
+/* Much shorter mobile footer (Jan 2 2027): brand row, essential links inline, legal one row */
+@media(max-width:640px){
+  footer{padding:24px 0 18px}
+  .footer-grid{display:block;margin-bottom:14px}
+  .footer-brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+  footer .brand-name{font-size:22px}
+  .footer-brand p{margin:0;font-size:13px;line-height:1.4}
+  .footer-grid>div:nth-child(3),.footer-grid>div:nth-child(4){display:none}
+  footer h4{display:none}
+  footer ul{display:flex;flex-wrap:wrap;gap:0 18px}
+  footer li{margin:0}
+  footer li a{padding:9px 0;font-size:14px}
+  .footer-base{padding-top:12px;gap:4px 14px;font-size:12.5px}
+}
 </style>
 </head>
 <body>
@@ -2468,7 +2480,7 @@ footer{background-color:#232B1B;background-image:linear-gradient(180deg,#2F3A24,
   function go(plan,smooth){
     var card=cards.filter(function(c){return c.getAttribute('data-plan-card-home')===plan;})[0];
     if(!card)return;
-    track.scrollTo({left:card.offsetLeft-16,behavior:smooth&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'auto'});
+    var tr=track.getBoundingClientRect(),cr=card.getBoundingClientRect();track.scrollTo({left:track.scrollLeft+(cr.left-tr.left)-(track.clientWidth-card.offsetWidth)/2,behavior:smooth&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'auto'});
     setActive(plan);
   }
   tabs.forEach(function(t,i){
@@ -2487,7 +2499,7 @@ footer{background-color:#232B1B;background-image:linear-gradient(180deg,#2F3A24,
     requestAnimationFrame(function(){
       ticking=false;
       var best=cards[0],bd=1e9;
-      cards.forEach(function(c){var d=Math.abs(c.offsetLeft-16-track.scrollLeft);if(d<bd){bd=d;best=c;}});
+      var tc=track.getBoundingClientRect();tc=tc.left+tc.width/2;cards.forEach(function(c){var r=c.getBoundingClientRect();var d=Math.abs(r.left+r.width/2-tc);if(d<bd){bd=d;best=c;}});
       setActive(best.getAttribute('data-plan-card-home'));
     });
   },{passive:true});
