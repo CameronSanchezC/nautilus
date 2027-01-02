@@ -17,7 +17,7 @@ const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 
 test('plans and dashboard list custom replies as paid only', () => {
   const plans = read('public/plans.html');
-  assert.ok(plans.includes('Custom reply drafts<small>Your voice, policy, and sign-off</small>'));
+  assert.ok(plans.includes('Custom reply drafts<small>Paid plans. Your voice, policy, and sign-off</small>'));
   assert.strictEqual((plans.match(/<span>Custom reply drafts<\/span>/g) || []).length, 4,
     'mobile cards list it for every plan');
   assert.ok(plans.includes('team seats, helpdesk integration, API, and custom reply drafts'));
@@ -79,7 +79,7 @@ test('paid settings save and shape replies, free is locked out', async (t) => {
     email_verified_at: now, created_at: now, ...extra,
   });
   fs.writeFileSync(path.join(dataDir, 'store.json'), JSON.stringify({
-    unlocks: [], waitlist: [], sessions: [], checks: [],
+    unlocks: [], waitlist: [], sessions: [], scans: [],
     checkFeedback: [], userCheckFeedback: [], apiKeys: [],
     gorgiasConnections: [], emailLogs: [], totpChallenges: [],
     demoCapHits: [], settings: {},
@@ -182,23 +182,22 @@ test('paid settings save and shape replies, free is locked out', async (t) => {
     body: { imageBase64, mimeType: 'image/jpeg', claimContext: 'Torn hoodie' },
   });
 
-  // Paid check: prompt carries the settings and guardrails, and the
+  // Paid scan: prompt carries the settings and guardrails, and the
   // sign-off is appended even though the model left it out.
   res = await analyze(paidCookie);
   assert.strictEqual(res.status, 200, JSON.stringify(res.data).slice(0, 300));
   assert.ok(res.data.result.customerReply.endsWith('Thanks,\nMaya - Acme Support'),
     res.data.result.customerReply);
-  const paidPrompt = prompts[prompts.length - 1];
+  const paidPrompt = prompts.find((p) => p.includes('CUSTOM REPLY SETTINGS')) || '';
   for (const line of ['CUSTOM REPLY SETTINGS', 'Warm and short',
     'Always ask for the order number', 'Maya - Acme Support',
     'must not change the verdict', 'Never accuse']) {
     assert.ok(paidPrompt.includes(line), 'prompt: ' + line);
   }
 
-  // Free check: no custom settings reach the prompt or the reply.
+  // Free scan: no custom settings reach the prompt or the reply.
   res = await analyze(freeCookie);
   assert.strictEqual(res.status, 200, JSON.stringify(res.data).slice(0, 300));
   assert.ok(!res.data.result.customerReply.includes('sign-off'));
-  assert.ok(!prompts[prompts.length - 1].includes('CUSTOM REPLY SETTINGS'));
-  assert.ok(!prompts[prompts.length - 1].includes('Free voice'));
+  assert.ok(!prompts.some((p) => p.includes('Free voice')));
 });

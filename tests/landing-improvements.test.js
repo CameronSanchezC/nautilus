@@ -9,9 +9,9 @@ const html = read('public/index.html');
 test('walkthrough shows claim, signals, evidence, reply', () => {
   for (const text of [
     'Example Nautilus result', 'Hoodie arrived with a torn seam',
-    'AI-made signs', 'Edited signs',
+    'Image authenticity', 'Manipulation indicators',
     'Risk score', '85 / 100', 'Reply draft',
-    '85 is a risk score, not proof of fraud.',
+    'Risk score 85 / 100: higher means stronger manipulation indicators.',
   ]) assert.ok(html.includes(text), text);
 });
 
@@ -22,7 +22,7 @@ test('score is plainly called risk score on customer surfaces', () => {
     assert.ok(/risk score/i.test(read(rel)), rel);
     assert.ok(!/review priority/i.test(read(rel)), rel);
   }
-  assert.ok(html.includes('Risk score, not proof of fraud.'));
+  assert.ok(html.includes('does not prove fraud'));
   assert.ok(html.includes('<span>Low risk</span><span>High risk</span>'));
 });
 
@@ -31,7 +31,7 @@ test('ROI uses flagged, confirmed, plan cost, net', () => {
     'plan-cost', 'net-roi']) {
     assert.ok(html.includes('id="' + id + '"'), id);
   }
-  assert.ok(html.includes('Estimated refunds avoided after review'));
+  assert.ok(html.includes('Potential refund exposure identified, per month'));
   assert.ok(html.includes('planPrices[plan] = dollars'));
   // Default math: 200 x 5% flagged x 50% confirmed x $60 = $300,
   // Starter $49, net $251, about 6.1x.
@@ -91,11 +91,11 @@ test('landing non-button labels are plain text, not pills', () => {
 test('how-it-works white, economics black anchor, copy preserved', () => {
   assert.ok(html.includes('<section id="how" class="sec-off seam">'));
   assert.ok(html.includes('<h2>We show our work. Then you decide.</h2>'));
-  assert.ok(html.includes('<p>Submit a photo, review the evidence, make the call.</p>'));
+  assert.ok(html.includes('<p>Three layers of analysis. One clear report.</p>'));
   const start = html.indexOf('.sec-off{');
   assert.notStrictEqual(start, -1);
   assert.ok(html.includes('<section id="economics" class="sec-black seam">'));
-  assert.ok(html.includes('<h2>Run your own numbers.</h2>'));
+  assert.ok(html.includes('<h2>Understand your potential claim exposure.</h2>'));
   const css = html.slice(start, html.indexOf('.sec-black{', start));
   for (const tone of ['#FFFFFF', '#F4EFE6', '#EFE7D8',
     '#DED0BB', '#CBB99F', '#35291F', '#5F4E3E', '#776552', '#6B4E38']) {
@@ -139,9 +139,9 @@ test('section rhythm: white and off-white, black demo and economics anchors', ()
 test('preview 12 layout: announce, console hero, channels, coffee stats band', () => {
   for (const text of [
     'class="announce"', '20 free scans', 'Photos not kept',
-    'class="console reveal"', 'Illustrative example claim', 'Risk 85',
+    'class="console reveal"', 'Illustrative scan report', 'Risk 85',
     'Image forensics', 'Product intelligence', 'Claim verification',
-    'Suggested reply', 'Works where claims land',
+    'Reply draft', 'Works where claims land',
     'No new portal for customers', 'class="stats-band seam"',
     '.stats-band{background:linear-gradient(180deg,#F4EFE6,#EFE7D8)',
     '#how .steps{grid-template-columns:repeat(3,1fr)}',

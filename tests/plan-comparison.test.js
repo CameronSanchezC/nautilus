@@ -23,9 +23,9 @@ test('comparison page is short and shows every plan', () => {
   for (const line of [
     'Compare plans | Nautilus',
     '<h1>Compare plans</h1>',
-    'Same checker on every plan. Free is dashboard only. No photos stored.',
+    'Same scanner on every plan. Free is dashboard only, with 20 scans a month.',
     'Limits', 'Every plan', 'Paid plans',
-    'AI photo check, reply draft, and history', '>Checks and billing</h2>',
+    'Scan report, standard reply draft, and history', '>Scans and billing</h2>',
     'Everything in Free, plus:', 'Everything in Starter, plus:',
     'Everything in Growth, plus:',
     '>Free</div>',
@@ -36,9 +36,9 @@ test('comparison page is short and shows every plan', () => {
     'data-price="growth">$149</span>',
     'data-checks="starter">1,000</span>',
     'data-checks="growth">5,000</span>',
-    'Checks / month',
+    'Scans / month',
     'Team seats',
-    'AI photo check',
+    'Scan report',
     'Helpdesk integration',
     'Gorgias private note and tag on damage claims',
     '>API</th>',
@@ -62,8 +62,8 @@ test('comparison page is short and shows every plan', () => {
     'founding',
   ]) assert.ok(!html.toLowerCase().includes(gone.toLowerCase()), gone);
 
-  // AI check is on all four plans.
-  const ai = rowCells(html, 'AI photo check');
+  // Scan report is on all four plans.
+  const ai = rowCells(html, 'Scan report');
   assert.strictEqual((ai.match(/aria-label="Included"/g) || []).length, 4);
   assert.ok(!ai.includes('Not included'));
   assert.ok(ai.includes('reply draft'),
@@ -94,11 +94,11 @@ test('comparison page is short and shows every plan', () => {
   // the limit, the shared pool, and how Scale is priced. No
   // popularity or recommendation badge without customer data.
   for (const line of [
-    'Each completed photo check uses one monthly check. Failed checks do not count.',
-    'In Gorgias, only damage claims with a photo use a check.',
-    'Team seats share one monthly check pool.',
-    'At your limit, checks pause until the 1st unless you move to a bigger plan.',
-    'Scale price is based on monthly check volume, agreed before you start.',
+    'Each completed photo scan uses one monthly scan. Failed scans do not count.',
+    'In Gorgias, only damage claims with a photo use a scan.',
+    'Team seats share one monthly scan pool.',
+    'At your limit, scans pause until the 1st unless you move to a bigger plan.',
+    'Scale price is based on monthly scan volume, agreed before you start.',
     'Helpdesk integration',
   ]) assert.ok(html.includes(line), line);
   assert.strictEqual((html.match(/<span>Helpdesk integration<\/span>/g) || []).length, 4,
@@ -199,6 +199,6 @@ test('comparison routes serve the page', async (t) => {
     assert.strictEqual(res.status, 200, route);
     const html = await res.text();
     assert.match(html, /<h1>Compare plans<\/h1>/, route);
-    assert.match(html, /AI photo check/, route);
+    assert.match(html, /Scan report/, route);
   }
 });

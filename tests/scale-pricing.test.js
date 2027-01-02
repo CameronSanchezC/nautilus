@@ -217,7 +217,7 @@ test('admin Scale UI: read-only terms, Edit button, no other name', () => {
     'id="pricing-scale-customers"',
     'id="detail-edit-scale"',
     '["free","starter","growth","scale"]',
-    'Scale: custom price and checks',
+    'Scale: custom price and scans',
     'if (plan === "scale") { openCustomer(id, true); return; }',
     'if ($("detail-plan").value === "scale") openScaleAssign();',
     'if (plan === "scale") { openScaleAssign(); return; }',
@@ -290,7 +290,7 @@ test('assign Scale end to end over mock Stripe', async (t) => {
   r = await call('POST', '/api/admin/users/' + memberId + '/plan', {
     cookie: admin.cookie, body: { plan: 'scale' },
   });
-  assert.equal(r.status, 400, 'Scale needs its price and checks');
+  assert.equal(r.status, 400, 'Scale needs its price and scans');
   assert.match(r.data.error, /Scale section/);
   r = await call('POST', '/api/admin/users', {
     cookie: admin.cookie,
@@ -330,12 +330,12 @@ test('assign Scale end to end over mock Stripe', async (t) => {
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.equal(r.data.scale.status, 'active');
   assert.equal(r.data.user.plan, 'scale');
-  assert.equal(r.data.user.checksLimit, 20000, 'new checks right away');
+  assert.equal(r.data.user.checksLimit, 20000, 'new scans right away');
   assert.equal(r.data.user.scaleAmountCents, 49900);
   const productCreate = mock.calls.find(
     (c) => c.method === 'POST' && c.path === '/v1/products');
   assert.equal(productCreate.params.name, 'Nautilus Scale');
-  assert.match(productCreate.params.description, /20,000 claim-photo checks/);
+  assert.match(productCreate.params.description, /20,000 claim-photo scans/);
   const priceCreate = mock.calls.find(
     (c) => c.method === 'POST' && c.path === '/v1/prices');
   assert.equal(priceCreate.params.unit_amount, '49900');
@@ -395,7 +395,7 @@ test('assign Scale end to end over mock Stripe', async (t) => {
     body: { amountCents: 39900, checksLimit: 15000, mode: 'stripe' },
   });
   assert.equal(r.status, 200, JSON.stringify(r.data));
-  assert.equal(r.data.user.checksLimit, 15000, 'agreed checks cut applies exactly');
+  assert.equal(r.data.user.checksLimit, 15000, 'agreed scans cut applies exactly');
   assert.equal(mock.prices.get(firstScalePriceId).active, false,
     'replaced Scale price archived');
   r = await webhook('customer.subscription.updated',

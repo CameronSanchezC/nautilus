@@ -27,7 +27,7 @@ test('chatbot deterministic answers use site facts and hide providers', () => {
   for (const [question, pattern] of [
     ['Do you store photos?', /does not store submitted photos/i],
     ['Does it work with my help desk?', /Gorgias is the live help desk integration today/i],
-    ['Can I try a demo?', /two free scans a day/i],
+    ['Can I try a demo?', /2 demo scans a day/i],
     ['Is a flag proof of fraud?', /evidence, not proof/i],
     ['Which plan for 300 scans a month?', /Starter fits/i],
   ]) {

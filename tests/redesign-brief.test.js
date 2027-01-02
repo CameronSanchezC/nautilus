@@ -10,14 +10,14 @@ const dash = read('public/dashboard.html');
 
 test('hero: category, plain subhead, free scan + demo, supporting line', () => {
   for (const text of [
-    'Visual claim verification for e-commerce',
-    'signs of AI generation or manipulation',
-    'more informed damage-claim decisions',
+    'Visual claim intelligence for e-commerce',
+    'signs of AI generation and manipulation',
+    'evidence to review before making a claim decision',
     '>Start a free scan</a>',
     '>Book a demo</a>',
     'mailto:support@nautiluscx.com?subject=Book%20a%20Nautilus%20demo',
     'Review the evidence. Keep the final decision',
-    'Illustrative example claim',
+    'Illustrative scan report',
   ]) assert.ok(html.includes(text), text);
   // Headline hook preserved.
   assert.ok(html.includes('It might not exist.'));
@@ -41,8 +41,8 @@ test('use cases cover the four brief categories', () => {
 });
 
 test('how it works: submit, analyze, review', () => {
-  for (const text of ['Submit the photo', 'Analyze the signals',
-    'Review the evidence', 'Your team decides']) {
+  for (const text of ['Customer submits a photo', 'Nautilus analyzes the image',
+    'Agent reviews the report', 'Your team decides']) {
     assert.ok(html.includes(text), text);
   }
 });
@@ -50,11 +50,11 @@ test('how it works: submit, analyze, review', () => {
 test('terminology: no accusatory or guaranteed claims', () => {
   for (const gone of ['AI fakes', 'confirmed fake', 'Confirmed fake',
     'refunds you could stop', 'Spot fake damage', 'fraud confirmed</',
-    '100% accurate', 'guaranteed savings', 'Named processors']) {
+    '100% accurate', 'Named processors']) {
     assert.ok(!html.includes(gone), gone);
   }
   for (const kept of ['Flagged for review', 'Evidence, not proof',
-    'not a guarantee of savings', 'Decision support',
+    'not guaranteed savings or confirmed fraud', 'Decision support',
     'never means fraud confirmed']) {
     assert.ok(html.includes(kept), kept);
   }

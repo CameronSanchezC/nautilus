@@ -1,5 +1,5 @@
 // Wording tests. Run: node --test tests/wording.test.js
-// Visual claim verification wording in hero, a section, and footer.
+// Visual claim intelligence wording in hero, a section, and footer.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -8,18 +8,18 @@ const path = require('path');
 const html = fs.readFileSync(
   path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
 
-test('hero eyebrow says visual claim verification', () => {
+test('hero eyebrow says visual claim intelligence', () => {
   assert.ok(html.includes(
-    '<div class="eyebrow">Visual claim verification for e-commerce</div>'));
+    '<div class="eyebrow">Visual claim intelligence for e-commerce</div>'));
 });
 
 test('marketing says verify, product wording stays scan', () => {
   for (const text of [
-    'content="Visual claim verification for e-commerce. ' +
-      'Nautilus analyzes customer damage photos',
-    '<p class="sub">Nautilus helps e-commerce support teams analyze ' +
-      'customer-submitted product photos',
-    '<h2>Verify damage photos <em>before</em> you refund.</h2>',
+    'content="Visual claim intelligence for e-commerce. ' +
+      'Nautilus analyzes customer-submitted product photos',
+    '<p class="sub">Nautilus analyzes customer-submitted product photos ' +
+      'for signs of AI generation and manipulation',
+    '<h2>Know what you&rsquo;re looking at <em>before</em> you refund.</h2>',
     'Start a free scan', 'Scan this photo', '20 scans included',
   ]) assert.ok(html.includes(text), text);
   for (const gone of [
@@ -29,16 +29,16 @@ test('marketing says verify, product wording stays scan', () => {
 });
 
 test('how it works intro is short, no repeated show-work line', () => {
-  assert.ok(html.includes('Submit a photo, review the evidence, make the call.'));
+  assert.ok(html.includes('Three layers of analysis. One clear report.'));
   assert.ok(!html.includes('shows its work'));
   assert.ok(!html.includes('We show our work, then you decide'));
 });
 
 test('footer tagline is short, copyright keeps category', () => {
   assert.ok(html.includes(
-    '<p>Visual claim verification for e-commerce. Evidence, not proof.</p>'));
+    '<p>Visual claim intelligence for e-commerce. Evidence, not proof.</p>'));
   assert.ok(html.includes(
-    '&copy; 2026 Nautilus. Nautilus™ is our trademark. Visual claim verification for e-commerce.'));
+    '&copy; 2026 Nautilus. Nautilus™ is our trademark. Visual claim intelligence for e-commerce.'));
 });
 
 test('damage-only line in Gorgias section and FAQ', () => {
@@ -86,7 +86,7 @@ test('claim examples span apparel, CPG, toys, and pet', () => {
   for (const text of [
     'Hoodie arrived with a torn seam',
     'Label text is backwards.',
-    'Bottle real, leak painted in.',
+    'The leak may have been digitally added.',
     'torn hoodie, leaking shampoo bottle, broken toy, ' +
       'or ripped dog food bag',
     'placeholder="e.g. Toy arrived with a cracked wheel, ' +
@@ -228,7 +228,8 @@ test('customer pages carry no founder or internal copy', () => {
     assert.ok(!/waitlist/i.test(read(page)), page + ' has no waitlist');
   }
   assert.ok(html.includes('Help desk integration and API are available on paid plans.'));
-  assert.ok(html.includes('<a class="btn btn-outline" href="/signup">Start free</a>'));
+  assert.ok(html.includes('<a class="btn btn-white" href="/signup">Start free</a>'));
+  assert.ok(html.includes('<a class="btn btn-outline" href="#how">See how it works</a>'));
   assert.ok(read('login.html').includes('<h1>Log in</h1>'));
   for (const page of ['terms.html', 'privacy.html', 'refunds.html']) {
     assert.ok(read(page).includes('support@nautiluscx.com'), page);
