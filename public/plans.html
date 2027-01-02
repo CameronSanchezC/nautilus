@@ -300,6 +300,46 @@ footer .brand-name{font-size:34px}
 .footer-base{border-top:1px solid var(--hairline);color:var(--muted)}
 @media(hover:hover) and (pointer:fine){.btn:hover:not([disabled]){transform:translateY(-2px);box-shadow:0 12px 28px rgba(22,22,22,.18)}}
 @media(prefers-reduced-motion:reduce){.btn{transition:none}.btn:hover{transform:none}}
+
+/* Mobile scale/density (Jan 2 2027): phone hierarchy, desktop/iPad preserved. */
+@media(max-width:640px){
+  body{font-size:15.5px;line-height:1.55}
+  .header-in{height:60px;gap:10px}
+  .brand-name{font-size:24px}
+  .mobile-start{min-height:40px;padding:8px 14px;font-size:14px}
+  main{padding:24px 0 36px}
+  .eyebrow{font-size:11px;letter-spacing:.14em}
+  h1{font-size:30px;line-height:1.08}
+  .sub{font-size:15.5px;line-height:1.55;margin:10px 0 18px}
+  .plan-tabs{padding:3px;margin-bottom:10px}
+  .plan-tab{min-height:40px;padding:8px 4px;font-size:13.5px}
+  .mobile-plans{gap:12px;padding:4px 8vw 14px}
+  .mobile-plan{padding:18px;border-radius:18px}
+  .mobile-plan .plan-name{font-size:12.5px}
+  .mobile-plan.growth .plan-name{padding:5px 10px}
+  .mobile-plan .plan-price{font-size:34px;margin-top:6px}
+  .mobile-features{margin:14px 0}
+  .mobile-features li{padding:8px 0;font-size:14.5px;gap:14px}
+  .mobile-group{padding:12px 0 2px!important;font-size:12px}
+  .mobile-plan .btn{min-height:46px;margin-top:16px;font-size:15px}
+  .change{padding:10px 12px;margin-top:12px;font-size:14px}
+  .note{margin-top:14px;font-size:14px;line-height:1.55}
+  .billing{margin-top:24px;padding-top:20px}
+  .billing h2{font-size:22px;line-height:1.15}
+  .billing li{font-size:15px;line-height:1.5}
+  footer{padding:20px 0 16px}
+  footer .brand-name{font-size:24px}
+  .footer-links a{padding:7px 0;font-size:13.5px}
+  .footer-base{margin-top:10px;padding-top:10px;font-size:12px}
+}
+
+/* Clean SaaS cards, not editorial (Jan 2 2027). */
+footer .brand-name{font-size:28px}
+.billing{background:var(--cream-3);border:1px solid var(--hairline);border-radius:20px;padding:30px;box-shadow:0 1px 2px rgba(22,22,22,.04),0 14px 36px rgba(22,22,22,.06)}
+@media(max-width:640px){
+  .billing{padding:20px 18px;border-radius:18px}
+  footer .brand-name{font-size:22px}
+}
 </style>
 </head>
 <body>
@@ -432,7 +472,7 @@ footer .brand-name{font-size:34px}
       </article>
       <article class="mobile-plan growth active" data-plan-card="growth">
         <div class="mobile-plan-top"><div><div class="plan-name">Growth</div><div class="plan-price"><span data-price="growth">$149</span><span> / month</span></div></div></div>
-        <p class="change"><strong>Everything in Starter, plus:</strong> more monthly scans and more team seats.</p>
+        <p class="change"><strong>Everything in Starter:</strong> help desk verdict notes, API access, custom reply drafts in your voice, and dashboard scan history. Plus 5,000 scans and 25 team seats.</p>
         <ul class="mobile-features">
           <li class="mobile-group">Limits</li>
           <li><span>Scans / month</span><strong><span data-checks="growth">5,000</span></strong></li>
@@ -441,9 +481,9 @@ footer .brand-name{font-size:34px}
           <li><span>Scan report, standard reply draft, and history</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
           <li><span>Support</span><strong>Email</strong></li>
           <li class="mobile-group">Paid plans</li>
-          <li><span>Helpdesk integration</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
+          <li><span>Help desk verdict notes</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
           <li><span>API</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
-          <li><span>Custom reply drafts</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
+          <li><span>Custom reply drafts in your voice</span><span class="yes" aria-label="Included"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5 4.8 9 10 3"/></svg></span></li>
         </ul>
         <button class="btn btn-white plan-btn" type="button" data-plan="growth">Start Growth</button>
       </article>

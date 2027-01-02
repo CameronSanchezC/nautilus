@@ -1651,6 +1651,201 @@ footer li a:hover{color:var(--ink);text-decoration:underline;text-underline-offs
   .btn,.console,.row-item,#how .step,.channel-card,.price{transition:none}
   .btn:hover,.console:hover,.price:hover,.price.featured:hover{transform:none}
 }
+
+/* Mobile scale/density (Jan 2 2027): phone hierarchy, not shrunk desktop.
+   640px only; desktop and iPad keep the editorial scale above. */
+@media(max-width:640px){
+  body{font-size:15.5px;line-height:1.55}
+  .header-in{height:60px;gap:10px}
+  .brand-name{font-size:24px}
+  .mobile-start{min-height:40px;padding:8px 14px;font-size:14px}
+  .menu-toggle{width:40px;height:40px}
+  .hero{padding:88px 0 36px}
+  .hero .eyebrow{font-size:11px;letter-spacing:.16em;padding-left:34px}
+  .hero .eyebrow::before{width:22px}
+  .hero h1{font-size:34px;line-height:1.04;margin:16px auto 14px}
+  .hero .sub{font-size:15.5px;line-height:1.55;margin-bottom:20px}
+  .hero-ctas{gap:8px}
+  .btn{min-height:46px;padding:11px 18px;font-size:15px}
+  .console{margin-top:28px;padding:16px;border-radius:18px}
+  .console-top{padding-bottom:12px;font-size:11px}
+  .console-main{gap:16px;padding-top:16px}
+  .console-photo{aspect-ratio:16/10;border-radius:12px}
+  .console-verdict .vc-risk strong{font-size:30px}
+  .console-verdict p{font-size:14.5px;line-height:1.55;margin-top:8px}
+  .console-reply{margin-top:14px;padding:12px 14px;font-size:14px;line-height:1.5}
+  .console-actions{margin-top:14px}
+  .console-actions .btn{min-height:44px}
+  .console-note{margin-top:10px;font-size:12px}
+  .trust-card{margin-top:28px;padding:20px 0 18px}
+  .trust-card h2{font-size:21px;line-height:1.15}
+  .trust-grid{gap:0;margin-top:14px}
+  .trust-block{padding:12px 10px}
+  .trust-block h3{font-size:14.5px;gap:7px}
+  .trust-block h3 svg{width:18px;height:18px}
+  .trust-block p{font-size:13.5px;line-height:1.45;margin-top:5px}
+  .trust-foot{margin-top:14px;padding-top:12px}
+  .trust-foot strong{font-size:16px}
+  .trust-foot span{font-size:13.5px;line-height:1.45}
+  section{padding:40px 0}
+  .sec-head,.sec-head-compact{margin-bottom:22px}
+  .sec-head h2,.sec-head-compact h2{font-size:28px;line-height:1.08}
+  .sec-head p{font-size:15.5px;line-height:1.55;margin-top:10px}
+  .row-item,.crm-row{padding:18px 0;gap:6px}
+  .row-item h3,.crm-row h3{font-size:19px;line-height:1.2}
+  .row-item p,.crm-row p{font-size:15px;line-height:1.55;padding-top:0}
+  #how{padding-bottom:36px}
+  #how .step{padding:18px 0;gap:8px}
+  #how .step .n{width:30px;height:30px;font-size:15px}
+  #how .step h3{font-size:19px;line-height:1.2}
+  #how .step p{font-size:15px;line-height:1.55;padding-top:0}
+  #demo{padding-top:36px}
+  #checker .demo-grid{gap:14px}
+  .checker-card{padding:16px;border-radius:18px}
+  .checker-step{margin-bottom:12px;font-size:11px}
+  .checker-step .step-n{width:22px;height:22px;font-size:11px}
+  #checker .drop{min-height:132px;padding:20px 16px;border-radius:16px}
+  .drop-icon{width:44px;height:44px;margin-bottom:12px}
+  .drop-icon svg{width:20px;height:20px}
+  .drop strong{font-size:15.5px}
+  .drop-sub{font-size:13.5px}
+  .drop-browse{margin-top:12px;padding:8px 14px;font-size:13px}
+  #checker textarea{min-height:56px;font-size:15px}
+  #checker .report-card{padding:16px;border-radius:18px}
+  #checker .report-card .placeholder{min-height:220px}
+  #checker .report-card .placeholder strong{font-size:19px}
+  #checker .report-card .result-photo img{height:160px;max-height:160px}
+  #checker .report-card .verdict-label{font-size:26px}
+  #checker .report-card .risk .num{font-size:36px}
+  #checker .report-card .evidence-list li{padding:9px 0;font-size:14px}
+  #checker .report-card .next-step,#checker .report-card .reply-box{padding-top:14px;font-size:14px}
+  .channels{padding:36px 0}
+  .channels-head{margin-bottom:20px}
+  .channels-head .channels-label{font-size:26px;line-height:1.1}
+  .channels-grid{gap:0;border-radius:16px}
+  .channel-card{padding:16px 14px}
+  .channel-icon{width:36px;height:36px;border-radius:10px;margin-bottom:10px}
+  .channel-icon svg{width:18px;height:18px}
+  .channel-card h3{font-size:16px;line-height:1.2}
+  .channel-card p{font-size:13.5px;line-height:1.45;margin-top:5px}
+  #crm{padding-top:40px}
+  #economics .panel.econ{padding:6px 18px;border-radius:18px}
+  .slider-row{padding:14px 0 12px}
+  .slider-row .lab{font-size:14px;margin-bottom:6px}
+  .slider-row .val{font-size:18px}
+  #economics .econ-out{padding:20px 0 6px}
+  .econ-out-top{margin-bottom:12px}
+  .econ-out .big{font-size:40px}
+  .econ-out p{font-size:14.5px;line-height:1.55;margin-top:10px}
+  .plan-tabs-home{margin-bottom:10px;padding:3px}
+  .plan-tab-home{min-height:40px;padding:8px 4px;font-size:13.5px}
+  .price-grid{gap:12px;padding:4px 8vw 14px}
+  .price{padding:20px 18px;border-radius:18px}
+  .price .tier{margin-bottom:12px}
+  .price.featured .tier{margin-bottom:12px;padding:5px 10px}
+  .price .amt{font-size:36px}
+  .price .checks{margin:10px 0 8px;font-size:13px}
+  .price p{min-height:0;font-size:15px;line-height:1.5}
+  .price ul{margin-top:14px;padding-top:14px;gap:7px}
+  .price li{font-size:14.5px;line-height:1.45}
+  .price .btn{margin-top:18px;min-height:46px}
+  .pricing-note{margin-top:12px;font-size:13.5px}
+  .privacy-grid{gap:0}
+  .privacy-card{padding:16px 12px}
+  .privacy-card h3{font-size:16px;line-height:1.2}
+  .privacy-card p{font-size:13.5px;line-height:1.45;margin-top:5px}
+  .faq-q{min-height:52px;padding:14px 2px;font-size:16px;line-height:1.3;gap:14px}
+  .faq-q .chev{width:30px;height:30px;font-size:20px}
+  .faq-a{padding:0 2px 16px;font-size:15px;line-height:1.55}
+  .final-cta{padding:40px 0 36px}
+  .final-cta h2{font-size:30px;line-height:1.08}
+  .final-cta p{font-size:15.5px;line-height:1.55;margin:14px 0 20px}
+  footer{padding:24px 0 18px}
+  .footer-grid{margin-bottom:12px}
+  footer .brand-name{font-size:24px}
+  footer li a{padding:7px 0;font-size:13.5px}
+  .footer-base{padding-top:10px;font-size:12px}
+}
+
+/* Clean SaaS cards, not editorial (Jan 2 2027): product-led panels,
+   soft borders/shadows, clear labels/icons. Cream/white/black kept. */
+.trust-card{background:var(--cream-3);border:1px solid var(--hairline);border-radius:20px;padding:30px;box-shadow:0 1px 2px rgba(22,22,22,.04),0 16px 40px rgba(22,22,22,.07)}
+.trust-grid{gap:12px;margin-top:24px}
+.trust-block{background:var(--paper);border:1px solid var(--hairline);border-radius:16px;padding:20px;box-shadow:0 1px 2px rgba(22,22,22,.04)}
+.trust-block:first-child{padding-left:20px;border-left:1px solid var(--hairline)}
+.rows,.crm-list{display:grid;gap:12px;border-top:0}
+.row-item,.crm-row{background:var(--paper);border:1px solid var(--hairline);border-radius:18px;padding:28px;box-shadow:0 1px 2px rgba(22,22,22,.04),0 12px 32px rgba(22,22,22,.06)}
+#use-cases .row-item{background:var(--cream-3)}
+.row-item .kicker{display:inline-flex;align-items:center;background:var(--cream);border:1px solid var(--hairline);border-radius:999px;padding:6px 11px;color:var(--ink)}
+#how .steps{gap:12px;border:0}
+#how .step{background:var(--paper);border:1px solid var(--hairline);border-radius:18px;padding:28px;box-shadow:0 1px 2px rgba(22,22,22,.04),0 12px 32px rgba(22,22,22,.06)}
+#how .step:first-child{border-left:1px solid var(--hairline);padding-left:28px}
+#how .step .n{background:var(--ink);color:var(--cream);border-color:var(--ink);-webkit-text-fill-color:var(--cream);font-family:var(--sans);font-style:normal;font-weight:700}
+.channels-grid{gap:12px;border:0;border-radius:0;overflow:visible;background:transparent}
+.channel-card{background:var(--cream-3);border:1px solid var(--hairline);border-radius:18px;padding:26px;box-shadow:0 1px 2px rgba(22,22,22,.04),0 12px 32px rgba(22,22,22,.06)}
+.channel-card:first-child{border-left:1px solid var(--hairline)}
+.channel-icon{background:var(--paper);border:1px solid var(--hairline);box-shadow:0 4px 14px rgba(22,22,22,.07)}
+.privacy-grid{gap:12px;border:0}
+.privacy-card{background:var(--paper);border:1px solid var(--hairline);border-radius:18px;padding:26px;box-shadow:0 1px 2px rgba(22,22,22,.04),0 12px 32px rgba(22,22,22,.06)}
+.privacy-card:first-child{border-left:1px solid var(--hairline);padding-left:26px}
+.faq-list{gap:10px;border-top:0}
+.faq-item{background:var(--cream-3);border:1px solid var(--hairline);border-radius:16px;box-shadow:0 1px 2px rgba(22,22,22,.04)}
+.faq-q{padding:18px 20px}
+.faq-a{padding:0 64px 20px 20px}
+footer .brand-name{font-size:28px}
+@media(hover:hover) and (pointer:fine){
+  .row-item:hover,.crm-row:hover,#how .step:hover,.channel-card:hover{background:var(--paper);box-shadow:0 2px 4px rgba(22,22,22,.05),0 18px 44px rgba(22,22,22,.09);transform:translateY(-2px)}
+  #use-cases .row-item:hover,.channel-card:hover{background:var(--cream)}
+}
+@media(max-width:900px){
+  .trust-block,.trust-block:first-child{border:1px solid var(--hairline);padding:18px}
+  #how .step,#how .step:first-child{border:1px solid var(--hairline);padding:24px}
+  .channel-card,.channel-card:nth-child(even){border:1px solid var(--hairline)}
+  .privacy-card,.privacy-card:nth-child(even),.privacy-card:first-child{border:1px solid var(--hairline);padding:22px}
+}
+@media(max-width:640px){
+  .trust-card{padding:18px;border-radius:18px}
+  .trust-grid{gap:10px;margin-top:14px}
+  .trust-block,.trust-block:first-child{padding:14px;border-radius:14px}
+  .rows,.crm-list,#how .steps{gap:10px}
+  .row-item,.crm-row,#how .step,#how .step:first-child{padding:18px;border-radius:16px}
+  .row-item .kicker{padding:5px 9px;font-size:11.5px}
+  .channels-grid,.privacy-grid{gap:10px}
+  .channel-card,.privacy-card,.privacy-card:first-child{padding:16px 14px;border-radius:16px}
+  .faq-list{gap:8px}
+  .faq-item{border-radius:14px}
+  .faq-q{padding:14px 16px}
+  .faq-a{padding:0 16px 16px}
+  footer .brand-name{font-size:22px}
+}
+
+/* Estimator teaser (Jan 2 2027): calculator lives at /estimator. */
+.estimator-teaser{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(240px,.8fr);gap:36px;align-items:center;background:var(--cream-3);border:1px solid var(--hairline);border-radius:20px;padding:36px;box-shadow:0 1px 2px rgba(22,22,22,.04),0 16px 40px rgba(22,22,22,.07)}
+.estimator-teaser .kicker{display:inline-flex;background:var(--paper);border:1px solid var(--hairline);border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:700;color:var(--ink);margin-bottom:16px}
+.estimator-teaser h2{font-size:clamp(30px,3.6vw,44px);line-height:1.06;letter-spacing:-.04em}
+.estimator-teaser p{color:var(--muted);font-size:16.5px;line-height:1.6;margin-top:14px;max-width:560px}
+.estimator-teaser-side{display:flex;flex-direction:column;align-items:stretch;gap:12px;text-align:center}
+.estimator-example{background:var(--paper);border:1px solid var(--hairline);border-radius:16px;padding:20px}
+.estimator-example span,.estimator-example small{display:block;color:var(--muted);font-size:13px;font-weight:650}
+.estimator-example strong{display:block;font-size:44px;line-height:1.05;letter-spacing:-.045em;font-variant-numeric:tabular-nums;margin:6px 0 4px}
+@media(max-width:640px){
+  .estimator-teaser{grid-template-columns:1fr;gap:20px;padding:22px 18px;border-radius:18px}
+  .estimator-teaser h2{font-size:26px}
+  .estimator-teaser p{font-size:15px;margin-top:10px}
+  .estimator-example{padding:16px}
+  .estimator-example strong{font-size:36px}
+}
+
+/* Mobile FAQ dropdowns (Jan 2 2027): all closed, compact tap rows. */
+.faq-q .chev{transition:transform .22s ease}
+.faq-item.open .faq-q .chev{transform:rotate(45deg)}
+@media(max-width:640px){
+  .faq-list{gap:8px}
+  .faq-q{min-height:48px;padding:12px 14px;font-size:15.5px;line-height:1.3;gap:12px}
+  .faq-q .chev{width:28px;height:28px;font-size:19px;flex:none}
+  .faq-a{padding:0 14px 14px;font-size:14.5px;line-height:1.55}
+}
+@media(prefers-reduced-motion:reduce){.faq-q .chev{transition:none}}
 </style>
 </head>
 <body>
@@ -1759,7 +1954,7 @@ footer li a:hover{color:var(--ink);text-decoration:underline;text-underline-offs
     <div class="rows">
       <div class="row-item reveal"><div class="kicker">AI-generated images</div><h3>The product image may be entirely synthetic</h3><p>A torn hoodie, leaking shampoo bottle, broken toy, or ripped dog food bag, generated in an image tool and attached to a ticket.</p></div>
       <div class="row-item reveal"><div class="kicker">AI-edited images</div><h3>The damage may have been digitally added</h3><p>Harder to spot: a real product and room, with a spill or crack added to the photo.</p></div>
-      <div class="row-item reveal"><div class="kicker">Why reviews get hard</div><h3>Agents cannot inspect every photo</h3><p>At ticket volume, no one reads label text letter by letter. Inconsistent calls follow, and honest customers can get caught in them. <a class="u-link" href="#economics">See the cost</a>.</p></div>
+      <div class="row-item reveal"><div class="kicker">Why reviews get hard</div><h3>Agents cannot inspect every photo</h3><p>At ticket volume, no one reads label text letter by letter. Inconsistent calls follow, and honest customers can get caught in them. <a class="u-link" href="/estimator">See the cost</a>.</p></div>
     </div>
   </div>
 </section>
@@ -1884,47 +2079,16 @@ footer li a:hover{color:var(--ink);text-decoration:underline;text-underline-offs
 
 <section id="economics" class="sec-black seam">
   <div class="wrap">
-    <div class="sec-head reveal">
-      <h2>Understand your potential claim exposure.</h2>
-      <p>Estimate how much refund activity could benefit from additional photo review. Use your numbers, not ours.</p>
-    </div>
-    <div class="panel econ reveal">
-      <div class="econ-controls">
-        <div class="slider-row">
-          <div class="lab"><span>Monthly photo-based refund claims</span><span class="val" id="claims-val">200</span></div>
-          <input type="range" id="claims" min="10" max="5000" step="10" value="200" aria-label="Monthly photo-based refund claims">
-          <div class="slider-meta" aria-hidden="true"><span>10</span><span>5,000</span></div>
-        </div>
-        <div class="slider-row">
-          <div class="lab"><span>Average refund value</span><span class="val" id="avg-val">$60</span></div>
-          <input type="range" id="avg" min="5" max="500" step="5" value="60" aria-label="Average refund value">
-          <div class="slider-meta" aria-hidden="true"><span>$5</span><span>$500</span></div>
-        </div>
-        <div class="slider-row">
-          <div class="lab"><span>Flagged for additional review</span><span class="val" id="pct-val">5%</span></div>
-          <input type="range" id="pct" min="1" max="30" step="1" value="5" aria-label="Percentage flagged for additional review">
-          <div class="slider-meta" aria-hidden="true"><span>1%</span><span>30%</span></div>
-        </div>
-        <div class="slider-row">
-          <div class="lab"><span>Of those, independently confirmed as invalid</span><span class="val" id="confirmed-val">50%</span></div>
-          <input type="range" id="confirmed" min="0" max="100" step="5" value="50" aria-label="Percentage independently confirmed as invalid">
-          <div class="slider-meta" aria-hidden="true"><span>0%</span><span>100%</span></div>
-        </div>
+    <div class="estimator-teaser reveal">
+      <div>
+        <div class="kicker">Claim exposure estimator</div>
+        <h2>Understand your potential claim exposure.</h2>
+        <p>Estimate how much refund activity could benefit from additional photo review. Use your numbers, not ours.</p>
       </div>
-      <div class="econ-out">
-        <div class="econ-out-top">
-          <div class="per">Potential refund exposure identified, per month</div>
-          <span class="live-chip"><i aria-hidden="true"></i>Live estimate</span>
-        </div>
-        <div class="big" id="at-risk">$300</div>
-        <div class="econ-rows">
-          <div class="econ-row"><span>Flagged for additional review</span><b id="flagged-count">10 a month</b></div>
-          <div class="econ-row"><span>Independently confirmed as invalid</span><b id="confirmed-count">5 a month</b></div>
-          <div class="econ-row"><span>Nautilus plan</span><b id="plan-cost">Starter, $49 a month</b></div>
-          <div class="econ-row"><span>Exposure net of plan cost</span><b id="net-roi">$251 a month</b></div>
-        </div>
-        <p id="econ-note">About 6.1x the plan cost, using your numbers.</p>
-          <p class="econ-note">An estimate based on your assumptions, editable above. Flagged for review does not mean invalid. This is not guaranteed savings or confirmed fraud.</p>
+      <div class="estimator-teaser-side">
+        <div class="estimator-example"><span>Example</span><strong>$300</strong><small>potential exposure a month</small></div>
+        <a class="btn btn-dark" href="/estimator">Open the estimator</a>
+        <a class="u-link" href="/plans">Compare plans</a>
       </div>
     </div>
   </div>
@@ -1979,8 +2143,11 @@ footer li a:hover{color:var(--ink);text-decoration:underline;text-underline-offs
         <div class="checks"><span data-checks="growth">5,000</span> scans included</div>
         <p>For scanning every claim photo.</p>
         <ul>
-          <li>Everything in Starter</li>
+          <li>Verdict notes inside your help desk tickets</li>
+          <li>Custom reply drafts in your voice</li>
+          <li>API access</li>
           <li>25 team seats</li>
+          <li>Dashboard with your scan history</li>
           <li>Email support</li>
         </ul>
         <button class="btn plan-btn" type="button" data-plan="growth">Start with Growth</button>
@@ -2084,7 +2251,7 @@ footer li a:hover{color:var(--ink);text-decoration:underline;text-underline-offs
       <div><h4>Company</h4><ul>
         <li><a href="/about">About</a></li>
         <li><a href="#problem">The problem</a></li>
-        <li><a href="#economics">The math</a></li>
+        <li><a href="/estimator">Estimator</a></li>
         <li><a href="#faq">FAQ</a></li>
       </ul></div>
       <div><h4>Account</h4><ul>
@@ -2592,44 +2759,6 @@ footer li a:hover{color:var(--ink);text-decoration:underline;text-underline-offs
     });
   }
 
-  /* ---------- economics sliders ---------- */
-  var money = function(n){ return "$" + Math.round(n).toLocaleString("en-US"); };
-  var planPrices = { starter: 49, growth: 149 };
-  var planChecks = { starter: 1000, growth: 5000 };
-  function econ(){
-    var claims = +$("claims").value, avg = +$("avg").value;
-    var pct = +$("pct").value, confirmedPct = +$("confirmed").value;
-    $("claims-val").textContent = claims.toLocaleString("en-US");
-    $("avg-val").textContent = money(avg);
-    $("pct-val").textContent = pct + "%";
-    $("confirmed-val").textContent = confirmedPct + "%";
-    var flagged = claims * pct / 100;
-    var confirmed = flagged * confirmedPct / 100;
-    var monthly = confirmed * avg;
-    var planName = "Free", planCost = 0;
-    if (claims > planChecks.growth) { planName = "Scale"; planCost = null; }
-    else if (claims > planChecks.starter) { planName = "Growth"; planCost = planPrices.growth; }
-    else if (claims > 20) { planName = "Starter"; planCost = planPrices.starter; }
-    var count = function(n){ return (Math.round(n * 10) / 10).toLocaleString("en-US") + " a month"; };
-    $("at-risk").textContent = money(monthly);
-    $("flagged-count").textContent = count(flagged);
-    $("confirmed-count").textContent = count(confirmed);
-    $("plan-cost").textContent = planCost === null
-      ? "Scale, custom" : planName + ", " + money(planCost) + " a month";
-    $("net-roi").textContent = planCost === null
-      ? "Ask us" : money(monthly - planCost) + " a month";
-    $("econ-note").textContent = planCost === null
-      ? "Estimated exposure of about " + money(monthly * 12) + " a year, before Scale pricing."
-      : planCost === 0
-        ? "Estimated exposure of about " + money(monthly * 12) + " a year, on the free plan."
-        : "Estimated exposure is about " + (monthly / planCost).toFixed(1) +
-          "x the plan cost, using your numbers.";
-  }
-  ["claims","avg","pct","confirmed"].forEach(function(id){
-    $(id).addEventListener("input", econ);
-  });
-  econ();
-
   /* ---------- auth link + pricing ---------- */
   var loggedIn = false;
   fetch("/api/auth/me").then(function(r){
@@ -2667,9 +2796,6 @@ footer li a:hover{color:var(--ink);text-decoration:underline;text-underline-offs
         document.querySelectorAll('[data-checks="' + plan + '"]').forEach(function(el){
           el.textContent = cfg.checksLimit.toLocaleString("en-US");
         });
-        planPrices[plan] = dollars;
-        planChecks[plan] = cfg.checksLimit;
-        econ();
       });
     }).catch(function(){});
   document.querySelectorAll(".plan-btn").forEach(function(btn){
@@ -2696,7 +2822,15 @@ footer li a:hover{color:var(--ink);text-decoration:underline;text-underline-offs
   /* ---------- FAQ ---------- */
   document.querySelectorAll(".faq-q").forEach(function(btn){
     btn.addEventListener("click", function(){
-      var item = btn.parentElement; item.classList.toggle("open"); btn.setAttribute("aria-expanded", item.classList.contains("open") ? "true" : "false");
+      var item = btn.parentElement;
+      var willOpen = !item.classList.contains("open");
+      document.querySelectorAll(".faq-item.open").forEach(function(other){
+        other.classList.remove("open");
+        var otherBtn = other.querySelector(".faq-q");
+        if (otherBtn) otherBtn.setAttribute("aria-expanded", "false");
+      });
+      item.classList.toggle("open", willOpen);
+      btn.setAttribute("aria-expanded", willOpen ? "true" : "false");
     });
   });
   /* ---------- header shadow + scroll reveal ---------- */
