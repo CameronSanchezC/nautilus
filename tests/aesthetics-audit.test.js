@@ -32,7 +32,7 @@ test('hero copy is centered and scan report shows a real product visual', () => 
     '.hero h1{max-width:1020px;margin-left:auto;margin-right:auto;text-align:center}',
     '.hero .sub{max-width:840px;margin-left:auto;margin-right:auto;text-align:center}',
     '.console-photo::before{display:none}',
-    '<img src="/assets/black-hoodie-claim-photo.jpg" alt="Customer photo of a black hoodie with loose stitching at the pocket seam"',
+    '<img src="/assets/black-hoodie-concrete-claim-photo-v2.jpg" alt="Customer photo of a black hoodie with loose stitching at the pocket seam on concrete"',
     '.console-photo img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center 58%}',
     '.console-verdict .stamp{color:#FFFFFF;background:#A83232;border-color:#A83232;padding:7px 15px;font-size:13px;box-shadow:0 6px 16px rgba(168,50,50,.28)}',
     '.stamp,.verdict-stamp.edited,.verdict-stamp.generated{background:#A83232;color:#FFFFFF;border-color:#A83232',
@@ -63,7 +63,7 @@ test('legal pages use sans display type and sentence-case labels', () => {
 test('top 4: black hoodie, no Live demo nav, flow order, label floor', () => {
   const html = read('index.html');
   assert.ok(!html.includes('cream hoodie'), 'no cream hoodie copy left');
-  assert.ok(html.includes('og:image:alt" content="Customer claim photo of a black hoodie'));
+  assert.ok(html.includes('og:image:alt" content="Customer claim photo of a black hoodie with loose stitching on concrete'));
   const header = html.slice(html.indexOf('<header>'), html.indexOf('</header>'));
   assert.ok(!header.includes('Live demo'), 'Live demo out of header and mobile menu');
   for (const label of ['How it works', 'Pricing', 'About', 'FAQ', 'Log in', 'Start free']) {
@@ -84,5 +84,20 @@ test('top 4: black hoodie, no Live demo nav, flow order, label floor', () => {
     '.slider-meta{font-size:12.5px;font-weight:600;color:#DED0BB}',
     '.trust-block p,.channel-card p{font-size:15px;color:#5F4E3E}',
     '.footer-base{font-size:14px;color:#DED0BB}',
+  ]) assert.ok(html.includes(rule), rule);
+});
+
+
+test('score hierarchy: one neon-espresso 85, no duplicate pill', () => {
+  const html = read('index.html');
+  assert.ok(!html.includes('console-risk'), 'duplicate pill class gone');
+  assert.ok(!html.includes('Risk 85'), 'duplicate Risk 85 copy gone');
+  assert.ok(html.includes('<span class="vc-risk"><strong>85</strong>risk score / 100</span>'));
+  for (const rule of [
+    '.console-verdict .vc-top{gap:14px}',
+    '.console-verdict .vc-risk{display:inline-flex;align-items:baseline;gap:6px;font-size:14px;line-height:1;color:#5F4E3E}',
+    '.console-verdict .vc-risk strong{font-size:34px;line-height:1;font-weight:700;letter-spacing:-.03em;color:#35291F;margin-right:0;text-shadow:0 0 10px rgba(201,138,74,.38),0 0 22px rgba(118,86,63,.28),0 1px 0 rgba(255,255,255,.65)}',
+    '.console-verdict .stamp{color:#FFFFFF;background:#A83232;border-color:#A83232;padding:7px 15px;font-size:13px;box-shadow:0 6px 16px rgba(168,50,50,.28)}',
+    'black-hoodie-concrete-claim-photo-v2.jpg',
   ]) assert.ok(html.includes(rule), rule);
 });

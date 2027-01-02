@@ -140,7 +140,7 @@ test('section rhythm: pure white grounds, black demo and economics anchors', () 
 test('preview 12 layout: console hero, channels, no stats band', () => {
   for (const text of [
     '20 free scans',
-    'class="console reveal"', 'Illustrative scan report', 'Risk 85',
+    'class="console reveal"', 'Illustrative scan report', '<strong>85</strong>risk score / 100',
     'Photo analysis', 'Product intelligence', 'Claim verification',
     'Reply draft', 'Works where claims land',
     'Nothing changes for customers',

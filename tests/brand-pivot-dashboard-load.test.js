@@ -44,12 +44,10 @@ test('no Try demo CTA; Start scan and demo section stay', () => {
   assert.ok(index.includes('<section id="demo"'));
 });
 
-test('mobile hero photo keeps aspect, Risk pill never wraps', () => {
+test('mobile hero photo keeps aspect, no duplicate Risk pill', () => {
   const index = read('public/index.html');
-  assert.ok(index.includes(
-    '.console-risk{background:var(--black);color:#fff;' +
-    'border-radius:999px;padding:5px 12px;font-weight:700;' +
-    'white-space:nowrap;flex:0 0 auto}'));
+  assert.ok(!index.includes('console-risk'));
+  assert.ok(!index.includes('Risk 85'));
   assert.ok(index.includes('.console-photo{position:relative;width:100%;max-width:100%;min-width:0;min-height:0;aspect-ratio:4/3;'));
   assert.ok(index.includes(
     'width:min(62%,240px);aspect-ratio:1;transform:translate(-50%,-50%)'));

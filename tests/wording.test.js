@@ -85,7 +85,7 @@ test('claim examples span apparel, CPG, toys, and pet', () => {
   // and all four categories named in the problem row.
   for (const text of [
     'Hoodie arrived with a torn seam',
-    'Loose threads cross the pocket seam.',
+    'The pocket seam is pulling apart.',
     'The stitching damage may have been digitally added.',
     'torn hoodie, leaking shampoo bottle, broken toy, ' +
       'or ripped dog food bag',
