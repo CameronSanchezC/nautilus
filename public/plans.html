@@ -204,9 +204,9 @@ thead th.growth-col .btn{background:#F8F2E7;color:#161616;border-color:#F8F2E7}
 /* Mobile pricing slider (Jan 2 2027): tabs + snap swipe, Growth first */
 .plan-dots{display:none}
 @media(max-width:640px){
-  .mobile-plans{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;margin:0 -20px;padding:6px 20px 18px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  .mobile-plans{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;margin:0 -20px;padding:6px 8vw 18px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
   .mobile-plans::-webkit-scrollbar{display:none}
-  .mobile-plan{display:block;flex:0 0 88%;scroll-snap-align:start}
+  .mobile-plan{display:block;flex:0 0 84vw;scroll-snap-align:center}
   .plan-dots{display:flex;justify-content:center;gap:2px;margin-top:2px}
   .plan-dot{appearance:none;border:0;background:transparent;min-width:32px;min-height:32px;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
   .plan-dot::before{content:"";width:8px;height:8px;border-radius:999px;background:#CFC7B4;transition:width .2s ease,background .2s ease}
@@ -235,6 +235,15 @@ thead th.growth-col .btn{background:#F8F2E7;color:#161616;border-color:#F8F2E7}
 footer{background:linear-gradient(180deg,#2F3A24,#232B1B);color:#D9D2C0}
 .footer-base{color:#C9D2B4}
 h1 em,.eyebrow{color:#4C5C36}
+
+/* Much shorter mobile footer (Jan 2 2027): links inline wrapped */
+@media(max-width:640px){
+  footer{padding:22px 0 18px}
+  .footer-in{gap:8px}
+  .footer-links{display:flex;flex-wrap:wrap;gap:0 18px;width:auto}
+  .footer-links a{padding:9px 0;font-size:14px}
+  .footer-base{margin-top:12px;padding-top:12px;gap:4px 14px;font-size:12.5px}
+}
 </style>
 </head>
 <body>
@@ -497,7 +506,8 @@ h1 em,.eyebrow{color:#4C5C36}
     function go(plan, smooth){
       var card = cards.filter(function(c){ return c.getAttribute("data-plan-card") === plan; })[0];
       if (!card) return;
-      track.scrollTo({ left: card.offsetLeft - 20,
+      var tr = track.getBoundingClientRect(), cr = card.getBoundingClientRect();
+      track.scrollTo({ left: track.scrollLeft + (cr.left - tr.left) - (track.clientWidth - card.offsetWidth) / 2,
         behavior: smooth && !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto" });
       setActive(plan);
     }
@@ -517,7 +527,8 @@ h1 em,.eyebrow{color:#4C5C36}
       requestAnimationFrame(function(){
         ticking = false;
         var best = cards[0], bd = 1e9;
-        cards.forEach(function(c){ var d = Math.abs(c.offsetLeft - 20 - track.scrollLeft); if (d < bd) { bd = d; best = c; } });
+        var tc = track.getBoundingClientRect(); tc = tc.left + tc.width / 2;
+        cards.forEach(function(c){ var r = c.getBoundingClientRect(); var d = Math.abs(r.left + r.width / 2 - tc); if (d < bd) { bd = d; best = c; } });
         setActive(best.getAttribute("data-plan-card"));
       });
     }, { passive: true });
