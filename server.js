@@ -438,7 +438,8 @@ function publicUser(user) {
     // Admin alert toggles are separate and only shown to admins.
     ...(isAdmin(user)
       ? { adminNotifications: user.adminNotifications ||
-          { usageEmail: true, failureEmail: true } }
+          { usageEmail: true, failureEmail: true,
+            signupEmail: true, subscriptionEmail: true } }
       : {}),
     createdAt: user.createdAt,
   };
@@ -834,6 +835,37 @@ function queueFailureNotification(args) {
     console.error('[nautilus] failure alert failed:', err.message));
 }
 
+async function notifyAdminEvent(toggle, template, customer, data) {
+  for (const admin of await adminRecipients()) {
+    if (customer && String(admin.id) === String(customer.id)) continue;
+    if (admin.adminNotifications &&
+        admin.adminNotifications[toggle] === false) continue;
+    await sendTemplateEmail(template, admin.email, {
+      ...data, name: admin.name,
+    });
+  }
+}
+
+function queueSignupNotification(user, appUrl) {
+  notifyAdminEvent('signupEmail', 'signupAlertAdmin', user, {
+    customerName: user.name, customerEmail: user.email,
+    company: user.company, planName: planLabel(user.plan), appUrl,
+  }).catch((err) =>
+    console.error('[nautilus] signup alert failed:', err.message));
+}
+
+function queueSubscriptionNotification(user, kind, extra, appUrl) {
+  if (!['subscription_active', 'subscription_updated',
+    'subscription_canceled'].includes(kind)) return;
+  notifyAdminEvent('subscriptionEmail', 'subscriptionAlertAdmin', user, {
+    customerName: user.name, customerEmail: user.email,
+    company: user.company,
+    planName: planLabel(extra.plan || user.plan), kind,
+    amountCents: extra.amountCents, currency: extra.currency, appUrl,
+  }).catch((err) =>
+    console.error('[nautilus] subscription alert failed:', err.message));
+}
+
 // Only server-side failures alert. A bad photo or a bad request is
 // the caller's to fix and must not email anyone.
 const isAlertableFailure = (err) =>
@@ -943,6 +975,7 @@ async function handleSignup(req, res) {
     return sendJson(res, 409, { error: 'An account with that email already exists. Log in instead.' });
   }
   console.log('[nautilus] signup:', email);
+  queueSignupNotification(user, accountOrigin(req));
   const welcome = await sendWelcomeEmail(req, user);
   return startSession(req, res, welcome.user, 201, {
     emailVerification: {
@@ -2116,12 +2149,12 @@ async function handleGetCompanyLogo(req, res) {
 // Notification toggles. Customer and admin sets are separate fields
 // on the same account; each endpoint can only write its own set, so
 // turning off customer alerts never silences admin alerts.
-function parseNotificationToggles(body) {
+function parseNotificationToggles(body, allowed = ['usageEmail', 'failureEmail']) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    return { error: 'Send usageEmail or failureEmail as true or false.' };
+    return { error: 'Send ' + allowed.join(' or ') + ' as true or false.' };
   }
   const fields = {};
-  for (const key of ['usageEmail', 'failureEmail']) {
+  for (const key of allowed) {
     if (!(key in body)) continue;
     if (typeof body[key] !== 'boolean') {
       return { error: key + ' must be true or false.' };
@@ -2129,7 +2162,7 @@ function parseNotificationToggles(body) {
     fields[key] = body[key];
   }
   if (!Object.keys(fields).length) {
-    return { error: 'Send usageEmail or failureEmail as true or false.' };
+    return { error: 'Send ' + allowed.join(' or ') + ' as true or false.' };
   }
   return { fields };
 }
@@ -2204,12 +2237,19 @@ async function handleUpdateReplySettings(req, res) {
 async function handleAdminUpdateNotifications(req, res) {
   const admin = await requireAdmin(req, res);
   if (!admin) return;
-  const { fields, error } = parseNotificationToggles(await readBody(req));
+  const { fields, error } = parseNotificationToggles(await readBody(req),
+    ['usageEmail', 'failureEmail', 'signupEmail', 'subscriptionEmail']);
   if (error) return sendJson(res, 400, { error });
   const adminFields = {};
   if ('usageEmail' in fields) adminFields.adminUsageEmail = fields.usageEmail;
   if ('failureEmail' in fields) {
     adminFields.adminFailureEmail = fields.failureEmail;
+  }
+  if ('signupEmail' in fields) {
+    adminFields.adminSignupEmail = fields.signupEmail;
+  }
+  if ('subscriptionEmail' in fields) {
+    adminFields.adminSubscriptionEmail = fields.subscriptionEmail;
   }
   const updated = await store.updateNotificationSettings(admin.id, adminFields);
   if (!updated) return sendJson(res, 404, { error: 'Account not found.' });
@@ -4871,6 +4911,8 @@ async function sendBillingEmail(req, user, kind, extra = {}, dedupeKey) {
     }
   }
   const plan = extra.plan || user.plan;
+  queueSubscriptionNotification(user, kind,
+    { ...extra, plan }, accountOrigin(req));
   return sendTemplateEmail('billing', user.email, {
     name: user.name,
     kind,
