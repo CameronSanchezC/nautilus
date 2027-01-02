@@ -44,7 +44,8 @@ test('landing mobile menu keeps the removed destinations', () => {
 test('hero is two rows, console below copy, cannot overlap', () => {
   const html = read('public/index.html');
   assert.ok(html.includes('.hero-grid{grid-template-columns:minmax(0,1fr);gap:44px;align-items:start}'));
-  assert.ok(html.includes('.console{min-width:0;width:100%;max-width:920px}'));
+  assert.ok(html.includes('.hero-copy{width:100%;max-width:none}'));
+  assert.ok(html.includes('.console{min-width:0;width:100%;max-width:none}'));
   assert.ok(html.includes('.hero-grid>*{min-width:0}'));
   assert.ok(!html.includes('monospace'), 'no mono label font on landing');
 });
@@ -73,4 +74,25 @@ test('console photo cannot overflow its column on wide tablet', () => {
   assert.ok(!html.includes('.console-photo{min-height:230px'));
   assert.ok(html.includes('.console-photo{position:relative;width:100%;max-width:100%;min-width:0;min-height:0;aspect-ratio:4/3;'));
   assert.ok(html.includes('.console-main>*{min-width:0}'));
+});
+
+test('demo columns are balanced matched cards', () => {
+  const html = read('public/index.html');
+  assert.ok(html.includes('<div class="verdict-col">'));
+  assert.ok(html.includes('#checker .verdict-col{display:flex;flex-direction:column;min-height:100%;'));
+  assert.ok(html.includes('#checker .verdict-box{flex:1;display:flex;flex-direction:column;min-height:0;'));
+  assert.ok(html.includes('#checker .verdict-box .placeholder{flex:1;min-height:330px;padding:0}'));
+});
+
+test('use-case rows are balanced and vertically centered', () => {
+  const html = read('public/index.html');
+  assert.ok(html.includes('.row-item{align-items:center;grid-template-columns:200px minmax(0,1.1fr) minmax(0,1fr);gap:36px;padding:32px 34px}'));
+  assert.ok(html.includes('.row-item .kicker,.row-item p{padding-top:0}'));
+});
+
+test('Available has a glowing live dot', () => {
+  const html = read('public/index.html');
+  assert.ok(html.includes('.soon.live::before{width:8px;height:8px;background:#2E9E63;'));
+  assert.ok(html.includes('animation:availableGlow 2.2s ease-in-out infinite'));
+  assert.strictEqual((html.match(/class="soon live">Available</g) || []).length, 2);
 });
