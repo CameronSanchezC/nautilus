@@ -2757,6 +2757,52 @@ body.settings-open main{height:100%;min-height:0}
         val(p.damageZoom.maxTileScore) + " · strong tiles " +
         val(p.damageZoom.strongTiles) + " · " + ms(p.damageZoom.durationMs) +
         (tiles ? " · " + tiles : "")],
+      ["Claim consistency", val(p.lunaFull.claimConsistency) +
+        (p.lunaFull.claimConsistencyNote ?
+          " · " + p.lunaFull.claimConsistencyNote : "")],
+      ["Scores", "photo " + val(p.lunaFull.imageAuthenticityScore) +
+        " · damage " + val(p.lunaFull.claimRegionScore) +
+        " · evidence " + val(p.lunaFull.evidenceState) +
+        " · indicators " + val(p.lunaFull.manipulationIndicatorCount) +
+        (d.arbitration ? " · " + d.arbitration : "")],
+      ["Uncertain route", val(p.lunaFull.uncertainRoute)],
+      ["Duplicate photo", d.signals && d.signals.duplicate &&
+        d.signals.duplicate.checked ?
+        (d.signals.duplicate.matched ?
+          "matched scan #" + val(d.signals.duplicate.checkId) +
+          " · distance " + val(d.signals.duplicate.distance) :
+          "checked, no match") : "not checked"],
+      ["Metadata", d.signals && d.signals.metadata ?
+        [d.signals.metadata.format,
+         (d.signals.metadata.width && d.signals.metadata.height ?
+           d.signals.metadata.width + "x" + d.signals.metadata.height : null),
+         d.signals.metadata.hasExif ? "EXIF" : null,
+         d.signals.metadata.hasXmp ? "XMP" : null,
+         d.signals.metadata.hasIcc ? "ICC" : null]
+          .filter(Boolean).join(" · ") || "none present" : "unavailable"],
+      ["Engines", d.engines ? "image forensics / product / claim" : "unavailable"],
+      ["Manipulation type", d.engines && d.engines.imageForensics ?
+        (d.engines.imageForensics.manipulationTypes || []).join(", ") : "unavailable"],
+      ["Counter indicators", d.engines && d.engines.imageForensics &&
+        (d.engines.imageForensics.counterIndicators || []).length ?
+        d.engines.imageForensics.counterIndicators.join("; ") : "none saved"],
+      ["Product", d.engines && d.engines.productIntelligence ?
+        [d.engines.productIntelligence.category,
+         d.engines.productIntelligence.material,
+         d.engines.productIntelligence.defectType,
+         d.engines.productIntelligence.component,
+         d.engines.productIntelligence.physicalPlausibility]
+          .filter(Boolean).join(" · ") : "unavailable"],
+      ["Photo quality", d.engines && d.engines.imageQuality ?
+        [d.engines.imageQuality.suitability,
+         d.engines.imageQuality.claimedAreaVisibility,
+         (d.engines.imageQuality.limitations || []).join(", ")]
+          .filter(Boolean).join(" · ") : "unavailable"],
+      ["Reference / multi", d.engines && d.engines.claimVerification ?
+        ((d.engines.claimVerification.referenceComparison || {}).status || "unavailable") +
+        " / " +
+        ((d.engines.claimVerification.multiImageConsistency || {}).status || "unavailable") :
+        "unavailable"],
       ["Before Synth", verdict(d.verdictBeforeSynth)],
       ["Synth", val(p.synth.status) +
         (p.synth.cacheHit ? " · cache hit" : "") +
@@ -2806,9 +2852,24 @@ body.settings-open main{height:100%;min-height:0}
         "Reported <strong>" + esc(uf.label) + "</strong>" +
         (uf.reportedBy ? " by " + esc(uf.reportedBy) : "") +
         (uf.updatedAt ? " on " + esc(date(uf.updatedAt)) : "") + "." +
+        (uf.reasonCode ? "<br>Reason: " + esc(uf.reasonCode) : "") +
         (uf.note ? "<br>" + esc(uf.note) : "") + "</p></div>"
       : "";
     var noteId = scope + "-note-" + c.id;
+    var reasonId = scope + "-reason-" + c.id;
+    var reasonOptions = [["", "Reason (optional)"],
+      ["genuine_damage_flagged", "Genuine damage was flagged"],
+      ["edited_damage_missed", "Edited damage was missed"],
+      ["clean_photo_uncertain", "Clean photo came back uncertain"],
+      ["claim_mismatch", "Photo did not match the claim"],
+      ["text_false_alarm", "Text reading was wrong"],
+      ["poor_photo_quality", "Photo quality was too poor"],
+      ["duplicate_photo", "Duplicate photo"], ["other", "Other"]]
+      .map(function(pair){
+        return '<option value="' + esc(pair[0]) + '"' +
+          (pair[0] === ((feedback && feedback.reasonCode) || "")
+            ? " selected" : "") + ">" + esc(pair[1]) + "</option>";
+      }).join("");
     return '<article class="training-card" data-review-card="' + esc(c.id) + '">' +
       '<div class="training-top"><span class="pill ' + pillClass(c.verdict) + '">' +
         esc(VERDICTS[c.verdict] || c.verdict || "-") + "</span>" +
@@ -2825,6 +2886,10 @@ body.settings-open main{height:100%;min-height:0}
       '<p class="training-claim">' + esc(c.claimContext || "No claim text saved.") + "</p>" +
       (c.summary ? '<p class="training-summary">' + esc(c.summary) + "</p>" : "") +
       evidence + userReport +
+      '<label class="training-meta" for="' + esc(reasonId) +
+        '" style="display:block;margin-top:18px">Feedback reason</label>' +
+      '<select class="training-reason" id="' + esc(reasonId) + '">' +
+        reasonOptions + "</select>" +
       '<label class="training-meta" for="' + esc(noteId) +
         '" style="display:block;margin-top:18px">Reviewer note</label>' +
       '<textarea class="training-note" id="' + esc(noteId) +
@@ -2879,6 +2944,7 @@ body.settings-open main{height:100%;min-height:0}
     var label = button.getAttribute("data-review-label");
     var card = button.closest("[data-review-card]");
     var noteField = card ? card.querySelector(".training-note") : null;
+    var reasonField = card ? card.querySelector(".training-reason") : null;
     var saved = card ? card.querySelector(".training-saved") : null;
     var buttons = card ? card.querySelectorAll("[data-review-label]") : [];
     buttons.forEach(function(b){ b.disabled = true; });
@@ -2886,7 +2952,7 @@ body.settings-open main{height:100%;min-height:0}
     fetch(cfg.api + "/" + encodeURIComponent(id) + "/feedback", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ label: label, note: noteField ? noteField.value : "" })
+      body: JSON.stringify({ label: label, note: noteField ? noteField.value : "", reasonCode: label === "clear" || !reasonField ? "" : reasonField.value })
     }).then(function(r){
       return r.json().then(function(d){ return { ok: r.ok, d: d }; });
     }).then(function(res){

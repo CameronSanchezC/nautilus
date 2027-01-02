@@ -2055,6 +2055,63 @@ body.settings-open main{height:100%;min-height:0}
   // ---------- verdict feedback ----------
   // Correct / wrong (report an error) on your own scans. Saved for
   // the Nautilus team to review in admin Customer feedback. No email is sent.
+
+  var FEEDBACK_REASONS = [
+    ["", "Reason (optional)"],
+    ["genuine_damage_flagged", "Genuine damage was flagged"],
+    ["edited_damage_missed", "Edited damage was missed"],
+    ["clean_photo_uncertain", "Clean photo came back uncertain"],
+    ["claim_mismatch", "Photo did not match the claim"],
+    ["text_false_alarm", "Text reading was wrong"],
+    ["poor_photo_quality", "Photo quality was too poor"],
+    ["duplicate_photo", "Duplicate photo"],
+    ["other", "Other"]
+  ];
+  function reasonOptions(selected){
+    return FEEDBACK_REASONS.map(function(pair){
+      return '<option value="' + esc(pair[0]) + '"' +
+        (pair[0] === (selected || "") ? " selected" : "") + ">" +
+        esc(pair[1]) + "</option>";
+    }).join("");
+  }
+  // Master-spec three engines, kept separate so a disagreement
+  // (authentic photo, unsupported claim) stays visible.
+  function enginesHtml(r){
+    var e = r && r.engines;
+    if (!e) return "";
+    var f = e.imageForensics || {}, pr = e.productIntelligence || {},
+      cv = e.claimVerification || {}, q = e.imageQuality || {};
+    var line = function(label, value){
+      return value == null || value === "" ? "" :
+        "<dt>" + esc(label) + "</dt><dd>" + esc(value) + "</dd>";
+    };
+    var types = (f.manipulationTypes || []).join(", ");
+    var counter = (f.counterIndicators || []).length
+      ? "<p><strong>What supports genuine:</strong></p><ul>" +
+        f.counterIndicators.map(function(x){
+          return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "";
+    return '<div class="kicker">How Nautilus judged it</div>' +
+      "<p><strong>Image forensics</strong></p><dl>" +
+      line("Photo score", f.wholeImageScore == null ? null : f.wholeImageScore + " / 100") +
+      line("Damage score", f.claimRegionScore == null ? null : f.claimRegionScore + " / 100") +
+      line("Manipulation type", types) +
+      line("Indicators", f.manipulationIndicatorCount) + "</dl>" + counter +
+      "<p><strong>Product</strong></p><dl>" +
+      line("Category", pr.category) + line("Material", pr.material) +
+      line("Defect", pr.defectType) + line("Component", pr.component) +
+      line("Physical plausibility", pr.physicalPlausibility) + "</dl>" +
+      "<p><strong>Claim evidence</strong></p><dl>" +
+      line("Claim match", cv.claimConsistency) +
+      line("Note", cv.claimConsistencyNote) +
+      line("Reference photo", cv.referenceComparison &&
+        cv.referenceComparison.status) +
+      line("Multiple photos", cv.multiImageConsistency &&
+        cv.multiImageConsistency.status) + "</dl>" +
+      "<p><strong>Photo quality</strong></p><dl>" +
+      line("Suitability", q.suitability) +
+      line("Claimed area", q.claimedAreaVisibility) +
+      line("Limitations", (q.limitations || []).join(", ")) + "</dl>";
+  }
   function feedbackHtml(c){
     if (!c || c.id == null || c.source === "training") return "";
     var fb = c.feedback || null;
@@ -2066,6 +2123,11 @@ body.settings-open main{height:100%;min-height:0}
       '<p class="fb-q">Was this verdict right?</p>' +
       '<p class="fb-sub">Mark it correct, or report an error if we got it wrong. ' +
       'Your report helps Nautilus get better.</p>' +
+      '<label class="fb-sub" for="feedback-reason-' + esc(c.id) +
+      '">Reason</label>' +
+      '<select class="feedback-reason" id="feedback-reason-' + esc(c.id) +
+      '" aria-label="Feedback reason">' +
+      reasonOptions(fb ? fb.reasonCode : "") + "</select>" +
       '<textarea class="feedback-note" maxlength="2000" ' +
       'aria-label="Optional feedback note" ' +
       'placeholder="Optional note: what should we know?">' +
@@ -2088,6 +2150,7 @@ body.settings-open main{height:100%;min-height:0}
       button.addEventListener("click", function(){
         var label = button.getAttribute("data-user-feedback");
         var noteField = box.querySelector(".feedback-note");
+        var reasonField = box.querySelector(".feedback-reason");
         var status = box.querySelector(".feedback-status");
         var buttons = box.querySelectorAll("[data-user-feedback]");
         buttons.forEach(function(b){ b.disabled = true; });
@@ -2097,7 +2160,8 @@ body.settings-open main{height:100%;min-height:0}
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             label: label,
-            note: label === "clear" || !noteField ? "" : noteField.value
+            note: label === "clear" || !noteField ? "" : noteField.value,
+            reasonCode: label === "clear" || !reasonField ? "" : reasonField.value
           })
         }).then(function(r){
           return r.json().then(function(d){ return { ok: r.ok, d: d }; });
@@ -2190,6 +2254,7 @@ body.settings-open main{height:100%;min-height:0}
         html += '<div class="kicker">Summary</div><p class="drawer-copy">' +
           esc(d.summary) + "</p>";
       }
+      html += enginesHtml(d);
       if (evidence.length || findings.length) {
         html += '<div class="kicker">Evidence</div><ul class="drawer-evidence">' +
           evidence.map(function(e){ return "<li>" + esc(e) + "</li>"; }).join("") +
@@ -3879,6 +3944,7 @@ body.settings-open main{height:100%;min-height:0}
         esc(money(check.estimatedSaved)) +
         " if this claim is stopped.</p>";
     }
+    html += enginesHtml(r);
     if (r.recommendedNextStep) html += "<p><strong>Next step:</strong> " + esc(r.recommendedNextStep) + "</p>";
     if (r.customerReply) {
       html += '<div class="reply-box"><div class="lbl">Reply you can send</div><div class="reply-text">' + esc(r.customerReply) + "</div></div>";
