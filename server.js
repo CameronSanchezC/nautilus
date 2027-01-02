@@ -27,6 +27,9 @@ const { collectSignals, findDuplicate, applyDuplicateSignal,
   ensureCaptureRoute } = require('./lib/signals');
 const { attachEngines, normalizeImageQuality,
   normalizeFeedbackReason } = require('./lib/engines');
+const { genericMarkerEvidence, sanitizeProvenanceText,
+  sanitizeEvidenceList, publicProvenance, publicEngines,
+  publicScanResult } = require('./lib/provenance-display');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -2837,32 +2840,33 @@ function combineProvenance(local, remote) {
   };
 }
 
-// Plain-words evidence for a detected stamp, naming the tool when the
-// stamp does. No jargon: agents read this in a ticket note.
+// Customer evidence for a detected marker is deliberately generic:
+// no vendor, model, or marker technology is named on customer, demo,
+// dashboard, API, or Gorgias surfaces. The full signal stays on the
+// stored result for admin diagnostics only.
 function provenanceBullet(signal) {
-  const s = signal || {};
-  const provider = s.provider ? String(s.provider) : null;
-  if (s.source === 'c2pa') {
-    if (s.edited === true) {
-      return 'AI stamp found in this file: its content credentials say AI tools edited it' +
-        (provider ? ' (' + provider + ')' : '') + '.';
-    }
-    if (s.edited === false) {
-      return 'AI stamp found in this file: its content credentials say AI tools made it' +
-        (provider ? ' (' + provider + ')' : '') + '.';
-    }
-    return 'AI stamp found in this file: content credentials from ' +
-      (provider || 'an AI tool') + ' say AI tools processed it.';
-  }
-  if (s.local) {
-    return 'AI stamp found in this file: hidden file data names ' +
-      (provider || 'an AI image tool') + ', an AI image tool.';
-  }
-  let bullet = 'AI stamp found in this file: OpenAI content credentials ' +
-    'say OpenAI tools processed it.';
-  if (s.model) bullet += ' Model: ' + s.model + '.';
-  if (s.generatedAt) bullet += ' Generated: ' + s.generatedAt + '.';
-  return bullet;
+  return genericMarkerEvidence(signal);
+}
+
+// Scrub source-naming claims the model may invent, whether or not a
+// marker was detected. Detected markers keep only the generic line.
+function scrubSourceClaims(result, detected) {
+  result.summary = sanitizeProvenanceText(result.summary, detected);
+  result.evidenceSignals =
+    sanitizeEvidenceList(result.evidenceSignals, detected);
+  result.counterIndicators = sanitizeEvidenceList(
+    result.counterIndicators, detected, { generic: false });
+  result.areasToZoom = sanitizeEvidenceList(
+    result.areasToZoom, detected, { generic: false });
+  result.claimRegion = sanitizeProvenanceText(
+    result.claimRegion, detected, { generic: false });
+  result.claimConsistencyNote = sanitizeProvenanceText(
+    result.claimConsistencyNote, detected, { generic: false });
+  result.recommendedNextStep = sanitizeProvenanceText(
+    result.recommendedNextStep, detected, { generic: false });
+  result.customerReply = sanitizeProvenanceText(
+    result.customerReply, detected, { generic: false });
+  return result;
 }
 
 // A detected provenance signal overrides a real or uncertain verdict. In a
@@ -2871,17 +2875,24 @@ function provenanceBullet(signal) {
 function applyProvenance(result, provenance, replySettings) {
   if (!provenanceEnabled()) {
     stripStampClaims(result);
+    scrubSourceClaims(result, false);
     result.provenance = disabledProvenance();
     return finishCustomerReply(result, replySettings);
   }
-  if (!provenance) return finishCustomerReply(result, replySettings);
+  if (!provenance) {
+    scrubSourceClaims(result, false);
+    return finishCustomerReply(result, replySettings);
+  }
   result.provenance = provenance;
-  if (!provenance.detected) return finishCustomerReply(result, replySettings);
+  if (!provenance.detected) {
+    scrubSourceClaims(result, false);
+    return finishCustomerReply(result, replySettings);
+  }
   const bullet = provenanceBullet((provenance.signals || [])[0]);
-  const existing = (Array.isArray(result.evidenceSignals) ? result.evidenceSignals : [])
-    .map((e) => String(e || '').trim()).filter(Boolean)
-    .filter((e) => !e.startsWith('AI stamp found in this file') &&
-      !e.startsWith('OpenAI provenance signal detected'));
+  scrubSourceClaims(result, true);
+  const existing = (Array.isArray(result.evidenceSignals)
+    ? result.evidenceSignals : [])
+    .filter((e) => e !== bullet);
   result.evidenceSignals = [bullet, ...existing].slice(0, 4);
   result.riskScore = Math.max(Number(result.riskScore) || 0, 90);
   if (result.verdict === 'likely_real' || result.verdict === 'uncertain') {
@@ -3370,8 +3381,9 @@ async function handleAnalyze(req, res) {
     result,
     source: user ? 'dashboard' : 'demo',
   });
-  const { diagnostics: _diagnostics, ...publicResult } = result;
-  const payload = { ok: true, result: publicResult, check };
+  // Customer/demo boundary: diagnostics stay admin-only and the
+  // provenance source is generic (see lib/provenance-display.js).
+  const payload = { ok: true, result: publicScanResult(result), check };
   if (user) {
     annotateEstimatedSaved(user, [check]);
     if (check.estimatedSaved != null) {
@@ -3918,7 +3930,7 @@ const VERDICT_LABELS = {
 const WEAK_EVIDENCE = /\b(brand name|product (name|description)|packaging|label text|text (is|appears|looks) (clear|normal|readable)|no (visible )?signs? of|consistent with (a )?real)\b/i;
 function evidenceStrength(text) {
   const s = String(text || '');
-  if (/ai stamp found in this file|provenance signal detected/i.test(s)) return 100;
+  if (/verified ai (edit )?marker found/i.test(s)) return 100;
   if (/garbled|mirrored|nonsense text|reversed (text|letters)/i.test(s)) return 90;
   if (/distorted|melted|warped|unnatural|inconsistent|impossible|duplicated|merged/i.test(s)) return 70;
   if (/unreadable/i.test(s)) return 40;
@@ -3926,7 +3938,8 @@ function evidenceStrength(text) {
 }
 function cleanEvidence(result) {
   const candidates = [];
-  for (const raw of Array.isArray(result.evidenceSignals) ? result.evidenceSignals : []) {
+  const detected = Boolean(result.provenance && result.provenance.detected);
+  for (const raw of sanitizeEvidenceList(result.evidenceSignals, detected)) {
     const text = String(raw || '').trim().slice(0, 220);
     if (text && !WEAK_EVIDENCE.test(text)) candidates.push(text);
   }
@@ -3971,8 +3984,13 @@ function apiCheckResponse(result, { check, usage, ticketId, source, user }) {
   if (evidence.length) {
     noteLines.push('', 'Why:', ...evidence.map((e) => '• ' + e));
   }
-  if (result.recommendedNextStep) {
-    noteLines.push('', 'Next: ' + String(result.recommendedNextStep).trim().slice(0, 220));
+  const detected = Boolean(result.provenance && result.provenance.detected);
+  const recommendedAction = sanitizeProvenanceText(
+    result.recommendedNextStep, detected, { generic: false });
+  const customerReply = sanitizeProvenanceText(
+    result.customerReply, detected, { generic: false });
+  if (recommendedAction) {
+    noteLines.push('', 'Next: ' + recommendedAction.slice(0, 220));
   }
   const estimatedSaved = user
     ? estimatedSavedFor(user, result.verdict) : null;
@@ -3981,8 +3999,8 @@ function apiCheckResponse(result, { check, usage, ticketId, source, user }) {
       money(Math.round(estimatedSaved * 100)) +
       ' (your average refund/replacement cost).');
   }
-  if (result.customerReply) {
-    noteLines.push('', 'Reply draft:', String(result.customerReply).trim().slice(0, 1500));
+  if (customerReply) {
+    noteLines.push('', 'Reply draft:', customerReply.slice(0, 1500));
   }
   noteLines.push('', 'Decision support only, not proof.');
   const noteText = noteLines.join('\n');
@@ -3993,15 +4011,16 @@ function apiCheckResponse(result, { check, usage, ticketId, source, user }) {
     verdictLabel: VERDICT_LABELS[result.verdict] || 'Uncertain',
     risk,
     confidence,
-    summary: result.summary || '',
-    provenance: result.provenance || null,
-    engines: result.engines || null,
+    summary: sanitizeProvenanceText(result.summary, detected),
+    provenance: publicProvenance(result.provenance),
+    engines: publicEngines(result.engines, result.provenance),
     manipulationTypes: result.manipulationTypes || [],
-    counterIndicators: result.counterIndicators || [],
+    counterIndicators: sanitizeEvidenceList(
+      result.counterIndicators, detected, { generic: false }),
     imageQuality: result.imageQuality || null,
     evidence,
-    recommendedAction: result.recommendedNextStep || '',
-    customerReply: result.customerReply || '',
+    recommendedAction,
+    customerReply,
     ...(estimatedSaved != null ? { estimatedSaved } : {}),
     noteText,
     tag,
