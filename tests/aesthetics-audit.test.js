@@ -32,8 +32,8 @@ test('hero copy is centered and scan report shows a real product visual', () => 
     '.hero h1{max-width:1020px;margin-left:auto;margin-right:auto;text-align:center}',
     '.hero .sub{max-width:840px;margin-left:auto;margin-right:auto;text-align:center}',
     '.console-photo::before{display:none}',
-    '<img src="/assets/black-hoodie-concrete-claim-photo-v2.jpg" alt="Customer photo of a black hoodie with loose stitching at the pocket seam on concrete"',
-    '.console-photo img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center 58%}',
+    '<img src="/assets/black-hoodie-concrete-claim-photo-v3.jpg" alt="Customer photo of a black hoodie with loose stitching at the pocket seam on concrete"',
+    '.console-photo img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center 55%}',
     '.console-verdict .stamp{color:#FFFFFF;background:#A83232;border-color:#A83232;padding:7px 15px;font-size:13px;box-shadow:0 6px 16px rgba(168,50,50,.28)}',
     '.stamp,.verdict-stamp.edited,.verdict-stamp.generated{background:#A83232;color:#FFFFFF;border-color:#A83232',
   ]) assert.ok(html.includes(rule), rule);
@@ -98,7 +98,7 @@ test('score hierarchy: one neon-espresso 85, no duplicate pill', () => {
     '.console-verdict .vc-risk{display:inline-flex;align-items:baseline;gap:6px;font-size:14px;line-height:1;color:#5F4E3E}',
     '.console-verdict .vc-risk strong{font-size:34px;line-height:1;font-weight:700;letter-spacing:-.03em;color:#35291F;margin-right:0;text-shadow:0 0 10px rgba(201,138,74,.38),0 0 22px rgba(118,86,63,.28),0 1px 0 rgba(255,255,255,.65)}',
     '.console-verdict .stamp{color:#FFFFFF;background:#A83232;border-color:#A83232;padding:7px 15px;font-size:13px;box-shadow:0 6px 16px rgba(168,50,50,.28)}',
-    'black-hoodie-concrete-claim-photo-v2.jpg',
+    'black-hoodie-concrete-claim-photo-v3.jpg',
   ]) assert.ok(html.includes(rule), rule);
 });
 
@@ -107,14 +107,14 @@ test('demo report: cream card, verdict once, separated risk meter', () => {
   for (const rule of [
     '#checker .report-card{flex:1;width:100%;background:linear-gradient(180deg,#F8F2E7,#F4EFE6);color:#35291F;border:1px solid rgba(201,138,74,.55);border-radius:20px;padding:22px;box-shadow:0 0 0 1px rgba(53,41,31,.16),0 0 30px rgba(201,138,74,.24)',
     '#checker .report-card .result-photo img{width:100%;height:230px;max-height:230px;object-fit:contain;background:#EFE7D8}',
-    '#checker .report-card .result-photo figcaption{padding:12px 14px;background:#FFFFFF;color:#5F4E3E;font-size:13px;line-height:1.45}',
+    '#checker .report-card .result-photo figcaption{background:transparent;padding:10px 0 0}',
     '#checker .report-card .result-photo-actions button{border-radius:9px;',
     '.report-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}',
     '#checker .report-card .verdict-stamp{margin:0;padding:8px 14px;border-radius:999px;font-size:13px;line-height:1.2}',
     '#checker .report-card .risk .num{font-size:52px;line-height:.95;font-weight:700;letter-spacing:-.04em;color:#35291F;text-shadow:0 0 10px rgba(201,138,74,.38)',
     '.risk-track{position:relative;height:10px;border-radius:999px;background:linear-gradient(90deg,#D8C7AE,#C98A4A 58%,#A83232)',
     '.risk-scale{display:flex;justify-content:space-between;gap:16px;margin-top:9px;font-size:12.5px;font-weight:600;color:#5F4E3E}',
-    '#checker .report-card .evidence-list li{background:#FFFFFF;border:1px solid #E5D8C5;color:#4A3A2E;',
+    '#checker .report-card .evidence-list li{background:transparent;border:none;border-top:1px solid #E5D8C5;',
     '#checker .report-card .copy-reply{border-radius:9px;',
     "'<article class=\"report-card\" aria-label=\"Scan report: ' + esc(label) + '\">'",
     "'<div class=\"report-top\"><h3 class=\"verdict-stamp ' + stamp + '\">' + esc(label) + '</h3>'",
@@ -122,7 +122,7 @@ test('demo report: cream card, verdict once, separated risk meter', () => {
     '<span>Low risk</span><span>High risk</span>',
     'var card = $("verdict-box").querySelector(".report-card");',
     '(card || $("verdict-box")).prepend(figure);',
-    'black-hoodie-concrete-claim-photo-v2.jpg',
+    'black-hoodie-concrete-claim-photo-v3.jpg',
   ]) assert.ok(html.includes(rule), rule);
   assert.ok(!html.includes("'<div class=\"verdict-label\">' + esc(label)"),
     'demo verdict is not duplicated as pill plus heading');
@@ -157,4 +157,67 @@ test('free scan wording replaces Live demo on public pages', () => {
   assert.ok(read('about.html').includes('<a href="/#demo">Try a free scan</a>'));
   assert.ok(read('plans.html').includes('<a href="/#demo">Try a free scan</a>'));
   assert.ok(read('plans.html').includes('You can try 2 scans a day with a work email.'));
+});
+
+test('use-case and problem rows share one consistent 3-column structure', () => {
+  const html = read('index.html');
+  const rows = [...html.matchAll(/<div class="row-item reveal">([\s\S]*?)<\/div>(?=\s*<div class="row-item|\s*<\/div>)/g)];
+  assert.strictEqual(rows.length, 7, '3 problem rows + 4 use-case rows');
+  for (const [, inner] of rows) {
+    assert.match(inner, /^<div class="kicker">[^<]+<\/div><h3>[^<]+<\/h3><p>[\s\S]+<\/p>$/,
+      'every row is kicker + h3 + p, no mismatched tags: ' + inner.slice(0, 80));
+  }
+  assert.ok(!html.includes('home goods</h3>'), 'Electronics kicker closes with </div>');
+  for (const rule of [
+    '.row-item{align-items:center;grid-template-columns:200px minmax(0,1.1fr) minmax(0,1fr);gap:36px;padding:32px 34px}',
+    '.row-item>*{min-width:0}',
+    '@media(max-width:1180px){.row-item{grid-template-columns:180px minmax(0,1.05fr) minmax(0,1fr);gap:28px;padding:30px 28px}}',
+    '.row-item{grid-template-columns:minmax(0,1fr);gap:10px;padding:26px 22px;align-items:start}',
+  ]) assert.ok(html.includes(rule), rule);
+});
+
+test('scanning state is simple: heading, timer, one bar, no step cards', () => {
+  const html = read('index.html');
+  for (const gone of ['Reading the photo', 'Scanning the words', 'Looking for edits',
+    'Checking consistency', 'scan-steps', 'scan-dot', 'scanPulse']) {
+    assert.ok(!html.includes(gone), gone);
+  }
+  for (const kept of ['Scanning your photo', 'scan-time', 'role="progressbar"',
+    'aria-live="polite"', 'scanning .scan-line',
+    '@media(prefers-reduced-motion:reduce){.scanning .scan-line{animation:none;top:50%}']) {
+    assert.ok(html.includes(kept), kept);
+  }
+});
+
+test('demo nesting flattened: one surface per side, divider rows', () => {
+  const html = read('index.html');
+  for (const rule of [
+    '#demo .panel{background:transparent;border:none;box-shadow:none;padding:0;border-radius:0;overflow:visible}',
+    '#checker .verdict-col{background:transparent;border:none;box-shadow:none;padding:0}',
+    '#checker .verdict-box{background:transparent;border:none;box-shadow:none;padding:0}',
+    '#checker .report-card .result-photo{border:none;border-radius:0;background:transparent;box-shadow:none}',
+    '#checker .report-card .next-step{background:transparent;border:none;border-top:1px solid #E5D8C5;',
+    '#checker .report-card .reply-box{background:transparent;border:none;border-top:1px solid #E5D8C5;',
+    '.checker-card{min-width:0;max-width:100%;background:#F4EFE6;',
+    '#checker .drop{position:relative;',
+  ]) assert.ok(html.includes(rule), rule);
+});
+
+test('Growth card is warm ombre on homepage and plans', () => {
+  const ombre = 'linear-gradient(165deg,#2E2119 0%,#46362A 36%,#76563F 74%,#A97C50 118%)';
+  const html = read('index.html');
+  assert.ok(html.includes('.price.featured{background:' + ombre));
+  assert.ok(html.includes('0 0 34px rgba(201,138,74,.28)'));
+  assert.ok(html.includes('.price.featured .btn{background:#F8F2E7;color:#35291F'));
+  const plans = read('plans.html');
+  assert.ok(plans.includes('thead th.growth-col{background:' + ombre));
+  assert.ok(plans.includes('.mobile-plan.growth{background:' + ombre));
+  assert.ok(plans.includes('.growth-col{background:linear-gradient(180deg,#F1E6D2,#E5D8C5)}'));
+  // Hero scan CTA matches Growth ombre; header Start free stays solid.
+  assert.ok(html.includes('<a class="btn btn-dark hero-scan-cta" href="#demo">Start a free scan</a>'));
+  assert.ok(html.includes('.hero-ctas .btn.hero-scan-cta{background:' + ombre + ';color:#F8F2E7'));
+  assert.ok(html.includes('.hero-ctas .btn.hero-scan-cta:hover:not([disabled]){background:linear-gradient(165deg,#3A2B20'));
+  assert.ok(html.includes('.hero-ctas .btn.hero-scan-cta:focus-visible{outline:3px solid rgba(201,138,74,.75)'));
+  assert.ok(html.includes('.btn-primary,.btn-dark{background:#35291F;color:#F4EFE6;border:1px solid #35291F}'));
+  assert.ok(html.includes('<a class="btn btn-primary" href="/signup">Start free</a>'));
 });

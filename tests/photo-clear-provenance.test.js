@@ -81,7 +81,7 @@ test('landing demo: photo moves to result, upload clears, remove/next', () => {
     'if (selection !== photoSelection) return;',
     'if (selection === photoSelection)',
     'window.matchMedia("(max-width: 900px)")',
-    '"Checking consistency"',
+    'Scanning your photo',
   ]) assert.ok(html.includes(line), line);
   assert.ok(!html.includes('Verifying origin'));
   const success = html.slice(html.indexOf('completeScan(box, function(){'));

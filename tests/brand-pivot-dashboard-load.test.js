@@ -40,7 +40,7 @@ test('no Try demo CTA; Start scan and demo section stay', () => {
   const index = read('public/index.html');
   assert.ok(!index.includes('Try the demo'));
   assert.ok(index.includes(
-    '<a class="btn btn-dark" href="#demo">Start a free scan</a>'));
+    '<a class="btn btn-dark hero-scan-cta" href="#demo">Start a free scan</a>'));
   assert.ok(index.includes('<section id="demo"'));
 });
 
