@@ -26,7 +26,7 @@ test('comparison page is short and shows every plan', () => {
     'Same scanner on every plan. Free is dashboard only, with 20 scans a month.',
     'Limits', 'Every plan', 'Paid plans',
     'Scan report, standard reply draft, and history', '>Scans and billing</h2>',
-    'Everything in Free, plus:', 'Everything in Starter, plus:',
+    'Everything in Free, plus:', 'Everything in Starter:',
     'Everything in Growth, plus:',
     '>Free</div>',
     '>Starter</div>',
@@ -101,8 +101,9 @@ test('comparison page is short and shows every plan', () => {
     'Scale price is based on monthly scan volume, agreed before you start.',
     'Helpdesk integration',
   ]) assert.ok(html.includes(line), line);
-  assert.strictEqual((html.match(/<span>Helpdesk integration<\/span>/g) || []).length, 4,
-    'every mobile card uses the exact Helpdesk integration label');
+  assert.strictEqual((html.match(/<span>Helpdesk integration<\/span>/g) || []).length, 3,
+    'mobile cards use the Helpdesk integration label, Growth spells out verdict notes');
+  assert.ok(html.includes('<span>Help desk verdict notes</span>'));
   for (const gone of ['Most popular', 'Recommended', 'Enterprise']) {
     assert.ok(!html.includes(gone), gone);
   }

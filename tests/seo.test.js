@@ -17,6 +17,7 @@ const read = (name) =>
 const PUBLIC_PAGES = {
   'index.html': 'https://nautiluscx.com/',
   'plans.html': 'https://nautiluscx.com/plans',
+  'estimator.html': 'https://nautiluscx.com/estimator',
   'about.html': 'https://nautiluscx.com/about',
   'privacy.html': 'https://nautiluscx.com/privacy',
   'terms.html': 'https://nautiluscx.com/terms',

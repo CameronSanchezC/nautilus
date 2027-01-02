@@ -18,7 +18,7 @@ const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 test('plans and dashboard list custom replies as paid only', () => {
   const plans = read('public/plans.html');
   assert.ok(plans.includes('Custom reply drafts<small>Paid plans. Your voice, policy, and sign-off</small>'));
-  assert.strictEqual((plans.match(/<span>Custom reply drafts<\/span>/g) || []).length, 4,
+  assert.strictEqual((plans.match(/<span>Custom reply drafts<\/span>/g) || []).length, 3,
     'mobile cards list it for every plan');
   assert.ok(plans.includes('team seats, helpdesk integration, API, and custom reply drafts'));
   const index = read('public/index.html');

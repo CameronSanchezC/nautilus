@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const read = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
 const html = read('public/index.html');
+const estimator = read('public/estimator.html');
 const dash = read('public/dashboard.html');
 
 test('hero: category, plain subhead, free scan + demo, supporting line', () => {
@@ -54,8 +55,9 @@ test('terminology: no accusatory or guaranteed claims', () => {
     '100% accurate', 'Named processors']) {
     assert.ok(!html.includes(gone), gone);
   }
+  assert.ok(estimator.includes('not guaranteed savings or confirmed fraud'));
   for (const kept of ['Flagged for review', 'Evidence, not proof',
-    'not guaranteed savings or confirmed fraud', 'Decision support',
+    'Decision support',
     'never means fraud confirmed']) {
     assert.ok(html.includes(kept), kept);
   }

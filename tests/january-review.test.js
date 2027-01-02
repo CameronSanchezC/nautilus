@@ -9,6 +9,7 @@ const path = require('path');
 const read = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
 const html = read('public/index.html');
 const plans = read('public/plans.html');
+const estimator = read('public/estimator.html');
 const stripe = read('lib/stripe.js');
 
 test('positioning: for e-commerce brands, hook kept', () => {
@@ -60,7 +61,7 @@ test('risk score explained wherever 85 or a score appears', () => {
 
 test('ROI calculator speaks exposure, not stopped refunds', () => {
   for (const text of [
-    'Understand your potential claim exposure.',
+    'Understand your potential <em>claim exposure.</em>',
     'Estimate how much refund activity could benefit from additional photo review.',
     'Monthly photo-based refund claims',
     'Average refund value',
@@ -73,9 +74,9 @@ test('ROI calculator speaks exposure, not stopped refunds', () => {
     // Defaults unchanged: 200 x 5% x 50% x $60 = $300, Starter $49.
     '<div class="big" id="at-risk">$300</div>',
     'Starter, $49 a month', '$251 a month',
-  ]) assert.ok(html.includes(text), text);
+  ]) assert.ok(estimator.includes(text), text);
   for (const gone of ['Estimated refunds avoided', 'Run your own numbers',
-    'refunds you could stop']) assert.ok(!html.includes(gone), gone);
+    'refunds you could stop']) assert.ok(!estimator.includes(gone), gone);
 });
 
 test('free vs demo and replies consistent across surfaces', () => {

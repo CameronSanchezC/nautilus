@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const read = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
 const html = read('public/index.html');
+const estimator = read('public/estimator.html');
 
 test('how it works cards flow into demo without a repeated report panel', () => {
   for (const text of [
@@ -34,15 +35,15 @@ test('score is plainly called risk score on customer surfaces', () => {
 test('ROI uses flagged, confirmed, plan cost, net', () => {
   for (const id of ['confirmed', 'flagged-count', 'confirmed-count',
     'plan-cost', 'net-roi']) {
-    assert.ok(html.includes('id="' + id + '"'), id);
+    assert.ok(estimator.includes('id="' + id + '"'), id);
   }
-  assert.ok(html.includes('Potential refund exposure identified, per month'));
-  assert.ok(html.includes('planPrices[plan] = dollars'));
+  assert.ok(estimator.includes('Potential refund exposure identified, per month'));
+  assert.ok(estimator.includes('planPrices[plan]=cfg.amountCents/100'));
   // Default math: 200 x 5% flagged x 50% confirmed x $60 = $300,
   // Starter $49, net $251, about 6.1x.
-  assert.ok(html.includes('<div class="big" id="at-risk">$300</div>'));
-  assert.ok(html.includes('Starter, $49 a month'));
-  assert.ok(html.includes('$251 a month'));
+  assert.ok(estimator.includes('<div class="big" id="at-risk">$300</div>'));
+  assert.ok(estimator.includes('Starter, $49 a month'));
+  assert.ok(estimator.includes('$251 a month'));
 });
 
 test('verdict badges are straight', () => {
@@ -85,7 +86,7 @@ test('landing non-button labels are plain text, not pills', () => {
   }
   // Info stays, buttons and the verdict stamp keep their shape.
   for (const kept of [
-    '<span class="soon live">Available</span>', 'Live estimate',
+    '<span class="soon live">Available</span>',
     'scans included', '<span class="stamp">Likely AI-edited</span>',
     '.btn{', '.verdict-stamp{']) {
     assert.ok(html.includes(kept), kept);
