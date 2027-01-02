@@ -765,12 +765,18 @@ Not yet verified against a live Gorgias account.
   per rolling 24 hours.
 - Landing visitor analytics are first-party and aggregate: homepage
   pageviews plus daily unique visitors in Admin > Analytics (today,
-  last 7 days, last 30 days; UTC). A rotating daily HMAC dedupes
-  uniques; raw IP/browser data, referrers, query strings, cookies,
-  and client IDs are not stored. Hashes are pruned after the day
-  boundary and only daily totals remain. Bots, prefetches, preview,
-  DNT, and Global Privacy Control requests are not counted.
-  Multi-day uniques sum each day's uniques (no cross-day tracking).
+  last 7 days, last 30 days; UTC), with separate last-30-day totals
+  by country, state/region, city, and referrer domain. Geo comes
+  from hosting-edge headers (`cf-ipcountry`, `cf-region-code`,
+  `cf-ipcity`, and equivalents) when present, otherwise "Unknown";
+  no IP lookup is performed. A rotating daily HMAC dedupes uniques;
+  raw IP/browser data, full referrer URLs, paths, query strings,
+  cookies, and client IDs are not stored, and dimensions are never
+  cross-tabulated per visitor. Hashes are pruned after the day
+  boundary; dimension totals are pruned after 90 days. Bots,
+  prefetches, preview, DNT, and Global Privacy Control requests are
+  not counted. Multi-day uniques sum each day's uniques (no
+  cross-day tracking).
 - `POST /api/analyze` `{ email, imageBase64, mimeType, claimContext }`:
   anonymous callers need an unlocked email; logged-in callers use their
   session. Calls the OpenAI Chat Completions vision API and returns structured
