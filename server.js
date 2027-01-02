@@ -19,7 +19,12 @@ const { readLocalProvenance } = require('./lib/c2pa');
 const { TEXT_AUDIT_PROMPT, prepareImage, makeQuadrantCrops, normalizeFinding, mergeTextAudit, applyTextGuardrail, badTextFindings } = require('./lib/text-audit');
 const { DAMAGE_ZOOM_PROMPT, makeDamageTiles, normalizeDamageZoom, applyDamageZoom } = require('./lib/damage-zoom');
 const { normalizeScanScores, arbitrateScanResult } = require('./lib/scan-scores');
-const { FULL_FRAME_PROMPT } = require('./lib/prompts');
+const { FULL_FRAME_PROMPT, buildFullFramePrompt,
+  buildDamageZoomPrompt } = require('./lib/prompts');
+const { routeClaim, normalizeRouting, taxonomyKey } =
+  require('./lib/taxonomy');
+const { collectSignals, findDuplicate, applyDuplicateSignal,
+  ensureCaptureRoute } = require('./lib/signals');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -2612,7 +2617,7 @@ async function runDamageZoomPass({ apiKey, baseUrl, model, tiles, claimContext }
   const zoom = await callChatJson({
     apiKey, baseUrl, model, maxCompletionTokens: 1600,
     messages: [
-      { role: 'system', content: DAMAGE_ZOOM_PROMPT },
+      { role: 'system', content: buildDamageZoomPrompt(claimContext) },
       { role: 'user', content },
     ],
   });
@@ -2914,6 +2919,9 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
     diagnostics.durationMs = Date.now() - scanStartedAt;
     diagnostics.verdictBeforeSynth = verdictBeforeSynth || diagnostics.verdictBeforeSynth;
     result.diagnostics = diagnostics;
+    // Claim consistency + uncertain capture route ride on the result
+    // itself (customer-visible), mirrored in diagnostics below.
+    ensureCaptureRoute(result);
     return result;
   };
   const baseUrl = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
@@ -2924,8 +2932,22 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
   // found no AI, so the original buffer is kept for that final call.
   let originalBuffer = null;
   let localProvenance = null;
+  // No-spend signals on the ORIGINAL bytes, even while provenance
+  // is off for the Astra test: perceptual + exact hash and
+  // presence-only metadata diagnostics. Hash only is kept; the
+  // photo itself is never stored. Fail-soft.
+  try {
+    const signalBuffer = Buffer.from(String(imageBase64 || ''), 'base64');
+    diagnostics.signals = await collectSignals(signalBuffer, mimeType);
+    if (provenanceEnabled()) originalBuffer = signalBuffer;
+  } catch (err) {
+    console.error('[nautilus] signal collect failed, ignoring:', err.message);
+    diagnostics.signals = null;
+  }
   if (provenanceEnabled()) {
-    originalBuffer = Buffer.from(String(imageBase64 || ''), 'base64');
+    if (!originalBuffer) {
+      originalBuffer = Buffer.from(String(imageBase64 || ''), 'base64');
+    }
     if (localProvenanceEnabled()) {
       const localStarted = Date.now();
       localProvenance = readLocalProvenance(originalBuffer);
@@ -3037,10 +3059,12 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
     cropError = err;
   }
 
+  const claimRoute = routeClaim(claimContext);
+  diagnostics.routing = claimRoute;
   const pass1 = callChatJson({
     apiKey, baseUrl, model, maxCompletionTokens: 2400,
     messages: [
-      { role: 'system', content: SYSTEM_PROMPT },
+      { role: 'system', content: buildFullFramePrompt(claimContext) },
       {
         role: 'user',
         content: [
@@ -3122,6 +3146,9 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
       ? Math.round(pass1Settled.value.manipulationIndicatorCount) : null,
     claimConsistency: pass1Settled.status === 'fulfilled'
       ? String(pass1Settled.value.claimConsistency || '') || null : null,
+    claimConsistencyNote: pass1Settled.status === 'fulfilled'
+      ? String(pass1Settled.value.claimConsistencyNote || '')
+        .slice(0, 300) || null : null,
     uncertainRoute: pass1Settled.status === 'fulfilled'
       ? String(pass1Settled.value.uncertainRoute || '') || null : null,
     damageLocation: pass1Settled.status === 'fulfilled' &&
@@ -3163,6 +3190,8 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
         recommendedNextStep: 'Ask the customer for another photo of the item and packaging before deciding.',
         customerReply: STANDARD_REPLY,
       };
+      synthesized.routing = claimRoute;
+      diagnostics.taxonomyKey = taxonomyKey(claimRoute);
       normalizeScanScores(synthesized);
       const merged = auditFindings
         ? mergeTextAudit(synthesized, auditFindings)
@@ -3179,6 +3208,9 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
   }
 
   const result = normalizeScanScores(pass1Settled.value);
+  result.routing = normalizeRouting(result.routing, claimRoute);
+  diagnostics.routing = result.routing;
+  diagnostics.taxonomyKey = taxonomyKey(result.routing);
   if (!['likely_real', 'likely_ai_generated', 'likely_ai_edited', 'uncertain'].includes(result.verdict)) {
     result.verdict = 'uncertain';
   }
@@ -3192,6 +3224,31 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
   guarded.overallScore = Math.max(guarded.overallScore || 0, guarded.riskScore || 0);
   guarded.riskScore = guarded.overallScore;
   return finishDiagnostics(guarded);
+}
+
+// Duplicate-photo signal for customer scans only. Admin/training
+// benchmark retests and anonymous demo scans are deliberately not
+// duplicate-checked, so retesting the same photo cannot contaminate
+// benchmark verdicts. Same account/team hashes only; fail-soft.
+async function applyDuplicateForUser(user, result, claimContext, ticketId) {
+  try {
+    const hash = result && result.diagnostics &&
+      result.diagnostics.signals
+      ? result.diagnostics.signals.perceptualHash : null;
+    if (!user || !hash || !store.listPhotoHashCandidates) return result;
+    const candidates = await store.listPhotoHashCandidates(user.id, 500);
+    // Same claim/ticket rescan is a retry, not reuse. Only a match
+    // under a different claim or ticket is a fraud signal.
+    const claim = String(claimContext || '').trim().toLowerCase();
+    const ticket = String(ticketId || '').trim();
+    const reuse = candidates.filter((c) =>
+      String(c.claimContext || '').trim().toLowerCase() !== claim ||
+      (ticket && String(c.ticketId || '').trim() !== ticket));
+    return applyDuplicateSignal(result, findDuplicate(hash, reuse));
+  } catch (err) {
+    console.error('[nautilus] duplicate check failed, ignoring:', err.message);
+    return result;
+  }
 }
 
 async function handleAnalyze(req, res) {
@@ -3274,6 +3331,7 @@ async function handleAnalyze(req, res) {
     return sendJson(res, err.status || 502,
       demoCap ? { error: message, demo: demoCap } : { error: message });
   }
+  if (user) await applyDuplicateForUser(user, result, claimContext);
   console.log('[nautilus] analyze:', email, result.verdict, result.riskScore);
   const check = await store.addCheck({
     userId: user ? user.id : null,
@@ -4258,6 +4316,7 @@ async function executeApiCheck(job) {
     company: accountOf(user).company,
   });
   if (attachmentKey) result.gorgiasAttachmentKey = attachmentKey;
+  await applyDuplicateForUser(user, result, input.claim, input.ticketId);
   const check = await store.addCheck({
     userId: user.id,
     email: user.email,
