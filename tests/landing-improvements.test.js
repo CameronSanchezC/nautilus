@@ -31,7 +31,7 @@ test('ROI uses flagged, confirmed, plan cost, net', () => {
     'plan-cost', 'net-roi']) {
     assert.ok(html.includes('id="' + id + '"'), id);
   }
-  assert.ok(html.includes('Estimated refunds you could stop'));
+  assert.ok(html.includes('Estimated refunds avoided after review'));
   assert.ok(html.includes('planPrices[plan] = dollars'));
   // Default math: 200 x 5% flagged x 50% confirmed x $60 = $300,
   // Starter $49, net $251, about 6.1x.
@@ -54,7 +54,7 @@ test('privacy has its own section before FAQ', () => {
     html.indexOf('id="faq"'));
   for (const text of ['Scanned. Not kept.',
     'No photos stored', 'Only damage claims',
-    'Evidence, not proof', 'Named processors',
+    'Evidence, not proof', 'One AI provider', 'Decision support',
     'href="/privacy"']) assert.ok(privacy.includes(text), text);
   assert.ok(html.includes('<h2>Straight answers.</h2>'));
   assert.ok(!html.includes('\u2014'));
@@ -91,7 +91,7 @@ test('landing non-button labels are plain text, not pills', () => {
 test('how-it-works white, economics black anchor, copy preserved', () => {
   assert.ok(html.includes('<section id="how" class="sec-off seam">'));
   assert.ok(html.includes('<h2>We show our work. Then you decide.</h2>'));
-  assert.ok(html.includes('<p>Three scans. One clear verdict.</p>'));
+  assert.ok(html.includes('<p>Submit a photo, review the evidence, make the call.</p>'));
   const start = html.indexOf('.sec-off{');
   assert.notStrictEqual(start, -1);
   assert.ok(html.includes('<section id="economics" class="sec-black seam">'));
@@ -139,7 +139,7 @@ test('section rhythm: white and off-white, black demo and economics anchors', ()
 test('preview 12 layout: announce, console hero, channels, coffee stats band', () => {
   for (const text of [
     'class="announce"', '20 free scans', 'Photos not kept',
-    'class="console reveal"', 'Example claim', 'Risk 85',
+    'class="console reveal"', 'Illustrative example claim', 'Risk 85',
     'Image forensics', 'Product intelligence', 'Claim verification',
     'Suggested reply', 'Works where claims land',
     'No new portal for customers', 'class="stats-band seam"',

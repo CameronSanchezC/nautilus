@@ -1,5 +1,5 @@
 // Wording tests. Run: node --test tests/wording.test.js
-// E-commerce fraud protection wording in hero, a section, and footer.
+// Visual claim verification wording in hero, a section, and footer.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -8,19 +8,19 @@ const path = require('path');
 const html = fs.readFileSync(
   path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
 
-test('hero eyebrow says e-commerce fraud protection', () => {
+test('hero eyebrow says visual claim verification', () => {
   assert.ok(html.includes(
-    '<div class="eyebrow">E-commerce fraud protection</div>'));
+    '<div class="eyebrow">Visual claim verification for e-commerce</div>'));
 });
 
 test('marketing says verify, product wording stays scan', () => {
   for (const text of [
-    'content="Verify damage photos before you refund. ' +
-      'Nautilus scans them for AI fakes and edits',
-    '<p class="sub">Verify damage photos before you refund. ' +
-      'Nautilus scans each one for AI fakes and edits',
+    'content="Visual claim verification for e-commerce. ' +
+      'Nautilus analyzes customer damage photos',
+    '<p class="sub">Nautilus helps e-commerce support teams analyze ' +
+      'customer-submitted product photos',
     '<h2>Verify damage photos <em>before</em> you refund.</h2>',
-    'Run a free scan', 'Scan this photo', '20 scans included',
+    'Start a free scan', 'Scan this photo', '20 scans included',
   ]) assert.ok(html.includes(text), text);
   for (const gone of [
     'Checking\\u2026', 'Customer photo to check', 'Ready to check',
@@ -29,16 +29,16 @@ test('marketing says verify, product wording stays scan', () => {
 });
 
 test('how it works intro is short, no repeated show-work line', () => {
-  assert.ok(html.includes('Three scans. One clear verdict.'));
+  assert.ok(html.includes('Submit a photo, review the evidence, make the call.'));
   assert.ok(!html.includes('shows its work'));
   assert.ok(!html.includes('We show our work, then you decide'));
 });
 
 test('footer tagline is short, copyright keeps category', () => {
   assert.ok(html.includes(
-    '<p>Spot fake damage photos before refunding. Evidence, not proof.</p>'));
+    '<p>Visual claim verification for e-commerce. Evidence, not proof.</p>'));
   assert.ok(html.includes(
-    '&copy; 2026 Nautilus. Nautilus™ is our trademark. E-commerce fraud protection.'));
+    '&copy; 2026 Nautilus. Nautilus™ is our trademark. Visual claim verification for e-commerce.'));
 });
 
 test('damage-only line in Gorgias section and FAQ', () => {
@@ -259,7 +259,7 @@ test('landing has no numbered section eyebrow pills', () => {
   }
   // Headings and functional pills stay.
   for (const kept of [
-    '<h2>Photos used to prove it. Now anyone can fake one.</h2>',
+    '<h2>Photos used to settle it. Now they need a second look.</h2>',
     '<h2>We show our work. Then you decide.</h2>',
     '<h2>Pricing</h2>',
     '<h2>Scanned. Not kept.</h2>',
