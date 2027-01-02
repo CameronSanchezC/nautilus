@@ -6466,6 +6466,7 @@ const PAGES = {
   '/magic-login': 'magic-login.html',
   '/two-factor-setup': 'two-factor-setup.html',
   '/plans': 'plans.html',
+  '/about': 'about.html',
   '/compare': 'plans.html',
   '/terms': 'terms.html',
   '/privacy': 'privacy.html',
