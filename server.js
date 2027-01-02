@@ -30,6 +30,8 @@ const { attachEngines, normalizeImageQuality,
 const { genericMarkerEvidence, sanitizeProvenanceText,
   sanitizeEvidenceList, publicProvenance, publicEngines,
   publicScanResult } = require('./lib/provenance-display');
+const chatbot = require('./lib/chatbot');
+const visitorAnalytics = require('./lib/visitor-analytics');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -97,6 +99,17 @@ const DEMO_EMAIL_GLOBAL_DAILY_LIMIT =
 const DEMO_WINDOW_MS = 24 * 60 * 60 * 1000;
 const LOGIN_LIMIT = 10; // per email+IP per 15 minutes
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+// Landing chatbot abuse caps. Deterministic answers are free; the
+// model fallback is separately capped per visitor and globally per
+// rolling day, persisted like the demo caps so deploys do not reset
+// spend protection.
+const CHATBOT_MESSAGE_LIMIT = positiveIntEnv('CHATBOT_MESSAGE_LIMIT', 30);
+const CHATBOT_AI_DAILY_LIMIT = positiveIntEnv('CHATBOT_AI_DAILY_LIMIT', 5);
+const CHATBOT_AI_GLOBAL_DAILY_LIMIT =
+  positiveIntEnv('CHATBOT_AI_GLOBAL_DAILY_LIMIT', 100);
+const CHATBOT_LEAD_DAILY_LIMIT = positiveIntEnv('CHATBOT_LEAD_DAILY_LIMIT', 2);
+const CHATBOT_LEAD_GLOBAL_DAILY_LIMIT =
+  positiveIntEnv('CHATBOT_LEAD_GLOBAL_DAILY_LIMIT', 50);
 
 const store = createStore();
 const emailService = emailLib.createEmailService();
@@ -610,11 +623,12 @@ async function recordEmailLog(entry) {
 }
 
 async function sendEmailContent({
-  template, templateId = '', to, content, subjectPrefix = '',
+  template, templateId = '', to, content, subjectPrefix = '', replyTo = '',
 }) {
   const subject = subjectPrefix + content.subject;
   const result = await emailService.send({
     template, to, subject, text: content.text, html: content.html,
+    ...(replyTo ? { replyTo } : {}),
   });
   const log = await recordEmailLog({
     template,
@@ -916,6 +930,149 @@ async function handleWaitlist(req, res) {
   });
   console.log('[nautilus] waitlist', alreadyKnown ? 'update:' : 'signup:', email);
   sendJson(res, 200, { ok: true, alreadyKnown });
+}
+
+
+// ---------- landing chatbot ----------
+// Public, anonymous, and deliberately narrow: published product
+// facts first, a capped model fallback second, support email last.
+// No photos are accepted here and chat text is not stored.
+async function handleChatbot(req, res) {
+  const body = await readBody(req);
+  if (String(body.website || '').trim()) {
+    return sendJson(res, 200, { ok: true, ...chatbot.fallbackAnswer(),
+      suggestions: chatbot.SUGGESTIONS });
+  }
+  const message = chatbot.cleanText(body.message,
+    chatbot.MAX_MESSAGE_CHARS + 1);
+  if (!message) {
+    return sendJson(res, 400, { error: 'Ask a question to get started.' });
+  }
+  if (message.length > chatbot.MAX_MESSAGE_CHARS) {
+    return sendJson(res, 400, {
+      error: 'Keep it under ' + chatbot.MAX_MESSAGE_CHARS +
+        ' characters, or email ' + chatbot.SUPPORT_EMAIL + '.',
+    });
+  }
+  const ip = clientIp(req) || 'unknown';
+  if (rateLimited('chatbot|' + ip, CHATBOT_MESSAGE_LIMIT,
+      ANALYZE_WINDOW_MS)) {
+    return sendJson(res, 429, {
+      error: 'That is a lot of questions for now. Email ' +
+        chatbot.SUPPORT_EMAIL + ' and a person can help.',
+      code: 'chatbot_rate_limited',
+    });
+  }
+  const pricing = await stripe.getPricing(store).catch(() => null);
+  const direct = chatbot.deterministicAnswer(message, pricing);
+  if (direct) {
+    return sendJson(res, 200, { ok: true, ...direct,
+      suggestions: chatbot.SUGGESTIONS });
+  }
+  if (!chatbot.isRelevant(message) || !process.env.OPENAI_API_KEY) {
+    return sendJson(res, 200, { ok: true, ...chatbot.fallbackAnswer(),
+      suggestions: chatbot.SUGGESTIONS });
+  }
+  const cap = await store.consumeDemoCap({
+    namespace: 'chatbot-ai',
+    personalKey: ip,
+    personalLimit: CHATBOT_AI_DAILY_LIMIT,
+    globalLimit: CHATBOT_AI_GLOBAL_DAILY_LIMIT,
+    windowMs: DEMO_WINDOW_MS,
+  }).catch(() => ({ block: 'global' }));
+  if (cap.block) {
+    return sendJson(res, 200, { ok: true, ...chatbot.fallbackAnswer(),
+      suggestions: chatbot.SUGGESTIONS });
+  }
+  const modeled = await chatbot.modelAnswer({
+    message,
+    history: body.history,
+    pricing,
+    apiKey: process.env.OPENAI_API_KEY,
+    baseUrl: (process.env.OPENAI_BASE_URL ||
+      'https://api.openai.com/v1').replace(/\/$/, ''),
+    fetchImpl: fetch,
+  });
+  return sendJson(res, 200, {
+    ok: true,
+    ...(modeled || chatbot.fallbackAnswer()),
+    suggestions: chatbot.SUGGESTIONS,
+  });
+}
+
+const escapeChatHtml = (value) => String(value || '')
+  .replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[c]));
+
+// Optional lead capture from the widget. Stored with the existing
+// waitlist leads (source: chatbot) and emailed to support with the
+// visitor as reply-to. The chat transcript is not stored; only the
+// note the visitor writes in the lead form is sent.
+async function handleChatbotLead(req, res) {
+  const body = await readBody(req);
+  if (String(body.website || '').trim()) {
+    return sendJson(res, 200, { ok: true, alreadyKnown: false });
+  }
+  const email = normEmail(body.email);
+  const name = chatbot.cleanText(body.name, 120);
+  const company = chatbot.cleanText(body.company, 120);
+  const note = chatbot.cleanText(body.note, 800);
+  if (!EMAIL_RE.test(email)) {
+    return sendJson(res, 400, { error: 'Enter a valid work email.' });
+  }
+  if (isPersonalEmail(email)) {
+    return sendJson(res, 400,
+      { error: WORK_EMAIL_ERROR, code: 'work_email_required' });
+  }
+  const ip = clientIp(req) || 'unknown';
+  if (rateLimited('chatbot-lead-ip|' + ip, 5, ANALYZE_WINDOW_MS)) {
+    return sendJson(res, 429, {
+      error: 'Too many tries for now. Email ' + chatbot.SUPPORT_EMAIL +
+        ' instead.',
+      code: 'chatbot_lead_rate_limited',
+    });
+  }
+  const cap = await store.consumeDemoCap({
+    namespace: 'chatbot-lead',
+    personalKey: email,
+    personalLimit: CHATBOT_LEAD_DAILY_LIMIT,
+    globalLimit: CHATBOT_LEAD_GLOBAL_DAILY_LIMIT,
+    windowMs: DEMO_WINDOW_MS,
+  }).catch(() => ({ block: 'global' }));
+  if (cap.block) {
+    return sendJson(res, 429, {
+      error: 'We already have that email for today. Email ' +
+        chatbot.SUPPORT_EMAIL + ' if you need us sooner.',
+      code: 'chatbot_lead_limit_reached',
+    });
+  }
+  const alreadyKnown = await store.upsertWaitlist({
+    email, name, company, teamSize: '', crm: '', source: 'chatbot',
+  });
+  const lines = [
+    'New Nautilus chatbot lead',
+    '',
+    'Email: ' + email,
+    name ? 'Name: ' + name : '',
+    company ? 'Company: ' + company : '',
+    note ? 'Note: ' + note : '',
+  ].filter(Boolean);
+  const sent = await sendEmailContent({
+    template: 'chatbot-lead',
+    to: chatbot.SUPPORT_EMAIL,
+    replyTo: email,
+    content: {
+      subject: 'New Nautilus chatbot lead' +
+        (company ? ' - ' + company : ''),
+      text: lines.join('\n'),
+      html: '<p>' + lines.map(escapeChatHtml).join('<br>') + '</p>',
+    },
+  }).catch(() => ({ ok: false }));
+  console.log('[nautilus] chatbot lead',
+    alreadyKnown ? 'update:' : 'signup:', email,
+    sent.ok ? '(emailed)' : '(stored, email not sent)');
+  return sendJson(res, 200, { ok: true, alreadyKnown });
 }
 
 // ---------- auth ----------
@@ -5018,6 +5175,10 @@ async function requireAdmin(req, res) {
 async function handleAdminOverview(req, res, url) {
   if (!(await requireAdmin(req, res))) return;
   const overview = await store.adminOverview(50, url.searchParams.get('q') || '');
+  const visitors = typeof store.visitorAnalytics === 'function'
+    ? await store.visitorAnalytics(visitorAnalytics.dayKey())
+      .catch(() => null)
+    : null;
   // DB expiry is operator-supplied (free-tier databases expire); never
   // hardcode a date here, set DB_EXPIRES_AT in the environment instead.
   const dbExpiry = process.env.DB_EXPIRES_AT
@@ -5033,6 +5194,7 @@ async function handleAdminOverview(req, res, url) {
     },
     analytics: {
       ...(overview.analytics || {}),
+      visitors,
       health: {
         checkerConfigured: checkerConfigured(),
         ...scannerFlags(),
@@ -6320,6 +6482,8 @@ const SETUP_ONLY_ALLOWED = new Set([
   'POST /api/account/2fa/email/enable',
   'POST /api/unlock',
   'POST /api/waitlist',
+  'POST /api/chatbot',
+  'POST /api/chatbot/lead',
   'GET /api/pricing',
   'POST /api/v1/check',
   'POST /api/v1/gorgias/check',
@@ -6452,6 +6616,8 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && url.pathname === '/api/unlock') return await handleUnlock(req, res);
     if (req.method === 'POST' && url.pathname === '/api/waitlist') return await handleWaitlist(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/chatbot') return await handleChatbot(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/chatbot/lead') return await handleChatbotLead(req, res);
     if (req.method === 'POST' && url.pathname === '/api/analyze') return await handleAnalyze(req, res);
     if (req.method === 'GET' && url.pathname === '/api/keys') return await handleListKeys(req, res);
     if (req.method === 'POST' && url.pathname === '/api/keys') return await handleCreateKey(req, res);
@@ -6671,6 +6837,28 @@ const server = http.createServer(async (req, res) => {
       return res.end(req.method === 'HEAD' ? undefined : data);
     }
     if (req.method === 'GET' && PAGES[url.pathname]) {
+      // First-party landing analytics: aggregate pageviews and a
+      // rotating daily hash for uniques. No IP, browser string,
+      // cookie id, referrer, or query string is stored. Preview and
+      // signed-in redirects never reach this branch.
+      if (url.searchParams.get('preview') !== '1' &&
+          visitorAnalytics.shouldRecordLanding({
+            method: req.method, pathname: url.pathname,
+            headers: req.headers,
+          })) {
+        const day = visitorAnalytics.dayKey();
+        const hash = visitorAnalytics.visitorHash({
+          secret: visitorAnalytics.analyticsSecret(),
+          day,
+          ip: clientIp(req),
+          userAgent: req.headers['user-agent'],
+        });
+        if (hash && typeof store.recordLandingVisit === 'function') {
+          await store.recordLandingVisit({ day, visitorHash: hash })
+            .catch((err) => console.error(
+              '[nautilus] visitor analytics failed:', err.message));
+        }
+      }
       const html = fs.readFileSync(path.join(PUBLIC_DIR, PAGES[url.pathname]));
       const headers = { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': html.length };
       // The homepage response depends on the session cookie (marketing
