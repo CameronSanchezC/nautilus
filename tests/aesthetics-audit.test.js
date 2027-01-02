@@ -88,7 +88,7 @@ test('top 4: black hoodie, no Live demo nav, flow order, label floor', () => {
 });
 
 
-test('score hierarchy: one glowing black 85, no duplicate pill', () => {
+test('score hierarchy: one black tabular 85, no duplicate pill', () => {
   const html = read('index.html');
   assert.ok(!html.includes('console-risk'), 'duplicate pill class gone');
   assert.ok(!html.includes('Risk 85'), 'duplicate Risk 85 copy gone');
@@ -96,7 +96,7 @@ test('score hierarchy: one glowing black 85, no duplicate pill', () => {
   for (const rule of [
     '.console-verdict .vc-top{gap:14px}',
     '.console-verdict .vc-risk{display:inline-flex;align-items:baseline;gap:6px;font-size:14px;line-height:1;color:#595959}',
-    '.console-verdict .vc-risk strong{font-size:34px;line-height:1;font-weight:700;letter-spacing:-.03em;color:#161616;margin-right:0;text-shadow:0 0 10px rgba(91,107,63,.38),0 0 22px rgba(91,107,63,.28),0 1px 0 rgba(255,255,255,.65)}',
+    '.console-verdict .vc-risk strong{font-size:40px;font-weight:680;letter-spacing:-.045em;font-variant-numeric:tabular-nums;text-shadow:none}',
     '.console-verdict .stamp{color:#FFFFFF;background:#A83232;border-color:#A83232;padding:7px 15px;font-size:13px;box-shadow:0 6px 16px rgba(168,50,50,.28)}',
     'black-hoodie-concrete-claim-photo-v3.jpg',
   ]) assert.ok(html.includes(rule), rule);
@@ -105,14 +105,14 @@ test('score hierarchy: one glowing black 85, no duplicate pill', () => {
 test('demo report: cream card, verdict once, separated risk meter', () => {
   const html = read('index.html');
   for (const rule of [
-    '#checker .report-card{flex:1;width:100%;background:linear-gradient(180deg,#F8F2E7,#F4EFE6);color:#161616;border:1px solid rgba(91,107,63,.55);border-radius:20px;padding:22px;box-shadow:0 0 0 1px rgba(22,22,22,.16),0 0 30px rgba(91,107,63,.24)',
+    '#checker .report-card{background:linear-gradient(180deg,var(--paper),var(--cream-3));border:1.5px solid var(--ink);border-radius:24px;box-shadow:var(--shadow-artifact)',
     '#checker .report-card .result-photo img{width:100%;height:230px;max-height:230px;object-fit:contain;background:#EFE7D8}',
     '#checker .report-card .result-photo figcaption{background:transparent;padding:10px 0 0}',
     '#checker .report-card .result-photo-actions button{border-radius:9px;',
     '.report-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}',
     '#checker .report-card .verdict-stamp{margin:0;padding:8px 14px;border-radius:999px;font-size:13px;line-height:1.2}',
-    '#checker .report-card .risk .num{font-size:52px;line-height:.95;font-weight:700;letter-spacing:-.04em;color:#161616;text-shadow:0 0 10px rgba(91,107,63,.38)',
-    '.risk-track{position:relative;height:10px;border-radius:999px;background:linear-gradient(90deg,#D8C7AE,#5B6B3F 58%,#A83232)',
+    '#checker .report-card .risk .num{font-variant-numeric:tabular-nums;text-shadow:none}',
+    '.risk-track{background:linear-gradient(90deg,#DDD6C6,#595959 58%,#A83232)}',
     '.risk-scale{display:flex;justify-content:space-between;gap:16px;margin-top:9px;font-size:12.5px;font-weight:600;color:#595959}',
     '#checker .report-card .evidence-list li{background:transparent;border:none;border-top:1px solid #E6DFD0;',
     '#checker .report-card .copy-reply{border-radius:9px;',
@@ -203,34 +203,30 @@ test('demo nesting flattened: one surface per side, divider rows', () => {
   ]) assert.ok(html.includes(rule), rule);
 });
 
-test('Growth card is olive ombre on homepage and plans', () => {
-  const ombre = 'linear-gradient(165deg,#232B1B 0%,#2F3A24 36%,#46543A 74%,#5B6B3F 118%)';
+test('Growth card is cream with black border and badge', () => {
   const html = read('index.html');
-  assert.ok(html.includes('.price.featured{background:' + ombre));
-  assert.ok(html.includes('0 0 34px rgba(91,107,63,.28)'));
-  assert.ok(html.includes('.price.featured .btn{background:#F8F2E7;color:#161616'));
+  assert.ok(html.includes('.price.featured{background:#F4EFE6;color:#161616;border:2px solid #161616'));
+  assert.ok(html.includes('.price.featured{background:var(--cream);border:2px solid var(--ink)'));
+  assert.ok(html.includes('.price.featured .tier{display:inline-flex;align-self:flex-start;background:#161616;color:#F4EFE6'));
+  assert.ok(html.includes('.price.featured .btn{background:#161616;color:#F4EFE6;border-color:#161616}'));
   const plans = read('plans.html');
-  assert.ok(plans.includes('thead th.growth-col{background:' + ombre));
-  assert.ok(plans.includes('.mobile-plan.growth{background:' + ombre));
-  assert.ok(plans.includes('.growth-col{background:linear-gradient(180deg,#F1E6D2,#E6DFD0)}'));
-  // Hero scan CTA matches Growth ombre; header Start free stays solid.
+  assert.ok(plans.includes('thead th.growth-col{background:var(--cream);box-shadow:inset 0 0 0 2px var(--ink)}'));
+  assert.ok(plans.includes('.mobile-plan.growth{background:#F4EFE6;border:2px solid #161616;color:#161616'));
+  assert.ok(plans.includes('.mobile-plan.growth .plan-name{display:inline-flex;background:#161616;color:#F4EFE6'));
   assert.ok(html.includes('<a class="btn btn-dark hero-scan-cta" href="#demo">Start a free scan</a>'));
-  assert.ok(html.includes('.hero-ctas .btn.hero-scan-cta{background:' + ombre + ';color:#F8F2E7'));
-  assert.ok(html.includes('.hero-ctas .btn.hero-scan-cta:hover:not([disabled]){background:linear-gradient(165deg,#2F3A24'));
-  assert.ok(html.includes('.hero-ctas .btn.hero-scan-cta:focus-visible{outline:3px solid rgba(91,107,63,.75)'));
-  assert.ok(html.includes('.btn-primary,.btn-dark{background:#161616;color:#F4EFE6;border:1px solid #161616}'));
+  assert.ok(html.includes('.hero-ctas .btn.hero-scan-cta{background:#161616;color:#F4EFE6;border:1px solid #161616'));
+  assert.ok(html.includes('.hero-ctas .btn.hero-scan-cta:focus-visible{outline:3px solid rgba(22,22,22,.9)'));
   assert.ok(html.includes('<a class="btn btn-primary" href="/signup">Start free</a>'));
 });
 
-test('Asher full pass: one scale, olive thread, no pricing dead space', () => {
+test('Asher full pass: one scale, black thread, no pricing dead space', () => {
   const html = read('index.html');
   for (const rule of [
     '/* Asher full aesthetic pass (Jan 2 2027)',
     '.sec-head h2,.sec-head-compact h2{font-size:clamp(38px,4.2vw,54px)',
     '.final-cta h2{font-size:clamp(42px,5vw,64px);max-width:820px}',
-    '.row-item .kicker{color:#4C5C36;',
-    '.trust-block h3 svg{color:#4C5C36}',
-    '.channel-icon{color:#4C5C36}',
+    '.row-item .kicker,#how .step .n,.trust-block h3 svg,.channel-icon,.compare-link a,.u-link,.faq-q .chev{color:#161616}',
+    '.row-item .kicker{font-size:12.5px;font-weight:700;letter-spacing:.04em;color:var(--muted)}',
     '.btn{border-radius:12px;min-height:52px;padding:14px 28px}',
     '.header-cta .btn{border-radius:12px;',
     '.trust-card,.channel-card,.row-item,.step,.crm-row,.privacy-card,.price,.price.featured,.faq-item,.checker-card{border-radius:20px}',
@@ -238,11 +234,17 @@ test('Asher full pass: one scale, olive thread, no pricing dead space', () => {
     '.price-grid{align-items:flex-start}',
     '.price ul{flex:none}',
     '.price .btn{margin-top:22px}',
-    // Preserved: pricing slider only, centered Growth, short footer, olive bottom.
+    // Preserved: pricing slider only, centered Growth, short footer, white footer.
     '.price{flex:0 0 84vw;scroll-snap-align:center}',
     '.footer-grid>div:nth-child(3),.footer-grid>div:nth-child(4){display:none}',
-    'linear-gradient(180deg,#2F3A24,#232B1B)',
+    'footer{background:var(--paper);border-top:1px solid var(--hairline);color:var(--ink)',
     'black-hoodie-concrete-claim-photo-v3.jpg',
+    '/* Billion-dollar SaaS design system (Jan 2 2027)',
+    '.console{background:linear-gradient(180deg,var(--paper),var(--cream-3))',
+    '.trust-card{margin-top:56px;background:transparent;border:0;border-top:1px solid var(--hairline)',
+    '.row-item{background:transparent;border:0;border-bottom:1px solid var(--hairline);border-radius:0',
+    '.channels-grid{gap:0;border:1px solid var(--hairline);border-radius:20px;overflow:hidden',
+    '.faq-item{background:transparent;border:0;border-bottom:1px solid var(--hairline);border-radius:0',
   ]) assert.ok(html.includes(rule), rule);
   // Exactly one horizontal slider on the homepage: pricing.
   assert.strictEqual((html.match(/overflow-x:auto/g) || []).length, 1);

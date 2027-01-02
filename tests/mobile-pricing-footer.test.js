@@ -96,13 +96,13 @@ test('much shorter mobile footer: brand row, essential links inline, secondary h
       '.footer-base{padding-top:12px;gap:4px 14px;font-size:12.5px}']) {
       assert.ok(html.includes(rule), f + ' ' + rule);
     }
-    // Deep olive footer preserved, desktop grid preserved.
-    assert.ok(html.includes('linear-gradient(180deg,#2F3A24,#232B1B)'), f + ' olive footer');
+    // White editorial footer preserved, desktop grid preserved.
+    assert.ok(html.includes('footer{background:var(--paper)'), f + ' white footer');
     assert.ok(html.includes('.footer-grid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr 1fr'),
       f + ' desktop footer preserved');
   }
   const plans = read('plans.html');
   assert.ok(plans.includes('.footer-links{display:flex;flex-wrap:wrap;gap:0 18px;width:auto}'));
   assert.ok(plans.includes('.footer-links a{padding:9px 0;font-size:14px}'));
-  assert.ok(plans.includes('footer{background:linear-gradient(180deg,#2F3A24,#232B1B)'), 'plans olive footer');
+  assert.ok(plans.includes('footer{background:var(--paper)'), 'plans white footer');
 });

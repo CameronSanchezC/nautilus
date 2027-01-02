@@ -217,9 +217,9 @@ test('email templates: all flows, escaped, no em dashes', () => {
     }
     if (preview.html.includes('display:inline-block;background:')) {
       assert.ok(preview.html.includes(
-        'display:inline-block;background:#2F3A24;color:#f4efe6;'),
+        'display:inline-block;background:#161616;color:#f4efe6;'),
         entry.id + ' black button with cream text');
-      assert.ok(preview.html.includes('border-radius:9px'),
+      assert.ok(preview.html.includes('border-radius:12px'),
         entry.id + ' button radius');
     }
   }
