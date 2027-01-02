@@ -6837,10 +6837,12 @@ const server = http.createServer(async (req, res) => {
       return res.end(req.method === 'HEAD' ? undefined : data);
     }
     if (req.method === 'GET' && PAGES[url.pathname]) {
-      // First-party landing analytics: aggregate pageviews and a
-      // rotating daily hash for uniques. No IP, browser string,
-      // cookie id, referrer, or query string is stored. Preview and
-      // signed-in redirects never reach this branch.
+      // First-party landing analytics: aggregate pageviews, a
+      // rotating daily hash for uniques, and separate daily totals
+      // by country, state/region, city, and referrer domain. No IP,
+      // browser string, cookie id, full referrer, path, or query
+      // string is stored. Preview and signed-in redirects never
+      // reach this branch.
       if (url.searchParams.get('preview') !== '1' &&
           visitorAnalytics.shouldRecordLanding({
             method: req.method, pathname: url.pathname,
@@ -6854,7 +6856,15 @@ const server = http.createServer(async (req, res) => {
           userAgent: req.headers['user-agent'],
         });
         if (hash && typeof store.recordLandingVisit === 'function') {
-          await store.recordLandingVisit({ day, visitorHash: hash })
+          await store.recordLandingVisit({
+            day,
+            visitorHash: hash,
+            country: visitorAnalytics.countryFromHeaders(req.headers),
+            region: visitorAnalytics.regionFromHeaders(req.headers),
+            city: visitorAnalytics.cityFromHeaders(req.headers),
+            referrerDomain:
+              visitorAnalytics.referrerDomainFromHeaders(req.headers),
+          })
             .catch((err) => console.error(
               '[nautilus] visitor analytics failed:', err.message));
         }
