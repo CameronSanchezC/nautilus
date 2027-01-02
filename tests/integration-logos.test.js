@@ -21,7 +21,11 @@ test('landing leads help desk, Gorgias as live example, plus API', () => {
   assert.strictEqual((crm.match(/>Available</g) || []).length, 2);
   assert.ok(index.includes('Help desk integration and API are available on paid plans.'));
   assert.ok(index.includes('Gorgias is the live help desk integration today.'));
-  assert.strictEqual((index.match(/Gorgias/g) || []).length, 2,
+  // Visible copy only: the FAQ structured data mirrors the visible
+  // FAQ answer, so it repeats the name once for search engines.
+  const visible = index.replace(
+    /<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '');
+  assert.strictEqual((visible.match(/Gorgias/g) || []).length, 2,
     'Gorgias only as integration example/detail on landing');
   assert.ok(dashboard.includes('id="int-head-gorgias"'));
   assert.ok(dashboard.includes('id="int-head-generic-api"'));

@@ -47,7 +47,9 @@ test('homepage redirects signed-in users, serves marketing to anonymous', async 
   const anon = await fetch(base + '/', { redirect: 'manual' });
   assert.strictEqual(anon.status, 200);
   assert.strictEqual(anon.headers.get('cache-control'), 'no-store');
-  assert.strictEqual(anon.headers.get('vary'), 'Cookie');
+  // Varies by cookie (auth redirect) and encoding (gzip pages).
+  assert.match(anon.headers.get('vary'), /Cookie/);
+  assert.match(anon.headers.get('vary'), /Accept-Encoding/);
   assert.match(await anon.text(), /Nautilus/);
 
   // A bogus session cookie is anonymous, not a redirect loop.
