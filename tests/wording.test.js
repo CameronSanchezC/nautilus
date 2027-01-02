@@ -81,12 +81,12 @@ test('claim examples span apparel, CPG, toys, and pet', () => {
     path.join(__dirname, '..', 'public', name), 'utf8');
   const dashboard = read('dashboard.html');
   const admin = read('admin.html');
-  // Landing: apparel walkthrough, CPG hero, toy demo placeholder,
+  // Landing: apparel walkthrough and hero, toy demo placeholder,
   // and all four categories named in the problem row.
   for (const text of [
     'Hoodie arrived with a torn seam',
-    'Label text is backwards.',
-    'The leak may have been digitally added.',
+    'Loose threads cross the pocket seam.',
+    'The stitching damage may have been digitally added.',
     'torn hoodie, leaking shampoo bottle, broken toy, ' +
       'or ripped dog food bag',
     'placeholder="e.g. Toy arrived with a cracked wheel, ' +

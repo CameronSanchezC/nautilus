@@ -32,7 +32,7 @@ test('hero copy is centered and scan report shows a real product visual', () => 
     '.hero h1{max-width:1020px;margin-left:auto;margin-right:auto;text-align:center}',
     '.hero .sub{max-width:840px;margin-left:auto;margin-right:auto;text-align:center}',
     '.console-photo::before{display:none}',
-    '<img src="/assets/claim-photo.jpg" alt="Customer photo of a leaking olive oil bottle with backwards label text"',
+    '<img src="/assets/apparel-claim-photo.jpg" alt="Customer photo of a cream hoodie with loose stitching at the pocket seam"',
     '.console-photo img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center 58%}',
   ]) assert.ok(html.includes(rule), rule);
   assert.ok(!html.includes('<div class="console-photo" aria-hidden="true"><span class="console-frame">'));
