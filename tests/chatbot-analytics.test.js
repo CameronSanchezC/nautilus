@@ -187,6 +187,12 @@ test('widget and admin surfaces are wired without provider names', () => {
   const chatCss = index.slice(index.indexOf('/* landing chatbot'),
     index.indexOf('</style>', index.indexOf('/* landing chatbot')));
   assert.doesNotMatch(chatCss, /background:#fff|background:#f7f8f5|background:#fbfcfa/);
+  // warm ivory/stone/taupe/espresso palette, no teal and no gold
+  for (const tone of ['#f6f0e6', '#d8cbb8', '#8a7460', '#2b211a', '#100c09',
+    'rgba(232,220,200', 'rgba(122,102,84'])
+    assert.ok(chatCss.includes(tone), tone);
+  assert.doesNotMatch(chatCss,
+    /190,230,218|157,216,196|126,196,178|46,122,116|92,184,135|#14464a|#1d6468|#123f42|#5cb887|#d4af37|#c9a227/i);
   assert.doesNotMatch(widget,
     /openai|chatgpt|gpt-|luna|astra|synthid|gemini|claude|truthscan/i);
 
