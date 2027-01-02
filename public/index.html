@@ -4,7 +4,7 @@
 <script src="/assets/error-boundary.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#35291F">
+<meta name="theme-color" content="#FFFFFF">
 <script>
 /* Refresh always lands at the top. Without this the browser
    restores the old scroll position, so a refresh from lower down
@@ -705,13 +705,11 @@ body:has(header.menu-open){overflow:hidden}
 }
 
 /* viewport-fit frame fix (Dec 31 2026) */
-html{background:var(--black);overscroll-behavior-y:none}
-body{min-height:100dvh;background:var(--black);overscroll-behavior-y:none}
+html{background:#FFFFFF;overscroll-behavior-y:none}
+body{min-height:100dvh;background:#FFFFFF;overscroll-behavior-y:none}
 footer{padding-bottom:env(safe-area-inset-bottom)}
 
 /* preview 12 layout: light organic hero, console, channels, coffee stats band */
-.announce{background:var(--black);color:#EFE7D8;text-align:center;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;letter-spacing:.02em;padding:9px 16px;max-height:40px;overflow:hidden;transition:max-height .3s var(--ease),padding .3s var(--ease)}
-header.scrolled .announce,header.menu-open .announce{max-height:0;padding-top:0;padding-bottom:0}
 header{color:var(--ink);background:rgba(255,255,255,.88);backdrop-filter:blur(14px) saturate(1.05);-webkit-backdrop-filter:blur(14px) saturate(1.05)}
 header::before{display:none}
 header.scrolled,header.menu-open{background:rgba(255,255,255,.96);box-shadow:0 1px 0 #DED0BB,0 12px 32px rgba(38,35,32,.10)}
@@ -722,7 +720,7 @@ nav.main a:hover,.demo-link:hover{color:var(--ink);text-decoration-color:var(--b
 .btn-primary:hover{background:var(--brown-deep);border-color:var(--brown-deep)}
 .menu-toggle{border-color:#CBB99F;background:#fff}
 .menu-toggle span{background:var(--ink)}
-.hero{color:var(--ink);background:#FFFFFF;background-color:#FFFFFF;padding:168px 0 84px}
+.hero{color:var(--ink);background:#FFFFFF;background-color:#FFFFFF;padding:132px 0 84px}
 .hero::before{background:none}
 .hero::after{background:repeating-radial-gradient(circle at 78% 8%,transparent 0 54px,rgba(118,86,63,.08) 54px 55px,transparent 55px 110px);opacity:.4}
 .hero-grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:56px;align-items:center;justify-content:initial}
@@ -776,7 +774,7 @@ nav.main a:hover,.demo-link:hover{color:var(--ink);text-decoration-color:var(--b
 .final-cta h2 em{font-family:var(--serif);font-style:italic;font-weight:500;color:#CBB99F}
 @media(max-width:1100px){.hero-grid{gap:36px}.console-main{grid-template-columns:1fr}.console-photo{min-height:0;aspect-ratio:16/10}}
 @media(max-width:900px){
-  .hero{padding:150px 0 56px}
+  .hero{padding:114px 0 56px}
   .hero-grid{grid-template-columns:1fr}
   .hero-copy{max-width:none}
   .console{padding:22px}
@@ -789,7 +787,7 @@ nav.main a:hover,.demo-link:hover{color:var(--ink);text-decoration-color:var(--b
   .channels-row{gap:12px 34px;font-size:18px}
   .stats-band{padding:44px 0}
 }
-@media(max-width:560px){.announce{font-size:10px;letter-spacing:.02em}.console{padding:20px}.console-top{gap:10px;font-size:10.5px}.console-main{grid-template-columns:1fr}.console-photo{aspect-ratio:4/3}.console-actions .btn{flex:1 1 100%}}
+@media(max-width:560px){.console{padding:20px}.console-top{gap:10px;font-size:10.5px}.console-main{grid-template-columns:1fr}.console-photo{aspect-ratio:4/3}.console-actions .btn{flex:1 1 100%}}
 
 /* landing chatbot: cream organic classic, Swiss coffee accent */
 .chatbot{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:90;font-family:var(--sans)}
@@ -914,7 +912,6 @@ input[type="range"]{accent-color:#76563F}
 </head>
 <body>
 <header>
-  <div class="announce" aria-label="Free plan">20 free scans a month <span aria-hidden="true">&middot;</span> Photos not kept</div>
   <div class="wrap header-in">
     <a class="brand" href="#top" aria-label="Nautilus home">
       <span class="brand-name">Nautilus</span>
