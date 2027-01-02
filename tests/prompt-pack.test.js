@@ -17,3 +17,18 @@ test('score normalization backcompat and claim not diluted',()=>{
  const c=normalizeScanScores({riskScore:250,imageAuthenticityScore:-2,claimRegionScore:40,overallScore:90});
  assert.strictEqual(c.imageAuthenticityScore,0);assert.strictEqual(c.riskScore,90);
 });
+test('false positive threshold in full and zoom prompts',()=>{
+ const full=server.slice(server.indexOf('const SYSTEM_PROMPT'),server.indexOf('// Paid plans'));
+ for(const n of ['FALSE POSITIVE PREVENTION AND EVIDENCE THRESHOLD','at least two independent visual indicators','Do not count multiple observations of the same underlying anomaly as independent indicators','return uncertain rather than forcing an AI-edited classification','Prioritize minimizing false positives','A suspicious-looking defect is not proof'])assert.ok(full.includes(n),n);
+ for(const n of ['False Positive Prevention and Evidence Threshold','at least two independent visual indicators','same underlying anomaly','Prioritize minimizing false positives','One indicator alone must not produce a tile score or overallScore of 60 or higher','Anchor audit','Tape continuity audit'])assert.ok(DAMAGE_ZOOM_PROMPT.includes(n),n);
+});
+test('evidence hierarchy counterfactual and calibration guardrails',()=>{
+ const full=server.slice(server.indexOf('const SYSTEM_PROMPT'),server.indexOf('// Paid plans'));
+ for(const n of ['semantic plausibility only for triage','counterfactual real-explanation test','boundary transition, physical interaction, and texture or material continuity','not calibrated probabilities'])assert.ok(full.includes(n),n);
+ for(const n of ['semantic weirdness is only triage','counterfactual real-explanation test','boundary transition, physical interaction, and texture or material continuity','not calibrated probabilities'])assert.ok(DAMAGE_ZOOM_PROMPT.includes(n),n);
+});
+test('perception presence localize evidence chain abstain',()=>{
+ const full=server.slice(server.indexOf('const SYSTEM_PROMPT'),server.indexOf('// Paid plans'));
+ for(const n of ['Perception before judgment','evidence chain','two competing belief states','abstain cleanly with uncertain','second angle','short video'])assert.ok(full.includes(n),n);
+ for(const n of ['Perception before judgment','presence and localization','evidence chain','genuine-damage hypothesis versus the AI-edited-damage hypothesis','abstain cleanly','second angle','short video'])assert.ok(DAMAGE_ZOOM_PROMPT.includes(n),n);
+});
