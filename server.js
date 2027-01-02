@@ -2378,13 +2378,21 @@ async function handleAdminUpdateNotifications(req, res) {
 async function handleDashboard(req, res) {
   const user = await currentUser(req);
   if (!user) return sendJson(res, 401, { error: 'Log in to see your dashboard.' });
-  const [usage, checks, historyTotal, pricing, savings] = await Promise.all([
+  const [usage, checks, historyTotal] = await Promise.all([
     usageFor(user),
     store.listChecks(user.id, 50),
     store.countTeamChecks(user.id),
+  ]);
+  // Pricing and savings are display extras. A failure there must
+  // not take down the whole dashboard or hide the customer's scans.
+  const [pricingResult, savingsResult] = await Promise.allSettled([
     stripe.getPricing(store),
     savingsFor(user),
   ]);
+  const pricing = pricingResult.status === 'fulfilled'
+    ? pricingResult.value : null;
+  const savings = savingsResult.status === 'fulfilled'
+    ? savingsResult.value : null;
   sendJson(res, 200, {
     ok: true,
     user: publicUser(user),
