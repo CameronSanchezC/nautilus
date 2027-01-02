@@ -203,7 +203,32 @@ test('email templates: all flows, escaped, no em dashes', () => {
     assert.ok(!preview.subject.includes('—'), entry.id);
     assert.ok(!preview.text.includes('—'), entry.id);
     assert.ok(!preview.html.includes('—'), entry.id);
+    // Inverted warm scheme: pure white page, cream card, espresso
+    // text and buttons, white detail box inside the cream card.
+    assert.ok(preview.html.includes(
+      '<body style="margin:0;background:#ffffff;'), entry.id + ' white page');
+    assert.ok(preview.html.includes(
+      'background:#f4efe6;border:1px solid #e5d8c5;border-radius:24px'),
+      entry.id + ' cream card');
+    assert.ok(preview.html.includes('color:#35291f'), entry.id + ' espresso');
+    for (const legacy of ['#08131a', '#33454b', '#5a6a6e', '#f4f5f3', '#dfe6e1']) {
+      assert.ok(!preview.html.includes(legacy),
+        entry.id + ' no legacy color ' + legacy);
+    }
+    if (preview.html.includes('display:inline-block;background:')) {
+      assert.ok(preview.html.includes(
+        'display:inline-block;background:#35291f;color:#f4efe6;'),
+        entry.id + ' espresso button with cream text');
+      assert.ok(preview.html.includes('border-radius:9px'),
+        entry.id + ' button radius');
+    }
   }
+  const detailed = emailLib.demoResultEmail({
+    verdict: 'likely_ai_edited', riskScore: 90, appUrl,
+  });
+  assert.ok(detailed.html.includes(
+    'background:#ffffff;border:1px solid #e5d8c5;border-radius:18px'),
+    'detail box is white inside the cream card');
   assert.strictEqual(emailLib.previewEmailTemplate('nope', appUrl), null);
 });
 
