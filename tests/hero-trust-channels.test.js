@@ -31,10 +31,11 @@ test('hero checks are replaced by the cream trust card', () => {
   const blocks = index.match(/class="trust-block"/g) || [];
   assert.strictEqual(blocks.length, 4, 'four trust blocks');
   const trust = index.slice(index.indexOf('class="trust-card'),
-    index.indexOf('class="console reveal"'));
+    index.indexOf('class="channels seam"'));
   assert.strictEqual((trust.match(/<svg /g) || []).length, 4,
     'one icon per trust block');
-  assert.ok(index.includes('.trust-grid{display:grid;grid-template-columns:1fr 1fr;'));
+  assert.ok(index.includes('.trust-grid{grid-template-columns:repeat(4,minmax(0,1fr))}'));
+  assert.ok(!index.includes('Same claim flow for customers'));
 });
 
 test('works where claims land is designed icon cards', () => {

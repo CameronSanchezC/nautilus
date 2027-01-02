@@ -1,0 +1,66 @@
+// iPad header nav: fewer links, labels never wrap/stack (Jan 1 2027).
+// Run: node --test tests/ipad-nav.test.js
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const read = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
+
+function mainNav(html) {
+  const m = html.match(/<nav class="main"[^>]*>([\s\S]*?)<\/nav>/);
+  assert.ok(m, 'main nav present');
+  return m[1];
+}
+
+for (const page of ['public/index.html', 'public/about.html', 'public/plans.html']) {
+  test(`${page}: main nav is four one-line links`, () => {
+    const html = read(page);
+    const nav = mainNav(html);
+    const links = nav.match(/<a [^>]*>[^<]+<\/a>/g) || [];
+    assert.strictEqual(links.length, 4, links.join(' '));
+    for (const label of ['How it works', 'Pricing', 'About', 'FAQ']) {
+      assert.ok(nav.includes(`>${label}</a>`), label);
+    }
+    // Crowding links stay out of the header (footer/mobile keep them).
+    for (const label of ['The problem', 'Use cases', 'Integrations', 'Compare plans']) {
+      assert.ok(!nav.includes(`>${label}</a>`), label);
+    }
+    // Labels and CTA never wrap onto two lines.
+    assert.ok(html.includes('nav.main a,.header-cta a,.header-cta .btn{white-space:nowrap;flex-shrink:0}'));
+    assert.ok(html.includes('.header-in{flex-wrap:nowrap}'));
+    // iPad band tightens gaps instead of stacking.
+    assert.ok(html.includes('@media(max-width:1180px) and (min-width:901px)'));
+  });
+}
+
+test('landing mobile menu keeps the removed destinations', () => {
+  const html = read('public/index.html');
+  const menu = html.split('id="mobile-menu"')[1].split('</nav>')[0];
+  for (const label of ['The problem', 'Integrations', 'Live demo', 'Compare plans']) {
+    assert.ok(menu.includes(`>${label}</a>`), label);
+  }
+});
+
+test('hero stacks on tablet, console cannot overlap copy', () => {
+  const html = read('public/index.html');
+  assert.ok(html.includes('@media(max-width:1180px){\n  .hero-grid{grid-template-columns:minmax(0,1fr);gap:40px;align-items:start}'));
+  assert.ok(html.includes('.console{width:100%;max-width:760px}'));
+  assert.ok(html.includes('.hero-grid>*{min-width:0}'));
+});
+
+test('trust card is a full-width row below the hero grid', () => {
+  const html = read('public/index.html');
+  const gridEnd = html.indexOf('Report saved to scan history');
+  const trust = html.indexOf('<div class="trust-card reveal">');
+  assert.ok(trust > gridEnd, 'trust card after console/grid');
+  assert.ok(!html.slice(html.indexOf('class="hero-copy"'), html.indexOf('class="console reveal"')).includes('trust-card'));
+  assert.ok(html.includes('.trust-grid{grid-template-columns:repeat(4,minmax(0,1fr))}'));
+  assert.ok(!html.includes('Same claim flow for customers'));
+});
+
+test('walkthrough text and claim photo are larger', () => {
+  const html = read('public/index.html');
+  assert.ok(html.includes('.walk-photo{min-height:380px}'));
+  assert.ok(html.includes('.walk-evidence{font-size:16px;gap:12px}'));
+  assert.ok(html.includes('.walk-result h3{font-size:40px}'));
+});
