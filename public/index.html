@@ -896,6 +896,145 @@ nav.main a,.header-cta a,.header-cta .btn{white-space:nowrap;flex-shrink:0}
 .soon.live::before{width:8px;height:8px;background:#2E9E63;box-shadow:0 0 0 4px rgba(46,158,99,.16),0 0 12px rgba(46,158,99,.65);animation:availableGlow 2.2s ease-in-out infinite}
 @keyframes availableGlow{0%,100%{box-shadow:0 0 0 3px rgba(46,158,99,.14),0 0 8px rgba(46,158,99,.5)}50%{box-shadow:0 0 0 5px rgba(46,158,99,.2),0 0 14px rgba(46,158,99,.75)}}
 @media(prefers-reduced-motion:reduce){.soon.live::before{animation:none}}
+
+/* excitement: staggered hero reveal + hover lift (Jan 1 2027) */
+@keyframes heroReveal{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+@keyframes heroCardReveal{from{opacity:0;transform:translateY(28px) scale(.992)}to{opacity:1;transform:translateY(0) scale(1)}}
+.hero-copy>*{animation:heroReveal .72s var(--ease) backwards}
+.hero-copy>*:nth-child(2){animation-delay:.08s}
+.hero-copy>*:nth-child(3){animation-delay:.16s}
+.hero-copy>*:nth-child(4){animation-delay:.24s}
+.hero .console{animation:heroCardReveal .82s var(--ease) .28s backwards}
+.hero .trust-card{animation:heroCardReveal .82s var(--ease) .42s backwards}
+.console,.trust-card,.channel-card,.row-item,.step,.crm-row,.privacy-card,.faq-item{transition:transform .28s var(--ease),box-shadow .28s var(--ease),border-color .28s ease,background-color .28s ease}
+.btn{transition:background-color .18s ease,color .18s ease,border-color .18s ease,transform .22s var(--ease),box-shadow .22s var(--ease)}
+@media(hover:hover) and (pointer:fine){
+  .btn:hover:not([disabled]):not(:disabled){transform:translateY(-2px);box-shadow:0 12px 28px rgba(53,41,31,.20)}
+  .btn:active:not([disabled]):not(:disabled){transform:translateY(0);box-shadow:0 5px 14px rgba(53,41,31,.16)}
+  .console:hover,.trust-card:hover{transform:translateY(-5px);box-shadow:inset 0 1px 0 #FFFFFF,0 38px 84px rgba(53,41,31,.16)}
+  .channel-card:hover,.row-item:hover,.step:hover,.crm-row:hover,.privacy-card:hover,.faq-item:hover{transform:translateY(-4px)}
+  .channel-card:hover{box-shadow:inset 0 1px 0 #FFFFFF,0 24px 52px rgba(53,41,31,.11)}
+  .privacy-card:hover,.faq-item:hover{box-shadow:inset 0 1px 0 #FFFFFF,0 26px 56px rgba(53,41,31,.11)}
+  .trust-block{transition:transform .28s var(--ease)}
+  .trust-block:hover{transform:translateY(-3px)}
+  .trust-block h3 svg,.channel-icon{transition:transform .28s var(--ease),box-shadow .28s var(--ease)}
+  .trust-block:hover h3 svg{transform:translateY(-2px) scale(1.06)}
+  .channel-card:hover .channel-icon{transform:translateY(-2px) scale(1.05);box-shadow:0 10px 22px rgba(53,41,31,.12)}
+}
+@media(prefers-reduced-motion:reduce){
+  .hero-copy>*,.hero .console,.hero .trust-card{animation:none}
+  .console,.trust-card,.channel-card,.row-item,.step,.crm-row,.privacy-card,.faq-item,.btn,.trust-block,.trust-block h3 svg,.channel-icon{transition:none}
+  .btn:hover:not([disabled]):not(:disabled),.console:hover,.trust-card:hover,.channel-card:hover,.row-item:hover,.step:hover,.crm-row:hover,.privacy-card:hover,.faq-item:hover,.trust-block:hover,.trust-block:hover h3 svg,.channel-card:hover .channel-icon{transform:none}
+}
+
+/* aesthetics audit: one type scale, balanced rows, calmer flow (Jan 1 2027) */
+h1,h2{font-weight:600;letter-spacing:-.038em}
+.sec-head{max-width:820px;margin-bottom:38px}
+.sec-head h2{font-size:clamp(40px,4.6vw,60px);line-height:1.02}
+.sec-head p{font-size:17.5px;line-height:1.6;margin-top:16px;max-width:700px}
+.sec-head-compact{margin-bottom:24px}
+.sec-head-compact h2{font-size:clamp(30px,3vw,38px)}
+.hero{padding-top:124px;padding-bottom:64px}
+.hero .eyebrow{font-size:12.5px;letter-spacing:.18em;font-weight:700}
+.hero h1{font-size:clamp(52px,6vw,80px);line-height:1.02;max-width:1040px;margin:22px 0 24px}
+.hero .sub{font-size:20px;line-height:1.6;max-width:720px;margin-bottom:30px}
+.console{padding:30px}
+.console-top{font-size:13px;font-weight:600;margin-bottom:22px}
+.console-main{align-items:stretch}
+.console-photo{height:100%;min-height:420px;aspect-ratio:auto}
+.console-frame span{font-size:12px;font-weight:600;top:-24px}
+.console-verdict p{font-size:15.5px;line-height:1.6}
+.console-signals .signal{grid-template-columns:150px minmax(0,1fr) 56px;font-size:13.5px;padding:10px 0}
+.console-note{font-size:13.5px}
+.console-reply{font-size:15px;line-height:1.6;padding:18px 20px}
+.console-reply span{font-size:12.5px}
+.console-actions .btn{flex:0 1 auto;min-width:220px}
+.trust-card{padding:32px}
+.trust-card h2{font-size:30px;font-weight:650}
+.trust-intro{font-size:16px;line-height:1.6}
+.trust-block h3{font-size:18px;font-weight:650}
+.trust-block p{font-size:14.5px;line-height:1.55}
+.trust-foot strong{font-size:20px}
+.trust-foot span{font-size:15px}
+.channels{padding:38px 0 46px}
+.channels-head{margin-bottom:22px}
+.channels-head .channels-label{font-size:34px;font-weight:650}
+.channel-card{min-height:168px;padding:24px}
+.channel-card h3{font-size:19px;font-weight:650}
+.channel-card p{font-size:14.5px;line-height:1.6}
+.row-item .kicker{font-size:13px}
+.row-item h3{font-size:clamp(26px,2.5vw,34px);line-height:1.15}
+.row-item p{font-size:16px;line-height:1.65}
+#how .step{padding:32px 30px}
+#how .step .n{font-size:13px;font-weight:700;letter-spacing:.12em}
+#how .step h3{font-size:clamp(25px,2.2vw,30px);font-weight:600;line-height:1.15}
+.step p{font-size:16px;line-height:1.65}
+.walk-label{font-size:13px}
+.walk-result h3{font-size:36px;font-weight:600}
+.walk-evidence{font-size:15.5px}
+.walk-reply{font-size:15.5px}
+.walk-reply span{font-size:12.5px}
+.checker-step{font-size:13px}
+#checker label{font-size:13px}
+#checker .drop strong{font-size:21px;font-weight:600}
+.drop-sub{font-size:14.5px}
+.claim-label .optional{font-size:12.5px}
+.checker-note{font-size:14px}
+#checker .placeholder strong{font-size:30px;font-weight:600}
+.placeholder-list{font-size:15px}
+.evidence-title,.next-step .lbl{font-size:12.5px}
+.crm-row{grid-template-columns:260px 150px minmax(0,1fr);padding:30px 32px}
+.crm-row h3{font-size:28px;font-weight:600}
+.soon{font-size:13px}
+.crm-row p{font-size:16px;line-height:1.65}
+.slider-row .lab{font-size:15.5px}
+.slider-meta{font-size:12.5px;letter-spacing:.02em}
+.econ-out .per,.live-chip{font-size:13px}
+.econ-out .big{font-size:clamp(60px,5.5vw,84px)}
+.econ-row{font-size:14.5px}
+.econ-out p{font-size:15.5px}
+.econ-note{font-size:14px}
+.price{padding:30px 28px}
+.price .tier{font-size:13px;margin-bottom:20px}
+.price .amt{font-size:48px;font-weight:600}
+.price .checks{font-size:14px}
+.price p{font-size:15.5px;min-height:48px}
+.price li{font-size:15px;line-height:1.55}
+.price.featured.reveal.in{transform:none}
+@media(hover:hover) and (pointer:fine){.price.featured:hover{transform:translateY(-4px)}}
+.compare-link{margin-top:26px;font-size:15px}
+.pricing-note{margin:14px 0 0;max-width:760px;text-align:left;font-size:15px;line-height:1.6}
+.privacy-card h3{font-size:20px;font-weight:650}
+.privacy-card p{font-size:15px;line-height:1.65}
+.faq-q{min-height:72px;padding:24px 28px;font-size:clamp(18px,2vw,21px);font-weight:550;line-height:1.3}
+.faq-a{padding:0 76px 28px 28px;font-size:16px;line-height:1.65}
+.final-cta h2{font-size:clamp(46px,5.5vw,76px);line-height:1.02}
+.final-cta p{font-size:18px}
+footer h4{font-size:13px}
+.footer-base{font-size:14px;color:#A58A70}
+@media(max-width:900px){
+  .hero{padding-top:108px;padding-bottom:52px}
+  .hero .sub{font-size:17.5px}
+  .console-photo{height:auto;min-height:0;aspect-ratio:16/10}
+  .sec-head{margin-bottom:30px}
+  .sec-head h2{font-size:clamp(36px,10vw,48px)}
+  .sec-head p{font-size:16.5px}
+  .channels-head .channels-label{font-size:28px}
+  .channel-card{min-height:0}
+  .crm-row{grid-template-columns:minmax(0,1fr);gap:12px;padding:26px 22px}
+  .faq-q{padding:22px 20px}
+  .faq-a{padding:0 20px 24px}
+}
+@media(max-width:560px){
+  .console{padding:22px}
+  .console-photo{aspect-ratio:4/3}
+  .console-signals .signal{grid-template-columns:128px minmax(0,1fr) 52px}
+  .console-actions .btn{flex:1 1 100%;min-width:0}
+  .trust-card{padding:24px}
+  .trust-card h2{font-size:26px}
+  .price p{min-height:0}
+}
+
 </style>
 </head>
 <body>
@@ -1033,6 +1172,7 @@ nav.main a,.header-cta a,.header-cta .btn{white-space:nowrap;flex-shrink:0}
 
 <section id="problem" class="sec-white seam" aria-label="The problem">
   <div class="wrap">
+    <div class="sec-head sec-head-compact reveal"><h2>The problem</h2></div>
     <div class="rows">
       <div class="row-item reveal"><div class="kicker">AI-generated images</div><h3>The product image may be entirely synthetic</h3><p>A torn hoodie, leaking shampoo bottle, broken toy, or ripped dog food bag, generated in an image tool and attached to a ticket.</p></div>
       <div class="row-item reveal"><div class="kicker">AI-edited images</div><h3>The damage may have been digitally added</h3><p>Harder to spot: a real product and room, with a spill or crack added to the photo.</p></div>
@@ -1258,8 +1398,8 @@ nav.main a,.header-cta a,.header-cta .btn{white-space:nowrap;flex-shrink:0}
         <a class="btn btn-ghost" href="mailto:support@nautiluscx.com?subject=Nautilus%20Scale%20plan">Contact us</a>
       </div>
     </div>
-    <p class="compare-link"><a href="/plans">Compare all plans</a>
-      <p class="pricing-note">One completed photo analysis counts as one scan. Failed uploads do not count. At your monthly limit, new scans pause until the next month or an upgrade. No overage charges.</p></p>
+    <p class="compare-link"><a href="/plans">Compare all plans</a></p>
+    <p class="pricing-note">One completed photo analysis counts as one scan. Failed uploads do not count. At your monthly limit, new scans pause until the next month or an upgrade. No overage charges.</p>
     <p id="pricing-note"></p>
   </div>
 </section>
