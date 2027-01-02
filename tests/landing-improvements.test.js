@@ -88,62 +88,76 @@ test('landing non-button labels are plain text, not pills', () => {
   assert.ok(rule('.btn{').includes('border-radius:999px'));
 });
 
-test('how-it-works and economics are light Swiss coffee, copy preserved', () => {
-  assert.ok(html.includes('<section id="how" class="sec-warm seam">'));
+test('how-it-works white, economics black anchor, copy preserved', () => {
+  assert.ok(html.includes('<section id="how" class="sec-off seam">'));
   assert.ok(html.includes('<h2>We show our work. Then you decide.</h2>'));
   assert.ok(html.includes('<p>Three scans. One clear verdict.</p>'));
-  const start = html.indexOf('.sec-warm{');
+  const start = html.indexOf('.sec-off{');
   assert.notStrictEqual(start, -1);
-  assert.ok(html.includes('<section id="economics" class="sec-warm sec-white seam">'));
+  assert.ok(html.includes('<section id="economics" class="sec-black seam">'));
   assert.ok(html.includes('<h2>Run your own numbers.</h2>'));
-  assert.ok(!html.includes('class="sec-teal seam"'));
   const css = html.slice(start, html.indexOf('.sec-black{', start));
-  for (const tone of ['#fff', '#fffdf9', '#fbf7ef', '#f6efe3', '#fdfaf4',
-    '#e6dac7', '#ddd0ba', '#a08e76', '#241a13', '#574638']) {
+  for (const tone of ['#fff', '#ffffff', '#faf7f0', '#fdfcf9',
+    '#ebe6d9', '#d2cbbc', '#918c80', '#171512', '#57534b', '#7d5a40', '#4a3423']) {
     assert.ok(css.includes(tone), tone);
   }
-  for (const gone of ['#0e383c', '#16474b', '#0a2b2e', '#1f7a4d',
-    '#5cb887', '#d9a94e', '#0c2226', '#0a2428', '#6f9a91', '#7fc4d8',
-    '#2b211a', '#18120e', '#100c09',
-    'rgba(46,90,94', 'var(--sage)', 'var(--teal)', 'var(--green)']) {
-    assert.ok(!css.includes(gone), gone);
-  }
 });
 
-test('landing palette is Swiss coffee: footer stone/cream, no green/teal/gold', () => {
-  assert.ok(html.includes('footer{background-color:#1d140e'));
-  assert.ok(html.includes('color:#cbbda6;font-size:14.5px'));
-  assert.ok(html.includes('.footer-brand p{margin-top:18px;max-width:310px;color:#cbbda6'));
-  assert.ok(html.includes('color:#a08e76}'));
-  for (const gone of ['#9db8b0', '#8fa8a1', '#b9cdc5', '#05090b', '#123f42',
-    '#2e5a5e', '#1f7a4d', '#5cb887', '#9fe0bb', '#256d8a', '#7fc4d8',
-    '#d9a94e', 'rgba(46,90,94', 'rgba(157,184,176', 'var(--sage)',
-    'var(--teal)', 'var(--green)', 'var(--sky)', 'sec-teal']) {
+test('landing palette is black, white, Swiss coffee only', () => {
+  assert.ok(html.includes('footer{background-color:#14120f'));
+  assert.ok(html.includes('color:#d2cbbc;font-size:14.5px'));
+  for (const tone of ['--black:#121110', '--ink:#171512', '--off:#faf7f0',
+    '--coffee:#6f4e37', '--coffee-soft:#f3ede0']) assert.ok(html.includes(tone), tone);
+  // no coral, green, teal, or gold anywhere on the landing page
+  for (const gone of ['#c05f3c', '#c96a4a', '#d08a68', '#d98e6a', '#a85638',
+    '#b85c38', '#1f7a4d', '#5cb887', '#123f42', '#2e5a5e', '#d9a94e',
+    '#d4af37', 'var(--clay)', 'var(--sage)', 'var(--teal)', 'sec-warm', 'sec-teal']) {
     assert.ok(!html.includes(gone), gone);
   }
-  for (const tone of ['--coffee:#3a2a1e', '--taupe:#b7a284', '--off:#f6efe3',
-    '--ink:#241a13']) assert.ok(html.includes(tone), tone);
 });
 
-
-test('modern organic rhythm balances white, cream, and coffee', () => {
+test('section rhythm: white and off-white, black demo and economics anchors', () => {
   for (const section of [
     '<section id="problem" class="sec-white seam">',
-    '<section id="how" class="sec-warm seam">',
+    '<section id="how" class="sec-off seam">',
     '<section id="demo" class="sec-black seam">',
     '<section id="crm" class="sec-light seam">',
-    '<section id="economics" class="sec-warm sec-white seam">',
+    '<section id="economics" class="sec-black seam">',
     '<section id="pricing" class="sec-light seam">',
     '<section id="privacy" class="sec-white seam">',
     '<section id="faq" class="sec-light seam">',
   ]) assert.ok(html.includes(section), section);
-  for (const tone of ['--cream:#fbf7ef', '--paper:#fffdf9',
-    '.sec-white{background-color:#fff', '.stat-free{background:linear-gradient(165deg,#fffdf9',
-    '.verdict-card{margin-top:36px;max-width:520px;background:rgba(255,253,249,.94)']) {
+  for (const tone of ['.sec-white{background-color:#fff',
+    '.sec-light{background-color:#fcfaf5',
+    '.sec-black{background-color:#171512']) {
     assert.ok(html.includes(tone), tone);
   }
-  for (const gone of ['#e2ece7', '#cfddd7', '#d7e2de', '#c9dbd4',
-    '#d4ddd7', '#f1f6f3', '#c4d2ca']) {
-    assert.ok(!html.includes(gone), gone);
+});
+
+test('preview 12 layout: announce, console hero, channels, coffee stats band', () => {
+  for (const text of [
+    'class="announce"', '20 free scans', 'Photos not kept',
+    'class="console reveal"', 'Example claim', 'Risk 85',
+    'Image forensics', 'Product intelligence', 'Claim verification',
+    'Suggested reply', 'Works where claims land',
+    'No new portal for customers', 'class="stats-band seam"',
+    '.stats-band{background:linear-gradient(165deg,#7d5a40,#6f4e37',
+    '#how .steps{grid-template-columns:repeat(3,1fr)}',
+    'btn btn-coffee',
+  ]) assert.ok(html.includes(text), text);
+  // order: hero console, channels, stats band, problem, how, demo
+  const order = ['class="console reveal"', 'class="channels seam"',
+    'class="stats-band seam"', 'id="problem"', 'id="how"', 'id="demo"',
+    'id="crm"', 'id="economics"', 'id="pricing"', 'id="privacy"',
+    'id="faq"', 'class="final-cta seam"'];
+  for (let i = 1; i < order.length; i++) {
+    assert.ok(html.indexOf(order[i - 1]) < html.indexOf(order[i]),
+      order[i - 1] + ' before ' + order[i]);
+  }
+  // demo, pricing, chatbot, analytics hooks preserved
+  for (const kept of ['id="photo-input"', 'id="analyze-btn"',
+    'id="verdict-box"', 'data-price="starter"', 'data-plan="growth"',
+    'id="chatbot-launch"', 'id="chatbot-panel"']) {
+    assert.ok(html.includes(kept), kept);
   }
 });
