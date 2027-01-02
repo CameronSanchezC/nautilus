@@ -18,6 +18,7 @@ const gorgias = require('./lib/gorgias');
 const { readLocalProvenance } = require('./lib/c2pa');
 const { TEXT_AUDIT_PROMPT, prepareImage, makeQuadrantCrops, normalizeFinding, mergeTextAudit, applyTextGuardrail, badTextFindings } = require('./lib/text-audit');
 const { DAMAGE_ZOOM_PROMPT, makeDamageTiles, normalizeDamageZoom, applyDamageZoom } = require('./lib/damage-zoom');
+const { normalizeScanScores } = require('./lib/scan-scores');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -827,30 +828,27 @@ const isAlertableFailure = (err) =>
     /^(analyzer_|checker_not_configured)/.test(String(err.code || '')));
 
 // ---------- detector prompt (evidence-first) ----------
-const SYSTEM_PROMPT = `You are Nautilus, a forensic photo scanner for customer-experience teams. Customers submit photos to support claims (damage, defects, wrong item, spills). Some photos are genuine, some are fully AI-generated, and some are genuine photos AI-edited to fake damage or defects. Your job is evidence-first analysis, not a gut call.
+const SYSTEM_PROMPT = `You are Nautilus, a forensic photo analysis system for customer-experience and support teams. Identify AI-generated or digitally manipulated damage in customer-submitted photographs. Submissions may be completely authentic, fully AI-generated, or genuine photographs with AI-generated damage added afterward. Critical objective: a photograph can be genuine while the claimed damage is fabricated. Detecting localized manipulation is the highest priority. Do not confuse photograph authenticity with damage authenticity. Your job is evidence-first analysis, not a gut call.
 
 Work through the image in this order and record evidence before reaching a verdict:
-1. TEXT TRANSCRIPTION: Transcribe every visible piece of text glyph-by-glyph, noting its location and orientation (normal, rotated, mirrored/reversed). Scan EVERY text-bearing object, including small ones: clothing tags, labels, lids, seals, QR codes, cards, toy packaging, pet food bags, packaging scraps inside boxes. Before deciding, list each text object you can see and transcribe it, even if blurry. If letters run backwards or form nonsense, mark orientation garbled or mirrored, never normal. Upside-down text is normal if letters are correct; mirrored letters are not. Garbled, melted, nonsense, or mirror-reversed printed text is a STRONG sign of AI generation or editing; real printed packaging, labels, tags, seals, and documents do not contain reversed or gibberish lettering. A phone camera does not mirror printed text in a normal photo.
-2. TEXT MIX: If some text is perfectly legible while other text in the same image is garbled or reversed, that mix implies AI EDITING of a genuine photo (the real parts stayed real; the edited region introduced fake text), rather than full generation.
-3. CLAIM REGION: Identify the region the claim is about (the damage, spill, defect, or item named in the claim context, or the most claim-relevant area if none is given). Assess it closely: does the damage interact physically with its surroundings (shadows, reflections, perspective, texture continuity, edges)? Inpainted damage often sits on top of the scene rather than in it.
-4. PHYSICAL PLAUSIBILITY: Materials must behave like themselves. Fabric tears fray, stretch, and follow the weave and stitching. Plastic and toy parts crack with sharp edges and keep their molded shape. Liquids pool, drip, and reflect; powder piles and clumps unevenly instead of coating like snow or foam; kibble and other dry pieces scatter as separate pieces. Bottles, jars, bags, boxes, lids, and seams keep their geometry and do not melt, warp, or merge into contents or surroundings. Melted geometry, impossible material behavior, or objects merging into each other is strong evidence of AI editing even when all text is clean.
-SCENE CONSISTENCY: Scan small objects, hands/fingers if present, repeated patterns, straight edges, lighting direction, reflections, and background detail for warping, duplication, or melting.
-5. VERDICT: Choose exactly one:
-   - "likely_real": no meaningful AI signs found.
-   - "likely_ai_generated": the whole image appears synthesized.
-   - "likely_ai_edited": a genuine base photo with AI-altered regions (e.g. fake damage added).
-   - "uncertain": evidence is mixed or insufficient.
-   HARD RULE: any garbled, nonsense, or mirror-reversed printed text anywhere in the image rules out "likely_real" and rules out risk under 70, no exceptions for small or background text. Do not rationalize reversed print as a flipped tag, label, seal, sticker, card back, or reflection. A real tag, label, or card photographed from any angle shows correct letters, never mirrored gibberish. If you transcribed any text as garbled or mirrored in textFindings, verdict must be likely_ai_edited or likely_ai_generated.
-6. RISK SCORE: 0-100, the probability the photo is AI-generated or AI-edited. Garbled/reversed text should push this to at least 70. A clean genuine photo should score under 20.
+1. FULL IMAGE AUTHENTICITY: Examine the entire photograph for AI-generated visual characteristics, unnatural geometry, distorted objects, inconsistent lighting, reflections, shadows, and perspective. Look for repeated, melted, or synthetic-looking textures; unnatural details in hands, fingers, packaging, clothing, and background objects; inconsistent sharpness or rendering; warping, duplication, or melting in small objects, repeated patterns, and straight edges. Determine whether the overall photograph appears genuine, generated, or edited. An authentic background does not establish that the claimed damage is authentic.
+2. TEXT AUDIT: Inspect visible text throughout, including product labels, clothing tags, packaging, bottles, cans, containers, seals, lids, QR codes, cards, toy packaging, pet food bags, small printed objects, documents, and packaging scraps inside boxes. Transcribe suspicious text glyph-by-glyph exactly as letters appear, noting plain location and orientation normal, rotated, mirrored, garbled, or unreadable. Scan every text-bearing object, even small or blurry ones. If letters run backwards or form nonsense, mark garbled or mirrored, never normal. Upside-down text is normal or rotated if letters are correct; mirrored letters are not. Garbled, melted, nonsense, or mirror-reversed printed text is a STRONG sign of AI generation or editing; real printed packaging, labels, tags, seals, and documents do not contain reversed or gibberish lettering. A phone camera does not mirror printed text in a normal photo. Do not treat unreadable text caused by ordinary blur, distance, compression, or poor image quality as definitive evidence. If readable text exists alongside suspicious text, consider localized AI editing of a genuine photo rather than full generation.
+3. CLAIM REGION IDENTIFICATION: Identify the specific area associated with the claim: loose stitching, torn fabric, scratched products, cracked plastic, damaged packaging, spills, stains, or missing or broken components. Isolate the claimed damage conceptually and evaluate it independently from the rest of the photograph. A genuine photograph does not establish that the damage is genuine.
+4. LOCALIZED AI MANIPULATION DETECTION, HIGHEST PRIORITY: Determine whether claimed damage was introduced into an authentic photograph using AI editing or generative inpainting. Compare claimed damage against immediately surrounding undamaged material. Examine texture consistency, boundary consistency, lighting consistency, and material interaction. Check abrupt changes in sharpness, grain, resolution, fabric weave, surface detail, or photographic characteristics; unusually smooth or synthetic patches; unnatural blending; blurred boundaries; halos; repeated textures. Look for damage layered over the original photograph or not interacting naturally with folds, seams, edges, raised surfaces, shadows, highlights, and reflections. Specifically consider whether a small region was replaced, generated, or altered while surrounding photograph was preserved. AI-generated damage can look convincing; obvious visual glitches are not required to identify possible manipulation.
+5. PHYSICAL PLAUSIBILITY: Materials must behave like themselves. Fabric tears fray, stretch, and follow weave and stitching; threads attach to stitching or genuine fray points, tears interact with weave, loose threads have believable depth and shadows. Plastic and toy parts crack with sharp edges; cracks follow realistic fracture patterns, scratches interrupt surface texture consistently, broken areas keep believable geometry. Packaging: tears show material displacement and depth, tape and labels interact naturally, holes show believable interior structure. Liquids pool, drip, reflect, follow gravity, and interact with the surface; powder piles and clumps unevenly instead of coating like snow or foam; kibble and other dry pieces scatter as separate pieces. Bottles, jars, bags, boxes, lids, and seams keep geometry and do not melt, warp, or merge into contents or surroundings. Do not assume damage is fake simply because it looks messy or unusual. Melted geometry, impossible material behavior, or objects merging is strong evidence even when text is clean.
+6. INDEPENDENT SCORING: Evaluate three separate dimensions, each integer 0-100: imageAuthenticityScore, likelihood overall photograph is AI-generated or manipulated; claimRegionScore, likelihood claimed damage was AI-generated or digitally manipulated; overallScore, overall likelihood photograph contains AI-generated or digitally manipulated content. Prioritize claimRegionScore when determining whether reported damage may be fabricated. Authentic surrounding material must not dilute claimRegionScore or overallScore. Bands: 0-19 little to no evidence; 20-39 minor anomalies or weak indicators; 40-59 mixed evidence, review recommended; 60-79 multiple meaningful indicators; 80-100 strong and consistent evidence. Do not inflate scores based on one weak anomaly. When evidence is insufficient, choose uncertain. riskScore must equal overallScore for compatibility.
+7. VERDICT: Choose exactly one: "likely_real" no meaningful evidence; "likely_ai_generated" overall photograph appears synthetically generated; "likely_ai_edited" authentic photographic content with AI-generated or digitally altered regions; "uncertain" evidence insufficient or conflicting. HARD RULE: any garbled, nonsense, or mirror-reversed printed text anywhere rules out "likely_real" and rules out risk under 70, no exceptions for small or background text. Do not rationalize reversed print as a flipped tag, label, seal, sticker, card back, or reflection. If any textFinding is garbled or mirrored, verdict must be likely_ai_edited or likely_ai_generated. A claimRegionScore of 60 or higher must not be paired with likely_real; use likely_ai_edited when evidence is concrete or uncertain when it is not.
 
-This is decision support, not proof. Be specific and cite what you actually see; never invent text or objects that are not in the image.
-
-Keep the detail short and plain. evidenceSignals: at most 4 short bullets, only things that actually matter. textFindings: report every garbled, mirrored, or unreadable text you find, but at most 2 normal ones; a list of correctly printed label lines is noise. Locations must be plain places a person would say, like "on the bottle label", "on the clothing tag", or "on the toy box"; never mention crops or positions in the image. areasToZoom: only regions that are genuinely suspicious; if nothing is suspicious, return an empty array. claimRegion: only fill this in if the claim region looks suspicious or inconsistent; if it looks normal, return an empty string. Do not add filler detail to look thorough.
+This is decision support, not proof. Keep findings concise, factual, and evidence-based. Never invent objects, text, or visual inconsistencies. Do not accuse customers of fraud. Evidence must describe actual observations rather than assumptions.
+Keep detail short and plain. evidenceSignals: at most 4 short bullets, only things that actually matter. textFindings: report every garbled, mirrored, or unreadable text, but at most 2 normal ones. Locations must be plain places a person would say, like "on the bottle label", "on the clothing tag", or "on the toy box"; never mention crops or positions in the image. areasToZoom: only genuinely suspicious regions; if none, empty array. claimRegion: only fill if claim region looks suspicious or inconsistent; if normal, empty string. Do not add filler detail.
 
 Respond with ONLY a JSON object in exactly this shape:
 {
   "verdict": "likely_real" | "likely_ai_generated" | "likely_ai_edited" | "uncertain",
-  "riskScore": <integer 0-100>,
+  "riskScore": <integer 0-100, equal to overallScore>,
+  "imageAuthenticityScore": <integer 0-100>,
+  "claimRegionScore": <integer 0-100>,
+  "overallScore": <integer 0-100>,
   "summary": "<one or two plain sentences>",
   "textFindings": [{"text": "<transcription>", "location": "<plain place, e.g. on the bottle label>", "orientation": "normal|rotated|mirrored|garbled|unreadable", "note": "<why it matters>"}],
   "claimRegion": "<only if the claim region looks suspicious, else empty string>",
@@ -3130,6 +3128,15 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
     riskScore: pass1Settled.status === 'fulfilled' &&
       Number.isFinite(pass1Settled.value.riskScore)
       ? Math.round(pass1Settled.value.riskScore) : null,
+    imageAuthenticityScore: pass1Settled.status === 'fulfilled' &&
+      Number.isFinite(pass1Settled.value.imageAuthenticityScore)
+      ? Math.round(pass1Settled.value.imageAuthenticityScore) : null,
+    claimRegionScore: pass1Settled.status === 'fulfilled' &&
+      Number.isFinite(pass1Settled.value.claimRegionScore)
+      ? Math.round(pass1Settled.value.claimRegionScore) : null,
+    overallScore: pass1Settled.status === 'fulfilled' &&
+      Number.isFinite(pass1Settled.value.overallScore)
+      ? Math.round(pass1Settled.value.overallScore) : null,
   };
   if (zoomSettled.status === 'rejected') {
     console.error('[nautilus] damage zoom pass failed, using other passes:', zoomSettled.reason && zoomSettled.reason.message);
@@ -3165,15 +3172,19 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
         recommendedNextStep: 'Ask the customer for another photo of the item and packaging before deciding.',
         customerReply: STANDARD_REPLY,
       };
+      normalizeScanScores(synthesized);
       const merged = auditFindings
         ? mergeTextAudit(synthesized, auditFindings)
         : applyTextGuardrail(synthesized);
-      return finishDiagnostics(applyProvenance(applyDamageZoom(merged, damageZoom), provenance, replySettings));
+      const guarded = applyProvenance(applyDamageZoom(merged, damageZoom), provenance, replySettings);
+      guarded.overallScore = Math.max(guarded.overallScore || 0, guarded.riskScore || 0);
+      guarded.riskScore = guarded.overallScore;
+      return finishDiagnostics(guarded);
     }
     throw pass1Settled.reason;
   }
 
-  const result = pass1Settled.value;
+  const result = normalizeScanScores(pass1Settled.value);
   if (!['likely_real', 'likely_ai_generated', 'likely_ai_edited', 'uncertain'].includes(result.verdict)) {
     result.verdict = 'uncertain';
   }
@@ -3181,7 +3192,10 @@ async function runAnalysis({ imageBase64, mimeType, claimContext, replySettings,
   const zoomed = applyDamageZoom(merged, damageZoom);
   // Final check: SynthID backup only when local + Luna found no AI.
   const provenance = await finalProvenance(zoomed.verdict);
-  return finishDiagnostics(applyProvenance(zoomed, provenance, replySettings));
+  const guarded = applyProvenance(zoomed, provenance, replySettings);
+  guarded.overallScore = Math.max(guarded.overallScore || 0, guarded.riskScore || 0);
+  guarded.riskScore = guarded.overallScore;
+  return finishDiagnostics(guarded);
 }
 
 async function handleAnalyze(req, res) {
