@@ -11,7 +11,6 @@ test('title and taglines say for e-commerce brands', () => {
   assert.ok(index.includes(
     '<div class="eyebrow">For e-commerce brands</div>'));
   assert.ok(index.includes('For e-commerce brands. Evidence, not proof.'));
-  assert.ok(read('lib/chatbot.js').includes('for e-commerce brands'));
   assert.ok(read('lib/email.js').includes("'For e-commerce brands'"));
   for (const page of ['privacy', 'terms', 'refunds']) {
     assert.ok(read('public/' + page + '.html')
@@ -23,7 +22,7 @@ test('no forensics wording on customer surfaces', () => {
   const surfaces = [
     'public/index.html', 'public/dashboard.html', 'public/plans.html',
     'public/privacy.html', 'public/terms.html', 'public/refunds.html',
-    'lib/chatbot.js', 'lib/email.js', 'lib/prompts.js',
+    'lib/email.js', 'lib/prompts.js',
     'lib/text-audit.js',
   ];
   for (const rel of surfaces) {

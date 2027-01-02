@@ -157,15 +157,15 @@ test('preview 12 layout: console hero, channels, coffee stats band', () => {
     assert.ok(html.indexOf(order[i - 1]) < html.indexOf(order[i]),
       order[i - 1] + ' before ' + order[i]);
   }
-  // demo, pricing, chatbot, analytics hooks preserved
+  // demo and pricing hooks preserved; chatbot removed
   for (const kept of ['id="photo-input"', 'id="analyze-btn"',
     'id="verdict-box"', 'data-price="starter"', 'data-plan="growth"',
-    'id="chatbot-launch"', 'id="chatbot-panel"']) {
+]) {
     assert.ok(html.includes(kept), kept);
   }
 });
 
-test('preview 12 hero and chatbot contrast: no dark-on-dark or light-on-light', () => {
+test('preview 12 hero contrast: no dark-on-dark or light-on-light', () => {
   const lum = (hex) => {
     const rgb = [0, 2, 4].map((i) =>
       parseInt(hex.slice(1 + i, 3 + i), 16) / 255)
@@ -193,18 +193,18 @@ test('preview 12 hero and chatbot contrast: no dark-on-dark or light-on-light', 
   assert.ok(html.includes(
     '.mobile-menu .mobile-signup{background:#35291F;' +
     'border-color:#35291F;color:#F4EFE6}'));
-  // Chatbot: ink on cream classic panel, coffee accent only.
-  for (const [fg, bg] of [['#35291F', '#F4EFE6'], ['#5F4E3E', '#F4EFE6'],
-    ['#776552', '#FFFFFF'], ['#776552', '#F4EFE6'],
-    ['#F4EFE6', '#76563F'], ['#5C4230', '#FFFFFF']]) {
-    assert.ok(ratio(fg, bg) >= 4.5, fg + ' on ' + bg);
-  }
-  assert.ok(html.includes('background-color:#F4EFE6;box-shadow:0 20px 48px'));
-  const chatCss = html.slice(html.indexOf('/* landing chatbot'),
-    html.indexOf('</style>', html.indexOf('/* landing chatbot')));
-  assert.ok(!chatCss.includes('{color:#A58A70') && !chatCss.includes(';color:#A58A70'));
-  assert.ok(chatCss.includes('.chatbot-input::placeholder{color:#776552}'));
-  assert.ok(chatCss.includes('.chatbot-msg.bot{align-self:flex-start;background:#fff'));
-  assert.ok(chatCss.includes('.chatbot-msg.user{align-self:flex-end;background:var(--brown)'));
-  assert.ok(!chatCss.includes('backdrop-filter'));
+  assert.ok(!/chatbot/i.test(html), 'chatbot removed');
+});
+
+test('top-to-bottom cohesion: one rhythm, soft seams', () => {
+  for (const text of [
+    '--section-y:80px', '--section-y-mobile:56px',
+    'section{padding:var(--section-y) 0}',
+    '.sec-head{margin-bottom:44px}',
+    '#how,#crm,#privacy,#faq{border-top:1px solid #EFE7D8}',
+    '.final-cta{padding:96px 0 88px;border-bottom:0}',
+    'footer{padding:56px 0 36px',
+    'section{padding:var(--section-y-mobile) 0}',
+  ]) assert.ok(html.includes(text), text);
+  assert.ok(!/chatbot/i.test(html), 'chatbot removed');
 });

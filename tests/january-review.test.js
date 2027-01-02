@@ -9,7 +9,6 @@ const path = require('path');
 const read = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
 const html = read('public/index.html');
 const plans = read('public/plans.html');
-const chatbot = read('lib/chatbot.js');
 const stripe = read('lib/stripe.js');
 
 test('positioning: for e-commerce brands, hook kept', () => {
@@ -23,7 +22,6 @@ test('positioning: for e-commerce brands, hook kept', () => {
     'Know what you&rsquo;re looking at <em>before</em> you refund.',
   ]) assert.ok(html.includes(text), text);
   assert.ok(!html.includes('Visual claim verification'));
-  assert.ok(chatbot.includes('for e-commerce brands'));
 });
 
 test('terminology: generated/manipulated, no fakes or painted damage', () => {
@@ -37,7 +35,6 @@ test('terminology: generated/manipulated, no fakes or painted damage', () => {
   for (const gone of ['The item never existed', 'painted in',
     'AI-made', 'fake damage', 'AI fakes']) {
     assert.ok(!html.includes(gone), gone);
-    assert.ok(!chatbot.includes(gone), 'chatbot: ' + gone);
   }
 });
 
@@ -61,8 +58,6 @@ test('risk score explained wherever 85 or a score appears', () => {
     'What does the risk score mean?',
     'Read it with the evidence indicators in the report.',
   ]) assert.ok(html.includes(text), text);
-  assert.ok(chatbot.includes('not a probability and not'));
-  assert.ok(chatbot.includes('proof of fraud'));
 });
 
 test('ROI calculator speaks exposure, not stopped refunds', () => {
@@ -86,7 +81,7 @@ test('ROI calculator speaks exposure, not stopped refunds', () => {
 });
 
 test('free vs demo and replies consistent across surfaces', () => {
-  for (const page of [html, plans, chatbot]) {
+  for (const page of [html, plans]) {
     assert.ok(/2 (demo )?scans a day/.test(page), 'demo limit');
     assert.ok(page.includes('20 dashboard scans a month') ||
       page.includes('20 scans a month'), 'free limit');
