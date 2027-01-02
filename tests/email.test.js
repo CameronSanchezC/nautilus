@@ -134,7 +134,7 @@ test('email templates: all flows, escaped, no em dashes', () => {
   const demo = made.at(-1);
   assert.match(demo.subject, /Likely AI-edited/);
   assert.match(demo.text, /Risk score: 90 \/ 100/);
-  assert.match(demo.text, /Start free with 20 checks a month/);
+  assert.match(demo.text, /Start free with 20 scans a month/);
   assert.match(demo.text, /decision support, not proof/i);
   assert.ok(demo.html.includes('&lt;script&gt;'), 'evidence is escaped');
   assert.ok(!demo.html.includes('<script>alert'), 'no raw evidence HTML');
@@ -169,7 +169,8 @@ test('email templates: all flows, escaped, no em dashes', () => {
     assert.match(body, /90 \/ 100/);
     assert.match(body, /another photo of the item and packaging/);
     assert.match(body,
-      /AI stamp found in this file: AI tools processed this photo\./);
+      /Verified AI edit marker found in this photo\./);
+    assert.ok(!body.includes('OpenAI'), 'no vendor name');
     assert.ok(!body.includes('gpt-image'), 'no model dump');
     assert.ok(!body.includes('ChatGPT'), 'no model dump');
     assert.ok(!body.includes('2026-12-30T'), 'no timestamp dump');
@@ -722,7 +723,7 @@ test('demo verdict email is queued once per recipient cap', async (t) => {
   assert.match(decodedMail(demoMails()[0]),
     /Risk score<\/span><strong[^>]*>90 \/ 100/);
   assert.match(decodedMail(demoMails()[0]),
-    /Start free with 20 checks a month/);
+    /Start free with 20 scans a month/);
 
   // Second demo check still works, but the recipient email cap is 1
   // in this test, so no second verdict email is sent.

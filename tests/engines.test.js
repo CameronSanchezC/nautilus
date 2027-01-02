@@ -104,7 +104,7 @@ test('prompt, server, store, and UI wiring', () => {
   for (const line of ["require('./lib/engines')", 'attachEngines(result)',
     'diagnostics.engines = result.engines',
     'normalizeFeedbackReason(body.reasonCode)',
-    'engines: result.engines || null',
+    'engines: publicEngines(result.engines, result.provenance)',
     "result.evidenceState = 'insufficient'"]) {
     assert.ok(server.includes(line), line);
   }

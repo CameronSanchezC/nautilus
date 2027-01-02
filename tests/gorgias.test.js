@@ -375,7 +375,9 @@ test('gorgias POST answers 202 fast, scans in background, dedupes', async (t) =>
   assert.strictEqual(note.body.public, false);
   assert.strictEqual(note.body.from_agent, true);
   assert.match(note.body.body_text, /^Nautilus: Likely AI-edited · risk 85\/100\n\nWhy:\n/);
-  assert.match(note.body.body_text, /provenance signal detected/);
+  assert.ok(!/synthid|openai|chatgpt|c2pa|content credentials/i
+    .test(note.body.body_text),
+    'Gorgias note hides marker source: ' + note.body.body_text);
   assert.match(note.body.body_text, /Garbled text on the shaker: "OVE FOR AY"\./);
   assert.ok(!/Brand name on packaging|Product description on packaging/.test(note.body.body_text),
     'weak/normal text findings leaked into note: ' + note.body.body_text);

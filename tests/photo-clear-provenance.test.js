@@ -112,7 +112,11 @@ test('stamp split: local on by default, OpenAI backup opt-in only', () => {
     "['1', 'true', 'on', 'yes'].includes(envFlag('OPENAI_PROVENANCE_ENABLED'))"),
     'OpenAI backup defaults paused');
   assert.ok(server.includes('if (localProvenanceEnabled()) {'));
-  assert.ok(server.includes('if (openAiProvenanceEnabled() &&'));
+  assert.ok(server.includes('const finalProvenance = async (verdictSoFar) => {'),
+    'Synth backup runs last');
+  assert.ok(server.includes('if (isFlaggedVerdict(verdictSoFar)) {'),
+    'Synth skipped when AI already found');
+  assert.ok(server.includes("openaiSkipped: 'ai_already_found'"));
   assert.ok(server.includes("method: 'disabled'"));
   assert.ok(server.includes('stripStampClaims(result);'));
   assert.ok(server.includes('...provenanceFlags(),'),
@@ -123,12 +127,12 @@ test('stamp split: local on by default, OpenAI backup opt-in only', () => {
   assert.ok(yaml.includes(
     '- key: PROVENANCE_LOCAL_ENABLED\n        value: "1"'));
   assert.ok(yaml.includes(
-    '- key: OPENAI_PROVENANCE_ENABLED\n        value: "0"'));
+    '- key: OPENAI_PROVENANCE_ENABLED\n        value: "1"'));
   assert.ok(!yaml.includes('- key: PROVENANCE_ENABLED\n'),
     'retired single switch gone from render.yaml');
   const readme = read('README.md');
   assert.ok(readme.includes('PROVENANCE_LOCAL_ENABLED=1'));
-  assert.ok(readme.includes('OPENAI_PROVENANCE_ENABLED=0'));
+  assert.ok(readme.includes('OPENAI_PROVENANCE_ENABLED=1'));
 });
 
 const listen = (server) => new Promise((resolve) =>
@@ -218,7 +222,7 @@ test('both paused: no provenance call, no stamp claims, model verdict stands', a
   assert.strictEqual(provenanceCalls, 0, 'OpenAI provenance never called');
   assert.deepStrictEqual(result.provenance, {
     checked: false, detected: false, method: 'disabled',
-    c2paPresent: false, signals: [],
+    markerPresent: false, signals: [],
   });
   assert.strictEqual(result.verdict, 'likely_ai_edited',
     'vision verdict stands on its own');
@@ -312,7 +316,7 @@ test('local on, OpenAI paused: local stamp read, zero backup calls', async (t) =
     'OpenAI provenance backup never called while paused');
   assert.strictEqual(result.provenance.checked, true,
     'local reader checked the file');
-  assert.strictEqual(result.provenance.method, 'local');
+  assert.strictEqual(result.provenance.method, 'ai_marker_check');
   assert.strictEqual(result.provenance.detected, false);
   assert.strictEqual(result.verdict, 'likely_real');
 });

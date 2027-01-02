@@ -354,10 +354,12 @@ test('local stamp flips verdict at 90+, OpenAI provenance only as backup', async
   const stampedBody = (await stampedRes.json()).result;
   assert.strictEqual(stampedBody.verdict, 'likely_ai_edited');
   assert.ok(stampedBody.riskScore >= 90, 'risk ' + stampedBody.riskScore);
-  assert.strictEqual(stampedBody.provenance.method, 'local');
+  assert.strictEqual(stampedBody.provenance.method, 'verified_ai_marker');
   assert.strictEqual(stampedBody.provenance.detected, true);
-  assert.match(stampedBody.evidenceSignals[0], /AI stamp found in this file/);
-  assert.match(stampedBody.evidenceSignals[0], /OpenAI/);
+  assert.strictEqual(stampedBody.evidenceSignals[0],
+    'Verified AI marker found in this photo.');
+  assert.ok(!/synthid|openai|chatgpt|c2pa|content credentials/i
+    .test(JSON.stringify(stampedBody)), 'demo hides marker source');
   assert.strictEqual(provenanceCalls, 0);
 
   // Clean photo: local finds nothing, so the OpenAI backup runs once
@@ -370,7 +372,7 @@ test('local stamp flips verdict at 90+, OpenAI provenance only as backup', async
   assert.strictEqual(cleanRes.status, 200);
   const cleanBody = (await cleanRes.json()).result;
   assert.strictEqual(cleanBody.verdict, 'likely_real');
-  assert.strictEqual(cleanBody.provenance.method, 'openai');
+  assert.strictEqual(cleanBody.provenance.method, 'ai_marker_check');
   assert.strictEqual(cleanBody.provenance.detected, false);
   assert.strictEqual(provenanceCalls, 1);
 });
