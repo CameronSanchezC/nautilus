@@ -21,7 +21,8 @@ test('notification templates and UI wiring, no em dashes', () => {
   const ids = emailLib.listEmailTemplates().map((t) => t.id);
   for (const id of ['usageAlert80', 'usageAlert100', 'usageAlertAdmin80',
     'usageAlertAdmin100',
-    'failureAlert', 'failureAlertAdmin']) {
+    'failureAlert', 'failureAlertAdmin',
+    'signupAlertAdmin', 'subscriptionAlertAdmin']) {
     assert.ok(ids.includes(id), 'catalog: ' + id);
     const preview = emailLib.previewEmailTemplate(id, 'https://app.nautiluscx.com');
     assert.ok(preview.subject && preview.text && preview.html, id);
@@ -32,13 +33,13 @@ test('notification templates and UI wiring, no em dashes', () => {
     appUrl: 'https://app.nautiluscx.com',
   });
   assert.match(usage.subject, /80%/);
-  assert.match(usage.text, /16 of your 20 checks/);
+  assert.match(usage.text, /16 of your 20 scans/);
   const failure = emailLib.failureAlertEmail({
     name: 'Cam', audience: 'admin', customerEmail: 'jamie@example.com',
     source: 'gorgias', code: 'analyzer_error',
     appUrl: 'https://app.nautiluscx.com',
   });
-  assert.match(failure.subject, /gorgias check failed/);
+  assert.match(failure.subject, /gorgias scan failed/);
   assert.match(failure.text, /jamie@example\.com/);
 
   const dash = read('public/dashboard.html');
@@ -46,7 +47,7 @@ test('notification templates and UI wiring, no em dashes', () => {
     'id="notifications-card"',
     'id="notify-usage"',
     'id="notify-failure"',
-    'Email at 80% and 100% of your monthly check limit.',
+    'Email at 80% and 100% of your monthly scan limit.',
     'At most once an hour per source.',
     'fetch("/api/account/notifications"',
     'function applyNotifications(u)',
@@ -59,6 +60,10 @@ test('notification templates and UI wiring, no em dashes', () => {
     'data-section="notifications"',
     'id="admin-notify-usage"',
     'id="admin-notify-failure"',
+    'id="admin-notify-signup"',
+    'id="admin-notify-subscription"',
+    'New signup alerts',
+    'Subscription alerts',
     'Customer usage alerts',
     '<h1>Notifications</h1>',
     'fetch("/api/admin/notifications"',
@@ -69,6 +74,8 @@ test('notification templates and UI wiring, no em dashes', () => {
   const server = read('server.js');
   assert.ok(server.includes("'/api/account/notifications'"));
   assert.ok(server.includes("'/api/admin/notifications'"));
+  assert.ok(server.includes('queueSignupNotification(user'));
+  assert.ok(server.includes('queueSubscriptionNotification(user, kind'));
   assert.ok(!server.includes('—'), 'server: no em dash');
   assert.ok(!read('lib/store.js').includes('—'), 'store: no em dash');
   assert.ok(!read('lib/email.js').includes('—'), 'email: no em dash');
@@ -170,7 +177,8 @@ test('toggles, usage dedupe, failure throttle, opt-outs', async (t) => {
   assert.deepStrictEqual(admin.data.user.notifications,
     { usageEmail: true, failureEmail: true });
   assert.deepStrictEqual(admin.data.user.adminNotifications,
-    { usageEmail: true, failureEmail: true });
+    { usageEmail: true, failureEmail: true,
+      signupEmail: true, subscriptionEmail: true });
 
   // Validation and auth.
   assert.strictEqual((await call('POST', '/api/account/notifications', {
@@ -192,7 +200,8 @@ test('toggles, usage dedupe, failure throttle, opt-outs', async (t) => {
   });
   assert.strictEqual(adminOff.status, 200);
   assert.deepStrictEqual(adminOff.data.adminNotifications,
-    { usageEmail: false, failureEmail: true });
+    { usageEmail: false, failureEmail: true,
+      signupEmail: true, subscriptionEmail: true });
   assert.deepStrictEqual(adminOff.data.user.notifications,
     { usageEmail: true, failureEmail: true });
   const adminBackOn = await call('POST', '/api/admin/notifications', {
@@ -227,7 +236,7 @@ test('toggles, usage dedupe, failure throttle, opt-outs', async (t) => {
   assert.ok(usageLogs.some((log) => log.recipient === 'admin@example.com'));
   assert.ok(usageLogs.every((log) => /100%/.test(log.subject)));
 
-  // Checker failure (not configured): customer + admin failure
+  // Scanner failure (not configured): customer + admin failure
   // alert, throttled on the second failure within the hour.
   for (let i = 0; i < 2; i++) {
     const r = await call('POST', '/api/analyze', {

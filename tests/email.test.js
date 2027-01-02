@@ -135,7 +135,7 @@ test('email templates: all flows, escaped, no em dashes', () => {
   assert.match(demo.subject, /Likely AI-edited/);
   assert.match(demo.text, /Risk score: 90 \/ 100/);
   assert.match(demo.text, /Start free with 20 scans a month/);
-  assert.match(demo.text, /decision support, not proof/i);
+  assert.match(demo.text, /Evidence, not proof. Your team makes the final call/i);
   assert.ok(demo.html.includes('&lt;script&gt;'), 'evidence is escaped');
   assert.ok(!demo.html.includes('<script>alert'), 'no raw evidence HTML');
   assert.ok(!demo.text.includes('Powder coats unnaturally'),
@@ -188,7 +188,7 @@ test('email templates: all flows, escaped, no em dashes', () => {
     'emailChangedNewVerified', 'emailChangeVerify',
     'emailChangeRequested', 'demoResult',
     'usageAlert80', 'usageAlert100', 'usageAlertAdmin80',
-    'usageAlertAdmin100', 'failureAlert', 'failureAlertAdmin', 'teamInvite',
+    'usageAlertAdmin100', 'failureAlert', 'failureAlertAdmin', 'signupAlertAdmin', 'subscriptionAlertAdmin', 'teamInvite',
     'twoFactorCodeLogin', 'twoFactorCodeSetup', 'twoFactorCodeChange',
     'securityNoticeAuthenticatorEnabled', 'securityNoticeEmailEnabled',
     'securityNoticeAuthenticatorDisabled', 'securityNoticeEmailDisabled',

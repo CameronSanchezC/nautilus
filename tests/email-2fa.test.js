@@ -53,7 +53,7 @@ test('email code: format, purpose-bound hash, template hygiene', () => {
     name: 'Cam', method: 'email', action: 'enabled',
     appUrl: 'https://app.nautiluscx.com',
   });
-  assert.match(notice.text, /Email codes was turned on/);
+  assert.match(notice.text, /Email codes were turned on/);
   assert.ok(!notice.subject.includes('™'), 'subject stays clean');
   const ids = emailLib.listEmailTemplates().map((t) => t.id);
   assert.ok(ids.includes('twoFactorCodeLogin'));
@@ -218,7 +218,7 @@ test('email 2fa end to end: setup, login, recovery, disable, admin reset',
       'email-first setup issues recovery codes');
     const recoveryCodes = enable.data.recoveryCodes;
     assert.ok(emails.some((e) => e.to[0] === 'user@example.com' &&
-      /Email codes was turned on/.test(e.text)),
+      /Email codes were turned on/.test(e.text)),
     'enabling sends an account notice');
 
     // The setup code cannot be reused to enable again.
