@@ -1,5 +1,6 @@
 // Integration tests. Run: node --test tests/integration-logos.test.js
-// Only live integrations are shown: Gorgias plus API.
+// Landing leads with generic help desk copy; Gorgias is the live
+// integration example, plus API.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -11,12 +12,17 @@ const index = read('public/index.html');
 const dashboard = read('public/dashboard.html');
 const plans = read('public/plans.html');
 
-test('landing and dashboard show only Gorgias plus API', () => {
+test('landing leads help desk, Gorgias as live example, plus API', () => {
   const crm = index.slice(index.indexOf('id="crm"'), index.indexOf('id="economics"'));
-  assert.ok(crm.includes('/assets/gorgias-logo.svg'));
+  assert.ok(crm.includes('<h3>Help desk</h3>'));
+  assert.ok(crm.includes('Available today in Gorgias.'));
+  assert.ok(!crm.includes('/assets/gorgias-logo.svg'));
   assert.ok(crm.includes('<h3>API</h3>'));
   assert.strictEqual((crm.match(/>Available</g) || []).length, 2);
-  assert.ok(index.includes('Helpdesk integration and API are available on paid plans.'));
+  assert.ok(index.includes('Help desk integration and API are available on paid plans.'));
+  assert.ok(index.includes('Gorgias is the live help desk integration today.'));
+  assert.strictEqual((index.match(/Gorgias/g) || []).length, 2,
+    'Gorgias only as integration example/detail on landing');
   assert.ok(dashboard.includes('id="int-head-gorgias"'));
   assert.ok(dashboard.includes('id="int-head-generic-api"'));
 });

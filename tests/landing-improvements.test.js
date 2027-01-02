@@ -52,7 +52,7 @@ test('verdict badges are straight', () => {
 test('privacy has its own section before FAQ', () => {
   const privacy = html.slice(html.indexOf('id="privacy"'),
     html.indexOf('id="faq"'));
-  for (const text of ['Checked. Not kept.',
+  for (const text of ['Scanned. Not kept.',
     'No photos stored', 'Only damage claims',
     'Evidence, not proof', 'Named processors',
     'href="/privacy"']) assert.ok(privacy.includes(text), text);
@@ -79,9 +79,9 @@ test('landing non-button labels are plain text, not pills', () => {
     assert.ok(!html.includes(gone), gone);
   }
   // Info stays, buttons and the verdict stamp keep their shape.
-  for (const kept of ['Example verdict', 'Helpdesk integration and API included',
+  for (const kept of ['Example verdict', 'Help desk integration and API included',
     '<span class="soon live">Available</span>', 'Live estimate',
-    'checks included', '<span class="stamp">Likely AI-edited</span>',
+    'scans included', '<span class="stamp">Likely AI-edited</span>',
     '.btn{', '.verdict-stamp{']) {
     assert.ok(html.includes(kept), kept);
   }

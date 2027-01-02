@@ -227,7 +227,7 @@ test('customer pages carry no founder or internal copy', () => {
   for (const page of ['index.html', 'plans.html', 'dashboard.html']) {
     assert.ok(!/waitlist/i.test(read(page)), page + ' has no waitlist');
   }
-  assert.ok(html.includes('Gorgias and API are available.'));
+  assert.ok(html.includes('Help desk integration and API are available on paid plans.'));
   assert.ok(html.includes('<a class="btn btn-outline" href="/signup">Start free</a>'));
   assert.ok(read('login.html').includes('<h1>Log in</h1>'));
   for (const page of ['terms.html', 'privacy.html', 'refunds.html']) {

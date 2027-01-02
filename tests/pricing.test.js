@@ -24,12 +24,12 @@ test('landing pricing cards: new limits, honest feature lists', () => {
   const html = read('public/index.html');
   // Defaults in the HTML; live values come from GET /api/pricing
   // (Admin > Pricing), covered in tests/admin-pricing.test.js.
-  assert.ok(html.includes('>1,000</span> checks included'));
-  assert.ok(html.includes('>5,000</span> checks included'));
-  assert.ok(!html.includes('200 checks'), 'old Starter limit must be gone');
+  assert.ok(html.includes('>1,000</span> scans included'));
+  assert.ok(html.includes('>5,000</span> scans included'));
+  assert.ok(!html.includes('200 scans'), 'old Starter limit must be gone');
   for (const line of [
-    'Verdict notes inside your Gorgias tickets',
-    'Dashboard with your check history',
+    'Verdict notes inside your help desk tickets',
+    'Dashboard with your scan history',
     'Email support',
     'API access',
     'Priority support',
