@@ -128,7 +128,7 @@ test('section rhythm: white and off-white, black demo and economics anchors', ()
     '<section id="faq" class="sec-light seam">',
   ]) assert.ok(html.includes(section), section);
   for (const tone of ['.sec-white{background-color:#fff',
-    '.sec-light{background-color:#fcfaf5',
+    '.sec-light{background-color:#fdfaf3',
     '.sec-black{background-color:#171512']) {
     assert.ok(html.includes(tone), tone);
   }
@@ -141,7 +141,7 @@ test('preview 12 layout: announce, console hero, channels, coffee stats band', (
     'Image forensics', 'Product intelligence', 'Claim verification',
     'Suggested reply', 'Works where claims land',
     'No new portal for customers', 'class="stats-band seam"',
-    '.stats-band{background:linear-gradient(165deg,#7d5a40,#6f4e37',
+    '.stats-band{background:linear-gradient(180deg,#fbf6ec,#f7f0e1)',
     '#how .steps{grid-template-columns:repeat(3,1fr)}',
     'btn btn-coffee',
   ]) assert.ok(html.includes(text), text);
@@ -160,4 +160,46 @@ test('preview 12 layout: announce, console hero, channels, coffee stats band', (
     'id="chatbot-launch"', 'id="chatbot-panel"']) {
     assert.ok(html.includes(kept), kept);
   }
+});
+
+test('preview 12 hero and chatbot contrast: no dark-on-dark or light-on-light', () => {
+  const lum = (hex) => {
+    const rgb = [0, 2, 4].map((i) =>
+      parseInt(hex.slice(1 + i, 3 + i), 16) / 255)
+      .map((c) => (c <= 0.04045 ? c / 12.92
+        : Math.pow((c + 0.055) / 1.055, 2.4)));
+    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  };
+  const ratio = (a, b) => {
+    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  // Hero: ink on light organic ground, coffee eyebrow, muted labels.
+  for (const [fg, bg] of [['#171512', '#fdfaf3'], ['#171512', '#ffffff'],
+    ['#6f4e37', '#fdfaf3'], ['#171512', '#f7f0e1'], ['#57534b', '#ffffff'],
+    ['#5f594f', '#ffffff'], ['#5f594f', '#f3ede0'],
+    ['#ffffff', '#6f4e37']]) {
+    assert.ok(ratio(fg, bg) >= 4.5, fg + ' on ' + bg);
+  }
+  assert.ok(html.includes('.hero h1{color:var(--ink)'));
+  assert.ok(html.includes('background-color:#fdfaf3;padding:168px'));
+  assert.ok(html.includes('.console{color:var(--ink);background:#fff'));
+  // Mobile signup: white text only on coffee, never on btn-white.
+  assert.ok(html.includes(
+    '.mobile-menu .mobile-signup{background:var(--coffee);' +
+    'border-color:var(--coffee);color:#fff}'));
+  // Chatbot: ink on cream classic panel, coffee accent only.
+  for (const [fg, bg] of [['#171512', '#fdfaf3'], ['#57534b', '#fdfaf3'],
+    ['#706b60', '#ffffff'], ['#5f594f', '#fdfaf3'],
+    ['#ffffff', '#6f4e37'], ['#4a3423', '#ffffff']]) {
+    assert.ok(ratio(fg, bg) >= 4.5, fg + ' on ' + bg);
+  }
+  assert.ok(html.includes('background-color:#fdfaf3;box-shadow:0 20px 48px'));
+  const chatCss = html.slice(html.indexOf('/* landing chatbot'),
+    html.indexOf('</style>', html.indexOf('/* landing chatbot')));
+  assert.ok(!chatCss.includes('color:#918c80'));
+  assert.ok(chatCss.includes('.chatbot-input::placeholder{color:#706b60}'));
+  assert.ok(chatCss.includes('.chatbot-msg.bot{align-self:flex-start;background:#fff'));
+  assert.ok(chatCss.includes('.chatbot-msg.user{align-self:flex-end;background:var(--coffee)'));
+  assert.ok(!chatCss.includes('backdrop-filter'));
 });
