@@ -926,7 +926,7 @@ const STANDARD_REPLY = 'Thanks for sending this over. Could you share ' +
 async function handleUnlock(req, res) {
   const body = await readBody(req);
   const email = normEmail(body.email);
-  if (!EMAIL_RE.test(email)) return sendJson(res, 400, { error: 'Enter a valid work email to unlock the demo.' });
+  if (!EMAIL_RE.test(email)) return sendJson(res, 400, { error: 'Enter a valid work email to unlock a free scan.' });
   if (isPersonalEmail(email)) {
     return sendJson(res, 400, { error: WORK_EMAIL_ERROR, code: 'work_email_required' });
   }
@@ -3350,7 +3350,7 @@ async function handleAnalyze(req, res) {
     return sendJson(res, 400, { error: WORK_EMAIL_ERROR, code: 'work_email_required' });
   }
   if (!user && (!EMAIL_RE.test(email) || !(await store.isUnlocked(email)))) {
-    return sendJson(res, 403, { error: 'Enter your work email to unlock the demo before checking a photo.' });
+    return sendJson(res, 403, { error: 'Enter your work email to unlock a free scan before scanning a photo.' });
   }
   if (user) {
     const usage = await usageFor(user);
@@ -3386,7 +3386,7 @@ async function handleAnalyze(req, res) {
     }
     if (demoCap.block === 'personal') {
       return sendJson(res, 429, {
-        error: 'You have used your ' + DEMO_DAILY_LIMIT + ' free demo scans for today. ' +
+        error: 'You have used your ' + DEMO_DAILY_LIMIT + ' free scans for today. ' +
           'Sign up free for 20 scans a month, or try again tomorrow.',
         code: 'demo_limit_reached',
         demo: demoCap,
