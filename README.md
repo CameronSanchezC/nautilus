@@ -750,19 +750,6 @@ Not yet verified against a live Gorgias account.
   `demo-unlock`, distinct from waitlist signups).
 - `POST /api/waitlist` `{ email, name, company, teamSize, crm }`: records a
   waitlist signup; upgrades a demo unlock in place. Joining also unlocks the demo.
-- `POST /api/chatbot` `{ message, history }`: landing assistant.
-  Deterministic published-fact answers first (product, live pricing,
-  demo, privacy/security, integrations); a capped Luna fallback only
-  for relevant unmatched questions (default 5 per visitor and 100
-  globally per rolling 24 hours, persisted caps, 220 output tokens),
-  then a support-email fallback. Customer text never names providers
-  or models. Chat text is not stored and no photos are accepted.
-  Overall chat is rate-limited per IP (default 30/hour).
-- `POST /api/chatbot/lead` `{ name, company, email, note }`: optional
-  widget follow-up. Work email required; stored with waitlist leads
-  as source `chatbot` and emailed to support with the visitor as
-  reply-to. Repeat/global caps default to 2 per email and 50 total
-  per rolling 24 hours.
 - Landing visitor analytics are first-party and aggregate: homepage
   pageviews plus daily unique visitors in Admin > Analytics (today,
   last 7 days, last 30 days; UTC), with separate last-30-day totals
@@ -870,11 +857,6 @@ Not yet verified against a live Gorgias account.
 - `EMAIL_FROM`: sender, defaults to
   `Nautilus <support@nautiluscx.com>`. `EMAIL_REPLY_TO` defaults to
   `support@nautiluscx.com`. `EMAIL_TIMEOUT_MS` defaults to 8000.
-- `CHATBOT_MESSAGE_LIMIT` (default 30/hour per IP),
-  `CHATBOT_AI_DAILY_LIMIT` / `CHATBOT_AI_GLOBAL_DAILY_LIMIT`
-  (defaults 5 / 100 per rolling 24 hours), and
-  `CHATBOT_LEAD_DAILY_LIMIT` / `CHATBOT_LEAD_GLOBAL_DAILY_LIMIT`
-  (defaults 2 / 50): landing chatbot abuse and spend caps.
 - `VISITOR_ANALYTICS_SECRET`: optional dedicated secret for the
   rotating daily visitor hash. Falls back to
   `INTEGRATION_SECRET_KEY`, then `SESSION_SECRET`. Without a secret,
