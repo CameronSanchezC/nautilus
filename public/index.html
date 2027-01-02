@@ -6,11 +6,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#35291F">
 <script>
-/* Refresh always lands at the top, unless the URL names a section.
-   Without this the browser restores the old scroll position, so a
-   refresh from lower down reopens mid-page. A hash link (#pricing,
-   #demo, ...) is left alone so shared section links still work. */
+/* Refresh always lands at the top. Without this the browser
+   restores the old scroll position, so a refresh from lower down
+   reopens mid-page. A fresh hash link (#pricing, #demo, ...) is
+   left alone so shared section links still work, but a reload
+   drops the hash first: clicking "See the cost" leaves #economics
+   in the URL, and refreshing then jumped back to the exposure
+   calculator instead of the top (Jan 1 2027). */
 (function(){
+  var nav = window.performance &&
+    performance.getEntriesByType &&
+    performance.getEntriesByType("navigation")[0];
+  if (nav && nav.type === "reload" && window.location.hash) {
+    try {
+      history.replaceState(null, "",
+        window.location.pathname + window.location.search);
+    } catch (e) {}
+  }
   if (window.location.hash) return;
   if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
   var userScrolled = false;
